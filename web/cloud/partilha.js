@@ -144,7 +144,7 @@ linhaDefinicoes({ sec: 'sobre', ordem: 30, page: 'legal', label: 'Aviso legal', 
 linhaDefinicoes({ sec: 'sobre', ordem: 60, html: cartaoDaAppNoTelemovel });
 
 // o que aceitar um convite de ligação dá — no cartão da ligação e no aviso da vista geral
-var CONVITE_SE_ACEITARES = 'Se aceitares, cada um pode escolher que casas partilha com o outro.';
+var CONVITE_SE_ACEITARES = NOTIF_LIGACAO_SUB;   // o mesmo texto do sino (notificacoes.js)
 
 /* Os botões de um convite de ligação recebido: aceitar e recusar. Servem o
    cartão da ligação (connCard) e o aviso da vista geral (pedidosDashCard).
@@ -330,7 +330,7 @@ function linhasDosPedidos() {
     return linhaDePedido(esc(notifQuotasTitulo(x)), NOTIF_QUOTAS_SUB,
       '<button class="btn primary sm" data-toca="camada" data-click="CW.quotasVer(\'' + jsq(x.houseId) + '\')">Ver</button>');
   }), r.grupos.map(pedidoDeGrupoHtml), r.convites.map(function (c) {
-    return linhaDePedido(esc(c.peer.name || c.peer.email || c.peer.id) + ' quer ligar-se a ti', CONVITE_SE_ACEITARES, botoesConvite(c));
+    return linhaDePedido(esc(notifLigacaoTitulo(c)), CONVITE_SE_ACEITARES, botoesConvite(c));
   })).join('');
 }
 

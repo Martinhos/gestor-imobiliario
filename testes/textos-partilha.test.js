@@ -338,3 +338,57 @@ describe('KAN-384: novas quotas por confirmar chegam a quem as tem de confirmar'
     assert.equal(app.imvQuotaTexto(app.imvQuotasDaCasa(app.prop('H1'))[rui.id]), '30%');
   });
 });
+
+describe('KAN-381: o convite para ligar as contas entra no sino, com Aceitar e Recusar', () => {
+  const CONVITE = (extra) => ({ connections: [Object.assign({ id: 'K9', status: 'pending', incoming: true, peer: { id: 'ANA', name: 'Ana' }, myShares: [], peerShares: [] }, extra)] });
+
+  test('quem o recebeu vê-o no sino, no número e no cartão da Visão geral, com as mesmas palavras', () => {
+    const { janelas } = entrar(CONVITE());
+    assert.equal(app.notifConta(), 1);
+    app.notifModal();
+    assert.match(ler(janelas[0].b), /Pedidos por responder 1 Ana quer ligar-se a ti Se aceitares, cada um pode escolher que casas partilha com o outro\. Aceitar Recusar$/);
+    assert.match(janelas[0].b, /notifLigacaoAceitar\('K9'\)">Aceitar[\s\S]*notifLigacaoRecusar\('K9'\)">Recusar/);
+    assert.match(ler(app.pedidosDashCard()), /1 por responder Ana quer ligar-se a ti Se aceitares, cada um pode escolher que casas partilha com o outro\. Aceitar Recusar$/);
+    // sem o serviço Colaboradores o convite continua cá, como no cartão
+    app.definirServicosDesligados(['colaboradores']);
+    try { assert.equal(app.notifConta(), 1); } finally { app.definirServicosDesligados([]); }
+  });
+
+  test('quem o enviou não ganha uma linha, e só sem pedido nenhum é que o sino diz «Tudo em dia»', () => {
+    for (const c of [CONVITE({ incoming: false }), CONVITE({ status: 'accepted' }), { connections: [] }]) {
+      const { janelas } = entrar(c);
+      assert.equal(app.notifConta(), 0, JSON.stringify(c));
+      app.notifModal();
+      assert.match(ler(janelas[0].b), /Tudo em dia Nada a pedir atenção: sem atrasos, prazos à porta nem pedidos por responder\./);
+    }
+    const { janelas } = entrar(CONVITE());
+    app.notifModal();
+    assert.doesNotMatch(janelas[0].b, /Tudo em dia|nem pedidos/);
+  });
+
+  test('com as duas contas: responder tira-o do sino e do cartão, sem recarregar', async () => {
+    for (const sim of [true, false]) {
+      const env = ambiente();
+      const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+      const { id } = await resp(pedir(env, ana, '/api/connections', 'POST', { peerId: rui.id }));
+      const abrir = async (quem) => {
+        const { avisos } = entrar();
+        app.CW.user = { id: quem.id, name: quem.name };
+        const ler1 = async () => { const st = JSON.parse(JSON.stringify(await estado(env, quem))); app.CW.state = st; app.db = app.rebuildDb(st); };
+        app.pullNow = ler1;
+        app.api = async (m, p, b) => { const r = await pedir(env, quem, p, m, b); const j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+        await ler1();
+        return avisos;
+      };
+      await abrir(ana);
+      assert.equal(app.notifPedidos().length, 0, 'a Ana, que convidou, espera');
+      const avisos = await abrir(rui);
+      assert.equal(app.notifConta(), 1);
+      app[sim ? 'notifLigacaoAceitar' : 'notifLigacaoRecusar'](id);
+      for (let i = 0; i < 40 && app.notifConta(); i++) await espera();
+      assert.equal(app.notifConta() + app.pedidosParaResponder().n, 0, 'saiu dos dois sítios');
+      assert.equal(app.CW.state.connections.length, sim ? 1 : 0);
+      if (sim) assert.ok(avisos.includes('Contas ligadas. Escolhe agora que casas queres partilhar.'));
+    }
+  });
+});

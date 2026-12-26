@@ -166,7 +166,7 @@ describe('pedir para transferir o controlo', () => {
   test('a frase: só muda o controlo, continuo comproprietário com a minha quota, nada mais muda, o colaborador pelo nome, aceitar', () => {
     app.imvTransferir('H1');
     assert.equal(app.imvTrfFrase(),
-      'Só muda quem controla <b>T2 Benfica</b> na app: <b>Bruno</b> passa a gerir as partilhas, os colaboradores e o apagar. ' +
+      'Só muda quem controla <b>T2 Benfica</b> na app: <b>Bruno</b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar o imóvel. ' +
       'Continuas comproprietário com a tua quota (60%), e nada muda nas quotas, nos grupos nem nos outros comproprietários. ' +
       'O teu colaborador Rita Colab continua neste imóvel com o mesmo cargo e passa a ser gerido por Bruno; é avisado. ' +
       'Bruno tem de aceitar: até lá nada muda, e podes cancelar o pedido na ficha do imóvel.');
@@ -278,10 +278,10 @@ describe('pedir para transferir o controlo', () => {
     assert.match(L.corpo, /<b>Partilhada<\/b> fica de fora: só quem criou um imóvel lhe transfere o controlo\. <b>Sozinha<\/b> fica de fora: não tem comproprietários\./);
     assert.match(L.corpo, /a um comproprietário de todos estes imóveis\./);
     const f = app.imvTrfFrase();
-    assert.match(f, /^Só muda quem controla <b>T2 Benfica<\/b> e <b>Loja<\/b> na app: <b>Bruno<\/b> passa a gerir/);
+    assert.match(f, /^Só muda quem controla <b>T2 Benfica<\/b> e <b>Loja<\/b> na app: <b>Bruno<\/b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar os imóveis\./);
     assert.match(f, /Continuas comproprietário com as tuas quotas, e nada muda/);
     assert.match(f, /Os teus colaboradores Rita Colab e Tó Colab continuam nestes imóveis com o mesmo cargo e passam a ser geridos por Bruno; são avisados\./);
-    assert.match(f, /Cada imóvel passa quando todos os comproprietários dele aceitarem \(Bruno e Ana\): até lá nada muda nele, e podes cancelar o pedido na ficha de cada imóvel\.$/);
+    assert.match(f, /O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem \(Bruno e Ana\): até lá nada muda nele, e podes cancelar o pedido na ficha de cada imóvel\.$/);
   });
 
   test('enviar com vários comproprietários: o aviso diz a quem foi o pedido e que até os dois aceitarem nada muda', async () => {

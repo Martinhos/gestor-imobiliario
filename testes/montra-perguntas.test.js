@@ -87,7 +87,7 @@ describe('as perguntas frequentes da montra: a lista', () => {
       [resposta(/dados estão seguros/), /Cloudflare, com cópias de segurança diárias/, legal, /Cloudflare, Inc\.[\s\S]*?base de dados/],
       [resposta(/dados estão seguros/), /cópias de segurança diárias/, legal, /Fazemos cópias de segurança diárias/],
       [resposta(/dados estão seguros/), /resumo criptográfico e o acesso aos dados é verificado a cada pedido/, legal,
-        /resumo criptográfico com sal, a ligação é encriptada, ' \+\s*'as sessões podem ser revogadas em todos os aparelhos e o acesso aos dados é verificado a cada ' \+\s*'pedido/],
+        /resumo criptográfico, que não as deixa ler e que é diferente em cada ' \+\s*'conta mesmo quando a palavra-passe é igual, a ligação é encriptada, ' \+\s*'as sessões podem ser revogadas em todos os aparelhos e o acesso aos dados é verificado a cada ' \+\s*'pedido/],
       [resposta(/dados estão seguros/), /Definições › Importar e cópias/, def, /label:'Importar e cópias'/],
       // o trabalho de começar
       [resposta(/trabalho/), /começas a partir de hoje/, ler('web/app/planeados.js'), /label:'Começar a partir de hoje'/],
