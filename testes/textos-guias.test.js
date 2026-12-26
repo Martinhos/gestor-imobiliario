@@ -158,3 +158,12 @@ describe('KAN-275: o cartão da app diz até quando fica o aviso do fim do prazo
       /aparece o aviso «Fim do prazo do contrato»\. Depois do fim do prazo, o aviso continua lá até registares a renovação ou terminares o contrato\./);
   });
 });
+
+describe('KAN-273: o aviso do fim do guia do IRS diz o que tem', () => {
+  test('o título e a linha do índice são «Na dúvida, não deduzas»', async () => {
+    const h = await pagina('declarar-rendas');
+    assert.match(h, /<h2 id="t-seguranca">Na dúvida, não deduzas<\/h2>/);
+    assert.match(h, /<li><a href="#seguranca">Na dúvida, não deduzas<\/a><\/li>/);
+    assert.doesNotMatch(visivel(h), /nota de segurança/i);
+  });
+});

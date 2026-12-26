@@ -1062,10 +1062,9 @@ const GUIA = [
    .unlazy/guias-rendas/PLAN.md, «Os dados de um guia»), para o mesmo
    desenho (paginaGuia) o servir como serve os outros. Os textos são os de
    antes de 2026-12-02, tal e qual: a introdução leva a quebra de linha que a
-   página sempre teve, porque o corpo (da introdução à nota de segurança) tem
-   de sair igual, byte a byte. A nota de segurança é o `aviso`, com o nome
-   que o índice lhe dá (`indice`) e o aviso da Declaração por baixo
-   (`destaque`), à letra. */
+   página sempre teve, porque o corpo (da introdução ao aviso do fim) tem
+   de sair igual, byte a byte. O aviso do fim é o `aviso`, com o da
+   Declaração por baixo (`destaque`), à letra. */
 export const GUIA_IRS = {
   slug: 'declarar-rendas',
   h1: H1,
@@ -1179,8 +1178,7 @@ export const GUIA_IRS = {
       ] },
   ],
   aviso: {
-    titulo: 'Uma nota de segurança',
-    indice: 'A nota de segurança',
+    titulo: 'Na dúvida, não deduzas',
     paragrafos: [
       'As informações vinculativas que a AT publica mostram como ela leu casos concretos. Se o teu caso for diferente, ' +
         'ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres uma ' +
@@ -3186,7 +3184,7 @@ a.chip:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-r
 .vazio-tit{font-size:18px;font-weight:600;color:var(--ink)}
 .guias-vazio a.btn{margin-top:8px}
 
-/* a nota de segurança: um cartão de contorno cobalto, que fecha o guia */
+/* o aviso do fim: um cartão de contorno cobalto, que fecha o guia */
 .seguranca{margin-top:32px;display:flex;gap:16px;align-items:flex-start;padding:clamp(24px,4vw,40px);
   border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:calc(80px + var(--inset-top))}
 .seguranca h2{font-size:24px;margin-bottom:8px}
