@@ -384,7 +384,7 @@ function imvForaPTHtml(p){
    Devolve: o HTML (texto). */
 function imvPaisHtml(p){
   return `<label>Código do país na tabela X (opcional)<input id="p_paisCodigo" value="${esc(p.paisCodigo||'')}" inputmode="numeric" maxlength="3" placeholder="Ex: 724" autocomplete="off"></label>
-      <div class="hint u-mt-n4px">Um imóvel fora de Portugal não vai ao Anexo F: as rendas, os gastos e o imposto pago lá declaram-se no Anexo J (quadro 7A), com o código do país da tabela X das instruções (Espanha 724, França 250, Brasil 76). Sem freguesia, artigo, Modelo 2 nem recibos da AT.</div>`;
+      <div class="hint u-mt-n4px">Um imóvel fora de Portugal não vai ao Anexo F: as rendas, os gastos e o imposto pago lá declaram-se no Anexo J (quadro 7A), com o código do país da tabela X das instruções (Espanha 724, França 250, Brasil 76). Sem freguesia, artigo, Modelo 2 nem recibos do Portal das Finanças.</div>`;
 }
 /* O país mudou no formulário: guarda-o em pForm (o código também), sem
    repintar — o foco fica no campo.
@@ -1107,7 +1107,7 @@ function imvFraseDasNotas(donos,imi){
    prestações fala dela (KAN-231: «O que é a nota do IMI?»): o documento que a
    AT manda a cada dono, com todos os prédios dele (CIMI art. 119.º n.º 1), e
    cujo total diz as prestações (art. 120.º n.º 1). */
-const IMV_NOTA_DE_COBRANCA='A AT manda a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total.';
+const IMV_NOTA_DE_COBRANCA='As Finanças mandam a cada dono uma só nota de cobrança do IMI, com todos os prédios dele, e as prestações dependem do total.';
 /* O campo do IMI mudou: reescreve a frase das prestações por baixo, com os
    donos do imóvel do formulário (pForm).
    Recebe: v — o texto do campo.
@@ -1155,7 +1155,7 @@ function fixasSect(sozinho){
         <label>Mês do seguro${sel('p_seguroMes',p.seguroMes||0,meses,'','rascunho')}</label></div>
       <p class="imv-frase num${frase?'':' u-d-none'}" id="imv_imi_frase" aria-live="polite">${esc(frase)}</p>
       <div class="hint">Cada valor cria um planeado que pede confirmação na data: o condomínio no dia 1 de cada mês${imi?', ':' e '}o seguro no fim do mês escolhido${imi?' e o IMI no fim do mês de cada prestação':''}.${imi?`
-        O IMI é o do prédio todo (havendo mais donos, a soma do que cada um paga), e as prestações são as do total da nota de cobrança que a AT manda a cada dono, com todos os prédios dele: até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro.`:''}</div></div>`;
+        O IMI é o do prédio todo (havendo mais donos, a soma do que cada um paga), e as prestações são as do total da nota de cobrança que as Finanças mandam a cada dono, com todos os prédios dele: até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro.`:''}</div></div>`;
 }
 /* A regra do fundo comum de reserva por baixo do condomínio (N044): a quota
    cobrada traz o fundo lá dentro (pelo menos 10 % da parte do dono nas outras

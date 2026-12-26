@@ -459,9 +459,9 @@ describe('os prazos da AT na ficha e na lista (com a vaga 2 dos prazos)', () => 
   test('a ficha: o recibo pelo dia em que se recebeu, o registo sem data, e o de fevereiro pelo evento', () => {
     assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'recibos', alvo: '2026-10-08' })), 'Emitir o recibo da renda recebida a 08/10');
     assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'elementos', semData: true })), 'Registar o contrato no Portal das Finanças');
-    assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'fev15', evento: 'cessacao' })), 'Comunicar a cessação à AT até 15/02/2027');
-    assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'fev15', evento: 'renovacao' })), 'Comunicar a renovação à AT até 15/02/2027');
-    assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'fev15', evento: 'inicio' })), 'Comunicar a duração à AT até 15/02/2027');
+    assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'fev15', evento: 'cessacao' })), 'Comunicar a cessação às Finanças até 15/02/2027');
+    assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'fev15', evento: 'renovacao' })), 'Comunicar a renovação às Finanças até 15/02/2027');
+    assert.equal(app.ctTituloDoPrazo(pz({ tipo: 'fev15', evento: 'inicio' })), 'Comunicar a duração às Finanças até 15/02/2027');
   });
 
   test('a ficha mostra o «feito» do prazo (o mesmo do cartão dos prazos), só com a função dele', () => {
@@ -509,7 +509,7 @@ describe('o inquilino empresa num contrato de habitação (D47, D16)', () => {
     assert.match(f, /<input type="hidden" id="c_femp" value="">/, 'por responder: «Não sei»');
     assert.deepEqual(opcoes('c_femp'), ['1', '0']);
     assert.match(f, /id="c_aj_emp"/, 'a explicação no «?» (KAN-161)');
-    assert.match(app.ctAjudaTexto('emp', app.cForm), /a AT só trata a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora/);
+    assert.match(app.ctAjudaTexto('emp', app.cForm), /as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora/);
     // um particular, ou um contrato não habitacional: escondida, com o valor guardado lá dentro
     comNif('123456789', { empresaMorador: true });
     app.cForm = app.normContract(copia(app.contract('C1')));
@@ -567,7 +567,7 @@ describe('o inquilino empresa num contrato de habitação (D47, D16)', () => {
     assert.match(h, /<span>Inquilino empresa<\/span><b>identifica quem lá mora<\/b>/);
     assert.doesNotMatch(h, /ctResponderEmpresa/);
     app.db.contracts[0].fisco.empresaMorador = false;
-    assert.match(app.ctFicha('C1'), /<b>não identifica quem lá mora: para a AT é não habitacional<\/b>/);
+    assert.match(app.ctFicha('C1'), /<b>não identifica quem lá mora: para as Finanças é não habitacional<\/b>/);
     app.db.tenants[0].nif = '123456789';
     assert.doesNotMatch(app.ctFicha('C1'), /Inquilino empresa/, 'um particular: nada');
   });

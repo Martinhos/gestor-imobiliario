@@ -318,7 +318,7 @@ function ctAbrirDaLista(id){
    Devolve: o HTML do cabeçalho. */
 function ctCabecalhoDaTabela(){
   return `<div class="ct-cab" aria-hidden="true"><span class="ct-c-quem">Inquilinos · parte</span><span class="ct-c-per">Período</span><span class="ct-c-renda">Renda</span>
-    <span class="ct-c-imp">Imposto</span><span class="ct-c-liq">Líquida</span><span class="ct-c-at">Perante a AT · avisos</span><span class="ct-c-seta"></span></div>`;
+    <span class="ct-c-imp">Imposto</span><span class="ct-c-liq">Líquida</span><span class="ct-c-at">Finanças · avisos</span><span class="ct-c-seta"></span></div>`;
 }
 /* O campo do estado, o primeiro chip rápido dos contratos e o primeiro
    seletor do painel (vistas.js:lfCabeca): Em vigor, Por começar, Terminados e

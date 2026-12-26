@@ -148,7 +148,7 @@ describe('o direito real de habitação duradoura (D120)', () => {
     assert.equal(ms[0].regulariza, true);
     app.endContract('C1');
     const folha = ecra.abertas.pop();
-    assert.match(folha.b, /O quadro 4\.3 do Anexo F e a comunicação da cessação à AT pedem-no\./);
+    assert.match(folha.b, /O quadro 4\.3 do Anexo F e a comunicação da cessação às Finanças pedem-no\./);
     assert.match(folha.b, /Morte do morador/);
     assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do DHD tira a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
     assert.equal(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '02'), 'Vai ao quadro 4.3 do Anexo F dos rendimentos de 2026, com a data e o motivo.');
@@ -245,7 +245,7 @@ describe('o imóvel fora de Portugal (D133)', () => {
     monta(app, { start: '2024-01-01', end: '2033-12-31', rent: 1500 }, paris);
     const h = form(app);
     assert.match(h, /id="c_aj_at"[^>]*aria-label="Explicar: Vais declarar estas rendas no IRS\?"/);
-    assert.match(app.ctAjudaTexto('at', app.cForm), /Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações à AT\. Declaram-se no Anexo J/);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações às Finanças\. Declaram-se no Anexo J/);
     assert.match(h, /id="c_aj_ie"/);
     assert.match(app.ctAjudaTexto('ie', app.cForm), /crédito de imposto \(CIRS art\. 81\.º\)/);
     assert.match(h, /<div class="hint">Em branco: nada pago lá\.<\/div>/, 'o valor por omissão fica à vista');
