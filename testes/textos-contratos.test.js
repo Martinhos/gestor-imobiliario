@@ -7,14 +7,18 @@ import assert from 'node:assert/strict';
 import { carregarApp, limpar, repor, igual } from './arnes.js';
 
 const HOJE = '2026-12-10';
-const app = carregarApp({ hoje: HOJE });
+const app = carregarApp({ hoje: HOJE }), APP = app;
 afterEach(() => repor(app));
+
+/* o texto que se lê num HTML: sem etiquetas, com os espaços normais */
+const lido = (html) => String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
 /* Uma base com o imóvel P1, o inquilino T1 e o contrato C1, e o que pinta e
    grava calado. Os avisos ficam em app.__avisos.
-   Recebe: ct — os campos do contrato que mudam; casa — os do imóvel.
+   Recebe: ct — os campos do contrato que mudam; casa — os do imóvel; app
+   (opcional) — outra app, com outro dia no relógio.
    Devolve: o contrato que ficou na base. */
-function monta(ct, casa) {
+function monta(ct, casa, app = APP) {
   limpar(app);
   app.db.owners = [app.normPerson({ id: 'O1', name: 'Rui Alves' })];
   app.db.tenants = [app.normPerson({ id: 'T1', name: 'Ana Rodrigues' })];
@@ -53,5 +57,37 @@ describe('KAN-411: os selos da lista dos contratos dizem o que fazer', () => {
   test('a frase do formulário também conta pela chegada', () => {
     const c = monta();
     assert.match(app.ctFraseDoPrazo(c), /Para não renovar, o aviso ao inquilino tem de chegar até 02\/09\/2027 \(120 dias\)/);
+  });
+});
+
+describe('KAN-409: a ficha diz qual das duas taxas de IRS se paga', () => {
+  /* o texto da ficha do contrato, sem etiquetas e com os espaços normais */
+  const ficha = (ct, a = app) => { monta(Object.assign({ start: '2026-01-01', end: '2031-12-31', fisco: { estado: 'declarado', finalidade: 'hp', numero: '1' } }, ct), null, a); return lido(a.ctFicha('C1')); };
+
+  test('com renda moderada, a dela, por ser mais baixa, e o que continua a ser preciso', () => {
+    const t = ficha({ rent: 800 });
+    assert.match(t, /tem direito à taxa reduzida de 15%/);
+    assert.match(t, /Em 2026, com a renda até 2 300 € por mês, paga a taxa de 10% das rendas moderadas, que é mais baixa do que a da duração\. Comunica a duração na mesma: é ela que te dá a taxa da duração nos anos em que a de 10% não se aplicar\. O Anexo F das rendas de 2026 ainda não saiu: antes de entregar, confirma nas instruções dele em que quadro entram as rendas a 10%\./);
+    assert.doesNotMatch(t, /ficam por serem/);
+  });
+
+  test('acima do limite das rendas moderadas, só a da duração', () => {
+    const t = ficha({ rent: 3000 });
+    assert.match(t, /tem direito à taxa reduzida de 15%/);
+    assert.doesNotMatch(t, /rendas moderadas/);
+  });
+
+  test('num ano sem regras próprias não se promete a taxa: diz-se de que ano ela é', () => {
+    const em2027 = carregarApp({ hoje: '2027-01-02' });
+    assert.equal(em2027.irsAno(2027).exato, false, 'ainda não há irs-2027.js; quando houver, este teste muda de ano');
+    const AVISO = 'A taxa de 10% das rendas moderadas vale para as rendas de 2026. O Orçamento do Estado para 2027 acaba com ela: não contes com ela nas rendas de 2027 sem confirmar a lei publicada.';
+    // com a redução pela duração, e num contrato curto, que não a tem
+    for (const end of ['2031-12-31', '2027-12-31']) {
+      const t = ficha({ rent: 800, end }, em2027);
+      assert.ok(t.includes(AVISO), end);
+      assert.doesNotMatch(t, /Em 2027, com a renda|as rendas de 2027 pagam|paga a taxa de 10/, end);
+    }
+    assert.ok(!ficha({ rent: 3000 }, em2027).includes(AVISO), 'acima do limite não há o que avisar');
+    assert.ok(!ficha({ rent: 800 }).includes(AVISO), 'em 2026 a taxa vale');
   });
 });

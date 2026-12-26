@@ -339,6 +339,10 @@ function ctAtDaFicha(c){
      isenção, nem rendas moderadas, nem comunicação de fevereiro */
   const taxaReduzida=!semEst&&fisc.estado==='declarado'&&!!irsDoAno.reducao&&Number(irsDoAno.reducao.taxa)<Number(irsAno(YEAR).taxas.habitacional);
   const isento=!semEst&&irsDoAno.motivo==='isento'?irsDoAno.isencao:null,bonusRM=irsAno(YEAR).taxas.bonusRendaMenor;
+  /* a taxa das rendas moderadas diz-se só num ano com regras próprias: um ano
+     com as de outro (irs.js:irsAno, exato a false) lia «Em 2027 … paga 10%», e
+     o Orçamento desse ano acaba com ela (KAN-409) */
+  const regras=irsAno(YEAR),moderada=!semEst&&c.rent>0&&!escrita&&irsDoAno.motivo==='moderada';
   /* a comunicação da duração de cada período em causa, com o botão de a
      marcar, à cabeça do cartão (KAN-127-18: no meio das notas não se via) */
   const comunicacao=fisc.estado==='declarado'&&!semEst?ctComunicacaoBloco(c):'';
@@ -423,14 +427,15 @@ function ctAtDaFicha(c){
     destino,
     isNaoConta,
     egfNota,
-    taxaReduzida?'Pela duração, este contrato tem direito à taxa reduzida de '+dec(irsDoAno.reducao.taxa)+' %'
+    taxaReduzida?'Pela duração, este contrato tem direito à taxa reduzida de '+dec(irsDoAno.reducao.taxa)+'%'
       +(irsDoAno.reducao.bonus&&bonusRM?', já com os '+dec(bonusRM.pontos)+' pontos a menos de uma renda mais baixa do que a do contrato anterior (quadro 4.2B)':'')
       +'. Isso pede duas coisas: o quadro 4.2 do Anexo F preenchido, e a duração comunicada no Portal das Finanças — uma vez, até 15 de fevereiro do ano seguinte ao início do contrato e de cada renovação.'
-      +(!escrita&&irsDoAno.motivo==='moderada'?' Em '+YEAR+' a renda dá-lhe ainda os '+dec(irsDoAno.taxa)+' % das rendas moderadas, que ficam por serem mais baixos.':''):'',
+      +(moderada&&regras.exato?' Em '+YEAR+', com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, paga a taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas, que é mais baixa do que a da duração. Comunica a duração na mesma: é ela que te dá a taxa da duração nos anos em que a de '+dec(irsDoAno.taxa)+'% não se aplicar. O Anexo F das rendas de '+YEAR+' ainda não saiu: antes de entregar, confirma nas instruções dele em que quadro entram as rendas a '+dec(irsDoAno.taxa)+'%.':''):'',
     empresa?empresa.nota:'',
     regulariza?esc(regulariza):'',
     cesAntiga?esc(cesAntiga):'',
-    !semEst&&!taxaReduzida&&c.rent>0&&!escrita&&irsDoAno.motivo==='moderada'?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+' % das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+' %.':''
+    moderada&&regras.exato&&!taxaReduzida?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+' % das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+' %.':'',
+    moderada&&!regras.exato?'A taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas vale para as rendas de '+regras.ano+'. O Orçamento do Estado para '+(regras.ano+1)+' acaba com ela: não contes com ela nas rendas de '+YEAR+' sem confirmar a lei publicada.':''
   ].filter(Boolean).map(t=>`<div class="ct-nota">${t}</div>`).join('');
   return ctSecao('Perante a AT',comunicacao+corpo+notas,selo,'ct-sec-at');
 }

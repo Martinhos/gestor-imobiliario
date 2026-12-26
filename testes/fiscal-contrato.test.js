@@ -284,7 +284,7 @@ describe('a ficha do contrato diz o estado fiscal', () => {
     const longo = { start: ANO + '-01-01', end: (ANO + 6) + '-12-31' };
     monta({ estado: 'declarado' }, longo);
     const h = app.ctFicha('C1');
-    assert.match(h, /taxa reduzida de 15 %/);
+    assert.match(h, /taxa reduzida de 15%/);
     assert.match(h, /quadro 4\.2 do Anexo F/);
     assert.match(h, /15 de fevereiro/);
     monta({ estado: 'declarado', finalidade: 'nh' }, longo);
