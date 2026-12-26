@@ -656,7 +656,7 @@ describe('os pedidos ficam à frente do guia', () => {
 
 /* ------------------------------------------------ remover e aceitar uma ligação */
 
-/* Em toda a página o nome é «ligação» (o ⋯ diz «Remover ligação»): a janela,
+/* Em toda a página o nome é «ligação» (o ⋯ diz «Remover das contas ligadas»): a janela,
    o aceitar e o remover diziam «conexão», que é o do Brasil. E a janela de
    confirmação diz com números o que vai junto (contrato §4), sem «casa(s)». */
 describe('remover e aceitar uma ligação', () => {
@@ -711,14 +711,14 @@ describe('remover e aceitar uma ligação', () => {
   });
 });
 
-/* ------------------------------------------------ a ligação só na lista de cima, e o «Remover ligação» na ficha */
+/* ------------------------------------------------ a ligação só na lista de cima, e o «Remover das contas ligadas» na ficha */
 
 /* A ligação ativa já está na lista dos Proprietários (pessoas.js:
    donosComPartilha): o cartão de baixo deixava-a aparecer outra vez. Fica
    com o que ainda não é ligação (os convites, nos dois sentidos), o campo
-   para ligar, os pedidos e a ligação de partilha; e «Remover ligação» passa
+   para ligar, os pedidos e a ligação de partilha; e «Remover das contas ligadas» passa
    para o ⋯ do cabeçalho da ficha do outro. */
-describe('a ligação ativa só na lista de cima, e o «Remover ligação» na ficha', () => {
+describe('a ligação ativa só na lista de cima, e o «Remover das contas ligadas» na ficha', () => {
   const ENVIADO = (st) => { st.connections.push({ id: 'K3', status: 'pending', incoming: false, peer: { id: 'LU', name: 'Lurdes' } }); };
 
   test('o cartão dos Proprietários não repete a ligação ativa e leva os convites pendentes, o recebido e o enviado', () => {
@@ -772,14 +772,14 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     assert.ok(h.includes('Na ficha de cada um, em «Editar casas partilhadas»'), 'a frase de cima aponta para onde as casas se editam agora');
   });
 
-  test('a ficha de outro proprietário ligado tem «Remover ligação» no ⋯ do cabeçalho, que chama o CW.delConn com o id da ligação e pergunta antes', async () => {
+  test('a ficha de outro proprietário ligado tem «Remover das contas ligadas» no ⋯ do cabeçalho, que chama o CW.delConn com o id da ligação e pergunta antes', async () => {
     const { app, esp } = comEstado();
     assert.deepEqual(JSON.parse(JSON.stringify(app.partilhaComDonoDaNuvem('RUI'))), { act: "CW.sharesModal('K1')", ligacao: 'K1' }, 'o gancho traz o id da ligação');
     app.personView('owner', 'RUI');
     const f = esp.abertas[esp.abertas.length - 1];
     assert.equal(f.t, 'Rui');
     assert.match(f.m, /aria-label="Opções"/, 'o ⋯ no cabeçalho, ao lado do X');
-    assert.match(f.m, /<button type="button" class="danger" data-toca="camada" data-risco="destroi" data-click="closePops\(\);CW\.delConn\('K1'\)">[\s\S]*? Remover ligação<\/button>/);
+    assert.match(f.m, /<button type="button" class="danger" data-toca="camada" data-risco="destroi" data-click="closePops\(\);CW\.delConn\('K1'\)">[\s\S]*? Remover das contas ligadas<\/button>/);
     assert.ok(!f.m.includes('Apagar proprietário'), 'um proprietário com conta não se apaga');
     assert.match(f.f, /data-click="CW\.sharesModal\('K1'\)">Editar casas partilhadas</, 'o rodapé fica como estava');
     // o que o ⋯ corre: a confirmação de sempre, e o DELETE com o id certo
@@ -793,11 +793,11 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     assert.equal(app.modalStack.length, 1, 'o Rui continua na lista (o servidor aqui não mudou nada): a ficha fica');
     // no meu perfil, e numa ficha de inquilino, não há
     app.personView('owner', 'EU');
-    assert.ok(!esp.abertas[esp.abertas.length - 1].m.includes('Remover ligação'), 'no meu perfil não');
+    assert.ok(!esp.abertas[esp.abertas.length - 1].m.includes('Remover das contas ligadas'), 'no meu perfil não');
     assert.equal(app.removerLigacaoDaFicha('tenant', { id: 'RUI', _userId: 'RUI' }), null);
   });
 
-  test('um convite por aceitar ainda não dá «Remover ligação» na ficha', () => {
+  test('um convite por aceitar ainda não dá «Remover das contas ligadas» na ficha', () => {
     const { app } = comEstado((st) => { st.connections[0].status = 'pending'; st.connections[0].incoming = false; });
     const rui = app.db.owners.find((o) => o.id === 'RUI');
     assert.ok(rui, 'controlo: o Rui está na base pela casa em comum');

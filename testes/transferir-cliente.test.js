@@ -225,7 +225,7 @@ describe('pedir para transferir o controlo', () => {
     const chk = esp.api.filter((x) => x.m === 'POST /api/transfers/check');
     assert.equal(chk.length, 1, 'com o Bruno já escolhido, pergunta logo');
     assert.deepEqual(simples(chk[0].corpo), { houseIds: ['H1'], toUserId: 'BRUNO' });
-    assert.equal(txt.textContent, 'Carla e Duarte ainda não têm ligação a Bruno: a ligação fica feita quando aceitarem.');
+    assert.equal(txt.textContent, 'As contas de Carla e Duarte e a de Bruno ainda não estão ligadas: ficam ligadas quando aceitarem.');
     assert.equal(liga.classList.u, false, 'à vista');
     app.imvTrfPedir();
     await espera();
@@ -234,7 +234,7 @@ describe('pedir para transferir o controlo', () => {
   });
 
   test('a linha de quem fica ligado no singular, vazia sem ninguém, e uma resposta de uma escolha que já mudou não conta', async () => {
-    assert.equal(app.imvTrfFraseLiga('Bruno', ['Carla']), 'Carla ainda não tem ligação a Bruno: a ligação fica feita quando aceitar.');
+    assert.equal(app.imvTrfFraseLiga('Bruno', ['Carla']), 'A conta de Carla e a de Bruno ainda não estão ligadas: ficam ligadas quando Carla aceitar.');
     assert.equal(app.imvTrfFraseLiga('Bruno', []), '');
     const txt = app.document.getElementById('trfLigaTxt');
     const antes = app.CW.verificarTransferencia;
@@ -252,7 +252,7 @@ describe('pedir para transferir o controlo', () => {
       assert.equal(txt.textContent, '', 'a resposta sobre a Ana chegou tarde: o Bruno é que está escolhido');
       solta({ ok: true, semLigacao: [{ id: 'X', name: 'Xavier' }] });
       await espera();
-      assert.equal(txt.textContent, 'Xavier ainda não tem ligação a Bruno: a ligação fica feita quando aceitar.');
+      assert.equal(txt.textContent, 'A conta de Xavier e a de Bruno ainda não estão ligadas: ficam ligadas quando Xavier aceitar.');
     } finally { app.CW.verificarTransferencia = antes; }
   });
 
