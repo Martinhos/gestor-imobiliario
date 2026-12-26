@@ -145,12 +145,12 @@ describe('a folha de cálculo dos movimentos leva o que o IRS pede', () => {
       assert.equal(r[col('contrato_fisco')], 'declarado');
       assert.equal(r[col('contrato_at')], c1.fisco.numero);
       assert.equal(r[col('mes_renda')], r[col('data')].slice(0, 7));
-      assert.ok(['sim', 'nao'].includes(r[col('recibo')]), 'recibo sim/nao');
+      assert.ok(['sim', 'não'].includes(r[col('recibo')]), 'recibo sim/não');
       assert.equal(r[col('retencao')], '', 'sem retenção inventada');
       assert.equal(r[col('coluna_irs')], '', 'uma renda não tem coluna de gasto');
     });
     const ultima = t2.slice().sort((a, b) => a[col('data')].localeCompare(b[col('data')])).pop();
-    assert.equal(ultima[col('recibo')], 'nao');
+    assert.equal(ultima[col('recibo')], 'não');
   });
 
   test('uma renda de contrato por indicar di-lo, sem número', () => {

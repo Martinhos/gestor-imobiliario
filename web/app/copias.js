@@ -436,7 +436,7 @@ const MOV_XLSX_COLUNAS=['data','descricao','tipo','valor','imovel','pago_por','r
    Recebe: nada (lê a db do momento — o exportarSoMeu troca-a pela só minha).
    Devolve: a folha {nome, linhas, larguras}, para o xlsxBytes. */
 function movimentosFolha(){
-  const estadoFisco=c=>!c?'':ctDeclarado(c)?'declarado':ctNaoDeclarado(c)?'nao declarado':'por indicar';
+  const estadoFisco=c=>!c?'':ctDeclarado(c)?'declarado':ctNaoDeclarado(c)?'não declarado':'por indicar';
   const memo={};
   const colunaIrs=t=>{
     if(t.kind!=='expense')return '';
@@ -451,7 +451,7 @@ function movimentosFolha(){
       T(t.paidBy&&owner(t.paidBy)?owner(t.paidBy).name:''),T(t.toId&&owner(t.toId)?owner(t.toId).name:''),T(splitLabel(t)),
       T(c&&c.roomId?roomName(p,c.roomId):''),T(c?ctNames(c):''),T(t.category||''),T(t.sub||''),T((t.tags||[]).join(' / ')),
       T(t.creditor||''),T(t.notes||''),N(t.principal||''),N(t.interest||''),N(t.stamp||''),
-      T(t.periodo||''),N(t.retencao||''),T(ehRenda(t)?(t.recibo?'sim':'nao'):''),T(colunaIrs(t)),
+      T(t.periodo||''),N(t.retencao||''),T(ehRenda(t)?(t.recibo?'sim':'não'):''),T(colunaIrs(t)),
       T(estadoFisco(c)),T(c?fiscoDe(c).numero:'')]});
   const largas={descricao:32,comentarios:32,imovel:24,inquilinos:24,coluna_irs:26,categoria:20,subcategoria:20,etiquetas:18,divisao:18};
   return {nome:'Movimentos',linhas:[MOV_XLSX_COLUNAS.map(T)].concat(linhas),

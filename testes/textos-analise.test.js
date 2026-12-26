@@ -157,3 +157,15 @@ describe('KAN-300: sem créditos, as Projeções dão a boa notícia sem exclama
     assert.doesNotMatch(t, /!/);
   });
 });
+
+describe('KAN-298: a folha de cálculo dos movimentos escreve «não» com til', () => {
+  test('o recibo por emitir e o contrato que não se declara', () => {
+    app.db.contracts.push(app.normContract({ id: 'C1', propertyId: 'casa', rent: 500, active: true, fisco: { estado: 'naoDeclarado' } }));
+    mov({ kind: 'income', category: 'Rendas', contractId: 'C1', recibo: false });
+    mov({ kind: 'income', category: 'Rendas', contractId: 'C1', recibo: true });
+    const { linhas } = app.movimentosFolha();
+    const nomes = Array.from(linhas[0], (c) => c.v ?? c), coluna = (l, n) => { const c = l[nomes.indexOf(n)]; return c.v ?? c; };
+    assert.deepEqual([1, 2].map((i) => coluna(linhas[i], 'recibo')), ['não', 'sim']);
+    assert.equal(coluna(linhas[1], 'contrato_fisco'), 'não declarado');
+  });
+});
