@@ -319,13 +319,13 @@ CW.criarConvite = function () {
     .catch(function (e) { toast(e.message, { ms: 6000 }); });
 };
 
-// Revoga um convite por usar (DELETE /api/collab-invites/:id): a ligação deixa de abrir.
+// Apaga um convite por usar (DELETE /api/collab-invites/:id): a ligação deixa de abrir.
 // Recebe: id — o id do convite, como o estado o traz.
 // Devolve: nada — pede confirmação, chama a API e sincroniza.
 CW.revogarConvite = function (id) {
-  confirmModal('Revogar convite', 'A ligação deixa de funcionar. Quem ainda não a abriu já não entra por ela.', function () {
+  confirmModal('Apagar o convite', 'A ligação deixa de funcionar. Quem ainda não a abriu já não entra por ela.', function () {
     api('DELETE', '/api/collab-invites/' + encodeURIComponent(id))
-      .then(function () { toast('Convite revogado.'); return pullNow(true); })
+      .then(function () { toast('Convite apagado.'); return pullNow(true); })
       .then(function () { render(); })
       .catch(function (e) { toast(e.message); });
   });
@@ -476,8 +476,8 @@ CW.ligacaoCriar = function () { ligacaoNova('Ligação de partilha criada — co
 // continua à espera da resposta.
 // Devolve: nada — pede confirmação; depois mostra a ligação nova e sincroniza.
 CW.ligacaoRodar = function () {
-  confirmModal('Alterar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova. Quem já pediu continua à espera da tua resposta.', function () {
-    ligacaoNova('Ligação nova — a antiga já não funciona.');
+  confirmModal('Alterar a ligação', 'A ligação de agora deixa de funcionar e é trocada por uma nova, para enviares. Quem já pediu continua à espera da tua resposta.', function () {
+    ligacaoNova('Ligação trocada por uma nova. A antiga já não funciona.');
   });
 };
 
@@ -698,7 +698,7 @@ function quemColaboraCard() {
 
 /* O cartão «Convites por usar»: cada ligação ainda por abrir, com o cargo, a
    nota que lhe deste, os imóveis, quando expira e quantos dias faltam, e
-   «Revogar». Sem convites, nada.
+   «Apagar». Sem convites, nada.
    Recebe: nada.
    Devolve: o HTML do cartão (texto), ou ''. */
 function convitesCard() {
@@ -711,7 +711,7 @@ function convitesCard() {
         '<span class="colab-txt"><b class="u-d-block">' + esc(i.roleName || 'Cargo') + (i.label ? ' · «' + esc(i.label) + '»' : '') + '</b>' +
         '<span class="small">' + esc(nomesDeCasas(i.houses || [])) + (data ? ' · expira a ' + data : '') + '</span></span>' +
         seloDoConvite(i.expiresAt) +
-        '<span class="colab-acoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.revogarConvite(\'' + jsq(i.id) + '\')">Revogar</button></span></div>';
+        '<span class="colab-acoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.revogarConvite(\'' + jsq(i.id) + '\')">Apagar</button></span></div>';
     }).join('') + '</section>';
 }
 
@@ -982,7 +982,7 @@ function corpoDoConvitePronto(url, cargo, casas, expira) {
     '<div class="def-botoes"><button type="button" class="btn primary" data-toca="nada" data-click="CW.copiar(\'' + jsq(url) + '\')">Copiar ligação</button>' +
     (navigator.share ? '<button type="button" class="btn" data-toca="nada" data-click="CW.partilharLigacao(\'' + jsq(url) + '\')">Partilhar…</button>' : '') + '</div>' +
     '<p class="small">Serve uma vez' + (data ? ' · expira a ' + data : '') + '</p></div>' +
-    '<p class="colab-aviso">' + ic('aviso', 18) + '<span>Esta ligação só se vê agora. Se a perderes, revoga o convite e cria outro.</span></p></div>';
+    '<p class="colab-aviso">' + ic('aviso', 18) + '<span>Esta ligação só se vê agora. Se a perderes, apaga o convite e cria outro.</span></p></div>';
 }
 /* Quantas pessoas colaboram nos meus imóveis, para o terceiro segmento das
    Pessoas (navegacao.js:contagemDePessoas): cada pessoa uma vez, mesmo que

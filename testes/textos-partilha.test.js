@@ -7,7 +7,7 @@ import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarTudo, repor, limpar } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
-import { ambiente, conta, pedir, resp } from './lib/api.js';
+import { ambiente, conta, pedir, resp, casa, cargo, convidar } from './lib/api.js';
 
 const app = carregarTudo();
 afterEach(() => repor(app));
@@ -129,5 +129,46 @@ describe('KAN-398: «ligação» é só o endereço que se envia; as contas est�
     assert.equal((await fazer(ana, 'POST', '/api/connections/' + id + '/accept'))[0], 403, 'quem convida não aceita por si');
     assert.deepEqual(await fazer(rui, 'POST', '/api/connections/' + id + '/accept'), [200, undefined]);
     assert.deepEqual(await fazer(rui, 'DELETE', '/api/connections/' + id), [200, undefined]);
+  });
+});
+
+describe('KAN-397: trocar uma ligação e apagar um convite dizem o que acontece, sem «rodar» nem «revogar»', () => {
+  test('o convite por usar apaga-se, com o botão a dizer «Apagar»', async () => {
+    const { janelas, avisos, pedidos } = entrar({ invites: [{ id: 'C1', roleName: 'Visitas', houses: [{ id: 'H1', name: 'T2 Arroios' }], expiresAt: Date.now() + 5 * 86400000 }] });
+    assert.match(ler(app.convitesCard()), /Visitas T2 Arroios · expira a .* Apagar$/);
+    app.CW.revogarConvite('C1');
+    assert.equal(janelas[0].t, 'Apagar o convite');
+    assert.equal(ler(janelas[0].f), 'Cancelar Apagar');
+    assert.equal(pedidos.length, 0);
+    app._ok();
+    await espera();
+    assert.deepEqual([pedidos, avisos], [['DELETE /api/collab-invites/C1'], ['Convite apagado.']]);
+    assert.match(ler(app.corpoDoConvitePronto('https://x/?convite=1', 'Visitas', ['H1'], Date.now())), /Se a perderes, apaga o convite e cria outro\./);
+  });
+
+  test('alterar a ligação diz que a de agora deixa de funcionar e que vem uma nova', () => {
+    const { janelas } = entrar();
+    app.CW.ligacaoRodar();
+    app.CW.grupoLigacaoRodar('G1');
+    assert.equal(ler(janelas[0].b), 'A ligação de agora deixa de funcionar e é trocada por uma nova, para enviares. Quem já pediu continua à espera da tua resposta.');
+    assert.equal(ler(janelas[1].b), 'A ligação de agora deixa de funcionar e é trocada por uma nova, que vale 7 dias. Quem já entrou fica no grupo.');
+  });
+
+  test('com 20 convites por usar o servidor diz para apagar um, e só quem os criou os apaga', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+    await casa(env, ana, 'H1', { name: 'T2' });
+    await cargo(env, ana, 'Visitas', ['visit.view'], 'R1');
+    const inv = await convidar(env, ana, 'R1', ['H1']);
+    const l = await env.DB.prepare('SELECT * FROM collab_invites').first();
+    const nomes = Object.keys(l);
+    for (let i = 0; i < 19; i++) {
+      await env.DB.prepare(`INSERT INTO collab_invites (${nomes.join(',')}) VALUES (${nomes.map(() => '?').join(',')})`)
+        .bind(...nomes.map((k) => (k === 'id' || k === 'token_hash' ? 'x' + i : l[k]))).run();
+    }
+    const r = await pedir(env, ana, '/api/collab-invites', 'POST', { roleId: 'R1', houseIds: ['H1'] });
+    assert.deepEqual([r.status, (await r.json()).error], [429, 'Tens 20 convites por usar. Apaga um para criares outro.']);
+    assert.equal((await pedir(env, rui, '/api/collab-invites/' + inv.id, 'DELETE')).status, 404);
+    assert.equal((await pedir(env, ana, '/api/collab-invites/' + inv.id, 'DELETE')).status, 200);
   });
 });

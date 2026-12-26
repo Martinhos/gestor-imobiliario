@@ -558,8 +558,8 @@ CW.grupoLigacaoCriar = function (id) { ligacaoDoGrupoNova(id, 'Ligação do grup
 // Recebe: id — o id do grupo.
 // Devolve: nada — pede confirmação; depois mostra a ligação nova e sincroniza.
 CW.grupoLigacaoRodar = function (id) {
-  confirmModal('Alterar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova, com mais 7 dias. Quem já entrou fica no grupo.', function () {
-    ligacaoDoGrupoNova(id, 'Ligação nova — a antiga já não funciona.');
+  confirmModal('Alterar a ligação', 'A ligação de agora deixa de funcionar e é trocada por uma nova, que vale 7 dias. Quem já entrou fica no grupo.', function () {
+    ligacaoDoGrupoNova(id, 'Ligação trocada por uma nova. A antiga já não funciona.');
   });
 };
 

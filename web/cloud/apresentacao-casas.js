@@ -1082,7 +1082,7 @@ registarApresentacao('colaboradores', {
     { titulo: aprCColabQuemTitulo, texto: aprCColabQuemTexto, maquete: aprCColabQuem },
     { titulo: aprCColabCargosTitulo, texto: aprCColabCargosTexto, maquete: aprCColabCargos },
     { titulo: 'Convidar com uma ligação',
-      texto: '<b>Convidar colaborador</b> cria uma ligação de uso único, que vale 7 dias: escolhes o cargo e os imóveis, e envias. As que esperam ficam em <b>Convites por usar</b>, onde as revogas.',
+      texto: '<b>Convidar colaborador</b> cria uma ligação de uso único, que vale 7 dias: escolhes o cargo e os imóveis, e envias. As que esperam ficam em <b>Convites por usar</b>, onde as podes apagar.',
       maquete: aprCColabConvidar, quando: function () { return !aprSoColabora(); } },
     { titulo: 'Onde és tu a colaborar',
       texto: 'Os imóveis onde és tu quem colabora ficam em <b>Onde colaboras</b>, no fim da página, com o cargo e o que ele deixa fazer. <b>Deixar de colaborar</b> sai deles, e o que registaste fica com o dono.',
