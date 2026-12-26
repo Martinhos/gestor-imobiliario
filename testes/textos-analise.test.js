@@ -140,3 +140,12 @@ describe('KAN-305: um ficheiro errado na cópia ou no Splitwise diz qual é o ce
     assert.equal(abertas.length, 1, 'e abre a janela da importação');
   });
 });
+
+describe('KAN-301: a dica do Splitwise diz o que fazer, sem adivinhar onde a pessoa está', () => {
+  test('o cartão da importação', () => {
+    const t = lido(app.vImport());
+    assert.match(t, /Se o «Escolher ficheiro» não abrir nada, usa o «Colar o texto do CSV»\./);
+    assert.match(t, /Escolher ficheiro Colar o texto do CSV/, 'são os nomes dos dois botões');
+    assert.doesNotMatch(t, /fora do telemóvel/);
+  });
+});

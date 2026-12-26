@@ -77,7 +77,7 @@ function vImport(){
       <input type="file" id="swFile" class="u-d-none" data-change="swPick(this)">
       <button class="btn primary" data-toca="camada" data-click="swEscolherFicheiro()">Escolher ficheiro</button>
       <button class="btn" data-toca="camada" data-click="swPasteBox()">Colar o texto do CSV</button></div>
-    <p class="small">Se o botão de escolher ficheiro não abrir nada, estás a ver a app fora do telemóvel — usa a opção de colar o texto.</p></section>`;
+    <p class="small">Se o «Escolher ficheiro» não abrir nada, usa o «Colar o texto do CSV».</p></section>`;
   const sair=sessao&&typeof CW.logout==='function'?`<button class="btn" data-toca="camada" data-click="CW.logout()">Terminar sessão</button>`:'';
   const apagarConta=sessao&&typeof CW.deleteAccount==='function'?`<button class="btn danger" data-toca="camada" data-risco="destroi" data-click="CW.deleteAccount()">Apagar a conta</button>`:'';
   const apagar=`<section class="card def-bloco def-perigo"><div class="def-perigo-txt"><h3>Apagar todos os dados</h3>
