@@ -9,6 +9,7 @@ import { carregarTudo, repor, limpar } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
 import { ambiente, conta, pedir, resp, estado, casa, registo, comproprietario, cargo, convidar } from './lib/api.js';
 import { purgeAccount } from '../worker/src/lib/acesso.js';
+import { readFileSync } from 'node:fs';
 
 const app = carregarTudo();
 afterEach(() => repor(app));
@@ -465,6 +466,11 @@ describe('KAN-312: sem sessão, o separador Colaboradores diz o que são e o que
     app.paginaDosColaboradores = undefined;   // sem a nuvem
     const t = ler(app.vColabTab());
     assert.equal(t, 'Precisas de uma conta Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes. Para os convidares, entra na tua conta ou cria uma. Criar conta ou entrar');
+  });
+  test('com a nuvem e sem sessão, a explicação é a mesma', () => {
+    const src = readFileSync(new URL('../web/cloud/colaboradores.js', import.meta.url), 'utf8');
+    assert.ok(src.includes('<b>Precisas de uma conta</b>Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes.'));
+    assert.ok(!src.includes('Convidar quem ajuda a gerir precisa de conta'));
   });
 });
 

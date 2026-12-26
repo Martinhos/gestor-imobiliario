@@ -839,7 +839,7 @@ function colaboroCartao() {
 function paginaDosColaboradores() {
   if (!servicoLigado('colaboradores')) return servicoDesligadoHtml('colaboradores');
   if (!CW.user) {
-    return '<div class="empty"><b>Sem sessão iniciada</b>Convidar quem ajuda a gerir precisa de conta: é ela que guarda os cargos e os convites.' +
+    return '<div class="empty"><b>Precisas de uma conta</b>Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes. Para os convidares, entra na tua conta ou cria uma.' +
       '<div><button type="button" class="btn primary" data-toca="camada" data-click="CW.showAuth()">Iniciar sessão</button></div></div>';
   }
   var intro = '<p class="def-intro">Quem te ajuda a gerir, sem ser dono: vê e faz só o que o cargo deixa, nos imóveis que escolheres — sem quota-parte e sem entrar nas contas entre proprietários.</p>';
