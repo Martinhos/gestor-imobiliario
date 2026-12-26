@@ -9,6 +9,7 @@ import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { carregarTudo, repor } from './arnes.js';
+import { validar } from '../worker/src/lib/fine.js';
 import { janelasFalsas, menuDe } from './lib/dom.js';
 
 const app = carregarTudo();
@@ -278,5 +279,36 @@ describe('KAN-262: uma hipoteca por guardar não tem o caixote vermelho', () => 
   test('num imóvel novo, nenhuma hipoteca tem o caixote', () => {
     app.pForm = app.normProp({ id: 'NOVO', loans: [{ id: 'L3' }] });
     assert.doesNotMatch(app.loanSect(app.pForm.loans[0], 0), caixote);
+  });
+});
+
+describe('KAN-264: um banco que a app não conhece não torna o documento suspeito', () => {
+  /* O que o servidor devolve de um documento e o que a janela da hipoteca diz.
+     Recebe: bruto — o que o modelo leu.
+     Devolve: {ignorados, lido} — os recusados pelo servidor e o texto da janela. */
+  function ler(bruto) {
+    const r = validar(bruto);
+    app.CW.user = { id: 'EU' };
+    app.db.properties = [app.normProp({ id: 'P', name: 'T2', loans: [{ id: 'L1' }] })];
+    app.pForm = app.normProp(JSON.parse(JSON.stringify(app.prop('P'))));
+    const l = app.pForm.loans[0];
+    app.fineAplicar(l, r.campos, app.fineDe('L1'), r.ignorados, r.produtos, r.prestacaoComProdutos);
+    return { ignorados: r.ignorados, lido: texto(app.fineMiolo(l)) };
+  }
+  const CERTO = { banco: 'Banco Pequeno de Teste', montante: 150000, prazo_meses: 360, tipo_taxa: 'fixa', taxa_fixa: 3.5 };
+
+  test('o banco desconhecido fica só em «Ficou por ler», e o resto entra', () => {
+    const r = ler(CERTO);
+    assert.deepEqual(r.ignorados, ['bank']);
+    assert.match(r.lido, /Ficou por ler: o banco/);
+    assert.doesNotMatch(r.lido, /não fazem sentido|de confiança/);
+    assert.equal(app.pForm.loans[0].capitalInicio, 150000);
+  });
+
+  test('os valores fora de gama continuam a avisar, com ou sem um banco desconhecido, e sem o citar', () => {
+    const r = ler(Object.assign({}, CERTO, { montante: 99999999, prazo_meses: 9999 }));
+    assert.match(r.lido, /O documento traz valores que não fazem sentido num crédito \(o capital e o prazo\)\. Pode não ser de confiança: confirma cada campo/);
+    const b = ler(Object.assign({}, CERTO, { banco: 'BPI', montante: 99999999 }));
+    assert.match(b.lido, /não fazem sentido num crédito \(o capital\)/);
   });
 });
