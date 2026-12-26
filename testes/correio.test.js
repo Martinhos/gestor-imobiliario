@@ -236,7 +236,7 @@ describe('o que cada email diz, e como chega', () => {
 
   test('sem número, o assunto da resposta não leva espaço antes dos dois pontos', () => {
     assert.equal(cartaRespostaPedido({}, 'Ajuda', 'y').assunto, 'Respondemos ao teu pedido: Ajuda');
-    assert.equal(cartaRespostaPedido({}, 'Ajuda', 'y', 'T1').assunto, 'Respondemos ao teu pedido #T1 Ajuda');
+    assert.equal(cartaRespostaPedido({}, 'Ajuda', 'y', 'T1').assunto, 'Respondemos ao teu pedido #T1 · Ajuda');
   });
 });
 
