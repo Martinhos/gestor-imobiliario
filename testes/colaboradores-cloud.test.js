@@ -596,8 +596,8 @@ const ESTADO_FICHAS = () => {
   );
   st.records.push({ houseId: 'H1', kind: 'tx', id: 'T2', updatedAt: 5, author: 'EU', createdBy: 'EU',
     data: { id: 'T2', label: 'Condomínio', propertyId: 'H1', amount: 40, kind: 'expense', date: '2026-02-01', paidBy: 'ZE' } });
-  st.profiles.push({ userId: 'ZE', name: '[deleted]', data: null }, { userId: 'JOAO', name: 'João', data: null });
-  st.people.push({ id: 'ZE', name: '[deleted]', kind: 'owner' }, { id: 'JOAO', name: 'João', kind: 'collab', roleName: 'Contabilista' });
+  st.profiles.push({ userId: 'ZE', name: 'Conta apagada', data: null }, { userId: 'JOAO', name: 'João', data: null });
+  st.people.push({ id: 'ZE', name: 'Conta apagada', kind: 'owner' }, { id: 'JOAO', name: 'João', kind: 'collab', roleName: 'Contabilista' });
   return st;
 };
 
@@ -645,11 +645,11 @@ describe('db.owners e os colaboradores por casa', () => {
     d = app.rebuildDb(ESTADO_FICHAS());
   });
 
-  test('quem só é referido num movimento («[deleted]», ex-comproprietário) continua a virar ficha; o colaborador puro não', () => {
+  test('quem só é referido num movimento (uma conta apagada, um ex-comproprietário) continua a virar ficha; o colaborador puro não', () => {
     const ids = JSON.parse(JSON.stringify(d.owners.map((o) => o.id).sort()));
     assert.deepEqual(ids, ['ANA', 'EU', 'RUI', 'ZE']);
     const ze = d.owners.find((o) => o.id === 'ZE');
-    assert.equal(ze.name, '[deleted]');
+    assert.equal(ze.name, 'Conta apagada');
     assert.equal(ze._userId, 'ZE');
     assert.ok(!d.owners.some((o) => o.id === 'MARIA' || o.id === 'JOAO'), 'os colaboradores ficam em CW.pessoas');
     assert.equal(app.CW.pessoas.JOAO.kind, 'collab');

@@ -1319,7 +1319,7 @@ async function purgarConta(env, uid) {
       ...apagarPedidosDaConta(env, uid),
       // lápide: a identidade some, as referências ficam legíveis
       env.DB.prepare(
-        `UPDATE users SET name = '[deleted]', email = 'apagado-' || id || '@invalido.local',
+        `UPDATE users SET name = 'Conta apagada', email = 'apagado-' || id || '@invalido.local',
            pass_hash = '', pass_salt = '', google_sub = NULL, apple_sub = NULL,
            rasto_escolha = NULL, rasto_escolha_at = NULL,
            foto_versao = NULL, foto_origem = NULL,

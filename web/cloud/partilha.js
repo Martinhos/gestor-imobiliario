@@ -1259,8 +1259,8 @@ CW.deleteAccount = function () {
     '<div class="hint u-c-v-danger"><b>Isto não se pode desfazer.</b> Vais apagar ' + mine +
     ' imóvel' + (mine === 1 ? '' : 'is') + ', com os contratos, movimentos e pessoas que lhes pertencem, ' +
     'e deixas de ter contas ligadas à tua.</div>' + fraseApagarContaAosOutros() +
-    '<div class="hint">Nas casas de outras pessoas onde tenhas ficado registado (num movimento pago por ti, por exemplo), o teu nome ' +
-    'passa a aparecer como <b>[deleted]</b>. As casas que os outros partilharam contigo deixam de estar ligadas a ti — os dados deles não são apagados.</div>' +
+    '<div class="hint">Onde o teu nome ficou num registo das casas de outras pessoas (um movimento pago por ti, por exemplo), passa a ler-se ' +
+    '<b>Conta apagada</b>. Deixas de ver as casas que outras pessoas partilharam contigo, e os dados dessas pessoas não são apagados.</div>' +
     '<div class="hint">Se quiseres guardar os teus registos, cancela e faz primeiro uma cópia de segurança ' +
     'em Definições → Importar e cópias → Guardar cópia.</div>' +
     '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_del_c" class="u-tt-uppercase" placeholder="APAGAR" autocomplete="off"></label>' +
@@ -1440,7 +1440,7 @@ var PERGUNTAS_FREQUENTES = [
   { id: 'pdf', pergunta: 'O contrato em PDF serve para assinar?', resposta: 'É uma <b>minuta genérica</b>, não validada por advogado. Usa-a como ponto de partida e pede revisão profissional antes de assinar — a lei do arrendamento muda e cada caso é um caso.' },
   { id: 'tema', pergunta: 'A app não muda para o modo escuro do telemóvel', resposta: 'Em <b>Definições → Tema</b>, escolhe «Automático». No Samsung Internet, o browser escurece as páginas à força e a app pode aparecer clara: em <b>Samsung Internet → Definições → Labs → Usar o tema escuro do site</b>, o Automático passa a seguir o telemóvel; ou escolhe «Escuro» aqui. A escolha é por aparelho.' },
   { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b> está o APK, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
-  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga os teus imóveis, contratos e movimentos e os pedidos de ajuda que escreveste, e a tua conta deixa de estar ligada às outras. Nas casas partilhadas, o teu nome passa a «[deleted]» para os outros. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
+  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga os teus imóveis, contratos e movimentos e os pedidos de ajuda que escreveste, e a tua conta deixa de estar ligada às outras. Nas casas partilhadas, quem as partilhava contigo passa a ler «Conta apagada» no lugar do teu nome. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
 ];
 
 var perguntasAbertas = {};   // que perguntas estão abertas (vale enquanto a app está aberta)

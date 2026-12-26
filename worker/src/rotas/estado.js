@@ -459,7 +459,7 @@ export async function rotasEstado(c) {
     // ids apenas referidos em movimentos das casas visíveis (quem pagou ou
     // recebeu, incluindo contas já apagadas) e quem escreveu cada registo:
     // entram só com o nome, para as referências continuarem legíveis —
-    // "[deleted]" quando a conta se foi.
+    // «Conta apagada» quando a conta se foi.
     records.forEach((r) => {
       [r.author, r.created_by].forEach((u) => { if (u) soNome.add(u); });
       const d = r.proj || r.dados;
@@ -468,6 +468,8 @@ export async function rotasEstado(c) {
 
     const uidArr = [...new Set([...userIdSet, ...soNome])];
     const userRows = await inChunks(uidArr, 'SELECT id, name FROM users WHERE id IN ({IN})');
+    // as contas apagadas até 2026-12-26 ficaram na base com «[deleted]»: saem com o nome de agora
+    userRows.forEach((u) => { if (u.name === '[deleted]') u.name = 'Conta apagada'; });
     const fullArr = [...comPerfil];
     const profRecs = await inChunks(fullArr,
       `SELECT user_id, data FROM user_records

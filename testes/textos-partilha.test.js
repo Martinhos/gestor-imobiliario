@@ -7,7 +7,8 @@ import { test, describe, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarTudo, repor, limpar } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
-import { ambiente, conta, pedir, resp, casa, cargo, convidar } from './lib/api.js';
+import { ambiente, conta, pedir, resp, estado, casa, registo, comproprietario, cargo, convidar } from './lib/api.js';
+import { purgeAccount } from '../worker/src/lib/acesso.js';
 
 const app = carregarTudo();
 afterEach(() => repor(app));
@@ -199,5 +200,38 @@ describe('KAN-401: uma ligação que já não serve diz o que se passou e a quem
     assert.deepEqual(await abrir(env, '/api/grupo/' + t), [200, undefined]);
     await env.DB.prepare('UPDATE shared_group_links SET expires_at = ?').bind(Date.now() - 1000).run();
     assert.deepEqual(await abrir(env, '/api/grupo/' + t), [404, FRASE]);
+  });
+});
+
+describe('KAN-396: uma conta apagada lê-se «Conta apagada», e nunca «[deleted]»', () => {
+  test('quem fica lê o nome novo nos registos, também das contas apagadas antes de hoje', async () => {
+    const env = ambiente();
+    const ana = await conta(env, 'Ana'), rui = await conta(env, 'Rui');
+    await casa(env, ana, 'H1', { name: 'T2' });
+    await comproprietario(env, ana, rui, ['H1']);
+    await registo(env, 'H1', 'tx', 'T1', { id: 'T1', label: 'Obras', propertyId: 'H1', amount: 40, kind: 'expense', date: '2026-02-01', paidBy: rui.id }, ana);
+    const nome = async () => (await estado(env, ana)).people.find((p) => p.id === rui.id).name;
+    assert.equal(await nome(), 'Rui');
+    await purgeAccount(env, rui.id);
+    assert.equal((await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(rui.id).first()).name, 'Conta apagada');
+    assert.equal(await nome(), 'Conta apagada');
+    // uma lápide de antes: na base continua o nome antigo, e nada o migra
+    await env.DB.prepare("UPDATE users SET name = '[deleted]' WHERE id = ?").bind(rui.id).run();
+    const st = await estado(env, ana);
+    assert.doesNotMatch(JSON.stringify(st), /\[deleted\]/);
+    entrar();
+    const d = app.rebuildDb(JSON.parse(JSON.stringify(st)));
+    assert.equal(d.owners.find((o) => o.id === rui.id).name, 'Conta apagada');
+  });
+
+  test('a janela de apagar a conta e a pergunta frequente dizem o mesmo', () => {
+    const { janelas } = entrar();
+    app.CW.deleteAccount();
+    const j = ler(janelas[0].b);
+    assert.match(j, /Onde o teu nome ficou num registo das casas de outras pessoas \(um movimento pago por ti, por exemplo\), passa a ler-se Conta apagada\s?\./);
+    assert.match(j, /Deixas de ver as casas que outras pessoas partilharam contigo, e os dados dessas pessoas não são apagados\./);
+    const faq = ler(app.PERGUNTAS_FREQUENTES.find((q) => q.id === 'conta').resposta);
+    assert.match(faq, /quem as partilhava contigo passa a ler «Conta apagada» no lugar do teu nome\./);
+    assert.doesNotMatch(j + faq, /deleted|registado/);
   });
 });
