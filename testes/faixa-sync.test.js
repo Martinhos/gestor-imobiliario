@@ -137,6 +137,17 @@ describe('a faixa (cloud/entrada.js:setSyncBadge)', () => {
     assert.doesNotMatch(zero.el.innerHTML, /por enviar/);
   });
 
+  test('«recusa» (o servidor não aceitou o envio) conta o que falta e diz que segue sozinho; o «ok» tira-a', () => {
+    const { app, el } = comFaixa(0);
+    app.setSyncBadge('recusa', 1);
+    assert.equal(el.className, 'fora');
+    assert.equal(texto(el), '1 alteração por enviar. Está guardada neste aparelho e envia-se sozinha quando o servidor responder.');
+    app.setSyncBadge('recusa', 3);
+    assert.equal(texto(el), '3 alterações por enviar. Estão guardadas neste aparelho e enviam-se sozinhas quando o servidor responder.');
+    app.setSyncBadge('ok');
+    assert.deepEqual(el.filho.classes, ['sai']);
+  });
+
   test('o n dado ganha à contagem; sem n, conta a nuvem (pendentesLocais); sem a nuvem, zero', () => {
     const a = comFaixa(7);
     a.app.setSyncBadge('off', 2);
