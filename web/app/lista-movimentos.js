@@ -316,7 +316,7 @@ function useTemplateNew(){
   pickModal('Usar modelo',tp.map(x=>({v:x.id,label:x.name,sub:(KIND[x.tx.kind]||{}).short+(x.tx.amount?' · '+euro2(x.tx.amount):'')+(x.tx.propertyId?' · '+propName(x.tx.propertyId):''),icon:'file'})),
     o=>{chamarServico('recurring','newFromTemplate',o.v)},
     `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTplForTx()">${ic('plus',15)} Adicionar modelo</button>
-     <div class="hint u-mt-8px">Ao guardar, o modelo fica criado e o movimento é registado. Os modelos gerem-se em Dinheiro → Planeados.</div>`);
+     <div class="hint u-mt-8px">Ao guardar, o modelo fica adicionado e o movimento é registado. Os modelos gerem-se em Dinheiro → Planeados.</div>`);
 }
 /* criar um modelo a meio de “novo movimento”: guarda o modelo E regista o movimento
    Devolve: nada — abre o fluxo do modelo novo. */
