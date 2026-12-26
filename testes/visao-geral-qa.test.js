@@ -107,7 +107,7 @@ const eixo = (parte) => [...parte.matchAll(/text-anchor="middle">([^<]*)<\/text>
 
 const MESES_DA_JANELA = ['out 2025', 'nov 2025', 'dez 2025', 'jan 2026', 'fev 2026', 'mar 2026', 'abr 2026', 'mai 2026', 'jun 2026', 'jul 2026', 'ago 2026', 'set 2026'];
 // o acumulado é o do ano corrente, de janeiro ao mês corrente (o ticket de QA 87084237)
-const ACUM = 'Cashflow acumulado ' + ANO;
+const ACUM = 'Fluxo de caixa acumulado ' + ANO;
 const MESES_DO_ANO = MESES_DA_JANELA.slice(3);
 
 describe('as entradas e saídas nos últimos 12 meses, e o acumulado no ano', () => {
@@ -128,16 +128,16 @@ describe('as entradas e saídas nos últimos 12 meses, e o acumulado no ano', ()
     igual(serie(b.lido, 'Despesas'), [0, 0, 0, 0, 0, -250, 0, 0, 0, 0, 0, 0].map(e));
   });
 
-  test('o acumulado: «Cashflow acumulado 2026», de jan a set 2026, sem divisão, e a chave de sempre para a ordem dos cartões', () => {
+  test('o acumulado: «Fluxo de caixa acumulado 2026», de jan a set 2026, sem divisão, e a chave de sempre para a ordem dos cartões', () => {
     const html = app.vDashboard();
-    assert.doesNotMatch(html, />Cashflow acumulado<\/h3>/, 'o título leva o ano');
+    assert.doesNotMatch(html, />Fluxo de caixa acumulado<\/h3>/, 'o título leva o ano');
     const a = cartao(html, ACUM);
     igual(a.lido.rot, MESES_DO_ANO, 'de janeiro ao mês corrente');
     assert.doesNotMatch(a.parte, /gdivisao/, 'um ano só não tem divisão');
     const ex = eixo(a.parte);
     assert.equal(ex[0], 'jan');
     assert.ok(!ex.some((x) => /\d/.test(x)), 'o eixo leva só o mês');
-    assert.match(a.parte, /aria-label="Cashflow acumulado 2026/, 'o desenho diz o mesmo título');
+    assert.match(a.parte, /aria-label="Fluxo de caixa acumulado 2026/, 'o desenho diz o mesmo título');
     const i = html.lastIndexOf('<div class="card', html.indexOf('>' + ACUM + '</h3>'));
     assert.match(html.slice(i, i + 200), /data-bloco="card:Cashflow acumulado"/,
       'o ano muda, a chave da ordem guardada (cloud/painel.js:dashKey) não');
@@ -235,7 +235,7 @@ describe('no dia 1 de novembro', () => {
     assert.match(b.parte, /<line class="gdivisao" [^>]*\/><text [^>]*>2026<\/text>/, 'a divisão antes de janeiro');
     assert.equal(serie(b.lido, 'Receita')[11], app2.euro2(0), 'novembro ainda vazio');
     assert.equal(serie(b.lido, 'Receita')[10], app2.euro2(800));
-    const a = cartao(html, 'Cashflow acumulado 2026');
+    const a = cartao(html, 'Fluxo de caixa acumulado 2026');
     assert.equal(a.lido.rot[0], 'jan 2026', 'o acumulado começa em janeiro');
     assert.equal(a.ler, 10, 'novembro, e não outubro');
     assert.equal(a.lido.rot[a.ler], 'nov 2026');
@@ -292,8 +292,8 @@ describe('o seletor da Visão geral filtra por proprietário', () => {
     const html = app.vDashboard();
     assert.equal(app.dashProp, 'g:o:o2');
     assert.match(html, /<h3 class="title vg-tit">Proprietário · Bruno Dono<\/h3>/, 'o Portefólio diz o proprietário');
-    const i = html.indexOf('Cashflow por imóvel');
-    assert.ok(i > -1, 'vários imóveis: o cashflow por imóvel aparece');
+    const i = html.indexOf('>Fluxo de caixa por imóvel<');
+    assert.ok(i > -1, 'vários imóveis: o fluxo de caixa por imóvel aparece');
     const porImovel = html.slice(i, html.indexOf('Renda por contrato', i));
     assert.match(porImovel, /T1 Porto/);
     assert.match(porImovel, /T0 Faro/);

@@ -273,7 +273,7 @@ function prjFluxos(rows,anos){
   const g=cBars(rows.map(r=>[{label:'Rendas',value:r.rent,color:COR_SERIE.receita},{label:'IRS',value:-r.irs,color:PAL[4]},
     {label:'Despesas',value:-r.exp,color:COR_SERIE.despesa},{label:'Prestações',value:-r.loan,color:COR_SERIE.prestacao}]),anos,{h:200,titulo:'Entradas e saídas por ano'});
   const cf=comCf?`<div class="prj-cfs" aria-hidden="true">${rows.map(r=>`<span class="${r.cf<0?'neg':'pos'}">${euro(r.cf)}</span>`).join('')}</div>`:'';
-  return prjCartao(comCf?'Entradas, saídas e cashflow por ano':'Entradas e saídas por ano','rendas para cima; IRS, despesas e prestações para baixo',g+cf,'prj-fluxos');
+  return prjCartao(comCf?'Entradas, saídas e fluxo de caixa por ano':'Entradas e saídas por ano','rendas para cima; IRS, despesas e prestações para baixo',g+cf,'prj-fluxos');
 }
 /* A tabela «Ano a ano» (a prancheta): uma coluna por contrato, as rendas, o
    IRS (sobre a renda bruta, D100), as despesas, as prestações, o cashflow e —
@@ -282,7 +282,7 @@ function prjFluxos(rows,anos){
    Devolve: o HTML do cartão (string). */
 function prjTabela(rows,act,debtY,comDivida){
   return prjCartao('Ano a ano','uma coluna por contrato · IRS sobre a renda bruta, no ano das rendas',`<div class="tablewrap"><table class="table ana-fixa prj-tabela"><thead><tr>
-    <th>Ano</th>${act.map(c=>`<th>${esc(ctName(c))}</th>`).join('')}<th>Rendas</th><th>IRS</th><th>Despesas</th><th>Prestações</th><th>Cashflow</th>${comDivida?'<th>Dívida no fim</th>':''}</tr></thead><tbody>
+    <th>Ano</th>${act.map(c=>`<th>${esc(ctName(c))}</th>`).join('')}<th>Rendas</th><th>IRS</th><th>Despesas</th><th>Prestações</th><th>Fluxo de caixa</th>${comDivida?'<th>Dívida no fim</th>':''}</tr></thead><tbody>
     ${rows.map((r,i)=>`<tr><td><b>${r.yr}</b></td>${r.per.map(v=>`<td>${v?euro(v):'—'}</td>`).join('')}
       <td class="pos"><b>${euro(r.rent)}</b></td><td>${euro(r.irs)}</td><td>${euro(r.exp)}</td><td>${euro(r.loan)}</td>
       <td class="${r.cf>=0?'pos':'neg'}"><b>${euro(r.cf)}</b></td>${comDivida?`<td>${euro(debtY[i])}</td>`:''}</tr>`).join('')}</tbody></table></div>`);
@@ -313,7 +313,7 @@ function vProjections(){
     ${kpi('Renda anual hoje',euro(first.rent),'','a preços de '+YEAR,WHY.rendaHoje,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',yearly:rows.map(r=>({label:r.yr,value:r.rent}))}))}
     ${kpi('Renda em '+last.yr,euro(last.rent),varRenda>=0?'pos':'neg',(varRenda>=0?'+':'')+pct(varRenda)+' acumulado',WHY.rendaFim,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',yearly:rows.map(r=>({label:r.yr,value:r.rent}))}))}
     ${kpi(n>1?'Rendas de '+first.yr+' a '+last.yr:'Rendas de '+first.yr,euro(sum(rows.map(r=>r.rent))),'',n+(n===1?' ano':' anos')+' · só contratos registados',WHY.totalPeriodo,()=>{let a=0;return {fmt:euro,yearlyTitle:'Acumulado ano a ano',yearly:rows.map(r=>({label:r.yr,value:a+=r.rent}))}})}
-    ${kpi('Cashflow em '+last.yr,euro(last.cf),last.cf>=0?'pos':'neg','com IRS, despesas e prestações',WHY.cashflowFim+baseTxt,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',extraTitle:'Prestações',yearly:rows.map(r=>({label:r.yr,value:r.cf,extra:euro(r.loan)}))}))}
+    ${kpi('Fluxo de caixa em '+last.yr,euro(last.cf),last.cf>=0?'pos':'neg','com IRS, despesas e prestações',WHY.cashflowFim+baseTxt,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',extraTitle:'Prestações',yearly:rows.map(r=>({label:r.yr,value:r.cf,extra:euro(r.loan)}))}))}
     ${comDivida?kpi('Dívida no fim de '+last.yr,euro(debtY[n-1]),'','pelo plano das hipotecas','O capital em dívida no fim de cada ano, somando os créditos em uso nos imóveis desta vista, pelo plano de cada hipoteca.',()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',yearly:rows.map((r,i)=>({label:r.yr,value:debtY[i]}))})):''}</div>
   ${prjRenovacoes(act,last)}
   <div class="cols">

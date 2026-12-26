@@ -45,7 +45,7 @@ describe('a jornada no lugar da vista geral', () => {
     semear(app, true);
     const html = app.vDashboard();
     assert.match(html, /<!--jornada-->/, 'a marca da jornada');
-    assert.doesNotMatch(html, /class="grid"|Receita|Cashflow|Entradas e saídas|chartbox|donutCard/, 'sem a fila dos indicadores nem os gráficos');
+    assert.doesNotMatch(html, /class="grid"|Receita|Fluxo de caixa|Entradas e saídas|chartbox|donutCard/, 'sem a fila dos indicadores nem os gráficos');
     assert.doesNotMatch(html, /Ainda não há nada registado/);
     const passos = fita(html);
     igual(passos.map((p) => [p.rotulo, p.classe]), [[PERFIL, 'feito'], [IMOVEIS, 'feito'], [CONTRATOS, 'atual'], [MOVS, '']]);

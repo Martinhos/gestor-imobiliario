@@ -152,7 +152,7 @@ function rentGrid(m,pid,eq){
   return `<div class="grid ava-metricas">${eq||''}
     ${kpi('Rentabilidade bruta',pct(m.grossYield),'','renda contratada ÷ valor, só imóveis arrendados',WHY.yieldBruto,()=>evoRatio('grossYield',pid))}
     ${kpi('Rentabilidade líquida',pct(m.cap),'','resultado anual, sem o crédito, ÷ valor de mercado',WHY.cap,()=>evoRatio('cap',pid))}
-    ${kpi('Sobre a aquisição',pct(m.coc),'','cashflow ÷ '+euro(m.purchase)+' de aquisição',WHY.aquisicao,()=>evoRatio('coc',pid))}
+    ${kpi('Sobre a aquisição',pct(m.coc),'','fluxo de caixa ÷ '+euro(m.purchase)+' de aquisição',WHY.aquisicao,()=>evoRatio('coc',pid))}
     ${kpi('Dívida face ao valor',pct(m.ltv),'',euro(m.debt)+' em dívida ÷ valor',WHY.ltv,()=>evoRatio('ltv',pid))}</div>`;
 }
 /* O herói da Avaliação (a prancheta): o valor de mercado e o valor por
@@ -191,7 +191,7 @@ function avaHeroi(m,valuation,diff,p){
     </div></section>`;
 }
 /* a conta de exploração (a prancheta): rendas, despesas, o resultado sem o crédito em destaque,
-   prestações, amortizações antecipadas (só quando as há) e o cashflow. O que
+   prestações, amortizações antecipadas (só quando as há) e o fluxo de caixa. O que
    sai leva o «−» e a cor só quando há valor: sem hipotecas era «−0 €» a roxo.
    Recebe: m — as métricas do ano (metrics()).
    Devolve: o HTML do cartão (string). */
@@ -203,7 +203,7 @@ function contaCard(m){
     l('Rendas recebidas',euro(m.income),'pos')+sai('Despesas',m.op,'neg')
     +l('Resultado (sem o crédito)',euro(m.noi),'','ava-ce-noi')
     +sai('Prestações pagas',m.loan,'prest')+(m.amort?sai('Amortizações antecipadas',m.amort,'prest'):'')
-    +l('Cashflow',euro(m.cf),m.cf<0?'neg':'','ava-ce-cf'),'ava-conta');
+    +l('Fluxo de caixa',euro(m.cf),m.cf<0?'neg':'','ava-ce-cf'),'ava-conta');
 }
 /* O cartão ao lado da conta de exploração (a prancheta): as contas entre
    proprietários — quem tem a receber e quem tem a pagar, o plano que as acerta
@@ -254,7 +254,7 @@ function avaDonos(p){
   return os.map(o=>((owner(o)||{}).name||'?')+' '+pct(shareOf(p,o),0)).join(' · ');
 }
 /* A tabela «Por imóvel» (a prancheta): uma linha por imóvel do âmbito, com a
-   ocupação, o valor, a renda anual, o resultado anual, os rácios e o cashflow
+   ocupação, o valor, a renda anual, o resultado anual, os rácios e o fluxo de caixa
    do ano, e por baixo o que cada coluna conta — os números dos cartões de cada imóvel, na quota-parte do
    proprietário filtrado. Tocar numa linha abre a ficha do imóvel (repFoco).
    Recebe: list — os imóveis (com a permissão de ver a avaliação); pid — o
@@ -271,9 +271,9 @@ function avaTabela(list,pid){
       <td class="${x.cf<0?'neg':''}"><b>${euro(x.cf)}</b></td></tr>`};
   const sub=list.length+' '+(list.length===1?'imóvel':'imóveis')+(pid?' · grupo '+esc((grp(String(pid).slice(2))||{}).name||''):'')+' · toca numa linha para abrir a avaliação do imóvel';
   return avaCartao('Por imóvel',sub,`<div class="tablewrap"><table class="table ana-fixa ava-tabela"><thead><tr>
-    <th>Imóvel</th><th class="u-ta-left">Ocupação</th><th>Valor</th><th>Renda anual</th><th class="u-ws-normal">Resultado\u00a0anual (sem\u00a0o\u00a0crédito)</th><th class="u-ws-normal">Rentabilidade bruta</th><th class="u-ws-normal">Rentabilidade líquida</th><th class="u-ws-normal">Dívida\u00a0face ao\u00a0valor</th><th>Cashflow</th></tr></thead>
+    <th>Imóvel</th><th class="u-ta-left">Ocupação</th><th>Valor</th><th>Renda anual</th><th class="u-ws-normal">Resultado\u00a0anual (sem\u00a0o\u00a0crédito)</th><th class="u-ws-normal">Rentabilidade bruta</th><th class="u-ws-normal">Rentabilidade líquida</th><th class="u-ws-normal">Dívida\u00a0face ao\u00a0valor</th><th class="u-ws-normal">Fluxo de\u00a0caixa</th></tr></thead>
     <tbody>${list.map(linha).join('')}</tbody></table></div>
-    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações do crédito. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor.</p>`,'ava-por-imovel');
+    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações do crédito. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor. Fluxo de caixa: o que sobra depois de pagas as prestações.</p>`,'ava-por-imovel');
 }
 /* os dois gráficos, lado a lado: rendas, despesas e prestações mês a mês nos
    últimos 12 meses de registos (metricas.js:janelaMeses, a decisão do Martinho
@@ -441,7 +441,7 @@ Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impo
 Valor de mercado: ${euro(m.value)} · em dívida ${euro(m.debt)} · líquido ${euro(m.value-m.debt)}
 Valor por rendimento ${euro(v.valuation)} (resultado anual de ${euro(m.noiAnual)}, sem o crédito, para uma rentabilidade de ${pct(capTargetFrac())}) · diferença ${diffKpi(v.diff).v}
 
-Rendas ${euro(m.income)} · gastos ${euro(m.op)} · resultado sem o crédito ${euro(m.noi)} · prestações ${euro(m.loan)}${m.amort?' · amortizações antecipadas '+euro(m.amort):''} · cashflow ${euro(m.cf)}
+Rendas ${euro(m.income)} · gastos ${euro(m.op)} · resultado sem o crédito ${euro(m.noi)} · prestações ${euro(m.loan)}${m.amort?' · amortizações antecipadas '+euro(m.amort):''} · fluxo de caixa ${euro(m.cf)}
 Rentabilidade bruta ${pct(m.grossYield)} · rentabilidade líquida ${pct(m.cap)} · sobre a aquisição ${pct(m.coc)} · dívida face ao valor ${pct(m.ltv)}
 ${(()=>{const b=ownerBalances(null),ks=Object.keys(b);
   return ks.length?'\nCONTAS ENTRE PROPRIETÁRIOS\n'+ks.map(k=>`  ${(owner(k)||{}).name}: ${b[k]>0?'a receber ':(b[k]<0?'a pagar ':'')}${euro2(Math.abs(b[k]))}`).join('\n'):''})()}
@@ -450,7 +450,7 @@ POR IMÓVEL
 ${m.props.map(p=>{const x=metrics(YEAR,p.id,{share:true}),vp=valuationOf(x.noiAnual,x.value);
   return `  ${p.name} [${propStatus(p).label}]${ownerNames(p)?' — '+ownerNames(p):''}${sh(p)<1?' · quota-parte '+pct(sh(p),0):''}
     Valor ${euro(x.value)} · avaliação por rendimento ${euro(vp.valuation)} · diferença ${diffKpi(vp.diff).v}
-    Renda ${euro(rentOf(p)*sh(p))}/mês · cashflow ${euro(x.cf)}
+    Renda ${euro(rentOf(p)*sh(p))}/mês · fluxo de caixa ${euro(x.cf)}
 ${activeContracts(p.id).map(c=>`      ${c.roomId?roomName(p,c.roomId):'Imóvel inteiro'}: ${ctNames(c)} — ${euro(c.rent)}`).join('\n')}`}).join('\n')}
 `;
 }

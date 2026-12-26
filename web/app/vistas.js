@@ -817,7 +817,7 @@ function kpiPorque(id){document.getElementById(id).classList.toggle('open')}
    o (opcional) — o que a Visão geral acrescenta ao cartão sem mudar os outros
    ecrãs: cls (classes a juntar ao cartão), cor (a cor da série, para a
    bolinha antes do rótulo — vem do tema.js:COR_SERIE, nunca um hex à mão),
-   serie (a cor das linhas da janela, quando não é a da bolinha — o Cashflow
+   serie (a cor das linhas da janela, quando não é a da bolinha — o Fluxo de caixa
    tem a bolinha do tema escuro, por o cartão ser escuro) e extra (HTML de uma
    linha a mais, entre a série e o rodapé) e janela (verdadeiro: o porquê
    abre numa janela, como os da Visão geral, e o cartão não cresce — os
@@ -873,7 +873,7 @@ function tabelaDoKpi(k,d,fmt){
    mostra a série mês a mês, a ano a ano e a tabela. Se o evo falhar ou não
    devolver nada, simplesmente não abre.
    As duas linhas levam a cor da série do cartão (o contrato: Receita --in,
-   Despesas --out, Prestações --loan, Cashflow --accent), e sem ela o cobalto
+   Despesas --out, Prestações --loan, Fluxo de caixa --accent), e sem ela o cobalto
    — o «Ano a ano» chegou a sair no laranja das despesas em todos os cartões,
    a Receita incluída. O «Mês a mês» acaba no mês corrente
    (vistas.js:mesesAMostrar): os meses que ainda não chegaram desenhavam-se a
@@ -986,10 +986,10 @@ const WHY={
   receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, a AT conta a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a Declaração já a conta.',
   despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações do crédito.',
   prestacoes:'Capital, juros e selo das prestações. Separado das despesas porque parte é poupança, não custo. As amortizações antecipadas ficam à parte, no rodapé.',
-  cashflow:'Receita menos despesas, prestações e amortizações antecipadas. É o dinheiro que saiu mesmo da carteira — uma amortização também sai, embora seja capital e não custo.',
+  cashflow:'O que sobra do que entrou: a receita menos as despesas, as prestações e as amortizações antecipadas. Se for negativo, o que falta saiu do teu bolso. Uma amortização também conta como saída, embora baixe a dívida.',
   yieldBruto:'As rendas de um ano, pelos contratos em vigor, a dividir pelo valor de mercado das casas arrendadas. Não desconta despesas nem impostos; serve para comparar com os anúncios.',
   cap:'O que as casas rendem depois das despesas, a dividir pelo valor de mercado. As prestações do crédito ficam de fora: mede a casa, e não o empréstimo. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
-  aquisicao:'Cashflow do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o que rendeu só o dinheiro que saiu do teu bolso: para isso, ao preço descontava-se o que o banco emprestou.',
+  aquisicao:'O fluxo de caixa do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o que rendeu só o dinheiro que saiu do teu bolso: para isso, ao preço descontava-se o que o banco emprestou.',
   ltv:'Quanto deves face ao que as casas valem: a dívida a dividir pelo valor de mercado. Com 40%, deves 40 € por cada 100 € de valor. Quanto mais baixo, menos pesa a dívida.',
   valorIntro:'O valor de mercado que introduziste na ficha do imóvel. É a tua estimativa, não um cálculo.',
   valorRend:'Quanto podias pagar hoje por um imóvel para ele te dar a rentabilidade que queres ter: o resultado anual (rendas menos despesas, sem o crédito) a dividir por essa rentabilidade. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',

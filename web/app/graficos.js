@@ -428,7 +428,7 @@ function divisoesSvg(divisoes,xDe,n,y0,y1){
    o eixo os leva encurtados — o eixo das projeções diz «30», e a leitura «2030»;
    ler=i deixa a leitura acesa na coluna i antes de alguém tocar (cabecaDaLeitura);
    lerFmt escreve a leitura e as dicas de outra maneira que o eixo (a Visão
-   geral lê o acumulado com os cêntimos, como o indicador do Cashflow, e o
+   geral lê o acumulado com os cêntimos, como o indicador «Fluxo de caixa», e o
    eixo fica curto).
    Substitui valores não finitos por 0 (mexe nos arrays recebidos).
    Recebe: series — array de séries {name, values, color} (values em números;

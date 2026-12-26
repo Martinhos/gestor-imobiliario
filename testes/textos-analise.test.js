@@ -273,3 +273,42 @@ describe('KAN-405: a Avaliação diz em português o que cada número é', () =>
     assert.doesNotMatch(a, /CSV/, 'a exportação é uma folha de cálculo');
   });
 });
+
+describe('KAN-410: «Fluxo de caixa» em vez de «Cashflow», em todos os ecrãs da análise', () => {
+  const INGLES = /cash ?flow|donut/i;
+  const contas = () => {
+    for (const id of ['casa', 'casa2']) { mov({ propertyId: id, kind: 'income', category: 'Rendas', amount: 900 }); mov({ propertyId: id, amount: 200 }); }
+    app.db.contracts.push(app.normContract({ id: 'C1', propertyId: 'casa', rent: 900, active: true, start: '2026-01-01' }));
+  };
+
+  test('a Visão geral: o cartão, o acumulado e o «por imóvel»; as chaves da ordem guardada são as de sempre', () => {
+    contas();
+    const h = app.vDashboard(), t = lido(h);
+    assert.match(h, /class="label">(?:<[^>]*>)*Fluxo de caixa</);
+    assert.match(t, /Fluxo de caixa acumulado 2026/);
+    assert.match(t, /Fluxo de caixa por imóvel/);
+    assert.doesNotMatch(t, INGLES);
+    // quem já arrumou a página não perde a ordem
+    assert.match(h, /data-bloco="card:Cashflow acumulado"/);
+    assert.match(h, /data-bloco="card:Cashflow por imóvel"/);
+  });
+
+  test('a Avaliação, as Projeções e o texto que se partilha', () => {
+    contas();
+    for (const [nome, h] of [['Avaliação', app.vReports()], ['Projeções', app.vProjections()], ['texto', app.reportText()]]) {
+      assert.match(lido(h), /[Ff]luxo de caixa/, nome);
+      assert.doesNotMatch(lido(h), INGLES, nome);
+    }
+  });
+
+  test('o «porquê» diz a conta sem jargão', () => {
+    assert.equal(app.WHY.cashflow, 'O que sobra do que entrou: a receita menos as despesas, as prestações e as amortizações antecipadas. ' +
+      'Se for negativo, o que falta saiu do teu bolso. Uma amortização também conta como saída, embora baixe a dívida.');
+    for (const k of Object.keys(app.WHY)) assert.doesNotMatch(app.WHY[k], INGLES, k);
+  });
+
+  test('as apresentações da Visão geral, da Avaliação e das Projeções', () => {
+    for (const id of ['dashboard', 'reports', 'projections']) assert.doesNotMatch(apresentacao(id), INGLES, id);
+    assert.match(apresentacao('dashboard'), /o fluxo de caixa, que é o que sobra\./);
+  });
+});

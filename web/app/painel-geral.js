@@ -62,7 +62,7 @@ function dashNomeDoFoco(pid){
    janela de um ano anterior são o acumulado DESSE ano, a contar de janeiro —
    dezembro de 2025 é o cashflow de 2025 inteiro, com os meses de antes da
    janela —, e de janeiro em diante o do ano corrente, cujo último mês bate
-   com o cartão Cashflow (metrics(YEAR).cf). Por isso as séries contam-se
+   com o cartão «Fluxo de caixa» (metrics(YEAR).cf). Por isso as séries contam-se
    desde janeiro do primeiro ano da janela e cortam-se no fim.
    Recebe: janela — array de {y, m}, do mais antigo para o mais recente
    (janelaMeses); pid — o imóvel, 'g:ID' ou 'g:o:UID' em foco; vazio/null para
@@ -138,7 +138,7 @@ function vDashboard(){
      de registos (metricas.js:janelaMeses, a decisão do Martinho de
      2026-11-01): a acabar no mês corrente, ou no último mês do ano com um
      movimento de data futura (a app aceita-os, e contam como sempre — o fim
-     do acumulado tem de bater com o cartão Cashflow). É a janela do
+     do acumulado tem de bater com o cartão «Fluxo de caixa»). É a janela do
      vistas.js:evoMoney, com o mesmo filtro de quem estende o fim: a silhueta
      dos indicadores mostra os mesmos meses. O eixo leva só o mês e a leitura
      o mês com o ano (rotulosDaJanela), e a passagem de dezembro para janeiro
@@ -155,7 +155,7 @@ function vDashboard(){
      87084237, 2026-11-03): numa janela de 12 meses recomeçava a meio do
      gráfico, e o título diz o ano. A ordem guardada dos cartões continua a
      conhecê-lo pela chave de sempre (data-bloco, cloud/painel.js:dashKey). */
-  const janAno=janelaMeses(YEAR,naVista),rjAno=rotulosDaJanela(janAno),{am,cum}=vgSeriesDaJanela(janAno,pid),tituloAcum='Cashflow acumulado '+YEAR;
+  const janAno=janelaMeses(YEAR,naVista),rjAno=rotulosDaJanela(janAno),{am,cum}=vgSeriesDaJanela(janAno,pid),tituloAcum='Fluxo de caixa acumulado '+YEAR;
   const groups=inc.map((v,i)=>[{label:'Receita',value:v,color:COR_SERIE.receita},{label:'Despesas',value:-exp[i],color:COR_SERIE.despesa},{label:'Prestações',value:-ln[i],color:COR_SERIE.prestacao}]);
   /* o mês que a leitura dos dois gráficos mostra antes de alguém tocar (o
      canvas: «nov 2026 · Receita … · Despesas … · Prestações …»): o corrente,
@@ -187,13 +187,13 @@ function vDashboard(){
   const E=field=>{const f=()=>Object.assign(evoMoney(field,pid),{fmtValor:euro2});f.anual=true;return f};
   /* Os quatro indicadores do canvas: o rótulo com a bolinha da cor da série,
      o valor a tinta na letra dos títulos, a variação face ao ano anterior (a
-     faixa que o pintarSeriesKpi enche) e uma frase curta. O Cashflow é o
+     faixa que o pintarSeriesKpi enche) e uma frase curta. O Fluxo de caixa é o
      cartão azul-noite (.vg-kpi.cf); a bolinha dele leva a cor da série no tema
      ESCURO, porque o fundo dele é escuro nos dois temas. As Despesas e as
      Prestações são custos (.custo): a variação delas fica neutra, que um
      «▲» verde por cima de despesas que subiram dizia o contrário. */
   /* serie: a cor das linhas da janela (vistas.js:kpiModal), que é a da série
-     no tema — no Cashflow difere da bolinha, que é a do tema escuro */
+     no tema — no Fluxo de caixa difere da bolinha, que é a do tema escuro */
   const kp=(cls,cor,extra,serie)=>({cls:'vg-kpi'+(cls?' '+cls:''),cor,extra:extra||'',serie:serie||cor});
   /* os fluxos com os cêntimos (o canvas: «+5 000,00 € amortizados», «1 455,00
      €/mês»), como o «Total contratado» ao lado; os stocks (valor de mercado,
@@ -221,14 +221,14 @@ function vDashboard(){
     ${kpi('Receita',euro2(m.income),'','O que entrou este ano. Cauções e empréstimos não contam.',WHY.receita,E('income'),null,kp('',COR_SERIE.receita))}
     ${kpi('Despesas',euro2(m.op),'','Impostos, condomínio, seguros e obras. Sem prestações.',WHY.despesas,E('op'),null,kp('custo',COR_SERIE.despesa))}
     ${kpi('Prestações',euro2(m.loan),'','Capital, juros e imposto do selo das prestações.',WHY.prestacoes,E('loan'),null,kp('custo',COR_SERIE.prestacao,amortizado))}
-    ${kpi('Cashflow',euro2(m.cf),'','Receita − despesas − prestações − amortizações.',WHY.cashflow,E('cf'),null,kp('cf',COR_SERIE_ESCURO.cashflow,'',COR_SERIE.cashflow))}</div>
+    ${kpi('Fluxo de caixa',euro2(m.cf),'','Receita − despesas − prestações − amortizações.',WHY.cashflow,E('cf'),null,kp('cf',COR_SERIE_ESCURO.cashflow,'',COR_SERIE.cashflow))}</div>
   ${pid?'':orphanCard()}
   <div class="cols">
     ${vgCard('Entradas e saídas','últimos 12 meses',cBars(groups,rj.eixo,{h:GRAF_ALTURA,rotulos:rj.ler,divisoes:rj.divisoes,ler:mesLer,fmt:euro2,desceAoContrario:true})+DICA_DEDO)}
     ${vgCard(tituloAcum,esc(amortizacoes.join(' · ')),cLine([{name:'Acumulado',values:cum,color:COR_SERIE.cashflow}],rjAno.eixo,{h:GRAF_ALTURA,rotulos:rjAno.ler,divisoes:rjAno.divisoes,ler:mesLerAno,titulo:tituloAcum,lerFmt:euro2}),{bloco:'card:Cashflow acumulado'})}</div>
   <div class="cols">
     ${donutCard()}
-    ${(!pid||String(pid).startsWith('g:'))&&porImovel.length>1?vgCard('Cashflow por imóvel','',cHBars(porImovel,{fmt:euro2})+(notasImovel.length?`<p class="small vg-nota">${esc(notasImovel.join(' '))}</p>`:'')):''}
+    ${(!pid||String(pid).startsWith('g:'))&&porImovel.length>1?vgCard('Fluxo de caixa por imóvel','',cHBars(porImovel,{fmt:euro2})+(notasImovel.length?`<p class="small vg-nota">${esc(notasImovel.join(' '))}</p>`:''),{bloco:'card:Cashflow por imóvel'}):''}
     ${vgCard('Renda por contrato','€/mês, em vigor',rendas.length?cHBars(rendas,{fmt:euro2})+`<p class="small vg-nota num">Total contratado: ${euro2(sum(rendas.map(r=>r.value)))}/mês</p>`:'<p class="small">Nenhum contrato em vigor.</p>')}</div>
   <div class="cols">
     ${vgCard(pid?esc(dpName):'Portefólio','',portefolioHtml(portItens)+

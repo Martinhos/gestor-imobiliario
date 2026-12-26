@@ -359,7 +359,7 @@ describe('regressão: o que o go, o botão de filtros e os «depois de pintar» 
     assert.equal(app.addDays('2026-03-01', -1), '2026-02-28');
     assert.equal(app.dayInMonth(2026, 1, 31), '2026-02-28');
     assert.equal(app.deacc('Água Fria'), 'agua fria');
-    assert.equal(app.nomeDoTipo('debt'), 'Dívidas');
+    assert.equal(app.nomeDoTipo('debt'), 'Empréstimos');
     assert.equal(app.nomeDoTipo('xyz'), 'xyz');
   });
 

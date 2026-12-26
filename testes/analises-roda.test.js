@@ -68,7 +68,7 @@ describe('a fila de chips no sítio dos filtros', () => {
     assert.match(h, /^<div class="chips-fila mov-chips ana-chips" role="group" aria-label="Filtros da projeção"><span class="mov-chip"><div class="sel" id="sel_projSel">/);
     assert.doesNotMatch(h, /type="search"|mov-barra|mov-filt|class="fwrap|fpanel|fp-pe/, 'nem pesquisa, nem funil, nem painel');
     assert.doesNotMatch(h, /ana-pin|prjHorizonte|prjAumento|prjInflacao|Âmbito/, 'os números saíram da página');
-    assert.match(h, /Entradas e saídas por ano|Entradas, saídas e cashflow por ano/, 'a projeção continua');
+    assert.match(h, /Entradas e saídas por ano|Entradas, saídas e fluxo de caixa por ano/, 'a projeção continua');
   });
 
   test('Avaliação: o mesmo, com as ações da página na mesma linha', () => {
