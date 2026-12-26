@@ -39,7 +39,7 @@ describe('o contrato, em texto', () => {
       "'/api/collaborators/'", "'/api/share-link'", "'/api/ligar/'", "'/pedir'", "'/api/share-requests/'", "'/accept'", "'/reject'"]) {
       assert.ok(s.includes(rota), 'chama ' + rota);
     }
-    for (const t of ['Cargo guardado.', 'Ligação de convite criada — copia-a e envia.', 'Ligação copiada.', 'Convite revogado.',
+    for (const t of ['Cargo guardado.', 'Ligação de convite criada — copia-a e envia.', 'Ligação copiada.', 'Convite apagado.',
       'Colaborador removido — deixa de ver estes imóveis.', 'Ligação de partilha desativada — quem já pediu continua à espera da tua resposta.',
       'Pedido enviado — ', 'Partilha aceite: ', 'chaveDaLigacao()']) {
       assert.ok(s.includes(t), 'texto: ' + t);
@@ -268,7 +268,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     assert.match(j.corpo, /Gestor de visitas · Minha/, 'o cargo e os imóveis');
     assert.match(j.corpo, /CW\.copiar\('https:\/\/app\.rendorium\.com\/\?convite=a{64}'\)">Copiar ligação/);
     assert.match(j.corpo, /Serve uma vez · expira a 24\/10\/2030/);
-    assert.match(j.corpo, /Esta ligação só se vê agora\. Se a perderes, revoga o convite e cria outro\./);
+    assert.match(j.corpo, /Esta ligação só se vê agora\. Se a perderes, apaga o convite e cria outro\./);
     assert.match(j.rodape, />Feito</);
     assert.ok(!/\son[a-z]+=|\sstyle=/.test(j.corpo + j.rodape), 'nada em linha');
   });
@@ -307,9 +307,9 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     app.CW.revogarConvite('abc123');
     app.CW.removerColaborador('C1');
     await espera();
-    assert.deepEqual(esp.confirmados, ['Revogar convite', 'Remover colaborador']);
+    assert.deepEqual(esp.confirmados, ['Apagar o convite', 'Remover colaborador']);
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path), ['DELETE /api/collab-invites/abc123', 'DELETE /api/collaborators/C1']);
-    assert.deepEqual(esp.toasts, ['Convite revogado.', 'Colaborador removido — deixa de ver estes imóveis.']);
+    assert.deepEqual(esp.toasts, ['Convite apagado.', 'Colaborador removido — deixa de ver estes imóveis.']);
   });
 
   test('sair de um imóvel usa a linha de colaboração e diz de qual saí', async () => {

@@ -387,7 +387,7 @@ export async function rotasColaboradores(c) {
       'SELECT COUNT(*) AS n FROM collab_invites WHERE owner_id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at >= ?'
     ).bind(me.id, now()).first();
     if (((pendentes && pendentes.n) || 0) >= MAX_CONVITES_PENDENTES) {
-      return err(429, 'Tens ' + MAX_CONVITES_PENDENTES + ' convites por usar — revoga algum antes de criar outro.');
+      return err(429, 'Tens ' + MAX_CONVITES_PENDENTES + ' convites por usar. Apaga um para criares outro.');
     }
     const token = randomToken();
     const hash = await sha256hex(token);
