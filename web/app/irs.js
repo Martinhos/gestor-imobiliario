@@ -352,7 +352,7 @@ function irsReducao(c,ano){
 /* Os textos de cada campo do contrato que uma isenção pode pedir
    confirmado (o `pede` da versão), para o meio de uma frase. */
 const IRS_PEDE_TEXTO={
-  nrau3536:'sem confirmares que o contrato está sujeito aos arts. 35.º ou 36.º do NRAU, a isenção não conta',
+  nrau3536:'sem confirmares que o contrato está sujeito aos arts. 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU), a isenção não conta',
   alRegistado2022:'sem confirmares que o alojamento local estava registado e afeto a esse fim a 31/12/2022, e a inscrição do contrato nos prazos da lei, a isenção não conta'};
 /* A isenção de um contrato num ano, condição a condição. A isenção é a que o
    bloco fiscal indica (fisco.isencao), se a versão desse ano a tem na lista
@@ -433,8 +433,8 @@ function irsIsencaoAvaliada(c,ano){
   if(is.pedeIhru||is.prazoIhru){
     const env=/^\d{4}-\d{2}-\d{2}$/.test(String(f.ihru||''))?String(f.ihru):'';
     const prazo=/^\d{2}-\d{2}$/.test(String(is.prazoIhru||''))&&/^\d{4}-/.test(cel)?(Number(cel.slice(0,4))+1)+'-'+is.prazoIhru:'';
-    if(env&&prazo&&env>prazo)return falha('o contrato foi ao IHRU depois de '+dia(prazo)+': a isenção não conta');
-    if(!env&&(!prazo||today()>prazo))return falha('sem a data do envio ao IHRU, a isenção não conta');
+    if(env&&prazo&&env>prazo)return falha('o contrato foi ao Instituto da Habitação e da Reabilitação Urbana (IHRU) depois de '+dia(prazo)+': a isenção não conta');
+    if(!env&&(!prazo||today()>prazo))return falha('sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a isenção não conta');
   }
   return {is:is,motivo:'',aviso:aviso};
 }
@@ -511,7 +511,7 @@ function irsBeneficiosAvaliados(c,ano){
       if(p&&String(p.pais||'').trim())return 'o imóvel fica fora de Portugal: '+Q;
       if(b.vigenteAte&&a>Number(String(b.vigenteAte).slice(0,4)))return 'a lei só o tem em vigor até '+dia(b.vigenteAte)+': sem nova prorrogação, '+Q+' em '+a;
       if(b.taxa!=null&&irsIsencao(c,a))return 'o contrato já está isento de IRS';
-      if(b.tipos&&[].concat(b.tipos).indexOf(String(R.tipo||''))<0)return 'falta dizer se a reabilitação foi numa área de reabilitação urbana ou no NRAU';
+      if(b.tipos&&[].concat(b.tipos).indexOf(String(R.tipo||''))<0)return 'falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano (NRAU)';
       if(b.certificado&&R.certificado!==true)return 'sem o certificado da câmara (o início e a conclusão da reabilitação), '+Q;
       if(b.inicioDesde||b.inicioAte){
         const ini=data(R.inicio);

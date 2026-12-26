@@ -71,7 +71,7 @@ registarAnoIrs({
   revisto:'2026-11-17',
   entrega:{de:'2027-04-01',ate:'2027-06-30'},
   modelo:{oficial:false,
-    texto:'O Anexo F em vigor, o da Portaria 72-B/2025/1, serve também os rendimentos de 2026 (a Portaria 104/2026/1 manteve-o), e é o que a app segue. Não tem onde assinalar a taxa de 10 % nem o RSAA: a portaria do próximo ano, que costuma sair entre fevereiro e março, pode mudá-lo e trazer esses campos.'},
+    texto:'O Anexo F em vigor, o da Portaria 72-B/2025/1, serve também os rendimentos de 2026 (a Portaria 104/2026/1 manteve-o), e é o que a app segue. Não tem onde assinalar a taxa de 10 % nem o Regime Simplificado de Arrendamento Acessível (RSAA): a portaria do próximo ano, que costuma sair entre fevereiro e março, pode mudá-lo e trazer esses campos.'},
   /* Portaria 480-A/2025/1, de 30 de dezembro, art. 2.º: o IAS de 2026 é
      537,13 €. A dispensa dos recibos de 2027 mede as rendas de 2026 contra
      2 × 537,13 = 1 074,26 €. */
@@ -170,19 +170,19 @@ registarAnoIrs({
      As datas de baixo do PAA (1/7/2019) e do ex-alojamento local (1/1/2023)
      e o corte da renda antiga, como no irs-2025.js (N150). */
   isencoes:[
-    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'PAA',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento, o subarrendamento só é do programa quando o imóvel foi arrendado para subarrendar pelo IHRU, por um município ou por outra entidade pública (DL 68/2019, art. 2.º n.º 1 b) e c), na redação do DL 81/2020): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
+    {id:'paa',nome:'Programa de Apoio ao Arrendamento (PAA)',curto:'Programa de Apoio ao Arrendamento',quadro:'6D',codigo:'01',subTexto:'no Programa de Apoio ao Arrendamento, o subarrendamento só é do programa quando o imóvel foi arrendado para subarrendar pelo Instituto da Habitação e da Reabilitação Urbana (IHRU), por um município ou por outra entidade pública (DL 68/2019, art. 2.º n.º 1 b) e c), na redação do DL 81/2020): num imóvel que arrendas e subarrendas, a isenção não conta',lei:'DL 68/2019, art. 20.º; DL 97/2026, art. 15.º',
       desde:'2019-07-01',celebradoAte:'2026-08-31',finalidade:['hp','hnp'],
-      texto:'Contrato que já estava no Programa de Apoio ao Arrendamento: o programa acabou a 1 de setembro de 2026, mas estes contratos mantêm a isenção de IRS. Um contrato celebrado depois não pode ser do PAA.'},
-    {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'RSAA',quadro:'6D',codigo:'',subarrendamento:{quadro:'6E',codigo:''},lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
-      desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',desdeTexto:'celebrado antes de 01/09/2026, a isenção do RSAA está por confirmar: o DL 97/2026 não limita o regime aos contratos celebrados desde então, e a leitura de que as Finanças isentam as rendas destes desde setembro de 2026 ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com as Finanças antes de entregar',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
-      texto:'Contrato de habitação celebrado desde 1 de setembro de 2026, com a renda até ao limite da tipologia no concelho da Portaria 454/2026/1 (mais 10 % com estacionamento privativo e mais 10 % com certificado energético A ou superior; nos celebrados até 13 de outubro de 2026, os valores da Portaria 176/2019), e com pelo menos 3 anos (3 meses na residência temporária, com um fim transitório e o inquilino com residência fiscal noutro concelho). A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até 15 de janeiro do ano seguinte ao da celebração; sem isso não há isenção.'},
+      texto:'Contrato que já estava no Programa de Apoio ao Arrendamento: o programa acabou a 1 de setembro de 2026, mas estes contratos mantêm a isenção de IRS. Um contrato celebrado depois não pode entrar no programa.'},
+    {id:'rsaa',nome:'Regime Simplificado de Arrendamento Acessível (RSAA)',curto:'Regime Simplificado de Arrendamento Acessível',quadro:'6D',codigo:'',subarrendamento:{quadro:'6E',codigo:''},lei:'DL 97/2026, anexo III; Portaria 454/2026/1',
+      desde:'2026-09-01',pedeIhru:true,prazoIhru:'01-15',desdeTexto:'celebrado antes de 01/09/2026, a isenção do Regime Simplificado de Arrendamento Acessível (RSAA) está por confirmar: o DL 97/2026 não limita o regime aos contratos celebrados desde então, e a leitura de que as Finanças isentam as rendas destes desde setembro de 2026 ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com as Finanças antes de entregar',prazoMinimo:{hp:36,hnp:3},finalidade:['hp','hnp'],
+      texto:'Contrato de habitação celebrado desde 1 de setembro de 2026, com a renda até ao limite da tipologia no concelho da Portaria 454/2026/1 (mais 10 % com estacionamento privativo e mais 10 % com certificado energético A ou superior; nos celebrados até 13 de outubro de 2026, os valores da Portaria 176/2019), e com pelo menos 3 anos (3 meses na residência temporária, com um fim transitório e o inquilino com residência fiscal noutro concelho). A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do Instituto da Habitação e da Reabilitação Urbana (IHRU) até 15 de janeiro do ano seguinte ao da celebração; sem isso não há isenção.'},
     {id:'pma',nome:'Programa municipal de arrendamento acessível (PMA)',curto:'programa municipal',quadro:'6D',codigo:'02',subarrendamento:{quadro:'6E',codigo:'02'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de habitação a renda acessível: as rendas ficam isentas de IRS durante o contrato.'},
     {id:'pmae',nome:'Programa municipal de alojamento estudantil (PMAE)',curto:'alojamento estudantil municipal',quadro:'6D',codigo:'03',subarrendamento:{quadro:'6E',codigo:'03'},lei:'EBF art. 71.º-A',finalidade:['hp','hnp'],
       texto:'Contrato celebrado num programa municipal de alojamento para estudantes: as rendas ficam isentas de IRS durante o contrato.'},
-    {id:'prerau',nome:'Renda antiga: contrato anterior ao RAU, sujeito ao NRAU',curto:'renda antiga (anterior ao RAU)',quadro:'6H',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com as Finanças antes de contar com ela',lei:'EBF art. 46.º-A',
+    {id:'prerau',nome:'Renda antiga: contrato anterior ao Regime do Arrendamento Urbano (RAU) e sujeito ao Novo Regime (NRAU)',curto:'renda antiga',quadro:'6H',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com as Finanças antes de contar com ela',lei:'EBF art. 46.º-A',
       pede:'nrau3536',celebradoAte:'1990-12-31',datasPelaCelebracao:true,finalidade:['hp','hnp'],
-      texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (o RAU, de 1990) e que ficou sujeito aos artigos 35.º ou 36.º do NRAU — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60 % ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
+      texto:'Contrato de habitação celebrado antes do Regime do Arrendamento Urbano (RAU), de 1990, e que ficou sujeito aos artigos 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU) — o inquilino com rendimentos baixos, ou com 65 ou mais anos ou deficiência de 60 % ou mais: as rendas ficam isentas de IRS enquanto o contrato durar.'},
     {id:'al',nome:'Ex-alojamento local passado a arrendamento',curto:'ex-alojamento local',quadro:'6F',codigo:'',semCodigo:true,subTexto:'num imóvel que arrendas e subarrendas as rendas vão ao quadro 5, e o Anexo F só identifica esta isenção nas linhas do quadro 4.1: confirma com as Finanças antes de contar com ela',lei:'EBF art. 74.º-A',
       pede:'alRegistado2022',desde:'2023-01-01',celebradoAte:'2024-12-31',ateAno:2029,finalidade:['hp'],
       texto:'Imóvel que estava em alojamento local registado e afeto a esse fim a 31 de dezembro de 2022 e passou a arrendamento para habitação permanente, com o contrato celebrado e inscrito no Portal das Finanças entre 1 de janeiro de 2023 e 31 de dezembro de 2024: as rendas ficam isentas de IRS até às de 2029.'}],
@@ -225,9 +225,9 @@ registarAnoIrs({
   beneficios:[
     {id:'reab71',quadro:'6A',campos:['01','02','03','04','05'],marca:'imovel.reabilitacao',taxa:5,
       tipos:['aru','nrau'],certificado:true,inicioDesde:'2008-01-02',inicioAte:'2023-10-06',concluida:true,donoEm:'2023-10-06',
-      nome:'Imóvel reabilitado (ARU ou NRAU)',curto:'imóvel reabilitado',
+      nome:'Imóvel reabilitado',curto:'imóvel reabilitado',
       lei:'EBF art. 71.º n.º 7, revogado pela Lei 56/2023; EBF art. 11.º n.º 1; informação vinculativa das Finanças 28153',
-      texto:'Imóvel numa área de reabilitação urbana recuperado, ou arrendado no NRAU e objeto de ações de reabilitação, com o início e a conclusão certificados pela câmara: as rendas pagam 5 %, se a reabilitação começou entre 2 de janeiro de 2008 e 6 de outubro de 2023 e já eras dono a 6 de outubro de 2023.',
+      texto:'Imóvel numa área de reabilitação urbana recuperado, ou arrendado no Novo Regime do Arrendamento Urbano (NRAU) e objeto de ações de reabilitação, com o início e a conclusão certificados pela câmara: as rendas pagam 5 %, se a reabilitação começou entre 2 de janeiro de 2008 e 6 de outubro de 2023 e já eras dono a 6 de outubro de 2023.',
       taxaTexto:'Nas rendas de imóveis reabilitados com certificado da câmara, se já eras dono a 6 de outubro de 2023',
       aviso:'Os 5 % seguem a posição mais recente das Finanças (informação vinculativa 28153, de setembro de 2026): a lei que os dava foi revogada em 2023, e em 2025 as Finanças chegaram a dizer que só valiam até às rendas de 2024 (informação vinculativa 23119). Confirma antes de entregar.'},
     {id:'lojaHistoria',quadro:'6B',campos:['08','09','10','11','12'],marca:'imovel.lojaComHistoria',fatorObras24:1.1,finalidade:['nh'],
@@ -235,7 +235,7 @@ registarAnoIrs({
       lei:'EBF art. 59.º-I n.º 2; Lei 42/2017',
       texto:'Imóvel reconhecido pelo município como Loja com História e inscrito no inventário nacional: as obras de conservação dos 24 meses antes do arrendamento contam 110 %.'},
     {id:'egf',quadro:'6C',campos:['13','14','15','16','17'],marca:'contrato.egf',fator:0.5,tipoPredio:'R',contratosAte:'2020-12-31',anos:12,vigenteAte:'2026-12-31',
-      nome:'Prédio rústico arrendado a uma entidade de gestão florestal (EGF ou UGF)',curto:'arrendado a uma EGF',
+      nome:'Prédio rústico arrendado a uma entidade ou unidade de gestão florestal (EGF ou UGF)',curto:'arrendado a uma entidade de gestão florestal',
       lei:'EBF art. 59.º-G n.os 11, 14 e 15; Lei 45-A/2024, art. 333.º; Lei 73-A/2025, art. 260.º n.º 3',
       texto:'Prédio rústico florestal arrendado até 31 de dezembro de 2020 a uma entidade ou unidade de gestão florestal reconhecida: as rendas contam 50 %, durante 12 anos a contar do ano do contrato.'}],
   quadro10:{
@@ -300,7 +300,7 @@ registarAnoIrs({
   novidades:[
     'Taxa de 10 % nas rendas de habitação até 2 300 € por mês, em contratos novos e já existentes, de 2026 a 2029 (Decreto-Lei 97/2026). Conta a renda inteira do contrato, com móveis e serviços. Se a duração já dá uma taxa mais baixa, fica essa; o não habitacional continua a 28 %.',
     'O inquilino com contabilidade organizada passa a reter 10 %, e não 25 %, nessas rendas. A retenção é um adiantamento do imposto: o que se reteve a mais acerta-se na declaração.',
-    'Regime Simplificado de Arrendamento Acessível (RSAA), desde 1 de setembro de 2026: rendas isentas de IRS em contratos de habitação até ao limite por tipologia e concelho da Portaria 454/2026/1, de 13 de outubro, com pelo menos três anos, submetidos ao IHRU até 15 de janeiro do ano seguinte. Os mesmos limites contam, desde setembro, para a renda acima de 150 % que faz perder a redução pela duração.',
+    'Regime Simplificado de Arrendamento Acessível (RSAA), desde 1 de setembro de 2026: rendas isentas de IRS em contratos de habitação até ao limite por tipologia e concelho da Portaria 454/2026/1, de 13 de outubro, com pelo menos três anos, submetidos ao Instituto da Habitação e da Reabilitação Urbana (IHRU) até 15 de janeiro do ano seguinte. Os mesmos limites contam, desde setembro, para a renda acima de 150 % que faz perder a redução pela duração.',
     'O Programa de Apoio ao Arrendamento acabou a 1 de setembro de 2026; os contratos que já estavam nele mantêm a isenção.',
     'O Anexo F em vigor (o de 2025, mantido pela Portaria 104/2026/1) serve estes rendimentos, mas não tem onde assinalar a taxa de 10 % nem o RSAA. Até a portaria do próximo ano dizer como, esta versão é provisória — e esta página di-lo.'],
   passos:[
@@ -318,7 +318,7 @@ registarAnoIrs({
       texto:'Uma renda de outro ano recebida em {ano} já está no valor da linha. No quadro 8 dizes que parte é de que ano: no 8A se englobares (o valor reparte-se pelos anos a que respeita), ou no 8B se entregares declarações de substituição desses anos, até cinco para trás.'},
     {titulo:'Englobar ou não (quadro 6G)',
       texto:'Sem englobamento, as rendas pagam a taxa especial: 10 % nas rendas moderadas, 25 % na restante habitação, 28 % no resto, menos nos contratos longos, 5 % nos imóveis reabilitados do quadro 6A e na prestação de um direito real de habitação duradoura (quadro 4.3). Com englobamento somam-se aos teus outros rendimentos e pagam a taxa dos escalões — com rendas a 10 % quase nunca compensa (o primeiro escalão do ano é de 12,2 %). A opção vale para todas as rendas: simula as duas no Portal das Finanças.'},
-    {titulo:'AIMI e contratos que acabaram (quadros 9 e 10)',
+    {titulo:'Adicional ao IMI (AIMI) e contratos que acabaram (quadros 9 e 10)',
       texto:'Se pagaste o Adicional ao IMI, o quadro 9 abate-o ao imposto na parte dos prédios arrendados (não é um gasto do 4.1). Cada contrato com redução de taxa, ou isento num programa de arrendamento acessível, que acabou no ano vai ao quadro 10, seja qual for o motivo: o regime, o n.º, o ano de início do benefício, a data e o motivo (nos contratos com redução, a data e o motivo também se comunicam no Portal das Finanças até 15 de fevereiro do ano seguinte). Se acabou antes do prazo por motivo do senhorio, a redução perde-se desde o início do contrato ou da renovação, e a diferença de imposto de cada ano paga-se nesta declaração, com juros compensatórios.'},
     {titulo:'Simular e entregar',
       texto:'Simula, confere o valor a pagar ou a receber e entrega até {ate}. Um resultado negativo das rendas não se perde: abate às rendas dos seis anos seguintes.'}],

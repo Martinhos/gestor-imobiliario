@@ -272,7 +272,7 @@ describe('a coluna do Anexo F no formulário e na ficha', () => {
     app.tForm = app.normTx({ kind: 'expense', propertyId: 'p1', category: 'Impostos', sub: 'AIMI', irsCol: 'outros', date: '2026-06-30' });
     const html = app.txBody();
     assert.doesNotMatch(html, /id="t_irscol"/);
-    assert.match(texto(html), /O AIMI não entra nos gastos do Anexo F: vai ao quadro 9\./);
+    assert.match(texto(html), /O adicional ao IMI \(AIMI\) não entra nos gastos do Anexo F: vai ao quadro 9\./);
     const desfaz = camposNoEcra(app, { t_label: 'AIMI', t_amount: '2100', t_date: '2026-06-30' });
     try { app.collectTx(); } finally { desfaz(); }
     assert.equal(app.tForm.irsCol, '', 'a escolha antiga não fica gravada escondida');

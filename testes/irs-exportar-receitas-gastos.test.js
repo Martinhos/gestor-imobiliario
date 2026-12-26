@@ -230,7 +230,7 @@ describe('D71 — os prédios do quadro 9', () => {
     mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, propertyId: '', date: '2026-09-20' });
     const r = app.resumoFiscal(ANO), campo = r.linhas[0].campo;
     assert.ok(r.aimi && r.aimi.predios.length === 1);
-    assert.ok(app.fiscoTexto().includes('Prédios do quadro 9: T2 Arroios (quadro / campo ' + r.linhas[0].quadro + ' / ' + campo + ', VPT ' + app.euro2(100000) + ')'));
+    assert.ok(app.fiscoTexto().includes('Prédios do quadro 9: T2 Arroios (quadro / campo ' + r.linhas[0].quadro + ' / ' + campo + ', valor patrimonial tributário ' + app.euro2(100000) + ')'));
     const p9 = csv().rows.find((x) => x.declarado === 'quadro 9 · prédio');
     assert.equal(p9['imóvel'], 'T2 Arroios');
     assert.equal(p9.campo, r.linhas[0].quadro + ' / ' + campo);

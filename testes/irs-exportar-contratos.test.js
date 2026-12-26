@@ -636,7 +636,7 @@ describe('o quadro 9: os números da demonstração do AIMI e os prédios de for
     assert.equal(row.aimi_9102, '900000,00');
     assert.match(row.contrato, /Fora do quadro 9: Loja \(afetação de comércio\)\.$/);
     const t = app.fiscoTexto();
-    assert.ok(t.includes('AIMI (quadro 9): 9101 ' + app.euro2(350) + ' · 9102 ' + app.euro2(900000) + ' · Fora do quadro 9: Loja (afetação de comércio) · pago ' + app.euro2(400)));
+    assert.ok(t.includes('Adicional ao IMI (AIMI), quadro 9: 9101 ' + app.euro2(350) + ' · 9102 ' + app.euro2(900000) + ' · Fora do quadro 9: Loja (afetação de comércio) · pago ' + app.euro2(400)));
   });
 
   test('sem a demonstração, os dois campos dizem de onde vêm, sem valor', async () => {
@@ -647,7 +647,7 @@ describe('o quadro 9: os números da demonstração do AIMI e os prédios de for
     const row = csv().rows.find((x) => x.declarado === 'quadro 9');
     assert.equal(row.aimi_9101, '');
     assert.match(row.contrato, /escreve-os na página do IRS, no cartão do quadro 9/);
-    assert.match(app.fiscoTexto(), /AIMI \(quadro 9\): 9101 da demonstração do AIMI · 9102 da demonstração do AIMI · pago /);
+    assert.match(app.fiscoTexto(), /Adicional ao IMI \(AIMI\), quadro 9: 9101 da demonstração do AIMI · 9102 da demonstração do AIMI · pago /);
   });
 });
 

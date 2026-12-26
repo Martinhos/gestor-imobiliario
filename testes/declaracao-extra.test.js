@@ -380,14 +380,14 @@ describe('o AIMI no quadro 9', () => {
     perto(r.aimi.parte, 300, 0.01, '400 × 300 000 / 400 000');
     perto(r.aimi.abate, 300, 0.01, 'o imposto das rendas (25 % de 12 000) chega para a parte toda');
     const html = app.vFisco();
-    assert.match(html, /Quadro 9 — AIMI/);
+    assert.match(html, /Quadro 9 — Adicional ao IMI \(AIMI\)/);
     assert.match(html, /9101/);
     assert.match(html, /9102/);
   });
 
   test('sem o VPT de um prédio a parte não se calcula e diz-se qual falta; sem AIMI não há cartão', () => {
     assert.equal(app.resumoFiscal(ANO, '').aimi, null);
-    assert.doesNotMatch(app.vFisco(), /Quadro 9 — AIMI/);
+    assert.doesNotMatch(app.vFisco(), /Quadro 9 — Adicional ao IMI \(AIMI\)/);
     app.db.properties[0].vpt = 300000;
     mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, propertyId: 'v1', date: ANO + '-09-20' });
     const a = app.resumoFiscal(ANO, '').aimi;

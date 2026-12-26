@@ -981,7 +981,7 @@ function txAnexoFDaDespesa(t){
   const col=irsColunaDe(t);
   const quadroAimi=((irsAno(anoIrs(String(t.date||'').slice(0,4)))||{}).quadros||{}).aimi;
   const origem=({movimento:'escolhida neste movimento',sub:'pela subcategoria',categoria:'pela categoria',
-    omissao:'sem regra: escolhe a coluna',lei:'fixo por lei: vai ao '+(quadroAimi?'quadro '+quadroAimi:'quadro do AIMI'),excluido:'não conta: categoria fora dos totais'}[col.origem]||'');
+    omissao:'sem regra: escolhe a coluna',lei:'fixo por lei: vai ao '+(quadroAimi?'quadro '+quadroAimi:'quadro do adicional ao IMI (AIMI)'),excluido:'não conta: categoria fora dos totais'}[col.origem]||'');
   /* «a confirmar» pela categoria: não conta até se escolher a coluna (D61, D07) */
   const origemTxt=col.col==='confirmar'&&(col.origem==='categoria'||col.origem==='sub')?origem+': escolhe a coluna':origem;
   const x=txDestinoDaDespesa(t);
@@ -1693,7 +1693,7 @@ function txColunaHtml(t){
    Devolve: o texto (por escapar). */
 function txFraseDoAimi(t){
   const q=((irsAno(anoIrs(String((t&&t.date)||'').slice(0,4)))||{}).quadros||{}).aimi;
-  return 'O AIMI não entra nos gastos do Anexo F: vai ao '+(q?'quadro '+q:'quadro do AIMI')+'.';
+  return 'O adicional ao IMI (AIMI) não entra nos gastos do Anexo F: vai ao '+(q?'quadro '+q:'quadro dele')+'.';
 }
 /* A dica por baixo da coluna do Anexo F. A regra geral do art. 41.º por
    cima do seletor (fora do AIMI e do «Fora dos totais», que não o têm).

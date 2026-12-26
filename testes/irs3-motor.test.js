@@ -331,7 +331,7 @@ describe('N052 · os contratos sem estimativa ficam sem imposto fora da Declara�
     ct({ id: 'ESC', propertyId: 'ES', start: '2025-01-01', end: '', rent: 1500 });
     perto(app.netRentOf(app.prop('ES')), 0);
     perto(app.netRentOf(app.prop('P1')), 900);
-    assert.match(app.reportText(), /líquida de impostos \(estim\.\) 900\s€\/mês \(fica de fora um contrato sem estimativa do imposto\)/);
+    assert.match(app.reportText(), /líquida de impostos \(estimativa\) 900\s€\/mês \(fica de fora um contrato sem estimativa do imposto\)/);
   });
 });
 

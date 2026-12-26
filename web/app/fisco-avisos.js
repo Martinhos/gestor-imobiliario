@@ -2206,7 +2206,7 @@ function fiscoAvisos(r){
       :fiscoN(n,'receita','receitas')+' de '+ano+' dos imóveis desta declaração ('+totalDe(PC)+') que a app não conta como renda: '+listaMov(PC)+'. Se são rendimentos do imóvel')
       +' (publicidade, partes comuns, um lugar de garagem, uma renda paga por outro), '+(um?'declara-se: muda-lhe':'declaram-se: muda-lhes')
       +' a categoria para '+nomeRendas+' — a renda do contrato, ou '+nomeOutras+(nat?' (natureza '+nat+')':'')+' — e '+(um?'liga-a':'liga-as')+' ao contrato'
-      +(ihru?'. A compensação do IHRU aos senhorios dos contratos anteriores a 1990 (DL 132/2023) não é rendimento: essa fica como está':''),
+      +(ihru?'. A compensação do Instituto da Habitação e da Reabilitação Urbana (IHRU) aos senhorios dos contratos anteriores a 1990 (DL 132/2023) não é rendimento: essa fica como está':''),
       ...toqueMov(PC,'income'),'aviso');
   }
   const porAutor={},autores=[];
@@ -2517,7 +2517,7 @@ function fiscoAvisos(r){
      mais do que um dono contou inteiro para quem declara; um prédio da lista
      sem a afetação da caderneta e com contrato não habitacional pode não ser
      dela (o AIMI não toca o comércio nem os serviços). Âmbar, com o toque */
-  const aimi=r.aimi&&typeof r.aimi==='object'?r.aimi:{},q9=Q.aimi?'o quadro '+Q.aimi:'o quadro do AIMI';
+  const aimi=r.aimi&&typeof r.aimi==='object'?r.aimi:{},q9=Q.aimi?'o quadro '+Q.aimi:'o quadro do adicional ao IMI';
   const semPag=(Array.isArray(aimi.semPagador)?aimi.semPagador:[]).filter(x=>x&&Number(x.valor)>0);
   if(semPag.length)add((semPag.length===1?'Adicional ao IMI (AIMI) de '+euroS(Number(semPag[0].valor))+(semPag[0].imovel?' ('+semPag[0].imovel+')':'')+' sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento'
     :fiscoN(semPag.length,'pagamento','pagamentos')+' do adicional ao IMI (AIMI) ('+euroS(sum(semPag.map(x=>Number(x.valor))))+') sem quem os pagou: contaram inteiros na tua declaração. Se os pagou outro proprietário, escolhe-o em cada movimento')

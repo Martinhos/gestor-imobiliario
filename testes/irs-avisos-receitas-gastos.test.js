@@ -145,7 +145,7 @@ describe('D05, D51 — as receitas que a app não conta como renda', () => {
     mov({ kind: 'income', category: 'Subsídios e apoios', amount: 1800, date: '2026-07-01', label: 'Compensação IHRU' });
     const a = avisos(/não conta como renda/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /\. A compensação do IHRU aos senhorios dos contratos anteriores a 1990 \(DL 132\/2023\) não é rendimento: essa fica como está$/);
+    assert.match(a[0].texto, /\. A compensação do Instituto da Habitação e da Reabilitação Urbana \(IHRU\) aos senhorios dos contratos anteriores a 1990 \(DL 132\/2023\) não é rendimento: essa fica como está$/);
   });
 });
 

@@ -362,7 +362,7 @@ describe('D18 · as isenções do 6H (anterior ao RAU) e do 6F (ex-alojamento lo
   test('uma isenção que o ano não tem: não conta, e a frase di-lo', () => {
     const c = ct({ start: '2026-09-15', end: '2029-09-14' }, { isencao: 'rsaa' });
     assert.equal(app.irsIsencao(c, 2025), null);
-    assert.match(app.irsIsencaoMotivo(c, 2025), /RSAA\) não existe nas regras de 2025/);
+    assert.match(app.irsIsencaoMotivo(c, 2025), /Regime Simplificado de Arrendamento Acessível\) não existe nas regras de 2025/);
     assert.equal(app.irsIsencaoMotivo(ct({ start: '2024-01-01', end: '2033-12-31' }), 2025), '', 'sem isenção escolhida');
   });
 });
@@ -378,14 +378,14 @@ describe('D46 · o RSAA pede o envio ao IHRU; o PAA só de contratos até ao fim
     assert.equal(antesDoPrazo.irsTaxa(rsaa(antesDoPrazo), 2026).motivo, 'isento');
     assert.equal(depoisDoPrazo.irsIsencao(rsaa(depoisDoPrazo), 2026), null);
     assert.equal(depoisDoPrazo.irsTaxa(rsaa(depoisDoPrazo), 2026).taxa, 10, 'cai nos 10 % das rendas moderadas');
-    assert.equal(depoisDoPrazo.irsIsencaoMotivo(rsaa(depoisDoPrazo), 2026), 'sem a data do envio ao IHRU, a isenção não conta');
+    assert.equal(depoisDoPrazo.irsIsencaoMotivo(rsaa(depoisDoPrazo), 2026), 'sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a isenção não conta');
   });
 
   test('com a data do envio a tempo conta; tarde, não', () => {
     assert.equal(depoisDoPrazo.irsTaxa(rsaa(depoisDoPrazo, { ihru: '2027-01-12' }), 2026).motivo, 'isento');
     const tarde = rsaa(depoisDoPrazo, { ihru: '2027-01-16' });
     assert.equal(depoisDoPrazo.irsIsencao(tarde, 2026), null);
-    assert.equal(depoisDoPrazo.irsIsencaoMotivo(tarde, 2026), 'o contrato foi ao IHRU depois de 15/01/2027: a isenção não conta');
+    assert.equal(depoisDoPrazo.irsIsencaoMotivo(tarde, 2026), 'o contrato foi ao Instituto da Habitação e da Reabilitação Urbana (IHRU) depois de 15/01/2027: a isenção não conta');
   });
 
   test('o PAA celebrado depois de 31/8/2026 não é isento; antes, continua', () => {

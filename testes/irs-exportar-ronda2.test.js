@@ -223,7 +223,7 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     const t = app.fiscoTexto();
     assert.ok(t.includes('Quadro 6A (campo 4001 do 4.1): ' + b6.curto + ' · taxa de 5 %'), 'na linha');
     assert.ok(t.includes(b6.aviso), 'o aviso da PIV 28153');
-    assert.match(t, /\nQUADRO 6A · IMÓVEL REABILITADO \(ARU OU NRAU\)[^\n]*\n {2}Campo 4001 — Arroios — T2 Arroios/);
+    assert.match(t, /\nQUADRO 6A · IMÓVEL REABILITADO[^\n]*\n {2}Campo 4001 — Arroios — T2 Arroios/);
     const c = csv().quadros[0];
     assert.equal(c.quadro_6a, '4001');
     assert.equal(c.quadro_6b, '');
@@ -248,7 +248,7 @@ describe('D117, D119, D121 — os quadros 6A, 6B e 6C', () => {
     const t = app.fiscoTexto();
     assert.ok(t.includes('Rendimento líquido ' + e2(5900)), 'o líquido do quadro, por inteiro');
     assert.ok(t.includes('Líquido para o imposto estimado ' + e2(2900) + ' (o quadro leva os valores por inteiro: no 6C as rendas contam 50 %)'));
-    assert.ok(t.includes('Quadro 6C (campo 4001 do 4.1): arrendado a uma EGF · as rendas (' + e2(6000) + ') contam 50 % no imposto · líquido para o imposto ' + e2(2900)));
+    assert.ok(t.includes('Quadro 6C (campo 4001 do 4.1): arrendado a uma entidade de gestão florestal · as rendas (' + e2(6000) + ') contam 50 % no imposto · líquido para o imposto ' + e2(2900)));
     const c = csv().quadros[0];
     assert.equal(c.quadro_6c, '4001');
     assert.equal(c.liquido, '5900,00');

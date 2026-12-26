@@ -123,3 +123,42 @@ describe('KAN-327: a entidade são «as Finanças» e o sítio é o «Portal das
     assert.deepEqual([...l.faltas], ['artigo matricial']);
   });
 });
+
+describe('KAN-412: as siglas por extenso na primeira vez que se leem', () => {
+  test('a primeira vez que a página do IRS fala do valor patrimonial, do instituto e do adicional ao IMI, diz o nome', () => {
+    monta();
+    app.fiscoAno = '2026';
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-01-01', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp' } })];
+    app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 600, contractId: 'C1', propertyId: 'P1', date: '2026-03-08' }),
+      app.normTx({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, date: '2026-09-20' })];
+    const t = lido(app.vFisco());
+    for (const [sigla, nome] of [['AIMI', 'adicional ao IMI (AIMI)'], ['VPT', 'valor patrimonial tributário (VPT)']]) {
+      const i = t.indexOf(sigla);
+      assert.ok(i > 0, sigla + ' aparece');
+      assert.equal(t.slice(i - nome.length + sigla.length + 1, i + sigla.length + 1).toLowerCase(), nome.toLowerCase());
+    }
+  });
+
+  test('a isenção que não conta diz o nome do instituto, e a escolhida o do programa', () => {
+    const c = (isencao, mais) => app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-10-01', end: '2029-09-30', fisco: Object.assign({ estado: 'declarado', numero: '1', finalidade: 'hp', isencao, celebracao: '2026-09-20' }, mais) });
+    monta();
+    app.db.contracts = [c('rsaa', { ihru: '2027-02-01' })];
+    assert.equal(app.irsIsencaoMotivo(app.contract('C1'), 2026), 'o contrato foi ao Instituto da Habitação e da Reabilitação Urbana (IHRU) depois de 15/01/2027: a isenção não conta');
+    for (const v of [2025, 2026]) for (const i of app.irsAno(v).isencoes) assert.doesNotMatch(i.curto, /\b(PAA|RSAA|RAU|NRAU|EGF|ARU)\b/, i.id);
+  });
+
+  test('o movimento do adicional ao IMI e as estimativas dizem a palavra inteira', () => {
+    monta();
+    assert.match(app.txFraseDoAimi(1), /adicional ao IMI \(AIMI\)/);
+    const vg = lido(app.vDashboard()) + lido(app.vReports());
+    assert.doesNotMatch(vg, /estim\./);
+  });
+
+  test('a notificação de um prazo diz o nome por extenso', () => {
+    monta();
+    app.db.contracts = [app.normContract({ id: 'C1', name: 'Rua A', propertyId: 'P1', rent: 600, start: '2026-10-01', end: '2029-09-30', fisco: { estado: 'declarado', numero: '1', finalidade: 'hp', isencao: 'rsaa', celebracao: '2026-09-20' } })];
+    const l = lembretes().filter((x) => /Enviar o contrato/.test(x.title));
+    assert.ok(l.length, 'há notificação');
+    for (const x of l) assert.match(x.title, /Instituto da Habitação e da Reabilitação Urbana \(IHRU\)/);
+  });
+});
