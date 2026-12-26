@@ -672,7 +672,9 @@ function chaveDaLigacao(id) {
    as outras chaves desta conta e os anexos guardados. Quem pede apagar com alguma coisa por enviar
    tem de o ter visto antes (porEnviarAoSair): o que aqui sai não volta.
    Recebe: o (opcional) — {avisarServidor: chamar o logout, que apaga o
-   cookie; apagarDados: ver acima; mensagem: o que o ecrã de entrada diz}.
+   cookie; apagarDados: ver acima; outraPessoa: quem sai não é a pessoa da
+   conta (entrada.js:naoSouEu), e o email dela não fica na entrada; mensagem:
+   o que o ecrã de entrada diz}.
    Devolve: nada — limpa a sessão e mostra o ecrã de entrada. */
 function encerrarSessao(o) {
   o = o || {};
@@ -688,6 +690,9 @@ function encerrarSessao(o) {
   chaves.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   // a página onde se estava vive no sessionStorage (rememberPage)
   try { sessionStorage.removeItem(LS_PAGE); } catch (e) {}
+  // o email fica escrito na entrada (entrada.js:showAuth), só em memória; não fica
+  // quando os dados saem do aparelho, nem quando quem sai não é a pessoa da conta
+  CW._emailDaEntrada = CW.user && !o.apagarDados && !o.outraPessoa ? CW.user.email || '' : '';
   CW.user = null;
   CW.tickets = null; CW._ticketsFalhou = false;
   CW._rasto = [];
