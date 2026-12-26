@@ -1,7 +1,7 @@
 /* ================= NAVEGAÇÃO ================= */
 const TABS=[
   {id:'dashboard',icon:'painel',label:'Visão geral',sub:'Indicadores do portefólio'},
-  {id:'properties',icon:'building',label:'Imóveis',sub:'Dados, fotos, proprietários e crédito'},
+  {id:'properties',icon:'building',label:'Imóveis',sub:'Dados, fotos, proprietários e hipotecas'},
   {id:'groups',icon:'layers',label:'Grupos',sub:'Imóveis em conjunto, só teus ou partilhados'},
   {id:'contracts',icon:'contract',label:'Contratos',sub:'Renda, impostos, inventário e anexos'},
   {id:'visits',icon:'door',label:'Visitas',sub:'Quem vem ver as casas'},

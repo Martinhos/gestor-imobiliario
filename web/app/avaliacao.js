@@ -273,7 +273,7 @@ function avaTabela(list,pid){
   return avaCartao('Por imóvel',sub,`<div class="tablewrap"><table class="table ana-fixa ava-tabela"><thead><tr>
     <th>Imóvel</th><th class="u-ta-left">Ocupação</th><th>Valor</th><th>Renda anual</th><th class="u-ws-normal">Resultado\u00a0anual (sem\u00a0o\u00a0crédito)</th><th class="u-ws-normal">Rentabilidade bruta</th><th class="u-ws-normal">Rentabilidade líquida</th><th class="u-ws-normal">Dívida\u00a0face ao\u00a0valor</th><th class="u-ws-normal">Fluxo de\u00a0caixa</th></tr></thead>
     <tbody>${list.map(linha).join('')}</tbody></table></div>
-    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações do crédito. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor. Fluxo de caixa: o que sobra depois de pagas as prestações.</p>`,'ava-por-imovel');
+    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações da hipoteca. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor. Fluxo de caixa: o que sobra depois de pagas as prestações.</p>`,'ava-por-imovel');
 }
 /* os dois gráficos, lado a lado: rendas, despesas e prestações mês a mês nos
    últimos 12 meses de registos (metricas.js:janelaMeses, a decisão do Martinho

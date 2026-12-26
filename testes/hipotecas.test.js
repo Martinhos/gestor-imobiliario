@@ -279,7 +279,7 @@ describe('o crédito e a divisão das prestações planeadas', () => {
       app.normTx({ id: 't2', kind: 'loan', label: 'Prestação', amount: 421.6, propertyId: 'p1', date: `${ANO}-02-05` }));
     const o = app.creditosOrfaos();
     assert.equal(o.length, 1); assert.equal(o[0].l.id, 'a'); assert.equal(o[0].txs.length, 2);
-    assert.match(app.vCredits(), /2 pagamentos sem crédito associado/);
+    assert.match(app.vCredits(), /2 pagamentos sem hipoteca associada/);
     let desfazer = null;
     app.comDesfazer = (m, fn) => { desfazer = fn; };
     app.confirmModal = (t, txt, cb) => cb();
@@ -541,14 +541,14 @@ describe('defeitos da revisão do crédito', () => {
     app.delMort('a');
     app.db.transactions.forEach((t) => { assert.equal(t.loanId, null); assert.equal(t.loanOff, true); });
     assert.equal(app.creditosOrfaos().length, 0, 'o capital deles foi abatido em A, não se abate outra vez em B');
-    assert.ok(!/sem crédito associado/.test(app.vCredits()));
+    assert.ok(!/sem hipoteca associada/.test(app.vCredits()));
     perto(B().outstanding, 100000, 0.001);
     // um pagamento que nunca teve hipoteca continua a aparecer, e esse é verdade
     app.db.transactions.push(app.normTx({ id: 't3', kind: 'loan', label: 'Prestação', amount: 421.6, propertyId: 'p1', date: `${ANO}-03-05` }));
     const o = app.creditosOrfaos();
     assert.equal(o.length, 1); assert.equal(o[0].l.id, 'b');
     igual(o[0].txs.map((t) => t.id), ['t3']);
-    assert.match(app.vCredits(), /1 pagamento sem crédito associado/);
+    assert.match(app.vCredits(), /1 pagamento sem hipoteca associada/);
   });
 
   test('4: a divisão que o utilizador deu à renda automática sobrevive ao arranque', () => {

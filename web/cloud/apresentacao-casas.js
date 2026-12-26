@@ -313,7 +313,7 @@ function aprCCriarCorpo(rotulo, icone, outros) {
   var tipo = function (i, tom, r) { return '<span class="apr-c-criar-tipo">' + aprIcone(i, { tom: tom }) + '<b>' + esc(r) + '</b></span>'; };
   return '<span class="apr-c-criar-aqui apr-alvo">' + ic(icone, 13) + '<span><b>' + esc(rotulo) + '</b><span class="apr-c-neste">neste ecrã</span></span></span>' +
     '<span class="apr-m-rot apr-m-maiusc">Novo movimento</span>' +
-    '<span class="apr-c-criar-tipos">' + tipo('up', 'in', 'Receita') + tipo('dn', 'out', 'Despesa') + tipo('bank', 'loan', 'Pagamento de crédito') + '</span>' +
+    '<span class="apr-c-criar-tipos">' + tipo('up', 'in', 'Receita') + tipo('dn', 'out', 'Despesa') + tipo('bank', 'loan', 'Pagamento da hipoteca') + '</span>' +
     '<span class="apr-m-rot apr-m-maiusc">Outros registos</span>' +
     '<span class="apr-c-criar-outros">' + (outros || []).map(function (x) { return '<span>' + ic(x[0], 12) + '<b>' + esc(x[1]) + '</b></span>'; }).join('') + '</span>';
 }

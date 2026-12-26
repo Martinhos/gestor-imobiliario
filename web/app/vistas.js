@@ -984,11 +984,11 @@ function evoMoney(field,pid,fmt){
 const monthly_=(y,pid,kind)=>monthly(y,pid,kind,true);
 const WHY={
   receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, a AT conta a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a Declaração já a conta.',
-  despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações do crédito.',
+  despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações da hipoteca.',
   prestacoes:'Capital, juros e selo das prestações. Separado das despesas porque parte é poupança, não custo. As amortizações antecipadas ficam à parte, no rodapé.',
   cashflow:'O que sobra do que entrou: a receita menos as despesas, as prestações e as amortizações antecipadas. Se for negativo, o que falta saiu do teu bolso. Uma amortização também conta como saída, embora baixe a dívida.',
   yieldBruto:'As rendas de um ano, pelos contratos em vigor, a dividir pelo valor de mercado das casas arrendadas. Não desconta despesas nem impostos; serve para comparar com os anúncios.',
-  cap:'O que as casas rendem depois das despesas, a dividir pelo valor de mercado. As prestações do crédito ficam de fora: mede a casa, e não o empréstimo. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
+  cap:'O que as casas rendem depois das despesas, a dividir pelo valor de mercado. As prestações da hipoteca ficam de fora: mede a casa, e não o empréstimo. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
   aquisicao:'O fluxo de caixa do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o que rendeu só o dinheiro que saiu do teu bolso: para isso, ao preço descontava-se o que o banco emprestou.',
   ltv:'Quanto deves face ao que as casas valem: a dívida a dividir pelo valor de mercado. Com 40%, deves 40 € por cada 100 € de valor. Quanto mais baixo, menos pesa a dívida.',
   valorIntro:'O valor de mercado que introduziste na ficha do imóvel. É a tua estimativa, não um cálculo.',
