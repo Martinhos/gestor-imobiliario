@@ -175,3 +175,17 @@ describe('KAN-307: a resposta do quadro 4.2A lê-se «Sim» ou «Não», sem mai
     assert.doesNotMatch(t.ecra, /a resposta é «Não»/);
   });
 });
+
+describe('KAN-306: uma marca antiga é «de uma versão anterior do Rendorium», e não de outra app', () => {
+  test('o cartão, a ajuda, o aviso, o PDF e a folha de cálculo dizem-no, e mandam à ficha do contrato', async () => {
+    contrato({ start: '2021-06-01', end: '2026-05-31' }, { celebracao: '2021-05-20', comunicacoes: { 2025: '2026-02-10' } });
+    rendas('C1', 1000);
+    const ecra = lido(app.vFisco()), p = await pdf(), papel = p.ditos.concat(p.campos.flat()).join('\n'), f = folha(), texto = app.fiscoTexto();
+    assert.match(ecra, /a confirmar na ficha do contrato — a marca de 10\/02\/2026 vem de uma versão anterior do Rendorium/);
+    assert.match(ecra, /a marca vem de uma versão anterior do Rendorium e não diz quando comunicaste; responde na ficha do contrato\./);
+    assert.match(ecra, /Em que dia\? Uma versão anterior do Rendorium pedia esta comunicação todos os anos e marcaste-a a 10\/02\/2026/);
+    assert.match(papel, /A confirmar \(a marca de 10\/02\/2026 vem de uma versão anterior do Rendorium, [^\n]*Confirma o dia na ficha do contrato\)/);
+    assert.match(f, /Uma versão anterior do Rendorium pedia esta comunicação/);
+    for (const t of [ecra, papel, f, texto]) assert.doesNotMatch(t, /app antiga/i);
+  });
+});

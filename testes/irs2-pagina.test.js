@@ -297,8 +297,8 @@ describe('N003 · a comunicação por confirmar na página, como no PDF e no CSV
     const l = app.resumoFiscal(2025).linhas.find((x) => x.contratoId === 'C2');
     assert.equal(app.fiscoComunicacaoDe(l).estado, 'confirmar');
     const h = cartao(app.vFisco(), 'Quadro 4.2');
-    assert.match(texto(valorDe(h, 'Comunicação')), /^a confirmar na ficha do contrato — a marca de 10\/02\/2026 vem da app antiga/);
-    assert.match(texto(h), /1 contrato com a comunicação a confirmar: a marca vem da app antiga/);
+    assert.match(texto(valorDe(h, 'Comunicação')), /^a confirmar na ficha do contrato — a marca de 10\/02\/2026 vem de uma versão anterior do Rendorium/);
+    assert.match(texto(h), /1 contrato com a comunicação a confirmar: a marca vem de uma versão anterior do Rendorium/);
     assert.doesNotMatch(texto(h), /o prazo acabou a 15\/02\/2022: no 4\.2A a resposta é «Não»/);
   });
 });

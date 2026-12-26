@@ -214,8 +214,8 @@ function fiscoPdfLinha(pdf,r,l,red,medir){
        ao prazo dele é Sim; depois, ou por fazer com o prazo passado, Não (D35);
        com a marca do modelo antigo por confirmar, nem Sim nem Não */
     F(D+' · comunicação',!com?'—'
-      :com.porConfirmar?'A confirmar ('+(com.dataAntiga?'a marca de '+dPT(com.dataAntiga)+' vem':'a marca vem')+' da app antiga, que a pedia todos os anos: se comunicaste a duração deste período até '
-        +(com.prazo?dPT(com.prazo):'15 de fevereiro do ano seguinte ao início dele')+', a resposta é «Sim»; senão, é «Não». Confirma o dia na Declaração)'
+      :com.porConfirmar?'A confirmar ('+(com.dataAntiga?'a marca de '+dPT(com.dataAntiga)+' vem':'a marca vem')+' de uma versão anterior do Rendorium, que a pedia todos os anos: se comunicaste a duração deste período até '
+        +(com.prazo?dPT(com.prazo):'15 de fevereiro do ano seguinte ao início dele')+', a resposta é «Sim»; senão, é «Não». Confirma o dia na ficha do contrato)'
       :com.resposta==='sim'?'Sim (comunicada a '+dPT(com.data)+')'
       :com.foraDePrazo?'Não (comunicada fora do prazo, a '+dPT(com.data)+(com.prazo?'; o prazo era '+dPT(com.prazo):'')+')'
       :com.resposta==='nao'?'Não (por comunicar; o prazo acabou a '+dPT(com.prazo)+')'
