@@ -338,7 +338,7 @@ describe('KAN-354: os 10 % de retenção dos recibos dizem o fim aprovado e aind
   test('a lista das taxas já não diz só o que o Orçamento «pode mudar»', () => {
     const t = texto(REC);
     assert.doesNotMatch(t, /o que o Orçamento do Estado para 2027 pode mudar/);
-    assert.match(t, /explica que rendas são essas\. O Parlamento aprovou o fim desta retenção no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\); a 19 de dezembro de 2026, a lei ainda não estava publicada\./);
+    assert.match(t, /explica que rendas são essas e o que é o RSAA, o Regime Simplificado de Arrendamento Acessível\. O Parlamento aprovou o fim desta retenção no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\); a 19 de dezembro de 2026, a lei ainda não estava publicada\./);
   });
 
   test('a data do guia acompanha a frase de 19 de dezembro de 2026', () => {

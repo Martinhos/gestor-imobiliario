@@ -434,7 +434,7 @@ export const GUIA = semQuebrasNosNumeros({
         'IRS|cirs10}). A lei diz o que conta em cada um:' },
       { info: [
         'O valor de realização é o preço da venda. Se o valor patrimonial tributário da casa for maior, conta esse ({artigo ' +
-          '44.º, n.º 2|cirs44}), salvo se provares que o preço foi o real, num pedido à AT pelo procedimento do Código do IRC ' +
+          '44.º, n.º 2|cirs44}), salvo se provares que o preço foi o real, num pedido às Finanças (a Autoridade Tributária, AT) pelo procedimento do Código do IRC ' +
           'que o {artigo 44.º, n.os 5 e 6|cirs44} prevê.',
         'O valor de aquisição de uma casa comprada é o que serviu ao IMT ({artigo 46.º, n.º 1|cirs46}): o preço da escritura, ' +
           'ou o valor patrimonial, se foi maior ({artigo 12.º do Código do IMT|cimt12}).',
@@ -722,7 +722,7 @@ export const GUIA = semQuebrasNosNumeros({
       { nome: 'dataaquisicao', grupo: 'A compra ou a herança', rotulo: 'Data da compra ou do óbito', tipo: 'data', exemplo: 'Ex: 10/03/2005',
         ajuda: 'Na compra, a da escritura. Na herança, a do óbito.' },
       { nome: 'aquisicao', grupo: 'A compra ou a herança', rotulo: 'Valor de aquisição', tipo: 'euros', exemplo: 'Ex: 100 000,00',
-        ajuda: 'Na compra, o que pagou IMT: o preço da escritura ou o valor patrimonial, se foi maior. Na herança, o valor ' +
+        ajuda: 'Na compra, o valor que pagou o imposto municipal sobre as transmissões (IMT): o preço da escritura ou o valor patrimonial, se foi maior. Na herança, o valor ' +
           'patrimonial à data do óbito.' },
       { nome: 'despcompra', grupo: 'A compra ou a herança', rotulo: 'Despesas da compra', tipo: 'euros', exemplo: 'Ex: 4 000,00',
         opcional: true, ajuda: 'O IMT, o imposto do selo, a escritura e os registos.' },

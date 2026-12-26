@@ -106,7 +106,7 @@ export const GUIA = {
     'que o Orçamento de 2027 pode mudar.',
   nomeCurto: 'Renda moderada e RSAA',
   chapeu: 'Guia · IRS do senhorio',
-  sub: 'As taxas do IRS das rendas lado a lado, as condições dos 10 % e da isenção do arrendamento acessível, um ' +
+  sub: 'As taxas do IRS das rendas lado a lado, as condições dos 10 % e da isenção do arrendamento acessível (RSAA), um ' +
     'exemplo com as contas feitas e o que a Assembleia da República aprovou para 2027.',
   paraQuem: 'Senhorios que arrendam casas para habitação em Portugal e declaram as rendas no IRS, no {Anexo F|anexoF}. ' +
     'Não trata das rendas tributadas em IRC nem do alojamento local.',
@@ -120,7 +120,8 @@ export const GUIA = {
     'habitação permanente ({artigo 72.º do Código do IRS|cirs72}), e um contrato só para habitação com renda até ' +
     '2 300 € por mês paga 10 %, se a duração não der menos ({artigo 45.º-C do Estatuto dos Benefícios ' +
     'Fiscais|ebf45c}). Um contrato de habitação do Regime Simplificado de Arrendamento Acessível, o RSAA, com a ' +
-    'renda até ao limite do concelho, de pelo menos 3 anos e submetido ao IHRU até 15 de janeiro do ano seguinte, ' +
+    'renda até ao limite do concelho, de pelo menos 3 anos e submetido ao Instituto da Habitação e da Reabilitação ' +
+    'Urbana (IHRU) até 15 de janeiro do ano seguinte, ' +
     'fica isento de IRS ({Decreto-Lei n.º 97/2026, anexo III, artigos 4.º a 6.º|dl97x3}). O Parlamento aprovou o ' +
     'fim dos 10 % no Orçamento para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}), ainda por ' +
     'publicar a 19 de dezembro de 2026: até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para ' +
@@ -248,7 +249,7 @@ export const GUIA = {
       } },
       { p: 'As reduções pela duração são só da habitação permanente, e as da tabela valem para os contratos e as ' +
         'renovações desde 7 de outubro de 2023 ({nota da Lei n.º 56/2023 ao artigo 72.º do Código do IRS|cirs72}). Nos ' +
-        'contratos de habitação anteriores, a AT aplica também os 25 %, salvo se o regime de antes lhes der uma taxa mais ' +
+        'contratos de habitação anteriores, a Autoridade Tributária (AT) aplica também os 25 %, salvo se o regime de antes lhes der uma taxa mais ' +
         'baixa, que se mantém até ao fim do contrato ou à renovação seguinte; na renovação, a redução passa a contar-se a ' +
         'partir dos 25 % ({Ofício-Circulado n.º 20268, de 12 de março de 2024, pontos 2, 4, 6 e 7|oc20268}).' },
       { p: 'Duas regras mexem nestas reduções. Num contrato novo com redução, se a renda for pelo menos 5 pontos ' +

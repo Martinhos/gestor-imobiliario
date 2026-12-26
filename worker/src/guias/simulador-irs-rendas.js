@@ -212,12 +212,12 @@ function calcular(v) {
   const S = r.rsaa;
   const rsaaTexto = {
     possivel: 'Só se o contrato estiver no RSAA: ' + (v.fim === 'hnp' ? 'para um fim transitório, com o inquilino com residência ' +
-      'fiscal noutro concelho, ' : '') + 'a renda até ao limite do concelho e o contrato enviado ao IHRU até ' + PRAZO_IHRU + '.',
+      'fiscal noutro concelho, ' : '') + 'a renda até ao limite do concelho e o contrato enviado ao Instituto da Habitação e da Reabilitação Urbana (IHRU) até ' + PRAZO_IHRU + '.',
     // KAN-428 (2026-12-19): a lei não diz se um contrato de antes do RSAA pode entrar (o guia «Renda moderada e RSAA»)
     antes: 'Por confirmar: a lei não diz se um contrato celebrado antes de ' + RSAA_DESDE + ' pode entrar no RSAA; ' +
-      'confirma com o IHRU ou com a AT. As rendas de antes dessa data não ficam isentas. Se o contrato já estava no ' +
+      'confirma com o Instituto da Habitação e da Reabilitação Urbana (IHRU) ou com as Finanças. As rendas de antes dessa data não ficam isentas. Se o contrato já estava no ' +
       'Programa de Apoio ao Arrendamento, continua isento.',
-    'sem-data': 'Escreve o início do contrato: o RSAA produz efeitos desde ' + RSAA_DESDE + ', e o prazo do IHRU conta-se ' +
+    'sem-data': 'Escreve o início do contrato: o RSAA produz efeitos desde ' + RSAA_DESDE + ', e o prazo para o enviar ao Instituto da Habitação e da Reabilitação Urbana (IHRU) conta-se ' +
       'da celebração do contrato.',
     prazo: 'Não se aplica: o RSAA pede um contrato de pelo menos ' + (S.prazoMinimoMeses >= 12 ? (S.prazoMinimoMeses / 12) + ' anos' : S.prazoMinimoMeses + ' meses') + '.',
     'nao-habitacional': 'Só nos contratos de habitação.',
@@ -235,7 +235,7 @@ function calcular(v) {
         aplicada === 0 ? 'É a que se aplica: ' + (hab ? 'o contrato não tem direito a nenhuma das de baixo.' : 'arrendamento não habitacional.') : 'Arrendamento para habitação, quando o contrato não tem direito a nenhuma das de baixo.'],
       ['Pela duração do contrato', durTaxa, D.aplica ? { valor: D.imposto, tipo: 'euros' } : '—', ondeAplica(1, durTexto)],
       ['Renda moderada', pct(M.taxa), M.aplica ? { valor: M.imposto, tipo: 'euros' } : '—', ondeAplica(2, modTexto)],
-      ['RSAA', 'Isento', S.possivel ? { valor: 0, tipo: 'euros' } : '—', rsaaTexto],
+      ['Arrendamento acessível (RSAA)', 'Isento', S.possivel ? { valor: 0, tipo: 'euros' } : '—', rsaaTexto],
       ['Englobamento (estimativa)', eng ? pct(eng.taxa) : '—', eng ? { valor: eng.imposto, tipo: 'euros' } : '—', engTexto],
     ],
     legenda: 'Cada opção sobre o teu rendimento de ' + euros(r.liquido) + '.',
@@ -284,7 +284,7 @@ function calcular(v) {
       '({artigo 22.º, n.º 5, do Código do IRS|cirs22}). Antes de o escolheres, confirma com a declaração inteira, ou ' +
       'com um contabilista (vê {Quando falar com um contabilista|#contabilista}).');
   }
-  notas.push('As taxas são as do continente: a quem reside nos Açores, a AT aplica as taxas do IRS 30 % mais baixas, ' +
+  notas.push('As taxas são as do continente: a quem reside nos Açores, as Finanças aplicam as taxas do IRS 30 % mais baixas, ' +
     'também as das rendas ({Decreto Legislativo Regional n.º 15-A/2021/A, artigo 47.º|dlr15a}), e na Madeira os escalões ' +
     'do englobamento são outros ({artigo 2.º do Decreto Legislativo Regional n.º 17/2026/M|dlr17m}).');
   return { titulo: 'O IRS das rendas de 2026', linhas, tabela, notas };
@@ -363,7 +363,7 @@ export const GUIA = semQuebrasNosNumeros({
   ],
   partes: [
     { id: 'simulador', titulo: 'O simulador', blocos: [
-      { p: 'Os campos com * são precisos para a conta. O contrato serve para a redução pela duração e para o RSAA; os ' +
+      { p: 'Os campos com * são precisos para a conta. O contrato serve para a redução pela duração e para o Regime Simplificado de Arrendamento Acessível (RSAA); os ' +
         'salários e as pensões, para a estimativa do englobamento. Se a casa é de mais de uma pessoa e cada uma declara a ' +
         'sua parte, escreve a renda inteira do contrato e a tua quota, e só a tua parte das despesas ({artigo 22.º, n.º 2, ' +
         'do Código do IRS|cirs22}). O limite da renda moderada mede-se pela renda inteira do contrato ({artigo 3.º do ' +
@@ -415,7 +415,7 @@ export const GUIA = semQuebrasNosNumeros({
         ] },
         { p: 'Estas são as regras dos contratos e das renovações desde 7 de outubro de 2023. Num contrato celebrado de 2019 ' +
           'a 6 de outubro de 2023, o período inicial segue as reduções de então ({Lei n.º 3/2019|lei3}); na renovação ' +
-          'seguinte, a AT conta a redução como se as regras novas valessem desde o início, e um contrato de 5 anos de 2019, ' +
+          'seguinte, a Autoridade Tributária (AT) conta a redução como se as regras novas valessem desde o início, e um contrato de 5 anos de 2019, ' +
           'renovado em 2024, paga 13 % ({Ofício-Circulado n.º 20268/2024, pontos 7 e 8|oc20268}). O simulador faz estas ' +
           'contas a partir do início e do prazo, com a regra da renovação automática: pelo mesmo prazo, ou por três anos ' +
           'se o prazo for mais curto, salvo se o contrato disser outra coisa ({artigo 1096.º do Código Civil|cc1096}); ' +
@@ -450,12 +450,12 @@ export const GUIA = semQuebrasNosNumeros({
           'da República, e até lá vale a lei em vigor. As condições todas, os casos de fronteira e o que pode mudar estão no ' +
           'guia «{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}».' },
       ] },
-      { id: 'rsaa', titulo: 'O RSAA', blocos: [
+      { id: 'rsaa', titulo: 'O arrendamento acessível (RSAA)', blocos: [
         { p: 'O Regime Simplificado de Arrendamento Acessível isenta de IRS as rendas de um contrato de habitação que ' +
           'cumpra as condições dele ({Decreto-Lei n.º 97/2026, anexo III, artigo 6.º|dl97x3}). Produz efeitos desde ' +
           RSAA_DESDE + ' ({Decreto-Lei n.º 97/2026, artigo 18.º, n.º 1, alínea c)|dl97a18}): as rendas de antes desse dia ' +
           'não ficam isentas. Para um contrato celebrado antes, fora do Programa de Apoio ao Arrendamento, a lei não diz se ' +
-          'pode entrar no RSAA: confirma com o IHRU ou com a AT antes de contares com a isenção. Um contrato que já estava no ' +
+          'pode entrar no RSAA: confirma com o Instituto da Habitação e da Reabilitação Urbana (IHRU) ou com a AT antes de contares com a isenção. Um contrato que já estava no ' +
           'Programa de Apoio ao Arrendamento mantém a isenção ({Decreto-Lei n.º 97/2026, artigo 15.º, n.º 2|dl97a15}), e o ' +
           'simulador não o sabe. O RSAA pede, entre outras coisas:' },
         { cond: [

@@ -224,16 +224,16 @@ export const GUIA = {
     ] },
 
     { id: 'quanto-em-2027', titulo: 'Quanto podes subir em 2027', blocos: [
-      { p: 'O coeficiente de 2027 é 1,0256: na regra geral, a renda pode subir até 2,56 %. Foi publicado pelo INE ' +
+      { p: 'O coeficiente de 2027 é 1,0256: na regra geral, a renda pode subir até 2,56 %. Foi publicado pelo Instituto Nacional de Estatística (INE) ' +
         'no {Aviso n.º 24199/2026/2, no Diário da República de 1 de outubro de 2026|aviso2027}.' },
       { p: 'Para saberes a renda nova, multiplicas a renda atual pelo coeficiente: 1 000 € × 1,0256 = 1 025,60 €. Se a ' +
-        'conta não der cêntimos certos, a lei manda arredondar para o cêntimo de cima ({artigo 25.º do NRAU|nrau25}): ' +
+        'conta não der cêntimos certos, a lei manda arredondar para o cêntimo de cima ({artigo 25.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau25}): ' +
         '650,50 € × 1,0256 = 667,1528 €, e a renda nova é 667,16 €.' },
       { calculadora: true },
       { grupo: 'De onde vem o número', blocos: [
         { p: 'O coeficiente é a variação do índice de preços no consumidor, sem a habitação, nos últimos 12 meses com ' +
           'valores disponíveis a 31 de agosto. Calcula-o o INE, e o aviso sai no Diário da República até 30 de outubro ' +
-          'de cada ano ({artigo 24.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau24}).' },
+          'de cada ano ({artigo 24.º do NRAU|nrau24}).' },
       ] },
       { grupo: 'Há algum limite em 2027?', blocos: [
         { p: 'Na regra geral, o limite é o próprio coeficiente: a renda sobe até 2,56 % ({artigo 1077.º, n.º 2, ' +
@@ -275,7 +275,7 @@ export const GUIA = {
             'essa redução não se aplica se a renda passar em 50 % o limite de renda do concelho para a tipologia ' +
             '({artigo 72.º, n.º 23|cirs72}), que hoje é o limite do RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, ' +
             'alínea b)|dl97a14}). Uma subida grande pode fazer-te perder a redução: se a renda se aproxima desse ' +
-            'limite, confirma com a AT.',
+            'limite, confirma com as Finanças (a Autoridade Tributária, AT).',
           'O limite de um contrato novo para a mesma casa é outro: vale para a renda inicial desse contrato, e não ' +
             'para as atualizações de um contrato em curso ({artigo 34.º da Lei n.º 56/2023|lei56a34}). Vê {Um ' +
             'contrato novo para a mesma casa|#contrato-novo}.',

@@ -92,7 +92,7 @@ export const GUIA = {
     'comunicação faz-se na declaração Modelo 2 do Imposto do Selo. No início, e em cada aumento de renda acordado, ' +
     'paga-se também o imposto do selo, salvo num contrato isento. Aqui vês o que se comunica, quanto custa, como se faz no Portal das Finanças e o que ' +
     'acontece quando não se faz.',
-  resposta: 'O senhorio comunica à AT o início, as alterações e a cessação do contrato de arrendamento até ao fim do ' +
+  resposta: 'O senhorio comunica às Finanças (a Autoridade Tributária, AT) o início, as alterações e a cessação do contrato de arrendamento até ao fim do ' +
     'mês seguinte, numa declaração do imposto do selo, no Portal das Finanças ({artigo 60.º, n.os 1 e 2, do Código do ' +
     'Imposto do Selo|cis60}; {página do contrato de arrendamento da AT|atcontrato}). No início, paga de imposto do selo 10 % da renda ' +
     'de um mês, no mesmo prazo, salvo num contrato isento, como os do Regime Simplificado de Arrendamento Acessível ' +

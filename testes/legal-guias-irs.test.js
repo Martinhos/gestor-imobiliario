@@ -115,7 +115,7 @@ describe('KAN-428: o RSAA de um contrato de antes de 1 de setembro de 2026 fica 
     const t = rsaa({ inicio: '2026-06-01', prazo: 5 });
     assert.doesNotMatch(t, /Não se aplica|só contratos celebrados desde/);
     assert.match(t, /^Por confirmar: a lei não diz se um contrato celebrado antes de 1 de setembro de 2026 pode entrar no RSAA/);
-    assert.match(t, /confirma com o IHRU ou com a AT/);
+    assert.match(t, /confirma com o Instituto da Habitação e da Reabilitação Urbana \(IHRU\) ou com as Finanças/);
     assert.match(t, /As rendas de antes dessa data não ficam isentas/);
   });
 
@@ -130,7 +130,7 @@ describe('KAN-428: o RSAA de um contrato de antes de 1 de setembro de 2026 fica 
     assert.doesNotMatch(rsaa({}), /só contratos celebrados desde/);
     const parte = texto(SIM.partes.find((p) => p.id === 'opcoes').seccoes.find((s) => s.id === 'rsaa'));
     assert.doesNotMatch(parte, /só conta para contratos celebrados desde então|pela data e pelo prazo/);
-    assert.match(parte, /a lei não diz se pode entrar no RSAA: confirma com o IHRU ou com a AT/);
+    assert.match(parte, /a lei não diz se pode entrar no RSAA: confirma com o Instituto da Habitação e da Reabilitação Urbana \(IHRU\) ou com a AT/);
     assert.match(parte, /\{Decreto-Lei n\.º 97\/2026, artigo 18\.º, n\.º 1, alínea c\)\|dl97a18\}/);
     assert.match(parte, /desde a celebração do contrato \(\{anexo III, artigo 6\.º, n\.os 3 e 4\|dl97x3\}\)/);
     assert.ok(fonte(SIM, 'dl97a18'));
@@ -238,7 +238,7 @@ describe('KAN-430: o quarto no arrendamento acessível, isento de IRS e de selo'
 
   test('a parte de comunicar o contrato diz que o selo não se paga no RSAA, sem o prometer', () => {
     const t = texto(parte('financas'));
-    assert.match(t, /Se o contrato do quarto cumprir o RSAA[^]*não paga este selo/);
+    assert.match(t, /Se o contrato do quarto cumprir o Regime Simplificado de Arrendamento Acessível \(RSAA\)[^]*não paga este selo/);
     assert.match(t, /Comunicas o contrato às Finanças na mesma/);
   });
 
