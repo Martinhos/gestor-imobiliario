@@ -148,7 +148,7 @@ describe('a foto da Google entra sozinha', () => {
     const { id } = await entrar(env, TOKEN);
     await env.DB.prepare("INSERT INTO connections (id, requester_id, target_id, status, created_at) VALUES ('C1', ?, ?, 'accepted', 1)").bind(ana.id, id).run();
     assert.deepEqual((await estado(env, ana)).fotos, {}, 'a conta nova ainda não os aceitou');
-    await env.DB.prepare("UPDATE users SET terms_version = '2026-12-25' WHERE id = ?").bind(id).run();
+    await env.DB.prepare("UPDATE users SET terms_version = '2026-12-26' WHERE id = ?").bind(id).run();
     assert.deepEqual(Object.keys((await estado(env, ana)).fotos), [id]);
   });
 });

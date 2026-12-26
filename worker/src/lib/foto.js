@@ -15,7 +15,7 @@ import { prefixoDasFotos } from './acesso.js';
    pessoas depois de ela aceitar esta versão ou uma mais nova. É uma data fixa,
    e não «a versão em vigor»: uma mudança futura dos Termos não esconde a foto
    de quem já aceitou esta. */
-export const FOTO_TERMOS = '2026-12-25';
+export const FOTO_TERMOS = '2026-12-26';
 
 // O tamanho máximo de uma foto: um quadrado de 256 px pesa uns 10 a 40 KB.
 export const MAX_FOTO = 256 * 1024;

@@ -350,7 +350,7 @@ describe('os Termos que falam da foto', () => {
     await comproprietario(env, ana, rui, ['H1']);
     await env.DB.prepare('UPDATE users SET terms_version = ? WHERE id = ?').bind('2027-06-01', rui.id).run();
     assert.equal(await ve(env, ana, rui), true);
-    assert.equal(FOTO_TERMOS, '2026-12-25', 'a data em que a Política passou a falar da foto não anda com a versão');
+    assert.equal(FOTO_TERMOS, '2026-12-26', 'a data em que a Política passou a falar da foto não anda com a versão');
     assert.ok(TERMS_VERSION >= FOTO_TERMOS);
   });
 });

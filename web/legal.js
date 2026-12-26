@@ -22,7 +22,7 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-12-25';
+  var VERSION = '2026-12-26';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -43,7 +43,7 @@
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
      das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
-  var ALTERADA = '2026-12-25';
+  var ALTERADA = '2026-12-26';
   var DATA_ALTERADA = ALTERADA.slice(8, 10) + '/' + ALTERADA.slice(5, 7) + '/' + ALTERADA.slice(0, 4);
   // o que mudou nessa data, numa frase, logo a seguir à data
   var O_QUE_MUDOU = 'Dizemos durante quanto tempo ficam os registos de segurança e as cópias de segurança, que os pedidos ' +
@@ -53,7 +53,7 @@
   /* O que mudou nesta VERSION, numa lista curta: o ecrã que pede a aceitação
      da versão nova mostra-a (cloud/ajuda.js:showTermsGate), para a pessoa
      saber o que aceita sem reler os dois documentos (WP260 rev.01, pontos 29
-     a 31). Troca-se quando a VERSION sobe. A desta (25/12/2026, KAN-565): a
+     a 31). Troca-se quando a VERSION sobe. A desta (26/12/2026, KAN-565): a
      foto de perfil é um dado novo, e a da conta Google entra sozinha. As
      linhas da versão de 19/12/2026 (KAN-338: a conservação mudou) ficam,
      porque essa versão nunca chegou à produção: quem lá está aceita as duas
@@ -332,7 +332,7 @@
     p('A tua <b>foto de perfil</b> só a vê quem tem uma partilha aceite contigo: quem tem contigo uma ligação que os ' +
       'dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem ' +
       'o recebeu de ti. Com um convite, um pedido ou uma ligação por aceitar, a foto não aparece. Quando a partilha acaba, a foto deixa de aparecer a essa ' +
-      'pessoa. E não aparece a ninguém antes de aceitares a versão destes documentos que fala dela (25/12/2026). A ' +
+      'pessoa. E não aparece a ninguém antes de aceitares a versão destes documentos que fala dela (26/12/2026). A ' +
       'nossa equipa não a vê quando a autorizas a ver a tua conta.') +
     p('Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta e responder aos teus ' +
       'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
