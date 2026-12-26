@@ -145,3 +145,25 @@ describe('KAN-324: adiciona-se e remove-se', () => {
     for (const g of GUIAS) assert.doesNotMatch(await guia(g.slug), /(?<!\p{L})(tir(a|as|e|es|ar|am|ou)(-\p{L}+)?|p[õo]e(m)?(-\p{L}+)?|pôr)(?!\p{L})/iu, g.slug);
   });
 });
+
+describe('KAN-323: um registo novo é «adicionado», e a edição «guardada»', () => {
+  test('o mesmo Guardar de um cargo diz qual dos dois foi', async () => {
+    const { avisos } = entrar();
+    app.pullNow = () => Promise.resolve();
+    app.document.getElementById = (id) => (id === 'cg_nome' ? { value: 'Gestor' } : null);
+    app.document.querySelectorAll = (q) => (q === 'input[data-perm]' ? [{ checked: true, dataset: { perm: 'visit.view' } }] : []);
+    app.CW._cargoId = null;
+    app.CW.guardarCargo();
+    await new Promise((r) => setTimeout(r, 5));
+    app.CW._cargoId = 'R7';
+    app.CW.guardarCargo();
+    await new Promise((r) => setTimeout(r, 5));
+    assert.deepEqual([...avisos], ['Cargo adicionado.', 'Cargo guardado.']);
+  });
+
+  test('sem imóveis, as apresentações e as boas-vindas pedem para adicionar um', () => {
+    entrar({ properties: [] });
+    assert.equal(app.aprBVFimTitulo(), 'Adiciona o teu primeiro imóvel');
+    assert.deepEqual(textosDasApresentacoes().filter((f) => /\bcria (primeiro|o teu primeiro)/i.test(f)), []);
+  });
+});

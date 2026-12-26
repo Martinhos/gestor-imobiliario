@@ -1649,7 +1649,7 @@ function aprBVFim() {
    Devolve: o texto. */
 function aprBVFimTitulo() {
   if (aprSoColabora()) return 'Os imóveis já estão à tua espera';
-  return typeof db !== 'undefined' && db && (db.properties || []).length ? 'Os teus imóveis já estão à tua espera' : 'Cria o teu primeiro imóvel';
+  return typeof db !== 'undefined' && db && (db.properties || []).length ? 'Os teus imóveis já estão à tua espera' : 'Adiciona o teu primeiro imóvel';
 }
 
 /* O texto do fim, como o título: quem dá acesso e com que cargo

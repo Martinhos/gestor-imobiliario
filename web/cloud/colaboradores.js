@@ -161,7 +161,7 @@ CW.cargoModal = function (id) {
   var body = '<div class="form">' + exemplos +
     '<label>Nome do cargo <span class="req">*</span><input id="cg_nome" maxlength="40" value="' + esc(r ? r.name : '') + '" placeholder="Ex: Gestor de visitas" autocomplete="off"></label>' +
     '<div><div class="flabel">O que pode fazer <span class="req">*</span></div>' + linhas +
-    '<div class="hint u-mt-8px">«Adicionar» inclui ver, e editar ou apagar só o que o próprio criar. ' +
+    '<div class="hint u-mt-8px">«Adicionar» inclui ver, e editar ou apagar só o que o próprio adicionar. ' +
     'Editar a ficha do imóvel traz as hipotecas e os documentos; adicionar contratos traz os planeados. ' +
     'Um colaborador nunca tem quota-parte nem entra nas contas entre proprietários.</div></div></div>';
   var m = r ? menu('cargo', [{ label: 'Apagar cargo', icon: 'trash', danger: true, toca: 'dados', risco: 'destroi', act: "CW.apagarCargo('" + jsq(id) + "')" }]) : '';
@@ -208,7 +208,7 @@ CW.cargoExemplo = function (i) {
 
 /* Grava o cargo do modal aberto: exige nome e pelo menos uma permissão, e
    envia PUT /api/roles/:id (cria ou atualiza; um id novo nasce aqui). Se a
-   janela do convite está por baixo (o «Criar outro cargo»), repinta-se com o
+   janela do convite está por baixo (o «Adicionar outro cargo»), repinta-se com o
    cargo novo.
    Recebe: nada (lê o formulário aberto).
    Devolve: nada — fecha o modal, avisa e sincroniza quando o servidor aceitar. */
@@ -220,7 +220,7 @@ CW.guardarCargo = function () {
   if (!perms.length) return toast('Marca pelo menos uma permissão.');
   var novo = !CW._cargoId, id = CW._cargoId || (typeof uid === 'function' ? uid() : 'r' + Date.now());
   api('PUT', '/api/roles/' + encodeURIComponent(id), { name: nome, perms: permsFechadas(perms) })
-    .then(function () { closeModal(); toast('Cargo guardado.'); return pullNow(true); })
+    .then(function () { closeModal(); toast(novo ? 'Cargo adicionado.' : 'Cargo guardado.'); return pullNow(true); })
     .then(function () { render(); repintarConvite(novo ? id : ''); })
     .catch(function (e) { toast(e.message); });
 };
@@ -782,7 +782,7 @@ function cargosTabelaCard() {
       tabelaDePermissoes(r, i, aberto) + '</div>';
   });
   var corpo = !cada.length
-    ? '<p class="small">Cria um cargo para dizeres o que um colaborador pode ver e adicionar — ou começa por um dos três prontos: Gestor de visitas, Contabilista, Ver tudo.</p>'
+    ? '<p class="small">Adiciona um cargo para dizeres o que um colaborador pode ver e adicionar — ou começa por um dos três prontos: Gestor de visitas, Contabilista, Ver tudo.</p>'
     : cada.length === 1 ? cada[0]
       : '<div class="colab-cargos-dois">' + cada[0] + '<div class="colab-cargos-resto">' + cada.slice(1).join('') + '</div></div>';
   return '<section class="card colab-cartao colab-cargos-cartao"><div class="def-bloco-cab"><h3>Cargos</h3>' +
@@ -913,7 +913,7 @@ function corpoDoConvite(form) {
       return '<button type="button" role="radio" aria-checked="' + on + '" class="colab-cargo-op' + (on ? ' on' : '') + '" data-id="' + esc(r.id) + '" data-toca="rascunho" data-click="CW.conviteCargo(this)">' +
         '<span class="colab-radio" aria-hidden="true"></span><span class="colab-txt"><b class="u-d-block">' + esc(r.name) + '</b><span class="small">' + esc(resumoPerms(r.perms)) + '</span></span></button>';
     }).join('') +
-    '<button type="button" class="btn ghost sm" data-toca="camada" data-click="CW.cargoModal()">' + ic('plus', 16) + ' Criar outro cargo</button></div>' +
+    '<button type="button" class="btn ghost sm" data-toca="camada" data-click="CW.cargoModal()">' + ic('plus', 16) + ' Adicionar outro cargo</button></div>' +
     '<div><p class="flabel">Imóveis <span class="req">*</span></p>' +
     (grupos.length ? '<div class="colab-grupos"><span class="small">Escolher pelo grupo:</span>' + grupos.map(function (g) {
       return '<button type="button" class="chip" data-toca="rascunho" data-click="CW.conviteGrupo(\'' + jsq(g.id) + '\')">' + esc(g.name) + '</button>';
@@ -938,7 +938,7 @@ CW.conviteModal = function () {
   }
   if (!imoveisMeus().length) {
     var ligado = servicoLigado('properties');
-    openModal('Convidar colaborador', '<div class="form"><p class="hint u-fs-14px">Ainda não tens imóveis teus para partilhar — um colaborador entra nos imóveis que criaste. Cria um primeiro.</p>' +
+    openModal('Convidar colaborador', '<div class="form"><p class="hint u-fs-14px">Ainda não tens imóveis teus para partilhar — um colaborador entra nos imóveis que criaste. Adiciona um primeiro.</p>' +
       (ligado ? '' : vazioServicoDesligado('properties')) + '</div>',
       '<button class="btn' + (ligado ? '' : ' primary') + '" data-toca="camada" data-click="closeModal()">Fechar</button>' +
       (ligado ? '<button class="btn primary" data-toca="camada" data-click="closeModal();propModal()">Adicionar imóvel</button>' : ''));

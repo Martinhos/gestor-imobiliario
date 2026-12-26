@@ -217,11 +217,11 @@ describe('quem vê e onde', () => {
   test('sem imóveis, criar um contrato ou marcar uma visita começa por criar o imóvel (o «Criar» ainda não os oferece)', () => {
     montar();
     assert.equal(app.acoesDeAdicionar().some((a) => a.id === 'contrato' || a.id === 'visita'), false, 'o «Criar» não os oferece');
-    assert.match(imagens('contracts')[3].texto, /cria primeiro o imóvel, em <b>Casas → Imóveis<\/b>/);
+    assert.match(imagens('contracts')[3].texto, /adiciona primeiro o imóvel, em <b>Casas → Imóveis<\/b>/);
     assert.match(imagens('visits')[2].texto, /com o primeiro, em <b>Casas → Imóveis<\/b>, a <b>Visita<\/b> passa a estar no <b>\+<\/b>/);
     montar({ imoveis: 1 });
     assert.ok(app.acoesDeAdicionar().some((a) => a.id === 'contrato'));
-    assert.doesNotMatch(imagens('contracts')[3].texto, /cria primeiro/);
+    assert.doesNotMatch(imagens('contracts')[3].texto, /adiciona primeiro/);
   });
 
   test('com um serviço desligado, sai o que é dele: a partilha entre contas, o grupo partilhado, a dica dos Movimentos, a Agenda', () => {

@@ -825,7 +825,7 @@ function aprCContratosNovo() {
    Devolve: o HTML do texto. */
 function aprCContratosNovoTexto() {
   if (!aprCComCasas('contract.add')) {
-    return 'Um contrato liga um imóvel aos inquilinos: cria primeiro o imóvel, em <b>Casas → Imóveis</b>, e o ' +
+    return 'Um contrato liga um imóvel aos inquilinos: adiciona primeiro o imóvel, em <b>Casas → Imóveis</b>, e o ' +
       (aprCLargo() ? '<b>Novo contrato</b> passa a estar no cabeçalho.' : '<b>Contrato</b> passa a estar no <b>+</b>.');
   }
   return (aprCLargo() ? '<b>Novo contrato</b>, no cabeçalho, abre o formulário' : 'No <b>+</b> da barra de baixo, <b>Contrato</b> vem à cabeça') +
@@ -1129,7 +1129,7 @@ function aprCVisitasFicha() {
    Devolve: o HTML do texto. */
 function aprCVisitasFichaTexto() {
   return aprCConverte()
-    ? 'Na ficha estão o dia por extenso, o contacto, que liga ou escreve, e os comentários. Numa visita com interesse, <b>Converter em inquilino</b> cria a ficha da pessoa, e o contrato já a encontra.'
+    ? 'Na ficha estão o dia por extenso, o contacto, que liga ou escreve, e os comentários. Numa visita com interesse, <b>Converter em inquilino</b> adiciona a ficha da pessoa, e o contrato já a encontra.'
     : 'Na ficha estão o dia por extenso, o imóvel, o contacto, que liga ou escreve, e os comentários.';
 }
 
