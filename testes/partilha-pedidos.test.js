@@ -801,7 +801,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover das contas ligad
     app._ok();
     await espera();
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path), ['DELETE /api/connections/K1']);
-    assert.equal(app.modalStack.length, 1, 'o Rui continua na lista (o servidor aqui não mudou nada): a ficha fica');
+    assert.equal(app.modalStack.length, 0, 'o Rui sai já da lista, e a ficha dele fecha sem esperar pelo estado (KAN-576)');
     // no meu perfil, e numa ficha de inquilino, não há
     app.personView('owner', 'EU');
     assert.ok(!esp.abertas[esp.abertas.length - 1].m.includes('Remover das contas ligadas'), 'no meu perfil não');

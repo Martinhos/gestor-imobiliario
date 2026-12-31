@@ -537,6 +537,46 @@ CW.copyId = function () {
   else falhou();
 };
 
+/* Um imóvel chega a esta pessoa também por um grupo partilhado (o servidor
+   junta os dois caminhos): deixar de o partilhar pela ligação não lho tira.
+   Recebe: hid — o id do imóvel; uid — o id da conta.
+   Devolve: true quando um grupo em comum com ela tem o imóvel. */
+function chegaPorUmGrupo(hid, uid) {
+  return (db.groups || []).some(function (g) {
+    return g && g._partilhado && (g.ids || []).indexOf(hid) > -1 && (g._membros || []).some(function (m) { return m.id === uid; });
+  });
+}
+
+/* Os imóveis meus que esta conta passa a ter, ou deixa de ter, em comum
+   comigo, postos já na base (p.ownerIds), como o servidor os manda. As quotas
+   escritas ficam como estão: quem as conta só olha para os donos de agora
+   (saldos.js:quotasEntre).
+   Recebe: uid — o id da outra conta; entram, saem — os ids dos imóveis.
+   Devolve: nada — mexe em db.properties. */
+function donosDasMinhasCasas(uid, entram, saem) {
+  entram.forEach(function (hid) {
+    var p = prop(hid);
+    if (p && (p.ownerIds || []).indexOf(uid) < 0) p.ownerIds = (p.ownerIds || []).concat([uid]);
+  });
+  saem.forEach(function (hid) {
+    var p = prop(hid);
+    if (p && !chegaPorUmGrupo(hid, uid)) p.ownerIds = (p.ownerIds || []).filter(function (u) { return u !== uid; });
+  });
+}
+
+/* Uma ligação que deixou de existir sai já do estado, com o que ela levava:
+   as casas da outra conta que só me chegavam por aqui saem da base
+   (nucleo.js:casasQueDeixei), e as minhas deixam de ser dela.
+   Recebe: st — o CW.state; id — o id da ligação.
+   Devolve: nada — mexe em st e em db. */
+function ligacaoRemovidaAqui(st, id) {
+  var lista = listaDoEstado(st, 'connections'), c = lista.find(function (x) { return x.id === id; });
+  st.connections = lista.filter(function (x) { return x.id !== id; });
+  if (!c || !c.peer) return;
+  donosDasMinhasCasas(c.peer.id, [], c.myShares || []);
+  casasQueDeixei((c.peerShares || []).filter(function (hid) { return !chegaPorUmGrupo(hid, meuId()); }));
+}
+
 /* Envia um convite de ligação para o código escrito no campo; fica pendente até
    o outro utilizador aceitar do lado dele. O campo vazio e o que o servidor
    recusa (o próprio código, um que não existe) dizem-se junto do campo
@@ -544,24 +584,41 @@ CW.copyId = function () {
    aviso em baixo, longe do campo e sem o marcar.
    Recebe: campo (opcional) — o id do campo (campoDeLigarHtml); por omissão,
    'cw_peer'.
-   Devolve: nada — envia o convite à API, sincroniza e repinta. */
+   Devolve: nada — envia o convite à API; aceite, o convite aparece logo na lista. */
 CW.addConn = function (campo) {
   campo = campo || 'cw_peer';
   var id = (val(campo) || '').trim().toUpperCase();
   if (!id) return falhaCampo(campo, 'Escreve o código que a outra pessoa te deu.');
   api('POST', '/api/connections', { peerId: id })
-    .then(function () { toast('Convite enviado — falta o outro utilizador aceitar.'); return pullNow(true); })
-    .then(function () { render(); })
+    .then(function (r) {
+      toast('Convite enviado — falta o outro utilizador aceitar.');
+      return aposAcao(function (st) {
+        if (!r || !r.id || !r.peer) return;
+        listaDoEstado(st, 'connections').push({ id: r.id, status: 'pending', incoming: false,
+          peer: { id: r.peer.id, name: r.peer.name || '', email: '' }, myShares: [], peerShares: [] });
+      });
+    })
     .catch(function (e) { falhaCampo(campo, e.message || 'Não deu para enviar o convite.'); });
 };
 
-// Aceita o convite de ligação id e sincroniza logo, para o que o outro já partilhou aparecer.
+// Aceita o convite de ligação id: a conta passa logo a ligada, com a pessoa
+// nos proprietários, e o que ela já partilhou chega com a leitura.
 // Recebe: id — o id da ligação (o convite), tal como vem da API.
-// Devolve: nada — aceita na API, sincroniza e repinta.
+// Devolve: nada — aceita na API, repinta e lê o estado por trás.
 CW.acceptConn = function (id) {
   api('POST', '/api/connections/' + id + '/accept')
-    .then(function () { toast('Contas ligadas. Escolhe agora que casas queres partilhar.'); return pullNow(true); })
-    .then(function () { render(); })
+    .then(function () {
+      toast('Contas ligadas. Escolhe agora que casas queres partilhar.');
+      return aposAcao(function (st) {
+        var c = listaDoEstado(st, 'connections').find(function (x) { return x.id === id; });
+        if (!c) return;
+        c.status = 'accepted';
+        // a lista dos proprietários lê-se de db.owners: sem a ficha, a pessoa só aparecia com a leitura
+        if (c.peer && c.peer.id && !db.owners.some(function (o) { return o.id === c.peer.id; })) {
+          db.owners.push(Object.assign(normPerson({ name: c.peer.name || c.peer.email || c.peer.id }), { id: c.peer.id, _userId: c.peer.id }));
+        }
+      });
+    })
     .catch(function (e) { toast(e.message); });
 };
 
@@ -608,14 +665,20 @@ function fecharFichaDeQuemSaiu(peerId) {
    (fecharFichaDeQuemSaiu).
    Recebe: id — o id da ligação ou do convite; isPending — verdadeiro quando
    ainda é só um convite (remove sem confirmar).
-   Devolve: nada — remove na API, sincroniza e repinta. */
+   Devolve: nada — remove na API; o que ela levava sai logo do ecrã
+   (ligacaoRemovidaAqui) e o estado lê-se por trás. */
 CW.delConn = function (id, isPending) {
   var c = ((CW.state && CW.state.connections) || []).find(function (x) { return x.id === id; });
   var peerId = c && c.peer ? c.peer.id : '';
   var doDel = function () {
     api('DELETE', '/api/connections/' + id)
-      .then(function () { toast(isPending ? 'Convite removido.' : 'As contas deixaram de estar ligadas.'); return pullNow(true); })
-      .then(function () { render(); if (!isPending) fecharFichaDeQuemSaiu(peerId); })
+      .then(function () {
+        toast(isPending ? 'Convite removido.' : 'As contas deixaram de estar ligadas.');
+        var lido = aposAcao(function (st) { ligacaoRemovidaAqui(st, id); });
+        if (isPending) return lido;
+        fecharFichaDeQuemSaiu(peerId);
+        return lido.then(function () { fecharFichaDeQuemSaiu(peerId); });
+      })
       .catch(function (e) { toast(e.message); });
   };
   if (isPending) return doDel();
@@ -1098,20 +1161,24 @@ CW.sharesModal = function (connId) {
     var porSubir = ids.some(function (id) { return !noServidor.some(function (h) { return h.id === id; }); });
     (porSubir ? pushNow() : Promise.resolve())
       .then(function () { return api('PUT', '/api/connections/' + connId + '/shares', { houseIds: ids }); })
-      .then(function () { closeModal(); return pullNow(true); })
       .then(function () {
+        closeModal();
+        // as casas mudam já de donos no ecrã; o estado lê-se uma vez, no fim das propostas
+        var lig = listaDoEstado(CW.state, 'connections').find(function (x) { return x.id === connId; });
+        if (lig) lig.myShares = ids.slice();
+        donosDasMinhasCasas(c.peer.id, ids.filter(function (id) { return before.indexOf(id) < 0; }), before.filter(function (id) { return ids.indexOf(id) < 0; }));
+        save(); buildNav(); render();
         // as propostas seguem uma a uma, já com a partilha no servidor; uma que falhe não trava as outras
         return propostas.reduce(function (seq, pr) {
           return seq.then(function () {
             return enviarProposta(pr.hid, pr.shares, pr.desde ? { desde: pr.desde } : undefined)
-              .then(function (r) { respostas.push(r); })
+              .then(function (r) { respostas.push(r); propostaSeguiuAqui(pr.hid, pr.shares, pr.desde ? { desde: pr.desde } : undefined, r); })
               .catch(function (e) { falhas.push(pr.nome + ': ' + String(e.message || 'não seguiu').replace(/\.$/, '')); });
           });
         }, Promise.resolve());
       })
-      .then(function () { return propostas.length > falhas.length ? pullNow(true) : null; })
       .then(function () {
-        render();
+        var lido = aposAcao();
         // só as que ficaram à espera do outro: a divisão igual à de hoje aplica-se já (KAN-127-7)
         var n = propostasAEspera(respostas);
         if (falhas.length) {
@@ -1121,8 +1188,9 @@ CW.sharesModal = function (connId) {
           toast((mudou ? 'Partilha atualizada. ' : '') + (n === 1 ? 'A proposta de divisão seguiu — falta a confirmação do outro comproprietário.'
             : n + ' propostas de divisão seguiram — falta a confirmação dos outros comproprietários.'), { ms: 5000 });
         } else toast('Partilha atualizada.');
-        // as casas com quotas escritas abrem a janela das quotas, uma de cada vez (N017)
-        if (janelas.length) { CW._shareQueue = (CW._shareQueue || []).concat(janelas); nextShareProposal(); }
+        // as casas com quotas escritas abrem a janela das quotas, uma de cada vez (N017),
+        // já com o período que o servidor fechou na entrada: vem na leitura
+        if (janelas.length) return lido.then(function () { CW._shareQueue = (CW._shareQueue || []).concat(janelas); nextShareProposal(); });
       })
       .catch(function (e) { toast(e.message); });
   };

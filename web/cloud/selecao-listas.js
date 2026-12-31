@@ -828,7 +828,8 @@ function selLApagarImoveisLocal(ids, cts, txs) {
    servidor (cloud/partilha.js:CW.sairDaCasa), o que não se desfaz. Os
    pedidos vão todos; um que falhe não trava os outros, e o aviso, um só,
    espera pelas respostas e diz o que ficou como estava e porquê
-   (selLImoveisAviso). Com saídas feitas, o estado volta a ler-se. Só com os
+   (selLImoveisAviso). Os de que saí deixam logo a lista, e o estado volta a
+   ler-se por trás (nucleo.js:casasQueDeixei, aposAcao). Só com os
    meus, é o de sempre: apaga e oferece o Anular logo.
    Recebe: ids — os ids marcados (array).
    Devolve: nada — pede confirmação; só depois apaga, sai e avisa. */
@@ -850,12 +851,11 @@ function selLApagarImoveis(ids) {
     });
     Promise.all(nos).then(function (rs) {
       var ok = rs.filter(function (r) { return r.ok; }), falhas = rs.filter(function (r) { return !r.ok; });
-      ok.forEach(function (r) { if (dashProp === r.p.id) dashProp = ''; if (txProp === r.p.id) txProp = ''; });
       var msg = selLImoveisAviso(meus.length, ok.length, falhas);
       if (local) comDesfazer(msg, local.repor, local.liquidar);
       else toast(msg, falhas.length ? { ms: 6000 } : undefined);
       if (!ok.length) return;
-      return Promise.resolve(pullNow(true)).catch(function () {}).then(function () { render(); });
+      return aposAcao(function () { casasQueDeixei(ok.map(function (r) { return r.p.id; })); });
     });
   });
 }

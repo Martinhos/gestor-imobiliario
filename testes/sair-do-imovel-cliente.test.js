@@ -211,7 +211,7 @@ describe('a seleção das Casas', () => {
     assert.ok(app.db.contracts.some((c) => c.id === 'K1'));
   });
 
-  test('só de outros: uma confirmação «Apagar», as saídas no servidor, sem Anular, e o estado relido', async () => {
+  test('só de outros: uma confirmação «Apagar», as saídas no servidor, sem Anular, os dois fora da lista logo, e o estado relido', async () => {
     app.CW.selL = { tipo: 'prop', ids: { H2: 1, H3: 1 } };
     app.CW.selLApagar();
     await espera();
@@ -223,7 +223,8 @@ describe('a seleção das Casas', () => {
     assert.match(q.txt, /Não se desfaz: para voltares a um deles, o dono tem de te enviar um convite novo ou voltar a partilhá-lo contigo\.$/);
     assert.ok(!/Anular/.test(q.txt));
     assert.deepEqual(esp.api.sort(), ['DELETE /api/houses/H2/participacao', 'DELETE /api/houses/H3/participacao']);
-    assert.equal(app.db.properties.length, 5, 'nada sai da base à mão: sai pelo estado relido');
+    assert.deepEqual(Array.from(app.db.properties, (p) => p.id).filter((id) => id === 'H2' || id === 'H3'), [], 'saem já da lista, sem esperar pelo estado (KAN-576)');
+    assert.equal(app.db.properties.length, 3, 'e só esses');
     assert.equal(esp.desfazer, null, 'sem Anular');
     assert.equal(esp.toasts.at(-1), 'Saíste de 2 imóveis.');
     assert.equal(esp.pulls, 1);
@@ -254,7 +255,8 @@ describe('a seleção das Casas', () => {
     assert.equal(esp.pulls, 1, 'houve uma saída: relê');
     esp.desfazer();
     assert.ok(app.db.properties.some((p) => p.id === 'H1'), 'o Anular repõe o meu');
-    assert.equal(app.db.properties.filter((p) => p.id === 'H3').length, 1, 'e não mexe nos outros');
+    assert.ok(!app.db.properties.some((p) => p.id === 'H3'), 'e não traz de volta aquele de que saí');
+    assert.equal(app.db.properties.filter((p) => p.id === 'H2').length, 1, 'a saída que falhou deixa o imóvel na lista');
   });
 
   test('todas as saídas falham: o aviso diz quais e porquê, e não se relê nada', async () => {
