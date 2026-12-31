@@ -594,7 +594,10 @@ export function quotasDaCriacao(incoming, donoId) {
    no dia seguinte, fecharQuotasNaEntrada, N018). Entrar também fecha o
    período: quem entra não era dono nos dias de antes até uma proposta dizer
    desde quando (com «desde sempre», DESDE_SEMPRE, o período sai). O de hoje é o ownerShares/ownerIds/comproprietariosFora
-   da própria casa. A Declaração de cada ano usa o estado de cada data
+   da própria casa. Uma terceira marca, saldos ({ownerIds, ownerShares}), diz
+   que os movimentos desse período divididos por quotas contam nos Saldos por
+   essas quotas, e não pelas de hoje: quem mudou as quotas escolheu que
+   ficassem como estavam (KAN-580, web/app/saldos.js:quotasDosSaldos). A Declaração de cada ano usa o estado de cada data
    (web/app/saldos.js:quotasFiscais, o espelho no cliente).
    O ownerShares continua relativo entre as contas (soma 100, como nos
    Saldos); o comproprietariosFora — null (por confirmar), [] (não há outros)
@@ -718,20 +721,29 @@ export function quotasIguais(a, b) {
      uma mudança com efeitos para trás, aceite por todos), esse período passa
      a acabar na véspera e os seguintes saem: de desde em diante vale o novo.
    No fim, dois períodos seguidos iguais juntam-se, e um último igual ao novo
-   sai (o novo já vale nesses dias). Puro: não mexe no que recebe.
+   sai (o novo já vale nesses dias). Com os movimentos antigos a ficar como
+   estavam, cada período ainda sem a marca saldos leva as quotas com que eles
+   contavam até aqui, antes de a data encurtar a lista: uma mudança para trás
+   apaga o período de onde elas vinham. Puro: não mexe no que recebe.
    Recebe: hist — o quotasHist guardado (lixo conta como []); antes — o
    estado de hoje (estadoDasQuotas); novo — o estado que fica; desde —
-   'AAAA-MM-DD', o primeiro dia do novo.
+   'AAAA-MM-DD', o primeiro dia do novo; movimentos (opcional) — 'antigas'
+   (ficam com as que acabam), 'entrada' (ficam com as do último período, as de
+   antes de alguém entrar), ou 'novas' e nada (seguem as de hoje).
    Devolve: a lista nova, por ordem de ate. */
-export function quotasComHistorico(hist, antes, novo, desde) {
+export function quotasComHistorico(hist, antes, novo, desde, movimentos) {
   const lista = periodosGuardados(hist);
   const ate = vesperaDe(desde);
   if (!ate) return lista;
+  const ficam = movimentos === 'antigas' || movimentos === 'entrada';
+  const deles = movimentos === 'entrada' && lista.length ? lista[lista.length - 1] : antes;
+  const marca = (e) => ({ ownerIds: [...(e.ownerIds || [])], ownerShares: { ...(e.ownerShares || {}) } });
+  if (ficam) lista.forEach((e) => { if (!e.saldos) e.saldos = marca(deles); });
   const i = lista.findIndex((e) => e.ate >= ate);
   let out;
   if (i === -1) {
     if (quotasIguais(antes, novo)) return lista;
-    out = lista.concat([{ ate, ownerIds: antes.ownerIds, ownerShares: antes.ownerShares, fora: antes.fora }]);
+    out = lista.concat([{ ate, ownerIds: antes.ownerIds, ownerShares: antes.ownerShares, fora: antes.fora, ...(ficam ? { saldos: marca(antes) } : {}) }]);
   } else {
     out = lista.slice(0, i + 1);
     // encurtado, o período já não acaba no dia em que alguém entrou: a data
@@ -753,8 +765,16 @@ function periodosGuardados(hist) {
     .sort((x, y) => (x.ate < y.ate ? -1 : x.ate > y.ate ? 1 : 0));
 }
 
+/* Duas marcas saldos (ou os estados que elas dizem) contam os movimentos da
+   mesma maneira: as mesmas frações, ou nenhuma das duas.
+   Recebe: a, b — {ownerIds, ownerShares}, ou nada.
+   Devolve: true quando são iguais. */
+function saldosIguais(a, b) {
+  return !a || !b ? !a && !b : quotasIguais({ ownerIds: a.ownerIds, ownerShares: a.ownerShares }, { ownerIds: b.ownerIds, ownerShares: b.ownerShares });
+}
+
 /* O fim comum de quem mexe no histórico: dois períodos seguidos iguais
-   juntam-se (o primeiro sai, o segundo cobre os dois — os nomes de quem saiu
+   (também na marca saldos) juntam-se (o primeiro sai, o segundo cobre os dois — os nomes de quem saiu
    no fim do primeiro passam para ele), e um último igual ao estado novo sai
    (o novo já vale nesses dias).
    Recebe: out — a lista por ordem de ate (pode mudar); novo — o estado que fica.
@@ -762,13 +782,14 @@ function periodosGuardados(hist) {
 function juntarPeriodos(out, novo) {
   const juntos = [];
   out.forEach((e, k) => {
-    if (k < out.length - 1 && quotasIguais(e, out[k + 1])) {
+    if (k < out.length - 1 && quotasIguais(e, out[k + 1]) && saldosIguais(e.saldos, out[k + 1].saldos)) {
       if (e.nomes && typeof e.nomes === 'object') out[k + 1].nomes = { ...e.nomes, ...(out[k + 1].nomes || {}) };
       return;
     }
     juntos.push(e);
   });
-  if (juntos.length && quotasIguais(juntos[juntos.length - 1], novo)) juntos.pop();
+  const fim = juntos[juntos.length - 1];
+  if (fim && quotasIguais(fim, novo) && (!fim.saldos || saldosIguais(fim.saldos, novo))) juntos.pop();
   return juntos;
 }
 
@@ -836,6 +857,24 @@ export function validarFora(v, idNovo) {
    N019). Vai no corpo da proposta e fica em share_proposals.desde. */
 export const DESDE_SEMPRE = 'sempre';
 
+/* O que uma proposta pode fazer aos movimentos antigos divididos por quotas
+   (KAN-580, share_proposals.movimentos, migração 0048): ficam com as que
+   acabam, ficam com as de antes de alguém entrar na casa, ou passam às novas. */
+export const MOVIMENTOS_ANTIGOS = ['antigas', 'entrada', 'novas'];
+
+/* A escolha dos movimentos antigos que vale numa casa: 'entrada' só existe
+   quando o último período acabou por ter entrado alguém que ainda é dono (a
+   marca entrada, fecharQuotasNaEntrada); sem ele, as antigas são as que acabam.
+   Recebe: data — o JSON da casa; parts — os participantes; movimentos — o que
+   a proposta diz (ou nada).
+   Devolve: 'antigas', 'entrada', 'novas' ou null. */
+export function escolhaDosMovimentos(data, parts, movimentos) {
+  if (!MOVIMENTOS_ANTIGOS.includes(movimentos)) return null;
+  if (movimentos !== 'entrada') return movimentos;
+  const ultimo = periodosGuardados(data && data.quotasHist).pop();
+  return ultimo && Array.isArray(ultimo.entrada) && ultimo.entrada.some((u) => parts.includes(u)) ? 'entrada' : 'antigas';
+}
+
 /* Aplica um estado novo das quotas a uma casa, com o período que acaba a ir
    para o quotasHist: as percentagens entre as contas, os donos e — quando
    vem — os de fora. É o que a proposta aceite (e a de um dono só) faz.
@@ -856,9 +895,11 @@ export const DESDE_SEMPRE = 'sempre';
    Recebe: data — o JSON da casa (objeto, alterado no sítio); parts — os
    participantes de agora; quotas — o ownerShares novo; fora — a lista nova,
    null, ou undefined para ficar como está; desde — 'AAAA-MM-DD', o primeiro
-   dia das quotas novas, 'sempre', ou null (sem data: hoje, em Lisboa).
+   dia das quotas novas, 'sempre', ou null (sem data: hoje, em Lisboa);
+   movimentos (opcional) — a escolha dos movimentos antigos divididos por
+   quotas (MOVIMENTOS_ANTIGOS); com 'sempre' não os há.
    Devolve: o mesmo data. */
-export function aplicarQuotas(data, parts, quotas, fora, desde) {
+export function aplicarQuotas(data, parts, quotas, fora, desde, movimentos) {
   if (desde === DESDE_SEMPRE) {
     const lista = periodosGuardados(data.quotasHist)
       .filter((e) => !(Array.isArray(e.entrada) && e.entrada.some((u) => parts.includes(u))))
@@ -880,7 +921,8 @@ export function aplicarQuotas(data, parts, quotas, fora, desde) {
   data.ownerShares = quotas;
   data.ownerIds = parts;
   if (fora !== undefined) data.comproprietariosFora = fora;
-  data.quotasHist = quotasComHistorico(data.quotasHist, antes, estadoDasQuotas(data, parts), desde || diaEmLisboa());
+  data.quotasHist = quotasComHistorico(data.quotasHist, antes, estadoDasQuotas(data, parts), desde || diaEmLisboa(),
+    escolhaDosMovimentos(data, parts, movimentos));
   if (!data.quotasHist.length) delete data.quotasHist;
   return data;
 }

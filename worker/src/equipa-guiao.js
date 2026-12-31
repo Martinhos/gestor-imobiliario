@@ -2812,7 +2812,7 @@ var ACOES_RASTO = {
   fiscoAvJaVi: 'Fechar um aviso', fiscoAvMostrarVistos: 'Mostrar os avisos fechados', fiscoAvNaoE: 'Não é uma indemnização',
   fichaPassar: 'Movimento anterior ou seguinte',
   recConfirmarComRecibo: 'Confirmar e emiti o recibo', imvAbrirNoCampo: 'Preencher o campo do imóvel',
-  imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu',
+  imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu', imvMovimentosEscolher: 'Escolher o que acontece aos movimentos antigos',
   txConfirmarDia: 'Confirmar o dia em que entrou', txAbrirRetencao: 'O inquilino reteve IRS?',
   txParte: 'Dizer se é o total da casa ou só a minha parte', goMovimentos: 'Ver os movimentos', txNovaDespesaCom: 'Adicionar a despesa',
   pessoaRetemAbrir: 'Este inquilino retém IRS?', pessoaRetem: 'Responder se o inquilino retém IRS',

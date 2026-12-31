@@ -637,6 +637,11 @@ function normQuotasHist(l){
        um período por uma saída ou por uma conta apagada — N021); sem eles, sem campo */
     const nm=x.nomes&&typeof x.nomes==='object'&&!Array.isArray(x.nomes)?chavesSeguras(x.nomes):null;
     if(nm){const n={};Object.keys(nm).forEach(k=>{const v=typeof nm[k]==='string'?nm[k].replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80).trim():'';if(k&&v)n[k]=v});e.nomes=n}
+    /* as quotas com que os Saldos contam os movimentos deste período, quando se
+       escolheu que ficassem como estavam (saldos.js:quotasDosSaldos); sem elas, sem campo */
+    const s=x.saldos&&typeof x.saldos==='object'&&!Array.isArray(x.saldos)?x.saldos:null,sIds=s?idsSeguros(s.ownerIds):[];
+    if(sIds.length){const c=chavesSeguras(s.ownerShares),q={};
+      Object.keys(c).forEach(k=>{const v=Number(c[k]);if(sIds.indexOf(k)>-1&&typeof c[k]!=='boolean'&&isFinite(v)&&v>=0)q[k]=v});e.saldos={ownerIds:sIds,ownerShares:q}}
     out.push(e);
   });
   return out.sort((a,b)=>a.ate<b.ate?-1:a.ate>b.ate?1:0);

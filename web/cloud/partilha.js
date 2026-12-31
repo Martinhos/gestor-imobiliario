@@ -950,8 +950,11 @@ function quotasDaCasaHtml(hid) {
   // a que deixa a divisão como está (o 50/50 → 50/50 de antes do KAN-127-7) não é nova divisão nenhuma
   if (prp && typeof imvPropostaSemMudanca === 'function' && imvPropostaSemMudanca(p, prp)) prp = null;
   var nome = function (u) { return esc((owner(u) || { name: u }).name || u) + (u === myId ? ' (tu)' : ''); };
+  // a divisão é a de hoje e só se confirma o que acontece aos movimentos antigos: sem «50% → 50%»
+  var seta = !!prp && !(typeof imvPropostaSemMudanca === 'function' && imvPropostaSemMudanca(p, Object.assign({}, prp, { movimentos: '' })));
+  var movs = prp && typeof imvFraseDosMovimentos === 'function' ? imvFraseDosMovimentos(p, prp) : '';
   var linhas = parts.map(function (u) {
-    var novo = prp ? ' <span class="u-c-v-warn">→ ' + dec(Math.round((Number(prp.shares[u]) || 0) * 100) / 100) + '%</span>' : '';
+    var novo = seta ? ' <span class="u-c-v-warn">→ ' + dec(Math.round((Number(prp.shares[u]) || 0) * 100) / 100) + '%</span>' : '';
     return '<div class="pt-quota"><span class="pt-quota-nome">' + nome(u) + '</span><b class="num">' + pct(cur[u] || 0, 0) + novo + '</b></div>';
   }).join('');
   var pe;
@@ -971,7 +974,26 @@ function quotasDaCasaHtml(hid) {
   } else {
     pe = '<div class="pt-botoes"><button type="button" class="btn sm" data-toca="rascunho" data-click="CW.shareProporAbrir(\'' + j + '\')">Propor nova divisão</button></div>';
   }
-  return '<div class="pt-quotas"><div class="pt-quotas-cab small" aria-hidden="true"><span>Pessoa</span><span>Quota</span></div>' + linhas + pe + '</div>';
+  return '<div class="pt-quotas"><div class="pt-quotas-cab small" aria-hidden="true"><span>Pessoa</span><span>Quota</span></div>' + linhas + (movs ? '<p class="hint">' + esc(movs) + '</p>' : '') + pe + '</div>';
+}
+/* A pergunta dos movimentos antigos divididos por quotas (KAN-580,
+   imovel.js:imvPerguntarMovimentos) para cada proposta do modal das
+   partilhas, uma de cada vez, antes de se gravar o que quer que seja.
+   Recebe: propostas — [{hid, nome, shares, extra, antes, aEntrar}] (o extra
+   muda: leva a escolha, e o dia quando não o tinha); seguir — função sem argumentos.
+   Devolve: nada — segue quando não falta nenhuma; um «Cancelar» volta ao modal. */
+function perguntarDosMovimentos(propostas, seguir) {
+  if (!servicoLigado('properties')) return seguir();
+  var proxima = function (i) {
+    var pr = propostas[i];
+    if (!pr) return seguir();
+    var dia = pr.extra.desde || today();
+    chamarServico('properties', 'imvPerguntarMovimentos', { p: pr.antes, novo: { ownerIds: Object.keys(pr.shares), ownerShares: pr.shares }, desde: dia, aEntrar: pr.aEntrar, nome: pr.nome }, function (m) {
+      if (m) { pr.extra.movimentos = m; pr.extra.desde = dia; }
+      proxima(i + 1);
+    });
+  };
+  proxima(0);
 }
 
 /* Repinta, no modal das partilhas, o bloco debaixo de uma casa: a casa nova
@@ -1146,14 +1168,17 @@ CW.sharesModal = function (connId) {
           if (dia > today()) return falhaCampo('cw_qdia_' + p.id, 'O dia não pode ser depois de hoje.');
           desde = dia;
         }
-        propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares, desde: desde });
+        // antes de guardar o par ainda não é dono: as quotas antigas são as de agora
+        propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares, extra: { desde: desde }, aEntrar: true,
+          antes: (p.ownerIds || []).length ? p : Object.assign({}, p, { ownerIds: [CW.user.id] }) });
         continue;
       }
       var cur = sharesOf(p);
       // igual à divisão atual da partilhada: não há nada para confirmar
       var diferente = d.quem.some(function (u) { return Math.abs(d.q.shares[u.id] - (cur[u.id] || 0) * 100) >= 0.1; });
-      if (diferente) propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares });
+      if (diferente) propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares, extra: {}, antes: p });
     }
+    perguntarDosMovimentos(propostas, function () {
     var mudou = ids.length !== before.length || ids.some(function (id) { return before.indexOf(id) < 0; });
     var falhas = [], respostas = [];
     // uma casa acabada de adicionar pode ainda não ter subido: envia-se primeiro (KAN-258)
@@ -1171,8 +1196,8 @@ CW.sharesModal = function (connId) {
         // as propostas seguem uma a uma, já com a partilha no servidor; uma que falhe não trava as outras
         return propostas.reduce(function (seq, pr) {
           return seq.then(function () {
-            return enviarProposta(pr.hid, pr.shares, pr.desde ? { desde: pr.desde } : undefined)
-              .then(function (r) { respostas.push(r); propostaSeguiuAqui(pr.hid, pr.shares, pr.desde ? { desde: pr.desde } : undefined, r); })
+            return enviarProposta(pr.hid, pr.shares, pr.extra)
+              .then(function (r) { respostas.push(r); propostaSeguiuAqui(pr.hid, pr.shares, pr.extra, r); })
               .catch(function (e) { falhas.push(pr.nome + ': ' + String(e.message || 'não seguiu').replace(/\.$/, '')); });
           });
         }, Promise.resolve());
@@ -1193,6 +1218,7 @@ CW.sharesModal = function (connId) {
         if (janelas.length) return lido.then(function () { CW._shareQueue = (CW._shareQueue || []).concat(janelas); nextShareProposal(); });
       })
       .catch(function (e) { toast(e.message); });
+    });
   };
 };
 

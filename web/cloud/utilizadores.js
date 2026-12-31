@@ -501,13 +501,16 @@ function refreshPropModal(hid) {
    extra (opcional) — {fora, desde}: os comproprietários fora da app (null,
    [] ou [{id?, nome, quota}], só quando mudam) e o primeiro dia das quotas
    novas ('AAAA-MM-DD', só quando a mudança tem data; 'sempre' quando valem
-   também para trás — a primeira resposta e quem acabou de entrar, N018/N019)
+   também para trás — a primeira resposta e quem acabou de entrar, N018/N019),
+   e movimentos: o que acontece aos movimentos antigos divididos por quotas
+   ('antigas', 'entrada' ou 'novas', imovel.js:imvPerguntarMovimentos)
    — worker/src/rotas/casas.js:propostaDoCorpo.
    Devolve: a promessa da API (POST /api/houses/:hid/proposal). */
 function enviarProposta(hid, shares, extra) {
   var corpo = { shares: shares };
   if (extra && extra.fora !== undefined) corpo.fora = extra.fora;
   if (extra && extra.desde) corpo.desde = extra.desde;
+  if (extra && extra.movimentos) corpo.movimentos = extra.movimentos;
   return api('POST', '/api/houses/' + hid + '/proposal', corpo);
 }
 
@@ -519,7 +522,7 @@ function enviarProposta(hid, shares, extra) {
    períodos abertos só porque alguém entrou na app saem. São as contas que o
    formulário sem nuvem já faz (imovel.js:imvFecharQuotas). A leitura traz a
    seguir o que o servidor guardou, e é esse que fica.
-   Recebe: hid — o id da casa; d — {shares, fora (se mudam), desde}.
+   Recebe: hid — o id da casa; d — {shares, fora (se mudam), desde, movimentos}.
    Devolve: true quando a pôs; false quando a casa já não está na base. */
 function divisaoEmVigorAqui(hid, d) {
   var p = prop(hid);
@@ -539,7 +542,7 @@ function divisaoEmVigorAqui(hid, d) {
       if (e && Array.isArray(e.entrada) && e.entrada.some(function (u) { return (p.ownerIds || []).indexOf(u) > -1; })) deEntrada[e.ate] = 1;
     });
     p.quotasHist = (p.quotasHist || []).filter(function (e) { return !(e && deEntrada[e.ate]); });
-  } else if (servicoLigado('properties')) imvFecharQuotas(p, antes, d.desde || today());
+  } else if (servicoLigado('properties')) imvFecharQuotas(p, antes, d.desde || today(), d.movimentos);
   camposDoServidorAqui(hid);
   return true;
 }
@@ -556,6 +559,7 @@ function divisaoEmVigorAqui(hid, d) {
 function propostaSeguiuAqui(hid, shares, extra, r) {
   var o = extra || {}, d = { houseId: hid, proposedBy: CW.user.id, proposedByName: CW.user.name || '', shares: shares,
     approvals: [CW.user.id], createdAt: Date.now(), desde: o.desde || null };
+  if (o.movimentos) d.movimentos = o.movimentos;
   if (o.fora !== undefined) d.fora = o.fora;
   CW.state.proposals = listaDoEstado(CW.state, 'proposals').filter(function (x) { return x.houseId !== hid; });
   if (!r || !r.applied) { CW.state.proposals.push(d); return; }
