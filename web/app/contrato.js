@@ -662,8 +662,9 @@ function ctModal(id,pid,tid){
   const rentables=casasComo('contract.add').filter(p=>p.use==='investimento'&&!imovelVendido(p));
   if(!id&&!rentables.length){
     const inv=db.properties.filter(p=>p.use==='investimento');
-    return toast(!inv.length?'Nenhum imóvel de arrendamento. Muda o uso na ficha do imóvel para adicionar contratos.'
-      :inv.every(p=>imovelVendido(p))?'Os imóveis de arrendamento foram todos vendidos: não há onde adicionar um contrato.':fraseSemPerm('contract.add'));
+    return !inv.length?toast('Nenhum imóvel de arrendamento. Muda o uso na ficha do imóvel para adicionar contratos.')
+      :inv.every(p=>imovelVendido(p))?toast('Os imóveis de arrendamento foram todos vendidos: não há onde adicionar um contrato.')
+      :avisoComAjuda(fraseSemPerm('contract.add'),'sem-permissao');
   }
   cForm=normContract(id?JSON.parse(JSON.stringify(contract(id))):{propertyId:(pid&&(prop(pid)||{}).use==='investimento'&&!imovelVendido(prop(pid))&&pode(pid,'contract.add')?pid:rentables[0].id),start:today(),
     tenantIds:tid&&tenant(tid)?[tid]:[]});
@@ -730,7 +731,7 @@ function ctSaver(){
   return ()=>{
     collectCt();
     if(!cForm.propertyId)return falhaCampo('c_prop','Escolhe o imóvel.');
-    const recusa=motivoRecusa(cForm.propertyId,'contract.add',contract(cForm.id));if(recusa)return toast(recusa);
+    const recusa=motivoRecusa(cForm.propertyId,'contract.add',contract(cForm.id));if(recusa)return avisoComAjuda(recusa,'sem-permissao');
     /* a casa toda e um quarto arrendado só a partir do fim dos contratos
        deles (ctEscolhaInvalida); sem escolha possível, o formulário já disse
        porquê e o erro repete-o */
@@ -3183,7 +3184,7 @@ function ctComunicacaoBloco(c){
    Devolve: nada — abre a janela. */
 function ctComunicadaPergunta(id,chave){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),x=irsPrazosDeComunicacao(c).find(p=>p.chave===k);if(!x)return;
   const h=today(),quem=x.periodoInicio!==c.start?'A renovação de '+dPT(x.periodoInicio):'A duração do contrato';
   openModal('Comunicação da duração',`<div class="form">
@@ -3210,7 +3211,7 @@ function ctComDiaMudou(){
    Devolve: nada. */
 function ctMarcarComunicada(id,chave,on){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave);if(!/^\d{4}$/.test(k))return;
   const f=fiscoDe(c),com=Object.assign({},f.comunicacoes);
   let fora=false;
@@ -3237,7 +3238,7 @@ function ctMarcarComunicada(id,chave,on){
    Devolve: nada. */
 function ctResolverComunicacao(id,chave,comuniquei){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),antiga=String((fiscoDe(c).comunicacoesPorConfirmar||{})[k]||'');
   if(!/^\d{4}$/.test(k)||!dataExiste(antiga))return;
   const sim=Number(comuniquei)===1;
@@ -3320,7 +3321,7 @@ function ctRenovacaoDica(c,acabou){
    Devolve: nada — abre a janela. */
 function ctRenovar(id,reativar){
   const c=contract(id);if(!c||!c.end)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const re=Number(reativar)?1:0,fe=ctFimEfetivo(c);
   const naoRenova=re&&!pzForaDePortugal(c.propertyId)&&!pzRenovaSe(c);
   const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.${naoRenova?' '+PZ_FRASE_1056:''}`
@@ -3339,7 +3340,7 @@ function ctRenovar(id,reativar){
    Devolve: nada — grava, fecha a janela e redesenha. */
 function ctRenovarOk(id,reativar){
   const c=contract(id);if(!c||!c.end)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const fim=val('c_renfim'),fe=ctFimEfetivo(c);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(fim))return falhaCampo('c_renfim','Indica a nova data de fim.');
   if(fim<=fe)return falhaCampo('c_renfim','O novo fim tem de ser depois de '+dPT(fe)+'.');
@@ -3551,7 +3552,7 @@ function delCtTenant(tid){collectCt();cForm.tenantIds=(cForm.tenantIds||[]).filt
    Devolve: nada — abre a ficha de pessoa nova. */
 function newTenantFromCt(){
   /* a ficha nova vai subir como registo deste imóvel: sem «Adicionar inquilinos» o servidor recusava-a */
-  if(!pode(cForm.propertyId,'tenant.add'))return toast(fraseSemPerm('tenant.add'));
+  if(!pode(cForm.propertyId,'tenant.add'))return avisoComAjuda(fraseSemPerm('tenant.add'),'sem-permissao');
   closeModal();
   /* num imóvel onde só colaboro a ficha fica presa ao imóvel (houseId): se o
      contrato ficar por guardar, sobe na mesma como registo dele, não privada */
@@ -3644,7 +3645,7 @@ function ctDelFile(fid){collectCt();cForm.files=(cForm.files||[]).filter(f=>f.id
    Devolve: nada — abre a folha (ou avisa). */
 function endContract(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   if(c.start&&c.start>today())return toast('Este contrato só começa a '+dPT(c.start)+': se já não vai começar, apaga-o.');
   ctTerminarFolha(c,false);
 }
@@ -3980,7 +3981,7 @@ function ctTerminarOk(id){
    Devolve: '' quando terminou, ou a frase do erro (nada se grava). */
 function ctTerminar(id,data,motivo,extra){
   const c=contract(id);if(!c)return 'O contrato já não existe.';
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa){toast(recusa);return recusa}
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa){avisoComAjuda(recusa,'sem-permissao');return recusa}
   const x=extra||{},rs=Array.isArray(x.renovacoes)?x.renovacoes:[];
   const alvo=rs.length?ctJuntaRenovacoes(Object.assign({},c),rs):c;
   const e=ctCessacaoErro(alvo,data,motivo,ctMotivoExigido(alvo),c.active===false);if(e)return e.msg;
@@ -4034,7 +4035,7 @@ function ctReporPlaneado(c,copia){
    Devolve: nada — grava e redesenha. */
 function ctNaoTermina(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const dia=ctFimMarcado(c);if(!dia)return render();
   const cessacao=Object.assign({},fiscoDe(c).cessacao),planeado=ctCopiaDoPlaneado(c);
   c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:'',motivo:''}}));
@@ -4215,7 +4216,7 @@ function ctCessacaoCampos(c){
    Devolve: nada — pede confirmação e, se aceite, grava e redesenha a vista. */
 function reactivateContract(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const termo=irsFimEfetivo(c);
   if(termo&&termo<today())return ctRenovar(id,1);
   const ces=irsCessacao(c).data;
@@ -4297,7 +4298,7 @@ function ctAvisoDeApagarInquilino(tid,antes){
    Devolve: nada — pede confirmação e, se aceite, grava e redesenha a vista. */
 function delContract(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const aviso=ctAvisoDeApagar(c);
   confirmModal('Apagar contrato',`Apagar o contrato de ${esc(ctNames(c))}? Os movimentos ficam, mas deixam de estar ligados a ele.${aviso?' '+aviso:''}`,()=>{
     const copia=JSON.parse(JSON.stringify(c));

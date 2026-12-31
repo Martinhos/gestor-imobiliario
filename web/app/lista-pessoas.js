@@ -209,7 +209,7 @@ function lpPessoa(a){
   if(ok&&personApagavel(kind,pp))opts.push({label:'Apagar',icon:'trash',act:()=>delPerson(kind,pid)});
   /* sem opções, o lpShow diz que é o cargo que não deixa; no perfil de outro
      proprietário com conta não é o cargo, é de quem é (a nota da ficha) */
-  if(!opts.length&&kind==='owner'&&!ok){closeAllModals();return toast('Este perfil é de '+(pp.name||'quem tem a conta')+', que tem conta: só quem tem a conta o edita.')}
+  if(!opts.length&&kind==='owner'&&!ok){closeAllModals();return avisoComAjuda('Este perfil é de '+(pp.name||'quem tem a conta')+', que tem conta: só quem tem a conta o edita.','sem-permissao')}
   return lpShow(pp.name,opts);
 }
 registarServico({id:'tenants',vistas:{tenants:'vTenants'},lp:{per:'lpPessoa'}});

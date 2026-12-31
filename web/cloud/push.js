@@ -310,7 +310,7 @@ function avtLigar() {
   var A = avtPonte();
   if (!A) return false;
   try { A.avisosLigar(); avtEsperaSim = true; return true; } catch (e) {
-    if (typeof toast === 'function') toast(avtTextos.avisoFalhou);
+    if (typeof toast === 'function') avisoComAjuda(avtTextos.avisoFalhou, 'notificacoes');
     return false;
   }
 }
@@ -324,7 +324,7 @@ function avtDesligar(dizer) {
   if (!A) return false;
   avtEsperaSim = false;
   try { A.avisosDesligar(); } catch (e) {
-    if (dizer && typeof toast === 'function') toast(avtTextos.avisoFalhou);
+    if (dizer && typeof toast === 'function') avisoComAjuda(avtTextos.avisoFalhou, 'notificacoes');
     return false;
   }
   if (dizer && typeof toast === 'function') toast(avtTextos.avisoNao);
@@ -354,7 +354,8 @@ function avtMudarNasDefinicoes(acao) {
    Devolve: nada. */
 function avtEstadoMudou(estado) {
   if (avtEsperaSim && (estado === 'ligados' || estado === 'falhou') && typeof toast === 'function') {
-    toast(estado === 'ligados' ? avtTextos.avisoLigados : avtTextos.avisoNaoLigou);
+    if (estado === 'ligados') toast(avtTextos.avisoLigados);
+    else avisoComAjuda(avtTextos.avisoNaoLigou, 'notificacoes');
   }
   if (estado !== 'a-ligar') avtEsperaSim = false;
   if (estado === 'falhou') { try { avtRelatar(); } catch (e) {} }

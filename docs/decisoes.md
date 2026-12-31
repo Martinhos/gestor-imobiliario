@@ -298,6 +298,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
 - 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
 - 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
+- 2026-12-31 · «Pedir ajuda» nos avisos de falha (KAN-303)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7536,3 +7537,13 @@ O Martinho pediu para se escolher se os movimentos antigos divididos por quotas 
 - Os movimentos não se reescrevem: a escolha é da casa e só o servidor a escreve, por isso uma versão antiga da app não a apaga ao gravar.
 - Com alguém acabado de entrar «desde um dia», «antigas» são as quotas de antes de ele entrar: é o que o ecrã da partilha já prometia («Até à véspera, conta como antes da partilha»). A divisão pode ser a mesma e ainda assim mexer em dinheiro, por isso pede o sim do outro e diz porquê.
 - A frase de quem confirma conta os movimentos que essa conta vê, e não um número guardado na proposta.
+
+## 2026-12-31 · «Pedir ajuda» nos avisos de falha (KAN-303)
+Uma recusa por permissão leva o botão, embora a frase já diga «pede ao dono»: a pessoa quis fazer e não conseguiu, e a pergunta
+frequente explica o que cada um pode, que não cabia num aviso.
+O erro repetido não se trava. Avisa-se que já há um pedido em aberto e abre-se esse; o envio continua livre, porque pode ter
+acontecido outra coisa, e o servidor já tem um limite de dez pedidos por hora.
+A frase do aviso vai no texto do pedido tal como a pessoa a leu, com o nome ou o valor que trouxer: está à vista e ela muda-a. No
+contexto, que não se edita, os nomes e os números saem.
+As perguntas novas são duas (permissões e movimentos de vários imóveis). Os outros erros mais prováveis não têm uma resposta que
+sirva a toda a gente, e uma pergunta que não resolve faz perder mais tempo do que o pedido.

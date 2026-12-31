@@ -231,7 +231,8 @@ CW.startFromToday = function (id, doPreencher) {
   var s = recComecarHojeResumo(r), hid = (r.tx || {}).propertyId;
   var recusa = motivoRecusa(hid, 'rec.add', r, s.fim ? true : 'confirmar');
   if (recusa || !recPodeComecarHoje(r)) {
-    toast(recusa || 'Não há datas em falta para largar.');
+    if (recusa) avisoComAjuda(recusa, 'sem-permissao');
+    else toast('Não há datas em falta para largar.');
     return doPreencher ? CW.fillNext() : undefined;
   }
   openModal('Começar a partir de hoje', '<div class="hint u-fs-14px">' + comecarHojeFrase(r, s) + '</div>',
@@ -546,7 +547,7 @@ function fillSemValores(linhas, val0) {
 CW.doFillContrato = function (cid) {
   var c = contract(cid), r = ctPlanoTerminado(c);
   if (!r) return closeModal();
-  if (!pode(c.propertyId, 'tx.add')) { closeModal(); return toast(motivoRecusa(c.propertyId, 'tx.add') || 'Não tens permissão para registar movimentos.'); }
+  if (!pode(c.propertyId, 'tx.add')) { closeModal(); return avisoComAjuda(motivoRecusa(c.propertyId, 'tx.add') || 'Não tens permissão para registar movimentos.', 'sem-permissao'); }
   var linhas = linhasPorPreencher(r);
   if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
   var n = fillCriar(r, linhas);

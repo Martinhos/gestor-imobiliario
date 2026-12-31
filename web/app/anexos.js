@@ -160,7 +160,7 @@ function takeFiles(input){
   const fs=[].slice.call(input.files||[]);input.value='';
   if(!fs.length)return Promise.resolve([]);
   return Promise.all(fs.map(f=>{
-    if(f.size>25*1024*1024){toast(`«${f.name}» é demasiado grande (máx. 25 MB).`);return null}
+    if(f.size>25*1024*1024){avisoComAjuda(`«${f.name}» é demasiado grande (máx. 25 MB).`,'anexo-grande');return null}
     const id=uid();pendingFiles[id]=1;
     return idbPut(id,f).then(()=>new Promise(resolve=>{
       if(!isImg(f.type)){resolve(normFile({id,name:f.name,type:f.type||'',size:f.size,added:today()}));return}
@@ -186,11 +186,11 @@ function takeFiles(input){
 // formulário do imóvel: o carrossel segue a ordem de lá (fotosDoImovel).
 // Devolve: nada — abre o modal ou dispara a descarga.
 function openFileMeta(meta,doFormulario){
-  if(!meta)return toast('Anexo não encontrado.');
+  if(!meta)return avisoComAjuda('Anexo não encontrado.','anexo-abrir');
   const fotos=isImg(meta.type)?fotosDoImovel(meta.id,doFormulario):null;
   if(fotos&&fotos.lista.length>1)return fotoCarrossel(fotos,meta.id);
   idbGet(meta.id).then(blob=>{
-    if(!blob)return toast('Este anexo não está neste aparelho. Abre a app no aparelho onde o adicionaste, ou adiciona-o de novo.');
+    if(!blob)return avisoComAjuda('Este anexo não está neste aparelho. Abre a app no aparelho onde o adicionaste, ou adiciona-o de novo.','anexo-outro-aparelho');
     if(isImg(meta.type)){
       const url=URL.createObjectURL(blob);
       const L=openModal(meta.name||'Imagem',`<div class="form"><img src="${url}" alt="" class="u-w-100pc u-br-12px">
@@ -198,7 +198,7 @@ function openFileMeta(meta,doFormulario){
         `<button class="btn" data-toca="camada" data-click="closeModal()">Voltar</button><button class="btn primary" data-toca="nada" data-click="downloadMeta('${jsq(meta.id)}')">Descarregar</button>`);
       if(L)L.aoFechar=()=>{try{URL.revokeObjectURL(url)}catch(e){}};
     }else downloadMeta(meta.id);
-  }).catch(()=>toast('Não foi possível abrir o anexo.'));
+  }).catch(()=>avisoComAjuda('Não foi possível abrir o anexo.','anexo-abrir'));
 }
 /* ================= AS FOTOS DE UM IMÓVEL, EM CARROSSEL =================
    Na janela de uma foto de um imóvel, arrastar de lado passa à seguinte ou à
@@ -568,9 +568,9 @@ function downloadMeta(fid){
   if(soLeituraSemFicheiro())return;
   const meta=allFileMetas().concat(pendingMetas()).find(f=>f.id===fid);
   idbGet(fid).then(blob=>{
-    if(!blob)return toast('Anexo não encontrado.');
+    if(!blob)return avisoComAjuda('Anexo não encontrado.','anexo-abrir');
     descarregarBlob(blob,(meta&&meta.name)||'anexo');toast('Guardado.');
-  }).catch(()=>toast('Não foi possível guardar o anexo.'));
+  }).catch(()=>avisoComAjuda('Não foi possível guardar o anexo.','anexo-guardar'));
 }
 // Os anexos ainda nos formulários abertos (contrato, imóvel, pessoa, hipotecas,
 // movimento): já têm blob guardado, mas os metadados ainda não chegaram a db.

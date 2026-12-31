@@ -577,9 +577,9 @@ function calLigPedirNova(trocar){
       calLig.estado={ativa:true,criadaEm:r.criadaEm||null,lidaEm:null,leva:calLigLeva(r.leva)};
       calLigGuardar(r.endereco,r.criadaEm||null);
       toast(trocar?'Ligação trocada. A de antes deixou de funcionar.':'Ligação criada. Junta-a ao calendário do telemóvel.');
-    }else toast('Não deu para criar a ligação. Tenta outra vez.');
+    }else avisoComAjuda('Não deu para criar a ligação. Tenta outra vez.','calendario-ligacao');
     calLigRepintar();
-  },e=>{calLig.ocupado=false;toast((e&&e.message)||'Não deu para criar a ligação. Tenta outra vez.');calLigRepintar()});
+  },e=>{calLig.ocupado=false;avisoComAjuda((e&&e.message)||'Não deu para criar a ligação. Tenta outra vez.','calendario-ligacao',{erro:e});calLigRepintar()});
 }
 /* «Criar a ligação».
    Devolve: nada. */
@@ -601,7 +601,7 @@ function calLigRemover(){
     let p;try{p=Promise.resolve(api('DELETE','/api/conta/calendario'))}catch(e){p=Promise.reject(e)}
     p.then(()=>{calLig.ocupado=false;if(calLigConta()!==uid)return;
       calLig.estado={ativa:false,criadaEm:null,lidaEm:null,leva:null};calLigGuardar('');toast('Ligação removida.');calLigRepintar()},
-    e=>{calLig.ocupado=false;toast((e&&e.message)||'Não deu para remover a ligação. Tenta outra vez.');calLigRepintar()});
+    e=>{calLig.ocupado=false;avisoComAjuda((e&&e.message)||'Não deu para remover a ligação. Tenta outra vez.','calendario-ligacao',{erro:e});calLigRepintar()});
   });
 }
 /* O que a ligação pode levar, pela ordem do servidor
@@ -650,7 +650,7 @@ function calLigEscolher(id){
     if(r&&Array.isArray(r.leva))e.leva=calLigLeva(r.leva);
     calLigRepintar();
   },x=>{calLig.ocupado=false;if(calLigConta()!==uid)return;
-    e.leva=antes;toast((x&&x.message)||'Não deu para mudar o que a ligação leva. Tenta outra vez.');calLigRepintar()});
+    e.leva=antes;avisoComAjuda((x&&x.message)||'Não deu para mudar o que a ligação leva. Tenta outra vez.','calendario-ligacao',{erro:x});calLigRepintar()});
 }
 /* «Copiar»: o endereço https para a área de transferência (é o que o Google
    Calendar pede em «A partir do URL»).

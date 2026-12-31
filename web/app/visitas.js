@@ -348,7 +348,7 @@ function visitModal(id,extra){
   openModal(id?'Editar visita':'Marcar visita',visBody(),null,m);
   onSave=()=>{
     visColhe();
-    const recusa=motivoRecusa(visForm.propertyId,'visit.add',orig);if(recusa)return toast(recusa);
+    const recusa=motivoRecusa(visForm.propertyId,'visit.add',orig);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
     /* o erro diz-se no campo (componentes.js:falhaCampo); no imóvel, no botão
        do menu da casa — o input escondido do sel() não se vê nem toma o foco,
        e escolher repinta o corpo (visPropMudou), o que larga o erro */
@@ -419,7 +419,7 @@ function visColhe(){
    Devolve: nada — grava e redesenha, com um toast a dizer o que ficou. */
 function visEstado(id,estado){
   const v=(db.visits||[]).find(x=>x.id===id);if(!v)return;
-  const recusa=motivoRecusa(v.propertyId,'visit.add',v);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(v.propertyId,'visit.add',v);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   v.estado=estado;save();render();
   toast(estado==='realizada'?'Visita marcada como realizada. Preenche o desfecho quando souberes.':'Visita marcada como falta.');
 }
@@ -430,7 +430,7 @@ function visEstado(id,estado){
 function visApaga(id){
   const i=(db.visits||[]).findIndex(x=>x.id===id);if(i<0)return;
   const copia=db.visits[i];
-  const recusa=motivoRecusa(copia.propertyId,'visit.add',copia,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(copia.propertyId,'visit.add',copia,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   db.visits.splice(i,1);save();render();
   comDesfazer('Visita apagada.',()=>{db.visits.splice(i,0,copia);save();render()});
 }
@@ -448,8 +448,8 @@ function visConverte(id){
   const v=(db.visits||[]).find(x=>x.id===id);if(!v)return;
   /* a ficha nova é um registo dos Inquilinos: desligados nesta conta, o
      servidor recusava-a — diz-se antes de criar o que não ia subir */
-  if(!servicoLigado('tenants'))return toast(hintServicoDesligado('tenants'));
-  if(!pode(v.propertyId,'tenant.add'))return toast(fraseSemPerm('tenant.add'));
+  if(!servicoLigado('tenants'))return avisoComAjuda(hintServicoDesligado('tenants'),'servico-desligado');
+  if(!pode(v.propertyId,'tenant.add'))return avisoComAjuda(fraseSemPerm('tenant.add'),'sem-permissao');
   const c=(v.contacto||'').trim();
   const novo=normPerson({name:v.nomes,phone:/@/.test(c)?'':c,email:/@/.test(c)?c:'',houseId:souDono(v.propertyId)?'':(v.propertyId||''),
     /* a data vai na forma que se le. E prosa gravada: o que ja esta escrito

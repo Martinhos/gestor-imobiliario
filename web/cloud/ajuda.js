@@ -31,7 +31,7 @@ function loadTickets() {
   api('GET', '/api/tickets')
     .then(function (r) {
       CW._ticketsAPedir = false; CW._ticketsFalhou = false; CW.tickets = r.tickets || []; CW._ticketsMarca = r.marca || '';
-      repinta(); ajAbrirPedidoGuardado();
+      repinta(); ajAbrirPedidoGuardado(); ajDizPedidoAberto();
     })
     .catch(function () { CW._ticketsAPedir = false; if (CW.tickets === null) CW._ticketsFalhou = true; repinta(); });
 }
@@ -403,7 +403,7 @@ function responderAutorizacao(metodo, id, corpo, feito, falhou) {
       render();
     })
     .catch(function (err) {
-      toast((err && err.message) || falhou);
+      avisoComAjuda((err && err.message) || falhou, 'equipa-autorizar', { erro: err });
       // o estado pode ter mudado por baixo (o prazo acabou, o pedido ficou concluído): lê-se de novo
       carregarAutorizacao();
     });
@@ -697,24 +697,33 @@ function textosDoPedido(kind) {
    instrução passou para a nota debaixo da caixa. A caixa da descrição
    (.tk-desc) tem a medida dela no bloco da Ajuda do estilos.css: com o
    teclado aberto encolhe para caber no que se vê da janela (KAN-228).
-   Recebe: kind — 'problema' ou 'sugestao', o tipo com que abre.
+   Aberta a partir de um erro (KAN-303), traz o assunto e a descrição já
+   escritos, a nota diz que o erro também vai, e, se já houver um pedido em
+   aberto sobre ele, diz isso primeiro (ajDizPedidoAberto).
+   Recebe: kind — 'problema' ou 'sugestao', o tipo com que abre; de
+   (opcional) — 'erro' para o pedido do erro do último «Pedir ajuda»
+   (CW._ajErro).
    Devolve: nada — abre o modal. */
-CW.newTicket = function (kind) {
+CW.newTicket = function (kind, de) {
   kind = kind === 'sugestao' ? 'sugestao' : 'problema';
   CW._tkTipo = kind;
+  var erro = CW._tkErro = de === 'erro' ? CW._ajErro : null;
+  var ja = erro ? ajTextoDoErro(erro) : { assunto: '', texto: '' };
   var tx = textosDoPedido(kind);
   var opcao = function (k, rotulo) {
     return '<button type="button" role="radio" aria-checked="' + (k === kind) + '" data-tk="' + k + '" data-toca="rascunho" data-click="CW.ticketTipo(\'' + k + '\')">' + rotulo + '</button>';
   };
-  var body = '<div class="form tk-form">' +
+  var body = '<div class="form tk-form">' + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
     '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + '</div>' +
-    '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"></label>' +
-      '<span class="small num tk-conta" id="tk_s_n" aria-hidden="true">0 / 140</span></div>' +
+    '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"' + (erro ? ' value="' + esc(ja.assunto) + '"' : '') + '></label>' +
+      '<span class="small num tk-conta" id="tk_s_n" aria-hidden="true">' + ja.assunto.length + ' / 140</span></div>' +
     '<div class="tk-campo"><label><span class="rotulo-txt" id="tk_b_rot">' + tx.rotulo + '</span> <span class="req">*</span><textarea id="tk_b" class="tk-desc" maxlength="4000" ' +
-      'placeholder="Ex: ' + tx.exemplo + '"></textarea></label>' +
+      'placeholder="Ex: ' + tx.exemplo + '">' + esc(ja.texto) + '</textarea></label>' +
       '<div class="hint u-m-n4px-0-0" id="tk_nota">' + tx.nota + '</div>' +
-      '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">0 / 4000</span></div>' +
-    '<div class="tk-junto">' + ic('info', 18) + '<p>Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. O que escreves fica no suporte do Rendorium: a equipa recebe só um aviso com o número do pedido. A resposta chega aqui e por email.</p></div>' +
+      '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">' + ja.texto.length + ' / 4000</span></div>' +
+    '<div class="tk-junto">' + ic('info', 18) + '<p>' + (erro
+      ? 'Com o pedido vão a versão da app, o browser que usas e o erro: o aviso, o ecrã onde estavas e o código, sem nomes nem valores. Não vão os teus imóveis nem os outros registos da app. '
+      : 'Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. ') + 'O que escreves fica no suporte do Rendorium: a equipa recebe só um aviso com o número do pedido. A resposta chega ' + (erro ? 'por email e a Definições → Ajuda e sugestões' : 'aqui e por email') + '.</p></div>' +
     '<div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
   openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
@@ -724,6 +733,7 @@ CW.newTicket = function (kind) {
     if (!campo || !conta || !campo.addEventListener) return;
     campo.addEventListener('input', function () { conta.textContent = String(campo.value || '').length + ' / ' + (id === 'tk_s' ? 140 : 4000); });
   });
+  if (erro) { ajDizPedidoAberto(); if (CW.tickets === null) loadTickets(); }
 };
 
 /* Troca o tipo do pedido aberto (o segmentado da janela): muda o rótulo,
@@ -746,7 +756,9 @@ CW.ticketTipo = function (kind) {
 };
 
 /* Valida e envia o pedido escrito no modal, juntando a versão da app e o
-   browser (os dados do utilizador não vão). Um campo vazio diz-se junto
+   browser (os dados do utilizador não vão), e, num pedido aberto a partir de
+   um erro, o contexto dele (ajContextoDoErro) antes do browser, que é o que
+   se pode cortar. Um campo vazio diz-se junto
    dele (componentes.js:falhaCampo); com sucesso fecha o modal e recarrega a
    lista; o erro do servidor fica escrito dentro do próprio modal.
    Recebe: kind (opcional) — 'problema' ou 'sugestao', o tipo que segue para
@@ -759,16 +771,249 @@ CW.sendTicket = function (kind) {
   var subject = val('tk_s').trim(), text = val('tk_b').trim();
   if (!subject) return falhaCampo('tk_s', 'Escreve o assunto.');
   if (!text) return falhaCampo('tk_b', kind === 'sugestao' ? 'Conta a tua ideia.' : 'Conta o que aconteceu.');
-  var ctx = 'v' + (typeof VERSAO !== 'undefined' ? VERSAO : '?') + ' · ' + (navigator.userAgent || '').slice(0, 120);
+  var erro = CW._tkErro;
+  var ctx = 'v' + (typeof VERSAO !== 'undefined' ? VERSAO : '?') + ' · ' + (erro ? erro.contexto + ' · ' : '') + (navigator.userAgent || '').slice(0, 120);
   api('POST', '/api/tickets', { kind: kind, subject: subject, body: text, context: ctx })
-    .then(function () {
+    .then(function (r) {
       closeModal();
+      if (erro) {
+        CW._tkErro = null;
+        if (r && r.id) CW._ajEnviados[erro.id] = r.id;
+        // o pedido saiu da resposta de uma pergunta: ela fecha também, e fica o que estava por baixo
+        var L = modalTop();
+        if (L && L.respostaDeErro) closeModal();
+      }
       CW.tickets = null;
       loadTickets();
-      toast('Enviado. Podes acompanhar aqui em Ajuda e sugestões.');
+      toast(erro ? 'Enviado. A resposta chega por email e a Definições → Ajuda e sugestões.' : 'Enviado. Podes acompanhar aqui em Ajuda e sugestões.');
     })
     .catch(function (err) { e.textContent = err.message || 'Não foi possível enviar.'; });
 };
+
+/* ---------------- «Pedir ajuda» num aviso de falha (KAN-303) ----------------
+   O aviso de uma coisa que a pessoa quis fazer e não conseguiu leva um botão
+   (app/componentes.js:avisoComAjuda). Se há uma pergunta frequente que
+   responde a esse erro, o botão abre-a; senão abre o pedido já escrito. Os
+   dois abrem por cima do que estiver aberto, e ao fechar fica tudo como
+   estava. */
+
+/* As perguntas que respondem a erros. Entram na lista das perguntas
+   frequentes (partilha.js:PERGUNTAS_FREQUENTES), e por isso também se leem na
+   página delas. Vivem aqui, ao lado da tabela que as liga aos erros. */
+PERGUNTAS_FREQUENTES.push(
+  { id: 'permissao', pergunta: 'A app diz que não tenho permissão, ou que não posso alterar um registo. Porquê?', resposta: 'Num imóvel que outra pessoa partilhou contigo, nem tudo depende de ti. <b>Se és colaborador</b>, o teu cargo diz o que podes adicionar, e só alteras o que tu adicionaste: pede a quem te convidou que te mude o cargo, em <b>Casas → Pessoas → Colaboradores</b>. <b>Partilhar, apagar ou transferir um imóvel</b> só o pode fazer quem o criou. <b>Um movimento dividido por vários imóveis</b> só o altera quem vê esses imóveis todos e, se for de «Todos os imóveis», só quem o registou.' },
+  { id: 'varios-imoveis', pergunta: 'Porque não consigo registar um movimento de vários imóveis?', resposta: 'Um movimento de <b>«Todos os imóveis»</b> divide-se pelos imóveis que já eram teus na data dele. Se nenhum era, confirma a data do movimento e a data de compra na ficha de cada imóvel. Um movimento de <b>um grupo</b> precisa de um grupo com imóveis: abre o grupo, em <b>Casas → Grupos</b>, e escolhe-os. Se mesmo assim não der, regista um movimento em cada imóvel.' }
+);
+
+/* Os erros que levam «Pedir ajuda», pelo id. O id é estável: é por ele que se
+   abre sempre a pergunta certa e que a equipa junta pedidos iguais, mesmo que
+   a frase do aviso mude.
+   tentei — o que a pessoa queria fazer, a seguir a «Tentei» e a «Não foi
+   possível»; pergunta (opcional) — o id da pergunta frequente que responde a
+   este erro, escolhida à mão. */
+var ERROS_COM_AJUDA = {
+  'sem-permissao': { tentei: 'mudar um registo de um imóvel partilhado', pergunta: 'permissao' },
+  'mov-dividir': { tentei: 'registar um movimento dividido por vários imóveis' },
+  'mov-sem-imoveis': { tentei: 'registar um movimento de todos os imóveis', pergunta: 'varios-imoveis' },
+  'mov-grupo-vazio': { tentei: 'registar um movimento de um grupo', pergunta: 'varios-imoveis' },
+  'mov-grupo-fora': { tentei: 'registar um movimento de um grupo', pergunta: 'varios-imoveis' },
+  'mov-amortizar': { tentei: 'registar uma amortização' },
+  'mov-hipoteca-paga': { tentei: 'registar um pagamento de uma hipoteca' },
+  'envio-recusado': { tentei: 'guardar uma alteração' },
+  'servico-desligado': { tentei: 'usar uma parte da app que está desligada' },
+  'anexo-grande': { tentei: 'adicionar um anexo grande', pergunta: 'fotos' },
+  'anexo-recusado': { tentei: 'adicionar um anexo', pergunta: 'fotos' },
+  'anexo-outro-aparelho': { tentei: 'abrir um anexo neste aparelho', pergunta: 'fotos' },
+  'anexo-abrir': { tentei: 'abrir um anexo' },
+  'anexo-guardar': { tentei: 'guardar um anexo no aparelho' },
+  'contrato-pdf': { tentei: 'fazer o PDF de um contrato' },
+  'acordo-pdf': { tentei: 'fazer o acordo para acabar um contrato' },
+  'irs-pdf': { tentei: 'fazer o PDF das rendas para o IRS' },
+  'copia-ler': { tentei: 'abrir uma cópia ou um ficheiro' },
+  'copia-repor': { tentei: 'repor uma cópia' },
+  'relatorio-copiar': { tentei: 'copiar o relatório' },
+  'relatorio-partilhar': { tentei: 'partilhar o relatório' },
+  'splitwise-ler': { tentei: 'ler um ficheiro do Splitwise' },
+  'aparelho-cheio': { tentei: 'guardar uma alteração neste aparelho' },
+  'acao-indisponivel': { tentei: 'usar uma ação da app' },
+  'app-atualizar': { tentei: 'atualizar a app' },
+  'calendario-ligacao': { tentei: 'ligar o meu calendário' },
+  'notificacoes': { tentei: 'mudar as notificações' },
+  'avisos-email': { tentei: 'mudar os avisos por email' },
+  'escolha-guardar': { tentei: 'guardar uma escolha de privacidade' },
+  'quotas-guardar': { tentei: 'guardar as quotas de um imóvel' },
+  'quotas-responder': { tentei: 'responder a uma proposta de quotas' },
+  'imovel-sair': { tentei: 'sair de um imóvel' },
+  'imoveis-varios': { tentei: 'apagar vários imóveis' },
+  'grupos-varios': { tentei: 'apagar vários grupos' },
+  'controlo-responder': { tentei: 'responder a um pedido para passar o controlo de um imóvel' },
+  'conta-ligar': { tentei: 'ligar a minha conta a outra' },
+  'conta-desligar': { tentei: 'desligar a minha conta de outra' },
+  'partilha-guardar': { tentei: 'partilhar imóveis com outra pessoa' },
+  'partilha-pedir': { tentei: 'pedir que partilhem um imóvel comigo' },
+  'partilha-responder': { tentei: 'responder a um pedido de partilha' },
+  'partilha-ligacao': { tentei: 'mudar uma ligação de partilha' },
+  'convite-criar': { tentei: 'criar um convite para um colaborador' },
+  'convite-apagar': { tentei: 'cancelar um convite' },
+  'convite-aceitar': { tentei: 'aceitar um convite' },
+  'cargo-guardar': { tentei: 'guardar um cargo' },
+  'cargo-apagar': { tentei: 'apagar um cargo' },
+  'colaborador-mudar': { tentei: 'mudar o que um colaborador pode fazer' },
+  'colaborador-remover': { tentei: 'remover um colaborador' },
+  'grupo-mudar': { tentei: 'mudar um grupo' },
+  'grupo-partilhar': { tentei: 'mudar a partilha de um grupo' },
+  'grupo-entrar': { tentei: 'entrar num grupo' },
+  'grupo-responder': { tentei: 'responder a um pedido para entrar num grupo' },
+  'grupo-sair': { tentei: 'sair de um grupo' },
+  'grupo-apagar': { tentei: 'apagar um grupo' },
+  'equipa-autorizar': { tentei: 'responder ao pedido da equipa para ver a minha conta' }
+};
+
+/* Os ecrãs que tapam a app toda (docs/design.md, «Um portão por cima de tudo
+   não mostra avisos»): uma janela da Ajuda abria por trás deles. */
+var AJ_PORTOES = ['cwTerms', 'cwLegal', 'cwEmail', 'cwDoc', 'cwRepor', 'cwUpd', 'cwUpd2'];
+
+/* A Ajuda pode abrir agora? Precisa de sessão, e de nada por cima da app: nem
+   o ecrã de entrada, nem um portão, nem a versão trancada. Na vista só de
+   leitura da equipa (app/leitura.js) não, porque o pedido saía em nome da
+   pessoa.
+   Recebe: nada.
+   Devolve: true/false. */
+function ajPodeAbrir() {
+  if (!(CW.user && CW.user.id) || CW.trancado || (typeof window !== 'undefined' && window.CW_LEITURA)) return false;
+  if (authEl && authEl.style.display !== 'none') return false;
+  return !AJ_PORTOES.some(function (id) {
+    var e = document.getElementById(id);
+    return !!e && e.isConnected !== false && !(e.style && e.style.display === 'none');
+  });
+}
+
+/* Esta falha passa sozinha, ou já tem um ecrã que a diz? Sem rede e sem
+   resposta a tempo (o pedido de ajuda também não seguia), o servidor a mandar
+   esperar (429), e os que abrem um portão: aí o aviso sai sem botão.
+   Recebe: erro — o Error do nucleo.js:api, ou nada.
+   Devolve: true/false. */
+function ajFalhaPassa(erro) {
+  if (!erro) return false;
+  return !!erro.semResposta || !!erro.trancado || erro.message === FRASES_API.semRede || erro.status === 429 || erro.status === 426 ||
+    erro.erro === 'email_por_confirmar' || erro.erro === 'termos_por_aceitar';
+}
+
+/* Um texto da app sem dados de ninguém, para o contexto do pedido: saem os
+   nomes que esta conta tem escritos (imóveis, pessoas — também só o primeiro
+   nome —, hipotecas, grupos, planeados, modelos, o meu), o que vem entre
+   aspas, os emails e os números (valores, datas, NIF).
+   Recebe: s — o texto.
+   Devolve: o texto, com «…» no lugar de cada nome e # no de cada número. */
+function ajSemDados(s) {
+  var t = String(s == null ? '' : s), nomes = [];
+  var junta = function (n) { n = String(n || '').trim(); if (n.length > 2 && nomes.indexOf(n) < 0) nomes.push(n); };
+  var coisa = function (x) { if (x) { junta(x.name); junta(x.address); } };
+  var pessoa = function (x) { if (x) { coisa(x); junta(String(x.name || '').trim().split(/\s+/)[0]); } };
+  var d = typeof db !== 'undefined' && db ? db : {}, st = CW.state || {};
+  var cada = function (l, f) { (Array.isArray(l) ? l : []).forEach(f); };
+  [d.properties, d.groups, d.recurring, d.templates].forEach(function (l) { cada(l, coisa); });
+  [d.owners, d.tenants, d.visits, st.collaborators, st.connections, [CW.user]].forEach(function (l) { cada(l, pessoa); });
+  cada(d.properties, function (p) { cada(p.loans, coisa); cada(p.rooms, coisa); });
+  // o nome inteiro e só palavras inteiras: «Ana» não sai de «Anabela»
+  nomes.sort(function (a, b) { return b.length - a.length; }).forEach(function (n) {
+    t = t.replace(new RegExp('(^|[^\\p{L}\\p{N}])' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?=[^\\p{L}\\p{N}]|$)', 'gu'), '$1…');
+  });
+  t = t.replace(/[^\s«»“”<>()]+@[^\s«»“”<>()]+/g, '…');
+  for (var antes = ''; antes !== t;) { antes = t; t = t.replace(/«[^«»]*»|“[^“”]*”/g, '…'); }
+  return t.replace(/\d+(?:[.,:\/\s\u00a0-]*\d+)*/g, '#').replace(/\s+/g, ' ').trim();
+}
+
+/* O contexto técnico de um erro, como estava quando o aviso apareceu: o id, o
+   separador, a janela de cima, o código e a mensagem do servidor quando os
+   há, e a frase do aviso. Sem dados de ninguém (ajSemDados); de uma ficha diz
+   só «ficha», porque o título dela é o nome do registo.
+   Recebe: m — a frase do aviso; id — o id do erro; erro — o Error, ou nada.
+   Devolve: o texto. */
+function ajContextoDoErro(m, id, erro) {
+  var L = typeof modalTop === 'function' ? modalTop() : null, sub = typeof setPage !== 'undefined' && setPage ? '/' + setPage : '';
+  var partes = ['erro ' + id, 'ecrã ' + ondeEstava() + sub, 'janela ' + (!L ? 'nenhuma' : L.ficha ? 'ficha' : ajSemDados(L.title).slice(0, 40))];
+  if (erro && erro.status) partes.push('HTTP ' + erro.status + (erro.erro ? ' ' + String(erro.erro).slice(0, 40) : ''));
+  partes.push('aviso: ' + ajSemDados(m).slice(0, 120));
+  if (erro && erro.message && erro.message !== m) partes.push('servidor: ' + ajSemDados(erro.message).slice(0, 120));
+  return partes.join(' · ');
+}
+
+/* O que o «Pedir ajuda» de um aviso faz (componentes.js:avisoComAjuda), ou
+   nada quando o aviso não o deve ter: a Ajuda não se pode abrir
+   (ajPodeAbrir), a falha passa sozinha (ajFalhaPassa), ou não há rede e o
+   erro não tem pergunta que responda. O contexto apanha-se já, com o ecrã e a
+   janela onde a pessoa estava.
+   Recebe: m — a frase do aviso; id — o id do erro (ERROS_COM_AJUDA); erro
+   (opcional) — o Error do servidor.
+   Devolve: função sem argumentos que abre a resposta ou o pedido, ou null. */
+CW.ajudaDoErro = function (m, id, erro) {
+  if (!ajPodeAbrir() || ajFalhaPassa(erro)) return null;
+  var def = ERROS_COM_AJUDA[id] || {};
+  var q = def.pergunta ? PERGUNTAS_FREQUENTES.filter(function (x) { return x.id === def.pergunta; })[0] : null;
+  if (!q && navigator.onLine === false) return null;
+  var e = { id: id, frase: String(m || ''), tentei: def.tentei || 'fazer uma coisa', contexto: ajContextoDoErro(m, id, erro) };
+  return function () {
+    if (!ajPodeAbrir()) return;
+    CW._ajErro = e;
+    if (q) ajAbrirResposta(q); else CW.newTicket('problema', 'erro');
+  };
+};
+
+/* A resposta a um erro, numa janela por cima do que estiver aberto: a
+   pergunta frequente já aberta e, para quando ela não chega, o pedido com o
+   que aconteceu lá dentro. Os ids da página das perguntas não se repetem
+   aqui: ela pode estar por baixo.
+   Recebe: q — a pergunta (PERGUNTAS_FREQUENTES).
+   Devolve: nada — abre a janela, marcada (respostaDeErro) para o envio de um
+   pedido aberto a partir dela a fechar também. */
+function ajAbrirResposta(q) {
+  var L = openModal('Perguntas frequentes',
+    '<div class="aj-ler"><p class="aj-ler-tit">' + esc(q.pergunta) + '</p>' +
+      '<div class="aj-fr aj-fr-janela">' + q.resposta + '</div>' +
+      '<p class="hint u-m-0">Se isto não resolver, envia um pedido: o que aconteceu já vai escrito.</p></div>',
+    '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>' +
+    '<button type="button" class="btn primary" data-toca="camada" data-click="CW.newTicket(\'problema\',\'erro\')">Enviar um pedido</button>');
+  if (L) L.respostaDeErro = true;
+}
+
+/* O pedido já escrito de um erro: o assunto e a descrição na voz da pessoa,
+   que os muda como quiser. A frase vai entre « », menos quando já traz umas
+   dela: aí segue a seguir a dois pontos, para não haver aspas dentro de aspas.
+   Recebe: e — o erro ({tentei, frase}).
+   Devolve: {assunto, texto}. */
+function ajTextoDoErro(e) {
+  var frase = e.frase.trim().replace(/\.$/, '');
+  return { assunto: ('Não foi possível ' + e.tentei).slice(0, 140),
+    texto: 'Tentei ' + e.tentei + ' e a app disse' + (/[«»]/.test(frase) ? ': ' + frase + '.' : ' «' + frase + '».') };
+}
+
+/* O pedido que esta pessoa já tem em aberto sobre o mesmo erro: o que saiu
+   desta página com esse id, ou um com o assunto que a app escreve para ele.
+   Recebe: e — o erro ({id, tentei, frase}).
+   Devolve: o pedido (como vem da API), ou null (também enquanto os pedidos
+   não chegam). */
+function ajPedidoDoErro(e) {
+  var id = CW._ajEnviados[e.id], assunto = ajTextoDoErro(e).assunto;
+  return (CW.tickets || []).filter(function (x) { return x.status !== 'concluido' && (x.id === id || x.subject === assunto); })[0] || null;
+}
+CW._ajErro = null;        // o erro do último «Pedir ajuda» ({id, frase, tentei, contexto})
+CW._ajEnviados = {};      // id do erro → id do pedido que saiu nesta página
+
+/* Diz, na janela do pedido de um erro, que já há um em aberto sobre ele, com
+   a porta para o ver: um segundo igual não ajuda ninguém. Não impede o envio,
+   que pode ter acontecido outra coisa. Corre ao abrir a janela e quando os
+   pedidos chegam (loadTickets).
+   Recebe: nada (lê o CW._tkErro).
+   Devolve: nada — enche ou esvazia o #tk_ja. */
+function ajDizPedidoAberto() {
+  var c = document.getElementById('tk_ja');
+  if (!c || !CW._tkErro) return;
+  var x = ajPedidoDoErro(CW._tkErro);
+  c.innerHTML = x ? '<div class="tk-junto tk-ja">' + ic('info', 18) + '<p>Já enviaste um pedido sobre isto a ' + diaDoPedidoAjuda(x.created_at) +
+    ', e ainda está em aberto. Envia outro só se aconteceu uma coisa diferente. ' +
+    '<a href="#" data-toca="camada" data-click="event.preventDefault();CW.pedidoAbrir(\'' + jsq(x.id) + '\')">Ver o pedido</a></p></div>' : '';
+}
 
 // Erros na app chegam a quem programa sem o utilizador ter de os contar.
 // Sem sessão também: um erro no ecrã de entrada é o que mais custa deixar

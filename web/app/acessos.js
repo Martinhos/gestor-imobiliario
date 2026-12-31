@@ -405,7 +405,7 @@ function marcarVisitaNoImovel(pid,rid){
    Devolve: nada — abre a escolha do tipo e, depois, o formulário. */
 function registarMovimentoNoImovel(pid){
   chamarServico('transactions','newTxPick',k=>{
-    if(k==='loan'){const rc=motivoCredito(pid);if(rc)return toast(rc)}
+    if(k==='loan'){const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao')}
     chamarServico('transactions','txModal',{kind:k,propId:pid});
   });
 }
@@ -414,7 +414,7 @@ function registarMovimentoNoImovel(pid){
    Devolve: nada — abre o formulário do imóvel (ou, antes, a escolha). */
 function editarFichaDeColaboracao(){
   const cs=casasDeColaboracao().filter(p=>pode(p.id,'house.edit'));
-  if(!cs.length)return toast(fraseSemPerm('house.edit'));
+  if(!cs.length)return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
   if(cs.length===1)return chamarServico('properties','propModal',cs[0].id);
   pickModal('Que imóvel?',cs.map(p=>({v:p.id,label:p.name||p.address||'imóvel',sub:p._sharedFrom?'de '+p._sharedFrom:'',icon:'building'})),
     o=>{closeModal();chamarServico('properties','propModal',o.v)});

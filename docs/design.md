@@ -953,6 +953,35 @@ contrato com movimentos fora das datas mostra o aviso deles, com o «Ver»
 para a lista (contrato.js:ctGravar, contrato.js:verMovimentosFora) — esse
 vem primeiro.
 
+avisoComAjuda(m,id,op) (componentes.js:avisoComAjuda) é para o que a pessoa
+quis fazer e não conseguiu: não gravou, não abriu, não seguiu, foi recusado. O
+aviso leva «Pedir ajuda» e fica 10 segundos (componentes.js:AVISO_AJUDA_MS). O
+id é o do erro na tabela da nuvem (cloud/ajuda.js:ERROS_COM_AJUDA) e não muda
+quando a frase muda. A linha da tabela diz o que a pessoa tentou e, se houver,
+a pergunta frequente que responde, ligada à mão. Com pergunta, o botão abre-a
+já aberta (cloud/ajuda.js:ajAbrirResposta), com «Enviar um pedido» para quando
+não chega; sem ela, abre o pedido já escrito (cloud/ajuda.js:CW.newTicket). Os
+dois abrem por cima do que estiver aberto, e nada se fecha nem se perde.
+
+Um campo por preencher ou mal preenchido não passa por aqui: fica no
+falhaCampo, ou no toast sozinho, porque a frase já diz o que fazer. Um aviso
+que já tem botão («Anular», «Ver») fica com o dele. O botão também não sai onde
+a Ajuda não abre (cloud/ajuda.js:ajPodeAbrir: sem sessão, na entrada, com um
+portão por cima, na vista só de leitura) nem numa falha que passa sozinha
+(cloud/ajuda.js:ajFalhaPassa: sem rede, sem resposta a tempo, 429). Sem rede,
+um erro com pergunta leva o botão na mesma: a resposta está na app.
+
+O contexto do pedido (cloud/ajuda.js:ajContextoDoErro) é o id, o separador, a
+janela, o código e a mensagem do servidor e a frase do aviso, sem dados de
+ninguém (cloud/ajuda.js:ajSemDados): os nomes que a conta tem escritos, o que
+vem entre aspas, os emails e os números saem. A janela diz, antes do Enviar, que
+isso segue. Um erro novo com botão traz a sua linha na tabela: o
+testes/ajuda-nos-erros.test.js falha sem ela.
+
+Com o teclado, o primeiro Tab a seguir ao aviso vai ao «Pedir ajuda»
+(componentes.js:avisoTab), e o aviso espera enquanto o foco lá está; o Tab
+seguinte devolve o foco ao sítio de onde veio.
+
 falhaCampo(id,msg) (componentes.js:falhaCampo) é para o que falta num
 formulário: o campo aponta (estilos.css:.err) e diz o que fazer numa frase
 por baixo dele (estilos.css:.erro-campo, com aria-describedby), vai ao ecrã,

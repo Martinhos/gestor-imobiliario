@@ -158,7 +158,7 @@ function acordoCorpo(c,dia){
    (opcional) — o dia em que acaba, já escrito noutra folha.
    Devolve: nada. */
 function acordoJanela(id,dia){
-  const c=id?contract(id):cForm;if(!c)return toast('Contrato não encontrado.');
+  const c=id?contract(id):cForm;if(!c)return avisoComAjuda('Contrato não encontrado.','acordo-pdf');
   _acordoId=id||'';
   openModal('Acordo para acabar o contrato',acordoCorpo(c,dataExiste(dia)?dia:acordoDia(c)),
     `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="camada" data-click="acordoDescarregar()">Descarregar PDF</button>`);
@@ -203,7 +203,7 @@ function acordoErro(c,r){
    Devolve: nada de útil (é assíncrona). */
 async function acordoDescarregar(){
   if(soLeituraSemFicheiro())return;
-  const c=_acordoId?contract(_acordoId):cForm;if(!c)return toast('Contrato não encontrado.');
+  const c=_acordoId?contract(_acordoId):cForm;if(!c)return avisoComAjuda('Contrato não encontrado.','acordo-pdf');
   const falta=acordoFalta(c);if(falta)return toast(falta);
   const r=acordoRespostas(),e=acordoErro(c,r);if(e)return falhaCampo(e.id,e.msg);
   const doc=acordoDocumento(c,r),nome=ctPdfNome(prop(c.propertyId),'acordo');

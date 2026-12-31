@@ -870,7 +870,7 @@ function pzSilencia(chave){
    Devolve: nada — abre a janela. */
 function pzComunicadaPergunta(id,chave){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),x=irsPrazosDeComunicacao(c).find(p=>p.chave===k);if(!x)return;
   const h=today(),dia=x.prazo&&h<=x.prazo?h:'',ren=x.periodoInicio!==c.start;
   openModal('Comunicação da duração',`<div class="form">
@@ -889,7 +889,7 @@ function pzComunicadaPergunta(id,chave){
    Devolve: nada. */
 function pzMarcarComunicada(id,chave){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),dia=val('pz_comdia'),h=today();
   if(!/^\d{4}$/.test(k))return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia))return falhaCampo('pz_comdia','Indica o dia da comunicação.');
@@ -915,7 +915,7 @@ function pzMarcarComunicada(id,chave){
    Devolve: nada — abre a janela. */
 function pzIhruPergunta(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const prazo=pzPrazoIhru(c);if(!prazo)return;
   const h=today(),dia=h<=prazo?h:'';
   openModal('Envio do contrato para a isenção',`<div class="form">
@@ -932,7 +932,7 @@ function pzIhruPergunta(id){
    Devolve: nada. */
 function pzMarcarIhru(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const dia=val('pz_ihru'),h=today(),cel=fiscoDe(c).celebracao||c.start||'';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia))return falhaCampo('pz_ihru','Indica o dia do envio.');
   if(dia>h)return falhaCampo('pz_ihru','O dia do envio não pode ser depois de hoje.');
@@ -964,7 +964,7 @@ function pzMarcarRecibos(ids){
   const ok=[],recusas=[];
   ts.forEach(t=>{const r=t.lote?'Este movimento divide-se por vários imóveis: marca o recibo na ficha dele.':motivoRecusa(t.propertyId,'tx.add',t);
     if(r)recusas.push(r);else ok.push(t)});
-  if(!ok.length)return toast(recusas[0]);
+  if(!ok.length)return avisoComAjuda(recusas[0],'sem-permissao');
   const marcados=ok.map(t=>t.id),n=ok.length,fora=recusas.length;
   ok.forEach(t=>{t.recibo=true});
   save();render();

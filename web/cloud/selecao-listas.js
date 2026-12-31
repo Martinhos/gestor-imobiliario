@@ -579,7 +579,7 @@ CW.selLMudo = function () {
   if (!modo) return toast('Não está nada selecionado.');
   if (modo === 'misto') return toast('Há ativos e silenciados: escolhe só uns para silenciar ou reativar.');
   var r = recMudarVarios(ids, modo === 'silenciar');
-  if (!r.feitos.length) return toast(r.recusa);
+  if (!r.feitos.length) return avisoComAjuda(r.recusa, 'sem-permissao');
   save(); CW.selLSair(); buildNav();
   var n = r.feitos.length, um = n === 1;
   var msg = n + (um ? ' planeado ' : ' planeados ') + (modo === 'silenciar'
@@ -853,7 +853,8 @@ function selLApagarImoveis(ids) {
       var ok = rs.filter(function (r) { return r.ok; }), falhas = rs.filter(function (r) { return !r.ok; });
       var msg = selLImoveisAviso(meus.length, ok.length, falhas);
       if (local) comDesfazer(msg, local.repor, local.liquidar);
-      else toast(msg, falhas.length ? { ms: 6000 } : undefined);
+      else if (falhas.length) avisoComAjuda(msg, 'imoveis-varios', { ms: 6000 });
+      else toast(msg);
       if (!ok.length) return;
       return aposAcao(function () { casasQueDeixei(ok.map(function (r) { return r.p.id; })); });
     });
@@ -888,11 +889,11 @@ function selLImoveisAviso(apagados, saidas, falhas) {
 function selLApagarPlaneados(ids) {
   if (typeof recApagarVarios !== 'function') return;
   var pode = recPodeApagar(ids);
-  if (!pode.ok.length) return toast(pode.recusa || 'Não está nada selecionado.');
+  if (!pode.ok.length) return pode.recusa ? avisoComAjuda(pode.recusa, 'sem-permissao') : toast('Não está nada selecionado.');
   var n = pode.ok.length;
   confirmModal('Apagar ' + n + (n === 1 ? ' planeado' : ' planeados'), recApagarFrase(ids), function () {
     var r = recApagarVarios(ids);
-    if (!r.feitos.length) return toast(r.recusa);
+    if (!r.feitos.length) return avisoComAjuda(r.recusa, 'sem-permissao');
     save(); CW.selLSair(); buildNav();
     var k = r.feitos.length;
     comDesfazer(k + (k === 1 ? ' planeado apagado.' : ' planeados apagados.') + selLFora(r.fora), function () {
@@ -1022,7 +1023,7 @@ function selLApagarInquilinos(ids) {
    Devolve: nada — pede confirmação; só depois apaga e oferece o Anular. */
 function selLApagarVisitas(ids) {
   var q = selLQuemPode(db.visits, 'vis', ids);
-  if (!q.ok.length) return toast(q.recusa || 'Não está nada selecionado.');
+  if (!q.ok.length) return q.recusa ? avisoComAjuda(q.recusa, 'sem-permissao') : toast('Não está nada selecionado.');
   var vids = q.ok.map(function (v) { return v.id; }), n = vids.length;
   confirmModal('Apagar ' + n + (n === 1 ? ' visita' : ' visitas'),
     (n === 1 ? 'Sai da lista e da Agenda.' : 'Saem da lista e da Agenda.') + selLFora(q.fora), function () {
@@ -1096,7 +1097,8 @@ function selLApagarGrupos(ids) {
       var apagados = priv.length + ok.filter(function (r) { return r.g._meu; }).length, saidas = ok.length - (apagados - priv.length);
       var msg = selLGruposAviso(apagados, saidas, falhas);
       if (copia) comDesfazer(msg, function () { gruposReporLocal(copia); });
-      else toast(msg, falhas.length ? { ms: 6000 } : undefined);
+      else if (falhas.length) avisoComAjuda(msg, 'grupos-varios', { ms: 6000 });
+      else toast(msg);
       if (!ok.length) return;
       return Promise.resolve(pullNow(true)).catch(function () {}).then(function () { render(); });
     });

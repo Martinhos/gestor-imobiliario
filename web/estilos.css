@@ -587,9 +587,6 @@ nav .cnt.u-bg-v-warn{background:#9fb4ff!important;color:#0e1830} /* o azul infor
   .tag button{min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center}
   .qclear{min-width:36px;min-height:36px}
   .fold-head{min-height:44px}
-  /* o «Anular» de um aviso é a única saída de uma ação já feita, e o aviso
-     sai do ecrã ao fim de segundos: não é sítio para falhar a pontaria */
-  .toast .toastbtn{min-height:44px}
 }
 /* um campo com erro aponta para si próprio, em vez de só um toast longe dele */
 /* O erro de um campo: contorno de 2px no vermelho (o segundo pixel é a
@@ -1216,6 +1213,9 @@ html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
    alvo que se acerta sem pontaria. */
 .toast .toastbtn{margin:0 -6px 0 0;background:var(--toast-btn);border:0;color:var(--toast-ink);font:inherit;font-weight:600;font-size:14px;
   cursor:pointer;padding:0 14px;border-radius:10px;min-height:36px;flex:0 0 auto}
+/* o aviso sai do ecrã ao fim de segundos: não é sítio para falhar a pontaria
+   (aqui, e não com os outros alvos do dedo, para vir depois dos 36px) */
+@media(pointer:coarse){.toast .toastbtn{min-height:44px}}
 /* só com rato: num ecrã tátil o :hover ficava agarrado ao botão depois do toque */
 @media(hover:hover) and (pointer:fine){.toast .toastbtn:hover{filter:brightness(1.12)}}
 
@@ -4688,6 +4688,11 @@ button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
 .tk-junto{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:13.5px}
 .tk-junto svg{flex:0 0 auto;margin-top:1px}
 .tk-junto p{margin:0}
+/* o pedido que já está em aberto sobre o mesmo erro (ajuda.js:ajDizPedidoAberto): vazio, não ocupa lugar */
+.tk-ja-caixa:empty{display:none}
+.tk-ja a{color:var(--accent-text);font-weight:600}
+@media(pointer:coarse){.tk-ja a{display:inline-flex;align-items:center;min-height:44px}}
+.aj-fr.aj-fr-janela{padding:0;font-size:15px}
 #tk_e:empty{display:none}
 @media(pointer:coarse){.segm.tk-tipo>button{min-height:44px}}
 /* A caixa do que aconteceu começa com 130px e cresce com o texto. Com o

@@ -89,7 +89,7 @@ function cartaoDaApkInstalada() {
 CW.descarregarApk = function () {
   var A = window.Android;
   if (!A || typeof A.descarregarApk !== 'function') return;
-  try { A.descarregarApk(); } catch (e) { toast('Não foi possível descarregar a versão nova.'); }
+  try { A.descarregarApk(); } catch (e) { avisoComAjuda('Não foi possível descarregar a versão nova.', 'app-atualizar'); }
 };
 
 /* O cartão da app no telemóvel, no fim da raiz das Definições: no iPhone,
@@ -619,7 +619,7 @@ CW.acceptConn = function (id) {
         }
       });
     })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'conta-ligar', { erro: e }); });
 };
 
 /* O que remover uma ligação leva, dito com números (contrato §4, a janela de
@@ -679,7 +679,7 @@ CW.delConn = function (id, isPending) {
         fecharFichaDeQuemSaiu(peerId);
         return lido.then(function () { fecharFichaDeQuemSaiu(peerId); });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'conta-desligar', { erro: e }); });
   };
   if (isPending) return doDel();
   /* o confirmModal tira o rótulo do botão da primeira palavra do título:
@@ -1217,7 +1217,7 @@ CW.sharesModal = function (connId) {
         // já com o período que o servidor fechou na entrada: vem na leitura
         if (janelas.length) return lido.then(function () { CW._shareQueue = (CW._shareQueue || []).concat(janelas); nextShareProposal(); });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'partilha-guardar', { erro: e }); });
     });
   };
 };

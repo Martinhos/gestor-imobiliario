@@ -341,7 +341,7 @@ function tfGuardar(){
    Recebe: alvo — o {tipo,id} do registo; t — as tarefas ({seccoes, itens}).
    Devolve: true se gravou; false se foi recusado (com o toast da frase). */
 function tfGravar(alvo,t){
-  const recusa=tfRecusa(alvo.tipo,alvo.id);if(recusa){toast(recusa);return false}
+  const recusa=tfRecusa(alvo.tipo,alvo.id);if(recusa){avisoComAjuda(recusa,'sem-permissao');return false}
   tfRegisto(alvo.tipo,alvo.id).tarefas=normTarefas(t);
   save();render();
   return true;
@@ -636,7 +636,7 @@ function tfFiltrar(){
    Devolve: true se mudou o rascunho; false se foi recusado. */
 function tfMudar(mudar,tudo){
   if(!tfAlvo||!tfRascunho)return false;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa){toast(recusa);tfPintar();return false}
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa){avisoComAjuda(recusa,'sem-permissao');tfPintar();return false}
   mudar(tfRascunho);
   tfRascunho=normTarefas(tfRascunho);
   tfRascAcompanhar();
@@ -686,7 +686,7 @@ function tfEditarTarefa(tid){
    Devolve: nada — abre a janela por cima da lista. */
 function tfFormTarefa(x,sid){
   if(!tfAlvo||!tfRascunho)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const t=tfTarefas();
   tfEmEdicao=x?x.id:'';
   tfSecNovas=[];
@@ -809,7 +809,7 @@ function tfRemoverTarefa(tid){
    Devolve: nada — abre a janela do nome. */
 function tfNovaSeccao(){
   if(!tfAlvo||!tfRascunho)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   promptModal('Nova secção','Nome da secção','',v=>{
     const partes=tfPartes(v);if(!partes.length)return;
     const r=tfResolverCaminho(tfTarefas().seccoes,partes);
@@ -828,7 +828,7 @@ function tfNovaSeccao(){
 function tfMudarNomeSeccao(sid){
   if(!tfAlvo||!tfRascunho)return;
   const t0=tfTarefas(),s=t0.seccoes.find(x=>x.id===sid);if(!s)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   promptModal('Mudar o nome da secção','Nome da secção',tfCaminhoTexto(t0,sid,true),v=>{
     const t=tfTarefas(),partes=tfPartes(v);if(!partes.length)return;
     const nome=partes.pop(),ramo=tfRamo(t,sid);
@@ -1235,7 +1235,7 @@ function tfPegaClique(tid){
    Devolve: nada — abre a janela por cima da lista. */
 function tfMoverTarefa(tid){
   if(!tfAlvo)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const t=tfTarefas(),x=t.itens.find(i=>i.id===tid);if(!x)return;
   tfMovendo=tid;
   const secs=[{v:'',label:'Sem secção'}].concat(tfOpcoesArvore(t));
@@ -1305,7 +1305,7 @@ function tfPegaSecClique(sid){
    Devolve: nada — abre a janela por cima da lista. */
 function tfMoverSeccao(sid){
   if(!tfAlvo)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const t=tfTarefas(),s=t.seccoes.find(x=>x.id===sid);if(!s)return;
   tfMovendo=sid;
   openModal('Mover secção',`<div class="form">

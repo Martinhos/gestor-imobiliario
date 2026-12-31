@@ -110,9 +110,9 @@ function parseCsv(text,d){
 function swParse(text){
   const bruto=String(text||'').trim();
   text=swRepararCodificacao(bruto);swReparado=text!==bruto;
-  if(!text)return toast('O CSV está vazio. Escolhe o ficheiro que guardaste do Splitwise, ou cola o texto todo.');
+  if(!text)return avisoComAjuda('O CSV está vazio. Escolhe o ficheiro que guardaste do Splitwise, ou cola o texto todo.','splitwise-ler');
   const rows=parseCsv(text,splitDelim(text.split('\n')[0]));
-  if(rows.length<2)return toast('Não há despesas para ler. Usa o CSV inteiro do Splitwise, com a linha dos títulos.');
+  if(rows.length<2)return avisoComAjuda('Não há despesas para ler. Usa o CSV inteiro do Splitwise, com a linha dos títulos.','splitwise-ler');
   swHead=rows[0].map(h=>String(h).trim());swRows=rows.slice(1);swEuros={};swGrupo={resp:'',nao:{}};
   swEscolha=Object.assign({head:swHead},swAdivinhar());closeAllModals();swMapModal();
 }

@@ -209,7 +209,7 @@ function pedidoDeGrupoResolvido(gid, uid) {
    do grupo, se está aberta, repinta-se). */
 function responderPedidoDeGrupo(gid, uid, aceitar) {
   if (!CW.user) return;
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var g = grupoPartilhado(gid);
   var sr = (CW.state && CW.state.sharedGroupRequests) || {};
   var p = (sr.incoming || []).find(function (x) { return x && x.groupId === gid && x.userId === uid; }) ||
@@ -225,7 +225,7 @@ function responderPedidoDeGrupo(gid, uid, aceitar) {
       });
     })
     .catch(function (e) {
-      toast(e.message, { ms: 6000 });
+      avisoComAjuda(e.message, 'grupo-responder', { ms: 6000, erro: e });
       if (e && e.status === 404) { pedidoDeGrupoResolvido(gid, uid); return aposAcaoNoGrupo(gid); }
     });
 }
@@ -247,11 +247,11 @@ CW.grupoRecusarPedido = function (gid, uid) { responderPedidoDeGrupo(gid, uid, f
 // Devolve: nada — chama a API, avisa, tira o pedido e sincroniza.
 CW.grupoCancelarPedido = function (gid) {
   if (!CW.user) return;
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   api('DELETE', '/api/shared-groups/' + encodeURIComponent(gid) + '/requests/' + encodeURIComponent(meuId()))
     .then(function () { pedidoDeGrupoResolvido(gid, null); toast('Pedido cancelado.'); return pullNow(true); })
     .then(function () { render(); })
-    .catch(function (e) { toast(e.message, { ms: 6000 }); });
+    .catch(function (e) { avisoComAjuda(e.message, 'grupo-entrar', { ms: 6000, erro: e }); });
 };
 
 /* ---------------- a janela do grupo ---------------- */
@@ -393,7 +393,7 @@ CW.grupoRenomear = function (id) {
     if (nome === g.name) return;
     api('PUT', '/api/shared-groups/' + encodeURIComponent(id), { name: nome })
       .then(function () { g.name = nome; toast('Grupo guardado.'); return aposAcaoNoGrupo(id); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-mudar', { ms: 6000, erro: e }); });
   }, 'Casas de Lisboa');
 };
 
@@ -433,7 +433,7 @@ CW.grupoImoveis = function (id) {
         var outros = (agora._membros || []).map(function (m) { return m.id; }).filter(function (u) { return u && u !== eu; });
         abrirJanelasDaEntrada(entram, outros);
       })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-mudar', { ms: 6000, erro: e }); });
   };
 };
 
@@ -446,7 +446,7 @@ CW.grupoRemoverImovel = function (id, pid) {
   confirmModal('Remover imóvel do grupo', '<b>' + esc(nome) + '</b> deixa de estar partilhado pelo grupo: os outros membros deixam de o ver por ele. Os registos ficam.', function () {
     api('DELETE', '/api/shared-groups/' + encodeURIComponent(id) + '/houses/' + encodeURIComponent(pid))
       .then(function () { toast('Imóvel removido do grupo.'); return aposAcaoNoGrupo(id); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-mudar', { ms: 6000, erro: e }); });
   });
 };
 
@@ -461,7 +461,7 @@ CW.grupoRemoverMembro = function (id, uid) {
   confirmModal('Remover do grupo', '<b>' + esc(nome) + '</b> deixa de ver os imóveis do grupo, e os imóveis que adicionou são removidos dele. O que registou fica.', function () {
     api('DELETE', '/api/shared-groups/' + encodeURIComponent(id) + '/members/' + encodeURIComponent(uid))
       .then(function () { toast('Membro removido.'); return aposAcaoNoGrupo(id); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-mudar', { ms: 6000, erro: e }); });
   });
 };
 
@@ -480,7 +480,7 @@ CW.grupoSair = function (id) {
         return pullNow(true);
       })
       .then(function () { render(); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-sair', { ms: 6000, erro: e }); });
   });
 };
 
@@ -504,7 +504,7 @@ CW.grupoApagar = function (id) {
         return pullNow(true);
       })
       .then(function () { render(); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-apagar', { ms: 6000, erro: e }); });
   });
 };
 
@@ -546,7 +546,7 @@ function ligacaoDoGrupoNova(id, msg) {
         '»</b>; quando aceitares, passa a ver e a gerir os imóveis dele. Podes alterá-la ou desativá-la quando quiseres. ' + FRASE_QUEM_CONVIDAR);
       return aposAcaoNoGrupo(id);
     })
-    .catch(function (e) { toast(e.message, { ms: 6000 }); });
+    .catch(function (e) { avisoComAjuda(e.message, 'grupo-partilhar', { ms: 6000, erro: e }); });
 }
 
 // «Criar ligação» (só o dono).
@@ -570,7 +570,7 @@ CW.grupoLigacaoDesativar = function (id) {
   confirmModal('Desativar a ligação', 'Quem a tiver deixa de conseguir pedir para entrar por ela. Quem já entrou fica no grupo, e podes criar outra quando quiseres.', function () {
     api('DELETE', '/api/shared-groups/' + encodeURIComponent(id) + '/link')
       .then(function () { guardarLigacaoDoGrupo(id, ''); toast('Ligação do grupo desativada.'); return aposAcaoNoGrupo(id); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-partilhar', { ms: 6000, erro: e }); });
   });
 };
 
@@ -593,7 +593,7 @@ CW.grupoLigacaoCopiar = function (id) {
    Devolve: nada — abre o prompt; só ao guardar chama a API. */
 CW.grupoNovo = function () {
   if (!CW.user) return CW.showAuth();
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   promptModal('Novo grupo partilhado', 'Nome do grupo', null, function (nome) {
     nome = nome.slice(0, 60);
     var id = uid();
@@ -604,7 +604,7 @@ CW.grupoNovo = function () {
         return pullNow(true);
       })
       .then(function () { render(); CW.grupoModal(id); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'grupo-partilhar', { ms: 6000, erro: e }); });
   }, 'Casas de Lisboa');
 };
 
@@ -700,7 +700,7 @@ CW.grupoPartilhar = function (id) {
     if (typeof showAuth === 'function') return showAuth(porque, true);
     return toast(porque, { ms: 6000 });
   }
-  if (!servicoLigado('colaboradores')) return toast(fraseServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(fraseServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var casas = casasDoGrupoPorDono(g), minhas = casas.minhas, fora = casas.outras;
   if (!minhas.length) return fora.length ? explicarGrupoDosOutros(g, fora) : explicarGrupoVazio(g);
   if (_aPartilhar[id]) return toast('Já estou a partilhar este grupo — a ligação aparece num instante.');
@@ -769,7 +769,7 @@ function partilharGrupoDeUmaVez(id, nome, minhas, fora, nomesFora) {
         toast('Este grupo já estava partilhado.');
         return pullNow(true).then(function () { render(); CW.grupoModal(id); });
       }
-      toast(((e && e.message) || 'Não deu para partilhar o grupo.') + ' O grupo continua privado.', { ms: 6000 });
+      avisoComAjuda(((e && e.message) || 'Não deu para partilhar o grupo.') + ' O grupo continua privado.', 'grupo-partilhar', { ms: 6000, erro: e });
     })
     .catch(function () {});
 }
@@ -821,7 +821,7 @@ CW.entrarNoGrupo = function (token) {
   if (!CW.user) return CW.showAuth();
   // chega-se aqui por uma ligação, não por um botão que se esconde: com o
   // serviço desligado nesta conta, diz-se e não se entra
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var prev = CW._grupoPrev || {};
   var esquecer = function () {
     try { sessionStorage.removeItem('gi_grupo'); } catch (e) {}
@@ -836,7 +836,7 @@ CW.entrarNoGrupo = function (token) {
     .then(function (r) { desfechoDoGrupo(r || {}, prev); })
     .catch(function (e) {
       if (e && (e.status === 404 || e.status === 400)) { esquecer(); closeAllModals(); }
-      toast(e.message || 'Não deu para pedir para entrar no grupo.', { ms: 6000 });
+      avisoComAjuda(e.message || 'Não deu para pedir para entrar no grupo.', 'grupo-entrar', { ms: 6000, erro: e });
     });
 };
 

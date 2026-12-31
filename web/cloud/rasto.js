@@ -858,8 +858,8 @@ function rstResponder(r) {
   if (typeof closeModal === 'function') closeModal();
   return rstGravarEscolha(r).then(function (ok) {
     if (typeof toast === 'function') {
-      toast(!ok ? 'Não deu para guardar a tua escolha. A app volta a perguntar noutra altura.'
-        : r === 'sim' ? 'Obrigado. Podes mudar quando quiseres nas Definições.'
+      if (!ok) avisoComAjuda('Não deu para guardar a tua escolha. A app volta a perguntar noutra altura.', 'escolha-guardar');
+      else toast(r === 'sim' ? 'Obrigado. Podes mudar quando quiseres nas Definições.'
           : 'Não guardamos nada. Podes mudar quando quiseres nas Definições.');
     }
     rstRepintarDefinicoes(false);
@@ -899,8 +899,8 @@ function rstMudarNasDefinicoes() {
   return rstGravarEscolha(nova).then(function (ok) {
     rstAMudar = false;
     if (typeof toast === 'function') {
-      toast(!ok ? 'Não deu para mudar a escolha. Tenta outra vez.'
-        : nova === 'sim' ? 'Ligado. Obrigado por ajudares a melhorar o Rendorium.' : 'Desligado. Apagámos o que estava registado.');
+      if (!ok) avisoComAjuda('Não deu para mudar a escolha. Tenta outra vez.', 'escolha-guardar');
+      else toast(nova === 'sim' ? 'Ligado. Obrigado por ajudares a melhorar o Rendorium.' : 'Desligado. Apagámos o que estava registado.');
     }
     rstRepintarDefinicoes(true);
     return ok;

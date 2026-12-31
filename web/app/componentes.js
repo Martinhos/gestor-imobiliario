@@ -1835,6 +1835,25 @@ function avisoComVer(m,separador,abrir){
   }});
 }
 
+/* quanto tempo fica um aviso com «Pedir ajuda» (ms): a frase de uma falha é
+   comprida, e só depois de a ler é que se decide tocar no botão */
+const AVISO_AJUDA_MS=10000;
+/* O aviso de uma coisa que a pessoa quis fazer e não conseguiu (não gravou,
+   não abriu, foi recusada) leva «Pedir ajuda» (KAN-303). O que falta ou está
+   mal num campo não passa por aqui: esse aviso já diz o que fazer
+   (falhaCampo, ou o toast sozinho). Quem decide se há botão é a nuvem
+   (cloud/ajuda.js:CW.ajudaDoErro): sem ela, sem sessão, à porta, com um
+   portão por cima de tudo ou sem rede, o aviso sai como sempre.
+   Recebe: m — a frase do erro; id — o id estável do erro, da tabela do
+   cloud/ajuda.js:ERROS_COM_AJUDA; op (opcional) — {ms: quanto tempo o aviso
+   fica sem o botão; erro: o Error do servidor, para o detalhe técnico}.
+   Devolve: nada — mostra o aviso, com ou sem o botão. */
+function avisoComAjuda(m,id,op){
+  const o=op||{},abrir=typeof CW!=='undefined'&&CW&&typeof CW.ajudaDoErro==='function'?CW.ajudaDoErro(m,id,o.erro):null;
+  if(!abrir)return o.ms?toast(m,{ms:o.ms}):toast(m);
+  toast(m,{rotulo:'Pedir ajuda',ms:Math.max(o.ms||0,AVISO_AJUDA_MS),ajuda:true,fn:abrir});
+}
+
 /* O erro diz-se no próprio campo: o contorno vermelho e, por baixo dele, a
    frase que diz o que fazer (o canvas de 2026-10 — só o aviso em baixo
    obrigava a procurar qual era o campo). O toast continua: é ele que o leitor
@@ -1923,7 +1942,7 @@ window.addEventListener('scroll',()=>{const b=document.getElementById('toTop');i
 function lpShow(title,opts){
   closeAllModals();
   /* um cargo que só vê não tem ações: diz-se, em vez de abrir uma folha vazia */
-  if(!opts.length)return toast('Só podes ver este registo — o teu cargo não permite alterá-lo.');
+  if(!opts.length)return avisoComAjuda('Só podes ver este registo — o teu cargo não permite alterá-lo.','sem-permissao');
   pickModal(title||'Opções',opts.map((o,i)=>({v:i,label:o.label,sub:o.sub||'',icon:o.icon})),o=>{closeAllModals();opts[o.v].act()});
   // o rótulo do que destrói fica vermelho também aqui, não só no menu do modal
   [].slice.call(document.querySelectorAll('.modal.open .card.tap b')).forEach(b=>{
@@ -1962,7 +1981,8 @@ function lpMenu(v){
    classe .arrasta, guarda o op em t._op e a hora a que sai em t._fim, para o
    arrasto pausar e retomar o prazo. O op pode trazer segura(sim, mais) — o
    comDesfazer usa-o para o prazo dele esperar pelo dedo. Um aviso novo a
-   meio de um arrasto ganha: o arrasto acaba ali (avisoInterromper). */
+   meio de um arrasto ganha: o arrasto acaba ali (avisoInterromper). Com
+   op.ajuda (avisoComAjuda), o Tab chega ao botão (avisoTab). */
 function toast(m,op){const t=document.getElementById('toast');
   avisoInterromper(t);
   t.textContent=m;
@@ -1970,13 +1990,51 @@ function toast(m,op){const t=document.getElementById('toast');
   if(comBotao){const b=document.createElement('button');b.type='button';b.className='toastbtn';
     /* o clique que o browser dá a seguir a um arrasto não é um toque no Anular */
     b.textContent=op.rotulo;b.onclick=()=>{if(Date.now()<_avisoEngole){_avisoEngole=0;return}
-      clearTimeout(t._h);t.classList.remove('on');op.fn()};t.appendChild(b)}
-  t._op=comBotao?op:null;
+      clearTimeout(t._h);t.classList.remove('on');avisoLargaFoco(t);op.fn()};t.appendChild(b)}
+  t._op=comBotao?op:null;t._volta=null;t._tab=false;
   t.classList.toggle('arrasta',comBotao);
   avisoAcimaDoRodape();
   t.classList.add('on');clearTimeout(t._h);
   const ms=(op&&op.ms)||2800;t._fim=Date.now()+ms;
   t._h=setTimeout(()=>t.classList.remove('on'),ms)}
+
+/* O Tab chega ao «Pedir ajuda» de onde se estiver: com uma janela aberta ele
+   não sai dela (arranque.js), e o aviso, que está fora, ficava sem teclado. O
+   primeiro Tab depois do aviso vai ao botão, uma vez por aviso, e o prazo
+   dele espera enquanto o foco lá está; o seguinte devolve o foco ao sítio de
+   onde veio. Largado o botão, o aviso fica mais AVISO_RETOMA_MS. Este ouvinte
+   está antes do da janela, e por isso corre primeiro.
+   Recebe: e — o KeyboardEvent do keydown.
+   Devolve: nada — muda o foco, ou deixa o Tab seguir. */
+function avisoTab(e){
+  if(!e||e.key!=='Tab'||e.altKey||e.ctrlKey||e.metaKey)return;
+  const t=document.getElementById('toast');
+  if(!t||!t._op||!t._op.ajuda||!t.classList.contains('on'))return;
+  const b=t.querySelector('.toastbtn');if(!b)return;
+  const la=document.activeElement===b;
+  if(!la&&t._tab)return;
+  e.preventDefault();e.stopImmediatePropagation();
+  if(la){avisoLargaFoco(t);b.blur();return}
+  const op=t._op;
+  t._tab=true;t._volta=document.activeElement;clearTimeout(t._h);
+  b.onblur=()=>{
+    b.onblur=null;
+    if(t._op!==op||!t.classList.contains('on'))return;
+    t._fim=Date.now()+AVISO_RETOMA_MS;clearTimeout(t._h);
+    t._h=setTimeout(()=>t.classList.remove('on'),AVISO_RETOMA_MS);
+  };
+  b.focus();
+}
+/* Devolve o foco que o avisoTab levou ao botão do aviso. A janela que o botão
+   abre guarda quem tinha o foco para lho devolver ao fechar, e o botão de um
+   aviso que já saiu não serve. Sem o avisoTab (um toque), não mexe no foco.
+   Recebe: t — o #toast.
+   Devolve: nada. */
+function avisoLargaFoco(t){
+  const v=t._volta;t._volta=null;
+  if(v&&typeof v.focus==='function')try{v.focus({preventScroll:true})}catch(x){}
+}
+document.addEventListener('keydown',avisoTab);
 
 /* ---- O aviso afasta-se com o dedo ----
    O cartão do «Anular» tapa o fundo do ecrã seis segundos, e às vezes é

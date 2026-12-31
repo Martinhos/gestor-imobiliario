@@ -117,11 +117,11 @@ function txGuardar(id){
      (e, a alterar, ser quem o criou); o resto — movimentos, e o Confirmar — pede «Adicionar movimentos» */
   const recusa=planeado?motivoRecusa(tForm.propertyId,'rec.add',m.recId?(db.recurring||[]).find(x=>x.id===m.recId):null)
     :motivoRecusa(tForm.propertyId,'tx.add',id?db.transactions.find(x=>x.id===id):null);
-  if(recusa)return toast(recusa);
+  if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   if(!tForm.propertyId&&!podeSemImovel())return toast('Escolhe o imóvel.');
   /* um pagamento de crédito a sério (não um planeado nem um modelo só) abate capital
      na ficha do imóvel: sem «Editar a ficha» o movimento subia e a dívida não */
-  if(tForm.kind==='loan'&&!planeado&&(m.modo!=='tpl'||m.alsoTx)){const rc=motivoCredito(tForm.propertyId);if(rc)return toast(rc)}
+  if(tForm.kind==='loan'&&!planeado&&(m.modo!=='tpl'||m.alsoTx)){const rc=motivoCredito(tForm.propertyId);if(rc)return avisoComAjuda(rc,'sem-permissao')}
   /* pela ordem do formulário: o montante vem primeiro, e gravar vazio marca-o a ele.
      Num modelo só (sem registar) pode ficar vazio: grava-se 0, e o que depende do
      total (a divisão por valores, a distribuição da prestação) espera pelo montante
@@ -170,9 +170,9 @@ function txGuardar(id){
         if(Math.abs(s-tForm.amount)>0.011)return toast('Juros, selo e capital têm de somar o montante ('+euro2(tForm.amount)+').');
       }
       const av=loanAvail(tForm,lV);
-      if(Number(tForm.principal)>av+0.011)return toast('Só faltam '+euro2(av)+' pagar nesta hipoteca — não podes amortizar mais do que isso.');
+      if(Number(tForm.principal)>av+0.011)return avisoComAjuda('Só faltam '+euro2(av)+' pagar nesta hipoteca — não podes amortizar mais do que isso.','mov-amortizar');
     }
-    if(!tForm._edit&&!(Number(lV.outstanding)>0))return toast('Esta hipoteca já está paga: não é possível associar novos pagamentos.');
+    if(!tForm._edit&&!(Number(lV.outstanding)>0))return avisoComAjuda('Esta hipoteca já está paga: não é possível associar novos pagamentos.','mov-hipoteca-paga');
   }
   if(planeado)return txGuardarPlaneado();
   if(m.modo==='tpl')return txGuardarModelo();
@@ -359,7 +359,7 @@ function txGuardarModelo(){
   const m=txModo,name=String(m.tplName||'').trim()||tForm.label;
   let novos=null;
   if(m.alsoTx){const tx=normTx(txSnapshot(tForm));tx.date=tForm.date||today();
-    const r=registarMolde(tx);if(r.erro)return toast(r.erro);novos=r.partes}
+    const r=registarMolde(tx);if(r.erro)return avisoComAjuda(r.erro,r.id);novos=r.partes}
   let novo=null;
   if(!m.tplId){db.templates=db.templates||[];novo=normTpl({name,tx:txSnapshot(tForm)});db.templates.push(novo)}
   else{const x=(db.templates||[]).find(y=>y.id===m.tplId);if(x){x.name=name;x.tx=txSnapshot(tForm)}}
@@ -393,11 +393,11 @@ function txGuardarMovimento(id){
   const recId=txModo.modo==='confirmar'?txModo.recId:null;
   const old=id?db.transactions.find(x=>x.id===id):null;
   const velhas=partesDoLote(tForm.id),recusa=velhas.length?recusaDoLote(velhas[0]):'';
-  if(recusa)return toast(recusa);
+  if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   /* novo: nem o que se editou, nem um lote que se refaz — leva o «Ver» no aviso */
   const novo=!old&&!velhas.length;
   let novos=null;
-  if(ehDeVariosImoveis(tForm)){const r=partirMovimento(tForm);if(r.erro)return toast(r.erro);novos=r.partes}
+  if(ehDeVariosImoveis(tForm)){const r=partirMovimento(tForm);if(r.erro)return avisoComAjuda(r.erro,r.id);novos=r.partes}
   /* as hipotecas tocadas ficam com o capital do início gravado ANTES de os movimentos mudarem */
   const tocadas=[old&&old.kind==='loan'?old.loanId:null,tForm.kind==='loan'?tForm.loanId:null].filter(Boolean);
   tocadas.forEach(lid=>{const x=anyLoan(lid);if(x)fixarCapitalInicio(x.l,db.transactions)});
@@ -1104,7 +1104,7 @@ function txAnexosDaFicha(t){
    Devolve: nada — abre o formulário (ou diz porque não pode). */
 function txNovaDespesaCom(pid,catId,valor,data,label){
   const id=pid&&prop(pid)?String(pid):null;
-  if(id&&!pode(id,'tx.add'))return toast(fraseSemPerm('tx.add'));
+  if(id&&!pode(id,'tx.add'))return avisoComAjuda(fraseSemPerm('tx.add'),'sem-permissao');
   const preset={},cat=catId?txCatDoId('expense',String(catId)):null,v=num(valor);
   if(cat){preset.category=cat.category;preset.sub=cat.sub}
   if(v>0)preset.amount=r2(v);
@@ -2505,7 +2505,7 @@ function delTx(id){
      pergunta constante ensinava o dedo a confirmar sem ler */
   const t=db.transactions.find(x=>x.id===id);if(!t)return;
   if(t.lote)return apagarLote(t);
-  const recusa=motivoRecusa(t.propertyId,'tx.add',t,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(t.propertyId,'tx.add',t,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const copia=JSON.parse(JSON.stringify(t));
   const l=t.kind==='loan'&&t.loanId?findLoan(prop(t.propertyId),t.loanId):null;
   if(l)fixarCapitalInicio(l,db.transactions);   /* os dados antigos: antes de o movimento sair */
@@ -2632,13 +2632,18 @@ function ehDeVariosImoveis(t){return !!t&&!t.propertyId&&(!!t.groupId||!!t.todos
    Não mexe na base.
    Recebe: t — o movimento (com id, amount, groupId ou todos, date, psplit).
    Devolve: {partes} — os movimentos a pôr na base (normTx), pela ordem dos
-   imóveis —, ou {erro} com a frase: sem imóveis, num imóvel onde não posso
-   registar, ou com ids que colidem com outro movimento. */
+   imóveis —, ou {erro, id} com a frase e o id do erro (cloud/ajuda.js:
+   ERROS_COM_AJUDA): sem imóveis, num imóvel onde não posso registar, ou com
+   ids que colidem com outro movimento. */
 function partirMovimento(t){
   const vistos=new Set(),ps=txProps(t).filter(p=>!vistos.has(p.id)&&vistos.add(p.id));
-  if(!ps.length)return {erro:t.groupId?(grp(t.groupId)?'O grupo não tem imóveis.':'O grupo deste movimento não está nesta conta: escolhe onde fica.'):'Não havia imóveis nesta data.'};
+  if(!ps.length){
+    if(!t.groupId)return {erro:'Não havia imóveis nesta data.',id:'mov-sem-imoveis'};
+    return grp(t.groupId)?{erro:'O grupo não tem imóveis.',id:'mov-grupo-vazio'}
+      :{erro:'O grupo deste movimento não está nesta conta: escolhe onde fica.',id:'mov-grupo-fora'};
+  }
   const barrado=ps.find(p=>!pode(p.id,'tx.add'));
-  if(barrado)return {erro:'Não podes adicionar movimentos em «'+(barrado.name||'imóvel')+'» — pede ao dono.'};
+  if(barrado)return {erro:'Não podes adicionar movimentos em «'+(barrado.name||'imóvel')+'» — pede ao dono.',id:'sem-permissao'};
   const base=JSON.parse(JSON.stringify(t));
   Object.keys(base).forEach(k=>{if(k[0]==='_')delete base[k]});
   Object.assign(base,{groupId:null,todos:false,psplit:null,lote:null,contractId:null,loanId:null});
@@ -2656,7 +2661,7 @@ function partirMovimento(t){
      partes com o mesmo id — e uma apagava a outra no servidor */
   const ids=new Set(partes.map(x=>x.id));
   if(ids.size<partes.length||(db.transactions||[]).some(x=>ids.has(x.id)&&x.id!==t.id&&!(x.lote&&x.lote.id===t.id)))
-    return {erro:'Não foi possível dividir este movimento pelos imóveis. Nada ficou gravado: regista-o de novo.'};
+    return {erro:'Não foi possível dividir este movimento pelos imóveis. Nada ficou gravado: regista-o de novo.',id:'mov-dividir'};
   return {partes};
 }
 /* Troca na base tudo o que é deste lote — o movimento com o id do lote e as
@@ -2678,7 +2683,7 @@ function trocarLote(loteId,novos){
    É o que o Confirmar de um planeado e o «guardar e registar» de um modelo
    usam, para um molde de grupo nunca voltar a entrar como um registo só.
    Recebe: t — o movimento (normTx, com id e data).
-   Devolve: {partes} — os movimentos a juntar à base —, ou {erro} com a frase. */
+   Devolve: {partes} — os movimentos a juntar à base —, ou {erro, id} (partirMovimento). */
 function registarMolde(t){return ehDeVariosImoveis(t)?partirMovimento(t):{partes:[t]}}
 /* Apaga um lote inteiro — as partes todas, de uma vez —, com «Anular» a
    repô-las todas. Só com o lote inteiro nesta base e cada parte ao meu
@@ -2689,7 +2694,7 @@ function registarMolde(t){return ehDeVariosImoveis(t)?partirMovimento(t):{partes
    Recebe: t — uma parte do lote.
    Devolve: nada — grava e redesenha (ou diz porque não apagou). */
 function apagarLote(t){
-  const recusa=recusaDoLote(t,true);if(recusa)return toast(recusa);
+  const recusa=recusaDoLote(t,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const partes=partesDoLote(t.lote.id),ids=new Set(partes.map(x=>x.id));
   const copias=JSON.parse(JSON.stringify(partes));
   db.transactions=db.transactions.filter(x=>!ids.has(x.id));

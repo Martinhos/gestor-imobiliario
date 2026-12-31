@@ -412,7 +412,7 @@ function abrirAdicionar(){
 function criarMovimento(k){
   if(tab==='transactions')return chamarServico('transactions','newTxFromFilters',k);
   const pid=tab==='dashboard'&&dashProp&&!String(dashProp).startsWith('g:')?dashProp:null;
-  if(k==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return toast(rc)}
+  if(k==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao')}
   chamarServico('transactions','txModal',{kind:k||'income',propId:pid});
 }
 /* Um toque numa opção da folha «Criar»: fecha a folha e corre a ação pela
@@ -460,7 +460,7 @@ function go(id){
   const lado=_ladoSep,desde=_desdeSep;_ladoSep=0;_desdeSep=0;
   /* um separador de um serviço desligado nesta conta não abre: diz-se
      porquê e fica-se onde se está (um atalho antigo, um endereço guardado) */
-  if(typeof separadorLigado==='function'&&!separadorLigado(id)){toast(hintServicoDesligado(servicoDoSeparador(id)));return}
+  if(typeof separadorLigado==='function'&&!separadorLigado(id)){avisoComAjuda(hintServicoDesligado(servicoDoSeparador(id)),'servico-desligado');return}
   /* o filtro do contrato é de quem veio de um aviso: sair dos Movimentos tira-o */
   if(id!=='transactions')txCt='';
   const area=areaDe(id);if(area)_ultimoNaArea[area]=id;
