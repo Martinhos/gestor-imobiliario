@@ -214,6 +214,23 @@ describe('KAN-577: o estado vem da data', () => {
     assert.match(app.ctTopoDaFicha(c, app.prop('P1'), []), /Acabou a 15\/01\/2027, antes do termo\./);
   });
 
+  test('a ficha do imóvel, a da pessoa e as projeções contam com o dia marcado, e não com o termo', () => {
+    semEcra();
+    monta();
+    const c = app.contract('C1');
+    assert.match(app.imvLinhaContrato(c, '', ''), /até 28\/02\/2029/);
+    assert.equal(app.mesesEmVigor(c, 2027), 12);
+    app.ctTerminar('C1', FIM, '02');
+    assert.match(app.imvLinhaContrato(c, '', ''), /termina a 15\/01\/2027/);
+    assert.match(app.pesLinhaContrato(c, 'ativo'), /termina a 15\/01\/2027/);
+    assert.equal(app.mesesEmVigor(c, 2027), 1, 'só janeiro');
+    assert.equal(app.mesesEmVigor(c, 2028), 0);
+    app.db.properties[0].use = 'proprio';
+    assert.match(app.imvUsoProprioAviso(app.prop('P1')), /até 15\/01\/2027/);
+    noDia('2027-01-16');
+    assert.match(app.pesLinhaContrato(c, 'findo'), /terminou a 15\/01\/2027/);
+  });
+
   test('o menu: terminar, depois mudar o dia ou desistir, e retomar quando acaba', () => {
     semEcra();
     monta();
