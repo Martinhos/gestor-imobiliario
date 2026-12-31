@@ -328,8 +328,8 @@ export function tipoDoPlaneado(r, nImi) {
 
 // O contrato está em vigor no mês, para os encargos que põe a cargo do
 // inquilino? A regra da app (planeados.js:ctEmVigorNoMes) com o que o
-// servidor sabe sem as regras do IRS: do mês do início ao do termo, e não
-// terminado. Erra só para o lado de mostrar: um contrato renovado depois do
+// servidor sabe sem as regras do IRS: do mês do início ao do fim marcado
+// (fisco.cessacao, KAN-577) ou, sem ele, ao do termo, e não terminado. Erra só para o lado de mostrar: um contrato renovado depois do
 // termo deixa de suspender aqui e o encargo aparece no calendário.
 // Recebe: c — o JSON do contrato; mes — 'AAAA-MM'.
 // Devolve: true ou false.

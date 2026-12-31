@@ -4063,7 +4063,8 @@ function ctDevolucaoPossivel(c){
 /* Os campos da devolução da caução: o dia (hoje por omissão) e o valor (a
    caução inteira por omissão; uma parte, se ficou alguma coisa para danos ou
    rendas em falta). Na folha do «Terminar», atrás do interruptor «Já devolvi
-   a caução» (ctCessacaoDevMudou); na janela da ficha, à vista.
+   a caução» (ctCessacaoDevMudou); na janela da ficha, à vista. O valor da
+   caução vem escrito no campo, e o título não o repete.
    Recebe: c — o contrato; naFolha — true na folha do «Terminar».
    Devolve: o HTML, ou '' quando não há devolução a registar (ctDevolucaoPossivel). */
 function ctDevolucaoCampos(c,naFolha){
@@ -4071,10 +4072,10 @@ function ctDevolucaoCampos(c,naFolha){
   const h=today(),dep=Number(c.deposit);
   const campos=`<div class="ct-par">
       <label>Devolvida a <span class="req">*</span><input id="c_devDia" type="date" value="${esc(h)}"${c.start?` min="${esc(c.start)}"`:''} max="${esc(h)}"></label>
-      <label>Valor devolvido (€) <span class="req">*</span><input id="c_devValor" type="text" inputmode="decimal" class="num" value="${esc(String(dep))}" autocomplete="off"></label></div>
+      <label>Valor devolvido (€) <span class="req">*</span><input id="c_devValor" type="text" inputmode="decimal" class="num" value="${esc(String(dep).replace('.',','))}" autocomplete="off"></label></div>
     <div class="hint ct-colado">Se ficaste com uma parte (danos, rendas em falta), escreve só o que devolveste. Fica uma despesa em Devoluções ao inquilino, ligada ao contrato.</div>`;
   if(!naFolha)return campos;
-  return `${ctInterruptor('c_cesDev',false,'Já devolvi a caução','Caução de '+euro2(dep)+(ctCaucaoDhd(c)?'. '+CT_DEVOLUCAO_DHD:': a devolução é um gasto do ano em que a devolves.'),'ctCessacaoDevMudou()')}
+  return `${ctInterruptor('c_cesDev',false,'Já devolvi a caução',ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD:'A devolução é um gasto do ano em que a devolves.','ctCessacaoDevMudou()')}
     <div id="c_devBox" hidden><div class="form">${campos}</div></div>`;
 }
 /* O interruptor «Já devolvi a caução» da folha do «Terminar» mudou: mostra

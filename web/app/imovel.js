@@ -741,14 +741,15 @@ function imvPorConfirmar(p,c){
 }
 /* Uma linha de contrato num cartão da ficha: o quarto (ou o rótulo), quem lá
    mora e até quando (ou desde quando), a renda; tocar abre a ficha do
-   contrato (contrato.js:ctView). Um contrato que ainda não começou diz-o.
+   contrato (contrato.js:ctView). Um contrato que ainda não começou diz-o, e um
+   com o fim marcado (registos.js:ctFimMarcado) diz o dia em que termina.
    Recebe: ct — o contrato; rotulo — o nome do quarto ('' num imóvel inteiro:
    a linha leva então o nome de quem lá mora); parte (opcional) — a parte da
    casa do quarto, já em texto («18 % da casa», KAN-152).
    Devolve: o HTML da linha. */
 function imvLinhaContrato(ct,rotulo,parte){
   const futuro=ctEstado(ct)==='futuro';
-  const quando=futuro?(ct.start?'a partir de '+dPT(ct.start):''):ct.end?'até '+dPT(ct.end):ct.start?'desde '+dPT(ct.start):'';
+  const quando=futuro?(ct.start?'a partir de '+dPT(ct.start):''):ctFimMarcado(ct)?'termina a '+dPT(ctFimMarcado(ct)):ct.end?'até '+dPT(ct.end):ct.start?'desde '+dPT(ct.start):'';
   const sub=(rotulo?[esc(ctNames(ct)),quando,esc(parte||'')]:[quando]).filter(Boolean).join(' · ');
   return `<div class="imv-linha tap" data-toca="camada" data-click="ctView('${jsq(ct.id)}')">
     <div class="imv-linha-txt"><b>${esc(rotulo||ctNames(ct))}</b>${sub?`<span class="small num">${sub}</span>`:''}${futuro?'<span class="badge">Por começar</span>':''}</div>
@@ -2100,7 +2101,7 @@ function imvSegFocar(fn){
 function imvUsoProprioAviso(p){
   if(p.use!=='proprio'||!p.id||!prop(p.id)||!servicoLigado('contracts')||!pode(p.id,'contract.view'))return '';
   const vivos=contractsOf(p.id).filter(ctVivo);if(!vivos.length)return '';
-  const quem=c=>ctNames(c)+(isActive(c)?(c.end?', até '+dPT(c.end):''):c.start?', a partir de '+dPT(c.start):'');
+  const quem=c=>ctNames(c)+(isActive(c)?(ctFimMarcado(c)||c.end?', até '+dPT(ctFimMarcado(c)||c.end):''):c.start?', a partir de '+dPT(c.start):'');
   const um=vivos.length===1,c0=vivos[0];
   const frase=(um?'Este imóvel tem um contrato '+(isActive(c0)?'em vigor':'por começar')+' ('+quem(c0)+')':'Este imóvel tem '+vivos.length+' contratos que não acabaram ('+vivos.map(quem).join('; ')+')')
     +'. Passar a «Uso próprio» não '+(um?'o':'os')+' termina: as rendas continuam a contar no IRS e a renda planeada continua a pedir confirmação. Se o inquilino saiu, termina primeiro o contrato, com o dia em que acabou e o motivo.';

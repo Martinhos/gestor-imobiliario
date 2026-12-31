@@ -3389,8 +3389,9 @@ duração, até à que tem o dia em que acabou (contrato.js:ctRenovacoesAte); o
 termo vai ao fim da última, como no «Renovar…». Com «Não», o dia fica até ao
 termo, e o motivo escolhe-o a pessoa. O Anular desfaz as renovações, o termo
 e a cessação. Com a caução escrita no contrato e sem devolução registada, a
-folha tem «Já devolvi a caução», com o dia e o valor (nunca mais do que a
-caução), que cria a despesa Devoluções ao inquilino › Devolução da caução,
+folha tem «Já devolvi a caução», com o dia e o valor (a caução inteira, já
+escrita no campo; nunca mais do que ela). O título não repete o valor: está no
+campo, onde se muda. Cria a despesa Devoluções ao inquilino › Devolução da caução,
 pelo id, ligada ao contrato (contrato.js:ctDevolucaoCampos,
 dados.js:catDoIdIrs); a ficha de um contrato terminado no ano de hoje ou no
 anterior, com caução e sem devolução, pergunta «Devolveste a caução?»

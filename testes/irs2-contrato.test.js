@@ -228,9 +228,10 @@ describe('N084 — a devolução da caução no «Terminar contrato» e na ficha
     monta({ deposit: 2000 });
     app.endContract('C1');
     const f = ultima(o);
-    assert.match(f.b, /<b>Já devolvi a caução<\/b><span class="small">Caução de 2\s000,00\s€: a devolução é um gasto do ano em que a devolves\.<\/span><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_cesDev"/);
+    assert.match(f.b, /<b>Já devolvi a caução<\/b><span class="small">A devolução é um gasto do ano em que a devolves\.<\/span><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_cesDev"/);
     assert.match(f.b, /<div id="c_devBox" hidden>/);
     assert.equal(valorDe(f.b, 'c_devValor'), '2000');
+    assert.doesNotMatch(f.b, /Caução de/, 'o valor vem no campo, e o título não o repete');
     assert.equal(valorDe(f.b, 'c_devDia'), '2026-09-10');
     conferir('terminar com caução', f.b, { obrigatorios: ['c_cesData', 'c_devDia', 'c_devValor'] });
     monta({ deposit: 0 });
