@@ -1226,19 +1226,6 @@ CW.closeDoc = function () {
   lockScroll(false);
 };
 
-/* O interruptor das novidades por email (KAN-581), à parte da aceitação: no
-   registo e no ecrã que pede a aceitação dos Termos. Vem ligado, e a frase diz
-   que se desliga, porque os emails vão a todos menos a quem os desliga
-   (worker/src/lib/avisos-novidades.js): é uma oposição, e não um
-   consentimento. Desligá-lo não trava nada.
-   Recebe: id — o id do interruptor; ligada — se vem ligado.
-   Devolve: o HTML (texto) da linha com o interruptor. */
-function caixaDasNovidades(id, ligada) {
-  return '<label class="check"><span class="ct-sw-txt"><b>Novidades da app por email</b>' +
-    '<span class="small">Um email quando sai uma versão nova. Desliga se não o quiseres; podes mudar isto nas Definições.</span></span>' +
-    '<input type="checkbox" role="switch" id="' + id + '"' + (ligada ? ' checked' : '') + '></label>';
-}
-
 /* O ecrã inteiro dos Termos (o canvas M-Termos), que serve à aceitação
    (showTermsGate) e ao aviso de uma versão nova (avisoDosTermos): o ícone do
    documento, o título, a frase, o que muda depois da versão que vale para a
@@ -1297,9 +1284,8 @@ var BOTAO_COPIA_TERMOS = '<button type="button" class="btn" data-toca="nada" dat
 
 /* Ecrã bloqueante para quem ainda não aceitou a versão que se aceita com um
    toque (worker/src/lib/termos.js:TERMOS_PASSAGEM): além do que muda, o
-   essencial do aviso prático e o interruptor das novidades por email, e só sai dali
-   aceitando — ou recusando, o que apaga a conta depois de mais uma
-   confirmação, essa sim com o botão vermelho (CW.refuseTerms).
+   essencial do aviso prático, e só sai dali aceitando — ou recusando, o que
+   apaga a conta depois de mais uma confirmação, essa sim com o botão vermelho (CW.refuseTerms).
    Recebe: aceite (opcional) — a versão que a pessoa aceitou (o terms do
    /api/me); sem ela (nucleo.js:api, no 403), vão as linhas todas.
    Devolve: nada — monta o ecrã #cwTerms e trava o scroll. */
@@ -1313,8 +1299,7 @@ function showTermsGate(aceite) {
       '<li>Guarda cópias tuas: aqui, em «Guardar uma cópia», ou depois em Definições → Importar e cópias.</li>' +
       '<li>Os valores e as projeções são estimativas, não aconselhamento.</li>' +
       '<li>O contrato em PDF é uma minuta genérica.</li>' +
-      '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>' +
-      caixaDasNovidades('cwt_novidades', CW._novidades !== false),
+      '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>',
   '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
     BOTAO_COPIA_TERMOS +
     '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>');
@@ -1377,11 +1362,10 @@ function esperarUso(versao) {
 /* O que o /api/me diz dos Termos, posto em prática: pedir a aceitação, avisar
    de uma versão nova, ou esperar pelo primeiro uso depois do dia. Na vista só
    de leitura da equipa não faz nada: quem lá está não é a pessoa.
-   Recebe: m — a resposta do /api/me ({ terms, termsCurrent, termos, novidades }).
+   Recebe: m — a resposta do /api/me ({ terms, termsCurrent, termos }).
    Devolve: nada. */
 function tratarTermos(m) {
   if (window.CW_LEITURA || !m) return;
-  CW._novidades = m.novidades;
   var t = m.termos || {};
   if (t.aceitar) showTermsGate(m.terms);
   else if (t.aviso && t.aviso.porVer) avisoDosTermos(t.aviso);
@@ -1473,13 +1457,11 @@ CW.anexosNosTermos = function () {
   });
 };
 
-// Regista a aceitação dos termos na API, com a escolha das novidades por
-// email que está no ecrã, e fecha o ecrã bloqueante; se o
+// Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
 // registo falhar, o erro aparece no próprio ecrã e ele fica aberto.
 // Devolve: nada — regista na API e fecha o ecrã quando corre bem.
 CW.acceptTerms = function () {
-  var nov = document.getElementById('cwt_novidades');
-  api('POST', '/api/me/terms', nov ? { accept: true, novidades: !!nov.checked } : { accept: true })
+  api('POST', '/api/me/terms', { accept: true })
     .then(function () {
       CW.termsOk = true;
       fecharEcraDosTermos();

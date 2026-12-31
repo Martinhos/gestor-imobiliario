@@ -308,6 +308,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · O sino guarda o que já se leu (KAN-381)
 - 2026-12-31 · Continuar a usar a app é aceitar os Termos novos (KAN-582)
 - 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
+- 2026-12-31 · As novidades por email só se escolhem nas Definições, em «Comunicações» (KAN-581, KAN-583)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7677,8 +7678,21 @@ A ponderação do interesse legítimo (RGPD, artigo 6.º, n.º 1, alínea f)):
 - **A necessidade**: as novidades dentro da app só chegam a quem a abre, e só depois de a abrir.
 - **O equilíbrio**: o email já é o da conta, não se junta nenhum dado novo além da escolha e da última versão enviada, não se mede
   se foi aberto, não leva publicidade, e nunca são dois no mesmo dia.
-- **As garantias**: a Política di-lo antes do primeiro email, e só o recebe quem aceitou essa versão; há um interruptor à parte no ecrã da
-  aceitação e no criar conta; sai-se com um toque em cada email, sem iniciar sessão, e nas Definições; fica guardado quando.
+- **As garantias**: a Política di-lo antes do primeiro email, e só o recebe quem aceitou essa versão; sai-se com um toque em cada email, sem
+  iniciar sessão, e nas Definições; fica guardado quando.
 
 Se o email passar a levar preços, convites ou parceiros, passa a ser publicidade e precisa do consentimento de cada pessoa (Lei
 41/2004, artigo 13.º-A). A carta diz isto no código, e o teste dela recusa essas palavras.
+
+## 2026-12-31 · As novidades por email só se escolhem nas Definições, em «Comunicações» (KAN-581, KAN-583)
+A primeira versão tinha um interruptor, ligado, no criar conta e no ecrã que pede a aceitação dos Termos. O Martinho viu e
+decidiu: «Novidades por email não devem estar no criar conta, mas devem começar ativos por default e, se a pessoa quiser,
+desativa-os nas definições. Cria uma secção nas definições de comunicações. Onde estão essas todas.»
+
+Saiu dos dois ecrãs: o da aceitação é o criar conta de quem entra com a Google. O servidor deixou de aceitar a escolha por
+esses caminhos, para haver um sítio só. O que se perde é a recusa no momento em que se dá o email, que a Lei 41/2004 pede
+(artigo 13.º-A, n.º 3) para os emails de quem vende a clientes seus. Estes emails não vendem nada, mas a garantia ficou mais
+fraca, e é um ponto a ver com o advogado antes de ir à produção. Ficam a Política, a linha em «O que muda» e a saída em cada email.
+
+As «Notificações» são uma linha que abre uma página, e não um interruptor: o sim ao Android precisa da explicação ao lado do
+botão. No browser a linha também aparece, a dizer que só chegam pela app para Android, para a secção estar completa.

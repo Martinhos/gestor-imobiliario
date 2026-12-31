@@ -7,7 +7,7 @@
    /api/conta/avisos (GET → {email}, POST {email} → {email}).
 
    A LINHA DAS DEFINIÇÕES
-   «Avisos por email», na secção Conta, a seguir à Segurança
+   «Avisos por email», a primeira da secção Comunicações
    (aveLinhaDasDefinicoes). Como a «Ajudar a melhorar» do rasto
    (cloud/rasto.js:rstLinhaDasDefinicoes): a linha inteira é o interruptor,
    um botão role=switch com o aria-checked, e o estado diz-se em palavras e
@@ -153,7 +153,7 @@ function aveLinhaDasDefinicoes() {
   var escapar = typeof esc === 'function' ? esc : function (s) { return String(s); };
   return '<button type="button" class="linha def-linha ave-def" id="aveDefinicoes" role="switch" aria-checked="' + ligado + '"' +
     (ocupado ? ' aria-busy="true" aria-disabled="true"' : '') + ' data-toca="dados" data-click="aveMudarNasDefinicoes()">' +
-    '<span class="ic">' + (typeof ic === 'function' ? ic('bell', 20) : '') + '</span>' +
+    '<span class="ic">' + (typeof ic === 'function' ? ic('carta', 20) : '') + '</span>' +
     '<span class="txt"><b class="u-d-block">' + escapar(aveTextos.rotulo) + '</b><span class="small' + classe + '">' + escapar(sub) + '</span></span>' +
     '<span class="interruptor" aria-hidden="true"></span></button>';
 }
@@ -214,7 +214,7 @@ function aveFocarLinha(rolar) {
 
 /* A linha aparece só com sessão, e com o serviço dos Planeados ligado. */
 if (typeof linhaDefinicoes === 'function') {
-  linhaDefinicoes({ sec: 'conta', ordem: 30, label: aveTextos.rotulo, linha: aveLinhaDasDefinicoes,
+  linhaDefinicoes({ sec: 'comunicacoes', ordem: 10, label: aveTextos.rotulo, linha: aveLinhaDasDefinicoes,
     se: function () { return !!aveConta() && (typeof servicoLigado !== 'function' || servicoLigado('recurring')); } });
 }
 

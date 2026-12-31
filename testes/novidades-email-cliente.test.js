@@ -1,7 +1,8 @@
 // A linha «Novidades por email» das Definições (KAN-581), na app: aparece com
-// sessão, a seguir aos «Avisos por email»; lê a escolha uma vez, diz o estado
+// sessão, na secção «Comunicações» (KAN-583), a seguir aos «Avisos por email»; lê a escolha uma vez, diz o estado
 // em palavras, grava a contrária ao toque e diz quando não deu; e a escolha de
-// uma conta não passa para a seguinte. E o interruptor das novidades no criar conta.
+// uma conta não passa para a seguinte. E é o único sítio onde se escolhem: nem o
+// criar conta nem o ecrã dos Termos falam das novidades.
 
 import { test, describe, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -26,7 +27,7 @@ beforeEach(() => {
 });
 
 describe('KAN-581: «Novidades por email» nas Definições', () => {
-  test('só com sessão, na Conta, logo a seguir aos avisos', () => {
+  test('só com sessão, logo a seguir aos avisos', () => {
     const raiz = app.raizDasDefinicoes();
     assert.ok(raiz.indexOf('id="aveDefinicoes"') > 0 && raiz.indexOf('id="nveDefinicoes"') > raiz.indexOf('id="aveDefinicoes"'));
     app.CW.user = null;
@@ -82,11 +83,53 @@ describe('KAN-581: «Novidades por email» nas Definições', () => {
     assert.equal(app.nveEstado.ligado, null);
   });
 
-  test('criar conta: o interruptor vem ligado, não é obrigatório, e a escolha segue com o registo', () => {
-    const h = app.caixaDasNovidades('cwa_novidades', true);
-    assert.match(h, /<input type="checkbox" role="switch" id="cwa_novidades" checked>/);
-    assert.doesNotMatch(h, /class="req"/);
-    const entrada = readFileSync(new URL('../web/cloud/entrada.js', import.meta.url), 'utf8');
-    assert.match(entrada, /payload\.novidades = !!nov\.checked;/);
+  test('nem o criar conta nem o ecrã dos Termos falam das novidades por email', () => {
+    const ler = (f) => readFileSync(new URL('../web/cloud/' + f, import.meta.url), 'utf8');
+    const entrada = ler('entrada.js');
+    assert.match(entrada, /id="cwa_terms"/, 'controlo: é este o formulário');
+    assert.doesNotMatch(entrada, /novidades/i);
+    app.document.getElementById = () => null;
+    let ecra = null;
+    app.document.body.appendChild = (el) => { if (el.id === 'cwTerms') ecra = el; return el; };
+    app.showTermsGate('2026-12-26');
+    assert.match(ecra.innerHTML, /Aceitar e continuar/, 'controlo: o ecrã da aceitação abriu');
+    assert.doesNotMatch(ecra.innerHTML, /role="switch"/);
+  });
+});
+
+describe('KAN-583: a secção «Comunicações» das Definições', () => {
+  /* A secção tal como a raiz a pinta.
+     Devolve: o HTML da secção, ou '' sem ela. */
+  const seccao = () => (app.raizDasDefinicoes().match(/<section class="def-sec"><h2 class="def-sec-tit">Comunicações<\/h2>[\s\S]*?<\/section>/) || [''])[0];
+
+  test('vem a seguir à Conta e junta os emails e as notificações, por esta ordem', () => {
+    const titulos = [...app.raizDasDefinicoes().matchAll(/class="def-sec-tit">([^<]+)</g)].map((m) => m[1]);
+    assert.deepEqual(titulos, ['Conta', 'Comunicações', 'Dinheiro e IRS', 'App']);
+    const s = seccao();
+    assert.deepEqual([...s.matchAll(/<b class="u-d-block">([^<]+)</g)].map((m) => m[1]), ['Avisos por email', 'Novidades por email', 'Notificações']);
+    assert.match(s, /goSet\('notificacoes'\)/);
+    assert.equal((app.raizDasDefinicoes().match(/>Notificações</g) || []).length, 1, 'o cartão antigo, na App, saiu');
+  });
+
+  test('diz que emails chegam sempre, e são os que o servidor manda sem perguntar', () => {
+    assert.match(seccao(), /confirmar o email, repor a palavra-passe, as mudanças dos Termos e as respostas aos teus pedidos de ajuda\.<\/p>/);
+    const correio = readFileSync(new URL('../worker/src/lib/correio.js', import.meta.url), 'utf8');
+    for (const f of ['emailConfirmarEmail', 'emailReporPassword', 'emailTermos', 'emailRespostaPedido']) assert.ok(correio.includes('function ' + f + '('), f);
+  });
+
+  test('sem sessão não há secção', () => {
+    app.CW.user = null;
+    assert.equal(seccao(), '');
+  });
+
+  test('fora da app para Android, a linha e a página dizem que as notificações só chegam por ela', () => {
+    app.Android = undefined;
+    assert.match(seccao(), /Só na app para Android/);
+    app.setPage = 'notificacoes';
+    const p = app.vSettings();
+    assert.match(p, /só chegam pela app para Android, e ativam-se lá/);
+    assert.doesNotMatch(p, /avtMudarNasDefinicoes/, 'sem botão que não faria nada');
+    app.Android = {};
+    assert.match(app.vSettings(), /A app deste telemóvel ainda não as tem/);
   });
 });

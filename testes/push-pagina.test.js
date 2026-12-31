@@ -170,42 +170,41 @@ describe('a janela «Notificações»', () => {
   });
 });
 
-describe('o cartão «Notificações» das Definições', () => {
-  /* O cartão como a raiz das Definições o pinta: a linha da secção «sobre»
-     que o push.js registou, a seguir à da app no telemóvel.
-     Devolve: { linha, html } — html '' quando a linha não se mostra. */
-  function cartao() {
-    const linhas = vm.runInContext('linhasDaSeccao("sobre")', app.__ctx);
-    const i = linhas.findIndex((l) => l.html === app.avtCartao);
-    const daApp = linhas.findIndex((l) => l.html === app.cartaoDaAppNoTelemovel);
-    return { i, daApp, html: i < 0 ? '' : linhas[i].html() };
-  }
+describe('as «Notificações» nas Definições (KAN-583)', () => {
+  /* A página «Notificações», como as Definições a pintam.
+     Devolve: o HTML (texto). */
+  function pagina() { app.setPage = 'notificacoes'; return app.vSettings(); }
+  /* A linha da secção «Comunicações» que o push.js registou.
+     Devolve: a linha, ou undefined quando não se mostra. */
+  const linha = () => vm.runInContext('linhasDaSeccao("comunicacoes")', app.__ctx).find((l) => l.page === 'notificacoes');
 
-  test('só na app com os avisos, logo a seguir ao da app para Android', () => {
-    ponte('indisponivel');
-    assert.equal(cartao().i, -1, 'sem o Firebase nesta APK, não aparece');
+  test('a linha existe com sessão, na app ou fora dela, e diz o estado', () => {
+    app.CW.user = { id: 'u1', name: 'Maria Costa', email: 'maria@rendorium.test' };
+    const { ponte: p } = ponte('desligados');
+    for (const [estado, frase] of [['desligados', /^Desligadas/], ['a-ligar', /^A ligar/], ['ligados', /^Ligadas/], ['falhou', /^Não deu/],
+      ['sem-permissao', /^Ativaste/], ['indisponivel', /ainda não as tem$/]]) {
+      p.estado = estado;
+      assert.match(linha().sub(), frase, estado);
+    }
     app.Android = undefined;
-    assert.equal(cartao().i, -1, 'fora da app, não aparece');
-    ponte('desligados');
-    const c = cartao();
-    assert.ok(c.i >= 0);
-    assert.equal(c.i, c.daApp + 1, 'a seguir ao da app');
+    assert.equal(linha().sub(), 'Só na app para Android');
+    app.CW.user = null;
+    assert.equal(linha(), undefined, 'sem sessão não aparece');
   });
 
   test('o estado em palavras e o botão certo, sem nada em linha', () => {
     const { ponte: p } = ponte('desligados');
-    let h = cartao().html;
-    assert.match(h, /Notificações/);
+    let h = pagina();
     assert.match(h, /Desligadas: este telemóvel não recebe notificações/);
     assert.match(h, /class="btn primary" data-toca="dados" data-click="avtMudarNasDefinicoes\(\)">Ativar</);
     assert.match(h, />Política de Privacidade<\/a>/);
     assert.ok(!SEM_EM_LINHA.test(h));
     p.estado = 'ligados';
-    h = cartao().html;
+    h = pagina();
     assert.match(h, /Ligadas: a app avisa-te neste telemóvel/);
     assert.match(h, /data-click="avtMudarNasDefinicoes\(\)">Desligar</);
     p.estado = 'sem-permissao';
-    h = cartao().html;
+    h = pagina();
     assert.match(h, /as notificações da app estão desligadas no Android/);
     assert.match(h, />Ativar</);
   });
@@ -221,16 +220,21 @@ describe('o cartão «Notificações» das Definições', () => {
     assert.deepEqual(chamadas.filter((c) => c === 'ligar' || c === 'desligar'), ['desligar', 'ligar']);
   });
 
-  test('a app avisa a mudança: com a raiz das Definições à vista, repinta', () => {
+  test('a app avisa a mudança: com a raiz das Definições ou a página à vista, repinta', () => {
     ponte('ligados', true);
     let pintou = 0;
     app.render = () => { pintou++; };
     app.tab = 'settings'; app.setPage = '';
     app.__avisosTelemovel('desligados');
     assert.equal(pintou, 1);
-    app.tab = 'dashboard';
+    app.setPage = 'notificacoes';
     app.__avisosTelemovel('ligados');
-    assert.equal(pintou, 1, 'fora das Definições não repinta');
+    assert.equal(pintou, 2, 'e com a página delas');
+    app.setPage = 'tema';
+    app.__avisosTelemovel('ligados');
+    app.tab = 'dashboard'; app.setPage = '';
+    app.__avisosTelemovel('ligados');
+    assert.equal(pintou, 2, 'noutra página, ou fora das Definições, não repinta');
   });
 
   test('a ponte só dá o estado: uma resposta estranha é «indisponivel», e nada da página fala de FID', () => {

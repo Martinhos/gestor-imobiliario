@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 153,
+    data: '2026-12-31',
+    titulo: 'Tudo o que a app te manda, num só sítio',
+    seccoes: [
+      {
+        titulo: 'Definições',
+        afeta: ['conta'],
+        itens: [
+          'As Definições têm uma secção nova, «Comunicações», com os avisos por email, as novidades por email e as notificações do telemóvel.',
+          'Criar conta deixou de perguntar pelas novidades por email: começam ligadas, e desligas quando quiseres nessa secção.',
+        ],
+      },
+    ],
+  },
+  {
     v: 152,
     data: '2026-12-31',
     titulo: 'As novidades da app, agora por email',

@@ -63,11 +63,11 @@ function ouvir() {
   return { toasts, relatos };
 }
 
-/* O HTML do cartão das Definições, com o estado de agora.
+/* O HTML da página «Notificações» das Definições, com o estado de agora.
    Devolve: o texto. */
 const cartao = () => app.avtCartao();
 
-describe('o cartão diz a verdade: «Ligadas» só com o registo feito', () => {
+describe('a página diz a verdade: «Ligadas» só com o registo feito', () => {
   test('«a-ligar» é «A ligar…», com «Desligar»', () => {
     ponteNova('a-ligar');
     const h = cartao();
@@ -189,7 +189,7 @@ describe('uma falha relata-se ao servidor, uma vez por código, sem identificado
     const { relatos } = ouvir();
     app.CW.user = { id: 'u1', name: 'Maria Costa', email: 'maria@rendorium.test' };
     app.avtCartao();
-    assert.equal(relatos.length, 0, 'pintar o cartão não relata');
+    assert.equal(relatos.length, 0, 'pintar a página não relata');
     vm.runInContext('render()', app.__ctx);
     vm.runInContext('render()', app.__ctx);
     assert.deepEqual(relatos.map((r) => r.msg), ['push: sem-firebase']);
@@ -311,7 +311,8 @@ describe('o nome é «Notificações» (KAN-527-13)', () => {
     }
     for (const k of ['desligar', 'avisoNao', 'avisoNaoLigou']) assert.match(t[k], /Definições → Notificações/, k);
     ponteNova('desligados');
-    assert.match(cartao(), /Notificações/);
+    assert.equal(app.SUBPAGE.notificacoes.label, 'Notificações', 'o cabeçalho da página');
+    assert.match(cartao(), /class="title">Neste telemóvel</);
   });
 
   test('na Política: o nome e o caminho das Definições; o resto do texto legal fica', () => {

@@ -305,8 +305,7 @@ function showAuth(msg, nota) {
       '<label class="check ent-termos">' +
       '<input type="checkbox" id="cwa_terms">' +
       '<span>Li e aceito os <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'termos\')">Termos e Condições</a> ' +
-      'e a <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a>. <span class="req">*</span></span></label>' +
-      caixaDasNovidades('cwa_novidades', true)) +
+      'e a <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a>. <span class="req">*</span></span></label>') +
     '<p id="cwa_err" class="erro-campo" role="alert"></p>' +
     '<p id="cwa_info" class="small ent-info" role="status"></p>' +
     '<button type="button" class="btn primary ent-botao" data-toca="dados" data-click="CW.submitAuth()">' + (login ? 'Entrar' : 'Criar conta') + depois + '</button>' +
@@ -475,8 +474,6 @@ CW.submitAuth = function () {
       return;
     }
     payload.terms = L.version;
-    var nov = document.getElementById('cwa_novidades');
-    if (nov) payload.novidades = !!nov.checked;
   }
   /* numa rede lenta não acontecia nada visível: o segundo toque disparava
      um segundo pedido */
