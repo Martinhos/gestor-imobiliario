@@ -193,7 +193,7 @@ function avisarAnexoRecusado(r, id, nome) {
       ditos[id] = 1;
       if (Date.now() - (avisarAnexoRecusado._em || 0) < 6000) return;
       avisarAnexoRecusado._em = Date.now();
-      toast(qual + ' ficou só neste aparelho. ' + j.error, { ms: 8000 });
+      avisoComAjuda(qual + ' ficou só neste aparelho. ' + j.error, 'anexo-recusado', { ms: 8000 });
       return;
     }
     if (avisarAnexoRecusado._espera) return;
@@ -368,7 +368,7 @@ driveOpen = function () {
     if (!f) return;
     var r = new FileReader();
     r.onload = function () { window.__fileLoaded(f.name, String(r.result)); };
-    r.onerror = function () { toast('Não foi possível ler o ficheiro.'); };
+    r.onerror = function () { avisoComAjuda('Não foi possível ler o ficheiro.', 'copia-ler'); };
     r.readAsText(f, 'utf-8');
   };
   inp.click();

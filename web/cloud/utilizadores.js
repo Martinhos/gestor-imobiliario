@@ -312,7 +312,7 @@ CW.editProfile = function () {
      ficheiro): basta um deles ligado nesta conta; com os dois desligados não
      há formulário para abrir, e diz-se pelo nome de quem guarda o perfil */
   var fichaDe = servicoLigado('owners') ? 'owners' : 'tenants';
-  if (!servicoLigado(fichaDe)) return toast(hintServicoDesligado('owners'));
+  if (!servicoLigado(fichaDe)) return avisoComAjuda(hintServicoDesligado('owners'), 'servico-desligado');
   var meP = (db.owners || []).find(function (o) { return o.id === CW.user.id; });
   if (!meP) {
     meP = normPerson({ name: CW.user.name || '' });
@@ -612,5 +612,5 @@ CW.answerProposal = function (hid, accept) {
         : 'A nova divisão de ' + casa + ' está em vigor.' + (emVigor && servicoLigado('properties') ? ' A tua quota é de ' + imvQuotaTexto(imvQuotasDaCasa(p)[meuId()] || 0) + '.' : ''), { ms: 6000 });
       refreshPropModal(hid);
     })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'quotas-responder', { erro: e }); });
 };

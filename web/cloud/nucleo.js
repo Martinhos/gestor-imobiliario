@@ -1283,13 +1283,17 @@ function porEnviar(ops) {
    (429: demasiadas gravações seguidas) ou, com ele em baixo (5xx), que o que
    se mudou fica guardado (FRASES_API.envio) — a mesma frase uma vez em cada cinco minutos: o
    ciclo volta a tentar de 30 em 30 segundos, e repeti-la era ruído.
-   Recebe: msg — a frase (pode vir vazia).
+   Uma recusa que não passa por esperar (recusaPassageira) leva «Pedir ajuda».
+   Recebe: msg — a frase (pode vir vazia); erro (opcional) — o Error do envio.
    Devolve: nada — mostra o toast, ou não. */
-function avisoDoServidor(msg) {
+function avisoDoServidor(msg, erro) {
   var m = String(msg || ''), agora = Date.now();
   if (avisoDoServidor._m === m && agora - (avisoDoServidor._t || 0) < 300000) return;
   avisoDoServidor._m = m; avisoDoServidor._t = agora;
-  try { toast(m || 'O servidor não aceitou o envio agora. Fica neste aparelho e segue depois.', { ms: 6000 }); } catch (e) {}
+  try {
+    if (m && erro && !recusaPassageira(erro.status)) avisoComAjuda(m, 'envio-recusado', { ms: 6000, erro: erro });
+    else toast(m || 'O servidor não aceitou o envio agora. Fica neste aparelho e segue depois.', { ms: 6000 });
+  } catch (e) {}
 }
 
 /* Quantas operações vão num POST /api/sync: o máximo que o servidor aceita
@@ -1474,8 +1478,8 @@ function pushNow() {
       if (fora.length) {
         try { rawSet(KEY, JSON.stringify(db)); render(); } catch (e) {}
         try {
-          toast('Não foi possível guardar ' + fora[0] + ': sem permissão neste imóvel.' +
-            (fora.length > 1 ? ' E mais ' + (fora.length - 1) + '.' : ''), { ms: 6000 });
+          avisoComAjuda('Não foi possível guardar ' + fora[0] + ': sem permissão neste imóvel.' +
+            (fora.length > 1 ? ' E mais ' + (fora.length - 1) + '.' : ''), 'sem-permissao', { ms: 6000 });
         } catch (e) {}
       }
       /* o que a validação do servidor recusou (recusaPorValidacao): já saiu
@@ -1484,8 +1488,8 @@ function pushNow() {
       if (invalidos.length) {
         try { rawSet(KEY, JSON.stringify(db)); render(); } catch (e) {}
         try {
-          toast(invalidos[0] + ' Não foi guardado.' +
-            (invalidos.length > 1 ? ' E mais ' + (invalidos.length - 1) + '.' : ''), { ms: 7000 });
+          avisoComAjuda(invalidos[0] + ' Não foi guardado.' +
+            (invalidos.length > 1 ? ' E mais ' + (invalidos.length - 1) + '.' : ''), 'envio-recusado', { ms: 7000 });
         } catch (e) {}
       }
       /* o que um serviço desligado recusou: o serviço fica desligado já no
@@ -1501,8 +1505,8 @@ function pushNow() {
           var dele = porServico.filter(function (x) { return x.servico === id; });
           var verbo = dele[0].op === 'del' ? 'apagar ' : 'guardar ';
           try {
-            toast('Não foi possível ' + verbo + dele[0].nome + ': o serviço ' + nomeDoServico(id) + ' está desligado nesta conta.' +
-              (dele.length > 1 ? ' E mais ' + (dele.length - 1) + '.' : ''), { ms: 7000 });
+            avisoComAjuda('Não foi possível ' + verbo + dele[0].nome + ': o serviço ' + nomeDoServico(id) + ' está desligado nesta conta.' +
+              (dele.length > 1 ? ' E mais ' + (dele.length - 1) + '.' : ''), 'servico-desligado', { ms: 7000 });
           } catch (e) {}
         });
       }
@@ -1524,7 +1528,7 @@ function pushNow() {
            aviso aparecia por cima da janela do «Pedir ajuda». A versão abaixo
            da mínima (426) também: o ecrã de atualizar já está por cima, e os
            termos por aceitar também (o ecrã deles está por cima) */
-        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.status >= 500 ? FRASES_API.envio : e.message);
+        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.status >= 500 ? FRASES_API.envio : e.message, e);
       } else {
         caiuALigacao();   // sem rede, ou sem resposta a tempo
       }

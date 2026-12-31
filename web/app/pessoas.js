@@ -212,7 +212,7 @@ function pesNaoRetemBotao(p){
    Devolve: nada — grava e repinta (a ficha aberta repinta-se sozinha). */
 function pesNaoRetem(id){
   const p=(db.tenants||[]).find(x=>x.id===id);if(!p)return;
-  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   p.retemVisto=true;save();render();
   comDesfazer('Fica registado que este inquilino não retém.',()=>{const x=(db.tenants||[]).find(y=>y.id===id);if(x)x.retemVisto=false});
 }
@@ -358,7 +358,7 @@ function pesFichaDono(p){
    Devolve: nada — abre o seletor; o pesJuntarDocs trata do que vier. */
 function pesEscolherDocs(id){
   const p=(db.tenants||[]).find(x=>x.id===id);if(!p)return;
-  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const velho=document.getElementById('pesDocsIn');if(velho)velho.remove();
   const inp=document.createElement('input');
   inp.type='file';inp.multiple=true;inp.id='pesDocsIn';inp.className='u-d-none';
@@ -374,7 +374,7 @@ function pesEscolherDocs(id){
 function pesJuntarDocs(id,input){
   takeFiles(input).then(ms=>{
     const p=(db.tenants||[]).find(x=>x.id===id);if(!p||!ms.length)return;
-    const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+    const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
     p.files=(p.files||[]).concat(ms);save();render();
     toast(ms.length===1?'Documento adicionado.':ms.length+' documentos adicionados.');
   });
@@ -463,7 +463,7 @@ function casasPartilhadasDaFicha(kind,p){
 function personModal(kind,id,after,houseId){
   if(kind==='tenant'&&!id&&!houseId&&souSoColaborador()){
     const cs=casasComo('tenant.add');
-    if(!cs.length)return toast(fraseSemPerm('tenant.add'));
+    if(!cs.length)return avisoComAjuda(fraseSemPerm('tenant.add'),'sem-permissao');
     if(cs.length>1)return pickModal('Inquilino de que imóvel?',cs.map(p=>({v:p.id,label:p.name||p.address||'imóvel',sub:p._sharedFrom?'de '+p._sharedFrom:''})),
       o=>{closeModal();personModal(kind,null,after,o.v)});
     houseId=cs[0].id;
@@ -486,7 +486,7 @@ function personModal(kind,id,after,houseId){
   onSave=()=>{
     collectPerson();
     if(!perForm.name.trim())return falhaCampo('pe_name','Escreve o nome.');
-    if(perKind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(orig||perForm),'tenant.add',orig);if(recusa)return toast(recusa)}
+    if(perKind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(orig||perForm),'tenant.add',orig);if(recusa)return avisoComAjuda(recusa,'sem-permissao')}
     const list=perKind==='owner'?db.owners:db.tenants;
     const i=list.findIndex(x=>x.id===perForm.id);
     /* o inquilino passou a reter (N081): depois de gravar, propõe levar a
@@ -686,7 +686,7 @@ function delPerson(kind,id){
   const list=kind==='owner'?db.owners:db.tenants;
   const p=list.find(x=>x.id===id),word=kind==='owner'?'proprietário':'inquilino';
   if(!p)return;
-  if(kind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p,true);if(recusa)return toast(recusa)}
+  if(kind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao')}
   /* a contagem só fala do que a conta vê: com os Imóveis ou os Contratos
      desligados, o id sai deles na mesma, mas a pergunta não os nomeia */
   const used=kind==='owner'?(servicoLigado('properties')?propsOf(id).length:0):(servicoLigado('contracts')?contractsOfTenant(id).length:0);

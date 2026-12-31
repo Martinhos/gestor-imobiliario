@@ -44,7 +44,7 @@
 async function fiscoPdf(){
   if(soLeituraSemFicheiro())return;
   if(typeof PDF!=='function'||typeof PDF_COR==='undefined'){
-    toast('Não foi possível preparar o PDF. Recarrega a página e tenta outra vez.');
+    avisoComAjuda('Não foi possível preparar o PDF. Recarrega a página e tenta outra vez.','irs-pdf');
     return;
   }
   const ano=fiscoAnoAtual(),r=resumoFiscal(ano);

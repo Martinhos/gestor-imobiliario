@@ -180,7 +180,8 @@ function aveMudarNasDefinicoes() {
   return aveGravar(nova).then(function (ok) {
     aveAMudar = false;
     if (ok !== null && typeof toast === 'function') {
-      toast(!ok ? aveTextos.avisoFalhou : aveEmail ? aveTextos.avisoLigado : aveTextos.avisoDesligado);
+      if (!ok) avisoComAjuda(aveTextos.avisoFalhou, 'avisos-email');
+      else toast(aveEmail ? aveTextos.avisoLigado : aveTextos.avisoDesligado);
     }
     aveRepintar(true);
     return ok;
@@ -302,7 +303,7 @@ function aveTentarDestino() {
   if (typeof separadorLigado !== 'function' || separadorLigado('recurring')) go('recurring');
   else {
     go('dashboard');
-    if (typeof toast === 'function' && typeof hintServicoDesligado === 'function') toast(hintServicoDesligado('recurring'));
+    if (typeof toast === 'function' && typeof hintServicoDesligado === 'function') avisoComAjuda(hintServicoDesligado('recurring'), 'servico-desligado');
   }
   return d;
 }

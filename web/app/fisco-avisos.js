@@ -700,7 +700,8 @@ function fiscoAvReporSplitwise(ano,eu){
   const r=resumoFiscal(ano,String(eu||'')),T=db.transactions||[];
   const xs=fiscoAvSplitwiseRepor((Array.isArray(r.splitwiseCortadas)?r.splitwiseCortadas:[]).filter(x=>x&&x.txId&&Number(x.total)>0)).repor;
   const ok=xs.filter(x=>{const t=T.find(y=>y&&y.id===x.txId);return !!t&&podeEditar(t.propertyId,'tx.add',t)});
-  if(!ok.length)return toast(xs.length?'Só quem as importou as pode alterar — pede-lhe que reponha o total.':'Não há despesas para repor.');
+  if(!ok.length)return xs.length?avisoComAjuda('Só quem as importou as pode alterar — pede-lhe que reponha o total.','sem-permissao')
+    :toast('Não há despesas para repor.');
   const alheias=xs.length-ok.length,mais=ok.length>8?ok.length-8:0;
   const li=ok.slice(0,8).map(x=>`<li>${esc(String(x.nome||'Despesa'))} · ${esc(dPT(x.data))}: ${esc(euroS(Number(x.valor)||0))} → <b>${esc(euroS(Number(x.total)||0))}</b></li>`).join('')
     +(mais?`<li>e mais ${mais}</li>`:'');
@@ -1016,7 +1017,7 @@ function fiscoAvConfirmarNaoAceites(ano,eu){
   const ts=fiscoAvSemDeducao(resumoFiscal(ano,String(eu||''))).map(d=>fiscoAvTx(d.txId)).filter(Boolean);
   if(!ts.length)return toast('Não há despesas por confirmar em '+ano+'.');
   const ok=ts.filter(fiscoAvPodeConfirmar),fora=ts.length-ok.length;
-  if(!ok.length)return toast('Só quem as registou as pode confirmar: pede-lhe que escolha a coluna em cada uma.');
+  if(!ok.length)return avisoComAjuda('Só quem as registou as pode confirmar: pede-lhe que escolha a coluna em cada uma.','sem-permissao');
   const antes=ok.map(t=>({id:t.id,col:t.irsCol||''}));
   ok.forEach(t=>{t.irsCol='nao'});
   save();render();
@@ -1344,7 +1345,7 @@ function fiscoAvPedeContrato(t){
    Devolve: nada. */
 function fiscoAvEIndemnizacao(id){
   const t=fiscoAvTx(id);if(!t)return;
-  if(!fiscoAvPodeIndemnizacao(t))return toast(motivoRecusa(t.propertyId,'tx.add',t)||'Só quem registou esta receita a pode mudar.');
+  if(!fiscoAvPodeIndemnizacao(t))return avisoComAjuda(motivoRecusa(t.propertyId,'tx.add',t)||'Só quem registou esta receita a pode mudar.','sem-permissao');
   const x=catDoIdIrs('catsIn','rendas/indemnizacao'),nome=x.sub?x.category+' › '+x.sub:x.category;
   if(fiscoAvPedeContrato(t)&&typeof txModal==='function'&&typeof repaintTx==='function'){
     txModal({id:id});
@@ -1476,7 +1477,8 @@ function fiscoAvRecibosPorMarcar(r){
    Devolve: nada — abre a confirmação (ou um toast, sem nada a marcar). */
 function fiscoAvMarcarRecibos(ano,eu){
   const xs=fiscoAvRecibosPorMarcar(resumoFiscal(ano,String(eu||''))),ts=xs.filter(pzPodeMarcarRecibo);
-  if(!ts.length)return toast(xs.length?'Só quem os registou os pode marcar — pede-lhe que marque os recibos.':'Não há recibos por marcar em '+ano+'.');
+  if(!ts.length)return xs.length?avisoComAjuda('Só quem os registou os pode marcar — pede-lhe que marque os recibos.','sem-permissao')
+    :toast('Não há recibos por marcar em '+ano+'.');
   const um=ts.length===1,mais=ts.length>8?ts.length-8:0,alheios=xs.length-ts.length;
   const nome=t=>String(t.label||'').trim()||[t.category,t.sub].filter(Boolean).join(' › ')||'Renda';
   const li=ts.slice(0,8).map(t=>`<li>${esc(nome(t))} · ${esc(dPT(t.date))}: ${esc(euroS(rendaBruta(t)))}</li>`).join('')+(mais?`<li>e mais ${mais}</li>`:'');

@@ -457,7 +457,7 @@ function notifTransfAceitar(lote){
     const aguardam=((r&&r.aguardam)||[]).filter(Boolean).map(a=>({nome:nomeDe(a.houseId),faltam:notifTransfGente(a.faltam)}));
     toast(notifTransfAvisoAceite(((r&&r.aceites)||[]).map(nomeDe),falhas,para,aguardam),falhas.length||aguardam.length?{ms:7000}:undefined);
     return ts=>notifTransfAceitei(ts,lote,r);
-  },e=>{toast((e&&e.message)||'Não deu para aceitar. Tenta outra vez.')}).then(notifTransfReler);
+  },e=>{avisoComAjuda((e&&e.message)||'Não deu para aceitar. Tenta outra vez.','controlo-responder',{erro:e})}).then(notifTransfReler);
 }
 /* Recusar um pedido para transferir o controlo (CW.recusarTransferencia), sem
    perguntar — quem pediu pode voltar a pedir, como nos outros pedidos. O
@@ -469,7 +469,7 @@ function notifTransfRecusar(lote){
   const p=notifTransfPedido(lote,'recusarTransferencia');if(!p)return;
   notifTransfFechar();
   return p.then(()=>{toast('Recusaste o pedido: nada muda. Quem pediu e os outros comproprietários são avisados.');return ts=>notifTransfSaiu(ts,lote)},
-    e=>{toast((e&&e.message)||'Não deu para recusar. Tenta outra vez.')}).then(notifTransfReler);
+    e=>{avisoComAjuda((e&&e.message)||'Não deu para recusar. Tenta outra vez.','controlo-responder',{erro:e})}).then(notifTransfReler);
 }
 /* Cancelar um pedido para transferir o controlo que fiz (CW.cancelarTransferencia):
    do sino e da ficha do imóvel. Cancela o pedido todo (todas as casas que
@@ -479,7 +479,7 @@ function notifTransfRecusar(lote){
    Devolve: a promessa (ou nada, quando não saiu). */
 function notifTransfCancelar(lote){
   const p=notifTransfPedido(lote,'cancelarTransferencia');if(!p)return;
-  return p.then(()=>{toast('Cancelaste o pedido.');return ts=>notifTransfSaiu(ts,lote)},e=>{toast((e&&e.message)||'Não deu para cancelar. Tenta outra vez.')}).then(notifTransfReler);
+  return p.then(()=>{toast('Cancelaste o pedido.');return ts=>notifTransfSaiu(ts,lote)},e=>{avisoComAjuda((e&&e.message)||'Não deu para cancelar. Tenta outra vez.','controlo-responder',{erro:e})}).then(notifTransfReler);
 }
 
 /* A atividade dos outros: registos de casas partilhadas escritos por outra

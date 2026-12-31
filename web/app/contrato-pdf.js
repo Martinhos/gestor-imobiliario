@@ -207,7 +207,7 @@ const ROMANOS=['','PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉ
    e avisa com um toast quando falta alguma coisa. */
 async function generateContractPdf(cid){
   if(soLeituraSemFicheiro())return;
-  const c=contract(cid);if(!c)return toast('Contrato não encontrado.');
+  const c=contract(cid);if(!c)return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
   const p=prop(c.propertyId);
   if(!p)return toast('O contrato não tem imóvel.');
   if(!ctTenants(c).length)return toast('Adiciona pelo menos um inquilino antes de gerar o contrato.');
@@ -217,7 +217,7 @@ async function generateContractPdf(cid){
   const bloqueio=ctPdfBloqueioDoModelo(c);if(bloqueio)return toast(bloqueio+'.');
   let doc;
   try{doc=new DOMParser().parseFromString(CONTRACT_XML,'application/xml')}
-  catch(e){return toast('Não foi possível ler o modelo do contrato.')}
+  catch(e){return avisoComAjuda('Não foi possível ler o modelo do contrato.','contrato-pdf')}
   /* as letras da app (pdfLetras); sem elas o PDF sai na Helvetica */
   await pdfLetras();
   const d=contractData(c),pdf=PDF();
@@ -532,7 +532,7 @@ function ctPdfFicha(id){
    Recebe: id — o id do contrato.
    Devolve: nada — abre a janela (ou avisa, se o contrato já não existir). */
 function ctPdfJanela(id){
-  if(!contract(id))return toast('Contrato não encontrado.');
+  if(!contract(id))return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
   abrirFicha({titulo:'Contrato em PDF',corpo:()=>ctPdfFicha(id),editar:{rotulo:'Descarregar PDF',act:`ctPdfDescarregar('${jsq(id)}')`}});
 }
 /* O «Descarregar PDF» da folha: com o que falta para gerar, diz o primeiro e
@@ -540,7 +540,7 @@ function ctPdfJanela(id){
    Recebe: id — o id do contrato.
    Devolve: nada. */
 function ctPdfDescarregar(id){
-  const c=contract(id);if(!c)return toast('Contrato não encontrado.');
+  const c=contract(id);if(!c)return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
   const f=ctPdfVerificar(c).falta;
   if(f.length)return toast(f[0].txt+'.');
   closeModal();

@@ -287,7 +287,7 @@ function newTxFromFilters(kind){
   const cat=txCat&&txCat!=='__none__'?txCat:'',sub=txSub&&txSub!=='__none__'?txSub:'';
   const pid=txProp&&txProp!=='__none__'?txProp:null;
   /* pagar crédito abate capital na ficha do imóvel: sem «Editar a ficha» diz-se antes de abrir o formulário */
-  if(kind==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return toast(rc)}
+  if(kind==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao')}
   const daArvore=treeKey(kind)===(cat in catsIn()&&!(cat in cats())?'catsIn':'cats');
   const c=(kind||'income')==='income'&&txCt?contract(txCt):null,ct=c&&(!pid||c.propertyId===pid)?c.id:null;
   txModal({kind:kind||'income',propId:pid,ctId:ct,preset:{paidBy:txPaid||null,category:daArvore?cat:'',sub:daArvore?sub:''}});

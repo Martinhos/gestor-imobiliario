@@ -383,8 +383,8 @@ function creditosOrfaos(){
    Recebe: pid — o id do imóvel; lid — o id da hipoteca.
    Devolve: nada — pede confirmação e, com o sim, grava e redesenha. */
 function associarOrfaos(pid,lid){
-  if(!servicoLigado('transactions'))return toast(hintServicoDesligado('transactions'));   /* o applyLoan é dos Movimentos */
-  const recusa=motivoCredito(pid);if(recusa)return toast(recusa);
+  if(!servicoLigado('transactions'))return avisoComAjuda(hintServicoDesligado('transactions'),'servico-desligado');   /* o applyLoan é dos Movimentos */
+  const recusa=motivoCredito(pid);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const p=prop(pid),l=p?findLoan(p,lid):null;if(!l)return;
   const txs=orfaosDe(pid);
   if(!txs.length)return toast('Já não há pagamentos por associar.');
@@ -437,7 +437,7 @@ function distribuicaoBate(t){
 function newMort(){
   if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   const casas=casasComo('house.edit');
-  if(!casas.length)return toast(fraseSemPerm('house.edit'));
+  if(!casas.length)return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
   pickModal('Hipoteca de que imóvel?',casas.map(p=>({v:p.id,label:p.name,sub:loansOf(p).length?loansOf(p).length+(loansOf(p).length===1?' hipoteca':' hipotecas'):'sem hipotecas',icon:'building'})),
     o=>{closeAllModals();
       pForm=normProp(JSON.parse(JSON.stringify(prop(o.v))));
@@ -550,7 +550,7 @@ function mortOpen(lid,isNew){
   onSave=()=>{
     /* o propModal testa isto antes de gravar e este não testava: escondia-se
        o «Editar» e ficava o buraco, para quem lá chegasse por outro caminho */
-    if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return toast(fraseSemPerm('house.edit'));
+    if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
     collectProp();
     const l=findLoan(pForm,lid);
     /* o capital tem o asterisco dos obrigatórios (imovel.js:loanSect), e por

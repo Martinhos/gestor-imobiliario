@@ -331,8 +331,8 @@ function vazioServicoDesligado(id){return `<div class="hint u-mt-9px">${esc(fras
    com um Error «ação: recusado: …» quando o nome não é de uma função da app
    (uma nativa como o fetch, um nome do browser, um posto depois do arranque). */
 function chamarServico(id,nome,...args){
-  if(!servicoLigado(id)){if(typeof toast==='function')toast(hintServicoDesligado(id));return undefined}
+  if(!servicoLigado(id)){if(typeof toast==='function')avisoComAjuda(hintServicoDesligado(id),'servico-desligado');return undefined}
   const f=funcaoDeTopo(nome,true);
-  if(!f){if(typeof toast==='function')toast('Essa ação não está disponível.');return undefined}
+  if(!f){if(typeof toast==='function')avisoComAjuda('Essa ação não está disponível.','acao-indisponivel');return undefined}
   return f.apply(null,args);
 }

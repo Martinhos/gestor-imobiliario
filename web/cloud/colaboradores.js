@@ -275,7 +275,7 @@ CW.guardarCargo = function () {
       aposAcao(function () { cargoGravadoAqui(id, g.name || nome, g.perms || permsFechadas(perms)); });
       repintarConvite(novo ? id : '');
     })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'cargo-guardar', { erro: e }); });
 };
 
 /* Apaga um cargo depois de confirmar. O servidor recusa (409) um cargo que
@@ -295,7 +295,7 @@ CW.apagarCargo = function (id) {
           st.invites = listaDoEstado(st, 'invites').filter(function (i) { return i.roleId !== id; });
         });
       })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .catch(function (e) { avisoComAjuda(e.message, 'cargo-apagar', { ms: 6000, erro: e }); });
   });
 };
 
@@ -378,7 +378,7 @@ CW.criarConvite = function () {
           houses: houseIds.map(function (h) { return { id: h, name: propName(h) }; }), createdAt: Date.now(), expiresAt: r.expiresAt });
       });
     })
-    .catch(function (e) { toast(e.message, { ms: 6000 }); });
+    .catch(function (e) { avisoComAjuda(e.message, 'convite-criar', { ms: 6000, erro: e }); });
 };
 
 // Apaga um convite por usar (DELETE /api/collab-invites/:id): a ligação deixa de abrir.
@@ -391,7 +391,7 @@ CW.revogarConvite = function (id) {
         toast('Convite apagado.');
         return aposAcao(function (st) { st.invites = listaDoEstado(st, 'invites').filter(function (i) { return i.id !== id; }); });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'convite-apagar', { erro: e }); });
   });
 };
 
@@ -462,7 +462,7 @@ CW.mudarColaborador = function (id) {
         closeModal(); toast('Colaborador atualizado.');
         return aposAcao(function () { colaboradorMudadoAqui(id, (r && r.id) || id, roleId, houseIds); });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'colaborador-mudar', { erro: e }); });
   };
 };
 
@@ -483,7 +483,7 @@ CW.removerColaborador = function (id) {
           acertarQuemColabora();
         });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'colaborador-remover', { erro: e }); });
   });
 };
 
@@ -509,7 +509,7 @@ CW.sairDeImovel = function (collabId) {
         toast('Saíste de ' + nomes + '.');
         return aposAcao(function () { casasQueDeixei(casas.map(function (p) { return p.id; })); });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'imovel-sair', { erro: e }); });
   });
 };
 
@@ -537,7 +537,7 @@ function ligacaoNova(msg) {
         'Quem a abrir escolhe que imóveis partilha contigo; tu aceitas ou recusas cada pedido. Não tem prazo — podes alterá-la ou desativá-la quando quiseres.');
       return aposAcao(function (st) { st.shareLink = { ativo: true, uses: 0, createdAt: Date.now() }; });
     })
-    .catch(function (e) { toast(e.message, { ms: 6000 }); });
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-ligacao', { ms: 6000, erro: e }); });
 }
 
 // Cria a ligação de partilha permanente (uma por utilizador).
@@ -563,7 +563,7 @@ CW.ligacaoDesativar = function () {
         toast('Ligação de partilha desativada — quem já pediu continua à espera da tua resposta.', { ms: 6000 });
         return aposAcao(function (st) { if (st.shareLink) st.shareLink.ativo = false; });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'partilha-ligacao', { erro: e }); });
   });
 };
 
@@ -615,7 +615,7 @@ CW.pedidoAceitar = function (id) {
     .then(function () {
       if (p && p.houseId) abrirJanelasDaEntrada([p.houseId], [meuId()]);
     })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-responder', { erro: e }); });
 };
 
 // Recusa um pedido de partilha (POST /api/share-requests/:id/reject).
@@ -624,7 +624,7 @@ CW.pedidoAceitar = function (id) {
 CW.pedidoRecusar = function (id) {
   api('POST', '/api/share-requests/' + encodeURIComponent(id) + '/reject')
     .then(function () { toast('Pedido recusado.'); return aposAcao(function (st) { pedidoResolvidoAqui(st, id); }); })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-responder', { erro: e }); });
 };
 
 // Cancela um pedido que eu enviei e ainda não foi respondido (DELETE /api/share-requests/:id).
@@ -633,7 +633,7 @@ CW.pedidoRecusar = function (id) {
 CW.pedidoCancelar = function (id) {
   api('DELETE', '/api/share-requests/' + encodeURIComponent(id))
     .then(function () { toast('Pedido cancelado.'); return aposAcao(function (st) { pedidoResolvidoAqui(st, id); }); })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-pedir', { erro: e }); });
 };
 
 /* ---------------- aterragem: aceitar um convite, pedir uma partilha ---------------- */
@@ -647,7 +647,7 @@ CW.pedidoCancelar = function (id) {
 CW.aceitarConvite = function (token) {
   // chega-se aqui por uma ligação, não por um botão que se esconde: com o
   // serviço desligado nesta conta, diz-se e não se gasta a ligação
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var prev = CW._convitePrev || {};
   api('POST', '/api/convite/' + encodeURIComponent(token) + '/aceitar')
     .then(function (r) {
@@ -676,7 +676,7 @@ CW.aceitarConvite = function (token) {
         CW._convitePrev = null;
         closeAllModals();
       }
-      toast(e.message || 'Não deu para aceitar o convite.', { ms: 6000 });
+      avisoComAjuda(e.message || 'Não deu para aceitar o convite.', 'convite-aceitar', { ms: 6000, erro: e });
     });
 };
 
@@ -705,7 +705,7 @@ CW.verOndeColaboro = function (botao) {
    Recebe: token — o token da ligação (64 hex); houseIds — os ids dos meus imóveis.
    Devolve: nada — avisa por toast e sincroniza. */
 CW.pedirPartilha = function (token, houseIds) {
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var dono = (CW._ligarPrev && CW._ligarPrev.ownerName) || 'o dono da ligação';
   if (!houseIds || !houseIds.length) return toast('Marca pelo menos um imóvel.');
   api('POST', '/api/ligar/' + encodeURIComponent(token) + '/pedir', { houseIds: houseIds })
@@ -721,7 +721,7 @@ CW.pedirPartilha = function (token, houseIds) {
       if (e && (e.status === 404 || e.status === 400)) {
         try { sessionStorage.removeItem('gi_ligar'); } catch (x) {}
       }
-      toast(e.message || 'Não deu para enviar o pedido.', { ms: 6000 });
+      avisoComAjuda(e.message || 'Não deu para enviar o pedido.', 'partilha-pedir', { ms: 6000, erro: e });
     });
 };
 

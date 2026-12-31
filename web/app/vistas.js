@@ -1117,7 +1117,7 @@ function settleTargets(pid){
    Recebe: pid — id do imóvel ou 'g:ID' de um grupo a que limitar, ou null para o âmbito todo.
    Devolve: nada — abre o modal (ou um toast, se não há contas por acertar). */
 function settleModal(pid){
-  if(pid&&!String(pid).startsWith('g:')&&!souDono(pid))return toast('As contas entre proprietários são dos proprietários — só o dono as acerta.');
+  if(pid&&!String(pid).startsWith('g:')&&!souDono(pid))return avisoComAjuda('As contas entre proprietários são dos proprietários — só o dono as acerta.','sem-permissao');
   const plans=settleTargets(pid);
   const total=sum(plans.map(x=>sum(x.plan.map(y=>y.amount))));
   if(!plans.length)return toast('Não há contas por acertar.');

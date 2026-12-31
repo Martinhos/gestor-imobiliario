@@ -1556,13 +1556,13 @@ function quickConfirmRec(id,o){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   o=typeof o==='string'?{dia:o}:o&&typeof o==='object'?o:{};
   const dia=/^\d{4}-\d{2}-\d{2}$/.test(String(o.dia||''))?String(o.dia):'';
-  const recusa=recusaConfirmar(r);if(recusa)return toast(recusa);
+  const recusa=recusaConfirmar(r);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   if(recDepoisDaVenda(r,r.next))return toast('O imóvel foi vendido a '+dPT(recVendidoEm(r))+': o planeado já não pede nada depois disso.');
   const sus=recSuspensaPeloInquilino(r,r.next);if(sus)return toast(recFraseDoInquilino(sus));
   /* sem saber a que hipoteca abate, o movimento saía sem crédito: abre-se para escolher */
   if(recSemCredito(r))return toast('Falta escolher a hipoteca. Abre o planeado e escolhe-a.');
   /* a mesma frase do formulário: confirmar depressa não pode aceitar o que o Guardar recusa */
-  if(recCreditoPago(r))return toast('Esta hipoteca já está paga: não é possível associar novos pagamentos.');
+  if(recCreditoPago(r))return avisoComAjuda('Esta hipoteca já está paga: não é possível associar novos pagamentos.','mov-hipoteca-paga');
   /* Um mês que já tem a renda deste contrato não se lança outra vez: salta
      e diz que saltou. Acontece quando a renda foi registada à mão, ou quando
      o cursor recuou com o contrato para um mês já pago. Uma caução no mês não
@@ -1597,7 +1597,7 @@ function quickConfirmRec(id,o){
   if(v){mol.amount=v.amount;mol.retencao=v.retencao}
   /* o «Confirmar e emiti o recibo» (D8): só onde a renda o pede */
   if(o.recibo&&recPedeRecibo(r,dia||today()))mol.recibo=true;
-  const reg=registarMolde(mol);if(reg.erro)return toast(reg.erro);
+  const reg=registarMolde(mol);if(reg.erro)return avisoComAjuda(reg.erro,reg.id);
   reg.partes.forEach(t=>{if(t.kind==='loan')applyLoan(t);db.transactions.push(t)});
   /* o movimento nasce aqui: o «Ver» abre a ficha dele (de vários imóveis, a primeira parte, que a ficha lê como o lote) */
   const nid=reg.partes[0].id;
@@ -1840,7 +1840,7 @@ function recConfirmarNoDia(id){
 // Recebe: id — o id da recorrência a silenciar ou reativar.
 // Devolve: nada — grava e redesenha.
 function skipRec(id){const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
-  const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,'confirmar');if(recusa)return toast(recusa);
+  const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,'confirmar');if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   r.muted=!r.muted;save();buildNav();render();toast(r.muted?'Silenciado: fica em Planeados à espera de confirmação, sem avisos.':'Volta a avisar.')}
 /* Confirmar um planeado cria um movimento: num imóvel onde só colaboro pede
    «Adicionar e confirmar planeados» e também «Adicionar movimentos» — sem a
@@ -1883,7 +1883,7 @@ function confirmRec(id,o){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
   o=typeof o==='string'?{dia:o}:o&&typeof o==='object'?o:{};
   const dia=/^\d{4}-\d{2}-\d{2}$/.test(String(o.dia||''))?String(o.dia):'';
-  const recusa=recusaConfirmar(r);if(recusa)return toast(recusa);
+  const recusa=recusaConfirmar(r);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   if(recDepoisDaVenda(r,r.next))return toast('O imóvel foi vendido a '+dPT(recVendidoEm(r))+': o planeado já não pede nada depois disso.');
   const sus=recSuspensaPeloInquilino(r,r.next);if(sus)return toast(recFraseDoInquilino(sus));
   if(!dia&&recPedeODia(r)){recRespostas={id,o:Object.assign({},o,{rever:true})};setTimeout(()=>recPerguntarDia(id),0);return}
@@ -2114,7 +2114,7 @@ function editTpl(id){
    Devolve: nada — pede confirmação; ao confirmar, apaga, grava e redesenha. */
 function delRec(id){
   const r=(db.recurring||[]).find(x=>x.id===id);if(!r)return;
-  const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa((r.tx||{}).propertyId,'rec.add',r,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const isLoan=r.auto&&(r.tx||{}).loanId,pr=r.auto?(r.tx||{}).propRec:'';
   const doImovel=pr?`Este é ${({imi:'o IMI',condominio:'o condomínio',seguro:'o seguro'})[pr]} da ficha do imóvel ${esc(propName(r.tx.propertyId))}. Apagar remove também o valor da ficha${pr==='imi'?' (e as outras prestações)':''}; para voltar, escreve-o de novo no imóvel.`:'';
   confirmModal('Apagar movimento recorrente',r.auto?(isLoan?`Esta é a prestação de uma hipoteca. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la na hipoteca).`:doImovel||`Esta é a renda de um contrato. Apagar deixa de a pedir todos os meses (podes voltar a ligá-la guardando o contrato de novo).`):`Deixar de repetir «${esc(r.name)}»? Os movimentos já criados ficam.`,()=>{

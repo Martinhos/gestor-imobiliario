@@ -35,7 +35,7 @@ function propModal(id){
   paintThumbs(pForm.photos);
   onSave=()=>{
     collectProp();
-    if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return toast(fraseSemPerm('house.edit'));
+    if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
     if(!pForm.name.trim())return falhaCampo('p_name','Dá um nome ao imóvel.');
     /* o código da AT: quatro algarismos (distrito e concelho) e dois caracteres
        que podem ser letras (0302FE, 0308FA — D136); vive no grupo do Anexo F,
@@ -866,7 +866,7 @@ function imvFixasEdito(id){return !!prop(id)&&servicoLigado('recurring')&&pode(i
    Recebe: id — o id do imóvel.
    Devolve: nada — abre a janela e deixa o onSave armado. */
 function imvFixasAbrir(id){
-  if(!imvFixasEdito(id))return toast(fraseSemPerm('house.edit'));
+  if(!imvFixasEdito(id))return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
   foldState={};
   pForm=normProp(JSON.parse(JSON.stringify(prop(id))));
   imvForaIniciar('p',pForm.comproprietariosFora);
@@ -874,7 +874,7 @@ function imvFixasAbrir(id){
   _propPaint=corpo;
   openModal('Despesas fixas',corpo(),null,'');
   onSave=()=>{
-    if(!imvFixasEdito(id))return toast(fraseSemPerm('house.edit'));
+    if(!imvFixasEdito(id))return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
     collectProp();imvGravarFormulario(id)};
 }
 /* A parte arrendada do ano corrente que a Declaração usa num imóvel por
@@ -988,7 +988,7 @@ function imvGaleria(id){
    Recebe: pid — o id do imóvel.
    Devolve: nada — abre o formulário. */
 function despesaNoImovel(pid){
-  if(!pode(pid,'tx.add'))return toast(fraseSemPerm('tx.add'));
+  if(!pode(pid,'tx.add'))return avisoComAjuda(fraseSemPerm('tx.add'),'sem-permissao');
   chamarServico('transactions','txModal',{kind:'expense',propId:pid});
 }
 /* «Pagamento da hipoteca» da ficha: o formulário do pagamento já com o imóvel
@@ -997,7 +997,7 @@ function despesaNoImovel(pid){
    Recebe: pid — o id do imóvel.
    Devolve: nada — abre o formulário (ou diz porque não). */
 function pagamentoNoImovel(pid){
-  const rc=motivoCredito(pid);if(rc)return toast(rc);
+  const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao');
   const ls=liveLoans(prop(pid));
   chamarServico('transactions','txModal',ls.length===1?{kind:'loan',propId:pid,preset:{loanId:ls[0].id}}:{kind:'loan',propId:pid});
 }
@@ -2838,7 +2838,7 @@ function imvSeloVenda(p){
    Devolve: nada — abre a janela. */
 function imvVendidoModal(id){
   const p=prop(id);if(!p)return;
-  if(!souDono(id))return toast('Só os donos marcam um imóvel como vendido.');
+  if(!souDono(id))return avisoComAjuda('Só os donos marcam um imóvel como vendido.','sem-permissao');
   const hoje=today(),compra=dataDeCompra(p);
   openModal('Marcar como vendido',`<div class="form">
     <label>Data da venda <span class="req">*</span><input id="imv_vendido" type="date" value="${esc(hoje)}"${compra?` min="${esc(compra)}"`:''}></label>
@@ -2866,7 +2866,7 @@ function imvDesfazerVenda(id){
    Recebe: tipo — 'pdf' ou 'csv' (o nome antigo da folha de cálculo); ano — o ano dos rendimentos.
    Devolve: nada — descarrega o ficheiro (ou diz porque não). */
 function imvExportarAno(tipo,ano){
-  if(!servicoLigado('fisco'))return toast(hintServicoDesligado('fisco'));
+  if(!servicoLigado('fisco'))return avisoComAjuda(hintServicoDesligado('fisco'),'servico-desligado');
   /* o ano da página é o fiscoAno (fisco.js): o pedido usa o deste imóvel, e a página fica como estava */
   const antes=fiscoAno;fiscoAno=String(ano);
   try{const r=tipo==='csv'?fiscoCsv():fiscoPdf();if(r&&typeof r.catch==='function')r.catch(()=>{})}finally{fiscoAno=antes}
@@ -2917,7 +2917,7 @@ function imvGravarComForaNaNuvem(id,guardado,desde){
     if(typeof enviarProposta!=='function')return toast('As quotas precisam do servidor. Tenta outra vez daqui a pouco.');
     /* o formulário já mostra a resposta: o que falta (o período fechado) vem na leitura */
     Promise.resolve(enviarProposta(hid,{[eu]:100},{fora,desde:d}))
-      .then(()=>{depoisDaAcao()},e=>toast('As quotas não seguiram: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.'));
+      .then(()=>{depoisDaAcao()},e=>avisoComAjuda('As quotas não seguiram: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.','quotas-guardar',{erro:e}));
   };
   if(antes===null)return enviar(desde||'sempre');
   imvPerguntarDesde(enviar);
@@ -3013,7 +3013,7 @@ function imvBotaoDaAcao(classe,toca,acao,texto){
    (ou falhou) e o ecrã já a mostra. */
 function imvSoMeu(hid){
   const p=prop(hid);if(!p)return toast('Este imóvel já não existe.');
-  if(!souDono(hid)||!pode(hid,'house.edit'))return toast(fraseSemPerm('house.edit'));
+  if(!souDono(hid)||!pode(hid,'house.edit'))return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
   const nuvem=!!(window.CW&&CW.user&&typeof CW.proposeShares==='function');
   if(nuvem&&!imvSoMinhaNaNuvem(p))return CW.proposeShares(hid);
   const fora=p.comproprietariosFora;
@@ -3033,7 +3033,7 @@ function imvSoMeu(hid){
         /* a leitura do estado vem por trás: se falhar, a resposta já seguiu e já se vê */
         depoisDaAcao(()=>{if(typeof propostaSeguiuAqui==='function')propostaSeguiuAqui(hid,quotas,extra,r)});
         toast(frase);
-      },e=>{fim();toast('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.')});
+      },e=>{fim();avisoComAjuda('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.','quotas-guardar',{erro:e})});
   }
   const antes={fora:fora===undefined?null:fora,hist:JSON.parse(JSON.stringify(p.quotasHist||[]))};
   p.comproprietariosFora=[];
@@ -3255,7 +3255,7 @@ function imvLigacoes(){return ((window.CW&&CW.state&&CW.state.connections)||[]).
    Recebe: id — o id do imóvel.
    Devolve: nada — abre a janela (ou a recusa num aviso). */
 function imvPartilhar(id){
-  if(!imvPossoPartilhar(id))return toast('Só quem criou o imóvel o pode partilhar.');
+  if(!imvPossoPartilhar(id))return avisoComAjuda('Só quem criou o imóvel o pode partilhar.','sem-permissao');
   let visto='';
   abrirFicha({
     titulo:()=>'Partilhar «'+(propName(id)||'Sem nome')+'»',
@@ -3294,7 +3294,7 @@ function imvPartilharCorpo(id){
    Recebe: ligacao — o id da ligação; id — o id do imóvel.
    Devolve: nada. */
 function imvPartilharCom(ligacao,id){
-  if(!imvPossoPartilhar(id))return toast('Só quem criou o imóvel o pode partilhar.');
+  if(!imvPossoPartilhar(id))return avisoComAjuda('Só quem criou o imóvel o pode partilhar.','sem-permissao');
   closeModal();
   CW.sharesModal(ligacao);
   const cx=document.getElementById('cw_sh_'+id);if(!cx)return;
@@ -3619,7 +3619,7 @@ function imvPropostaAbrir(hid,fromShare){
       if(e)return falhaCampo('cwq_desde',e);
       extra.desde=d;
     }
-    if(typeof enviarProposta!=='function')return toast('Essa ação não está disponível.');
+    if(typeof enviarProposta!=='function')return avisoComAjuda('Essa ação não está disponível.','quotas-guardar');
     const um=parts.length<2;
     /* o que acontece aos movimentos antigos divididos por quotas, se os há (KAN-580) */
     imvPerguntarMovimentos({p:live,novo:{ownerIds:parts,ownerShares:shares},desde:extra.desde,entrada:entrada&&imvHaEntrada(hid,parts)},m=>{
@@ -3632,7 +3632,7 @@ function imvPropostaAbrir(hid,fromShare){
         if(typeof refreshPropModal==='function')refreshPropModal(hid);
         imvProximaProposta();
       })
-      .catch(e=>toast(e.message));
+      .catch(e=>avisoComAjuda(e.message,'quotas-guardar',{erro:e}));
     });
   };
 }
@@ -3709,13 +3709,13 @@ function imvFraseSaida(p){
    Devolve: nada — abre a confirmação; só se sai depois do sim. */
 function imvSair(id){
   const p=prop(id);if(!p)return;
-  if(!imvPossoSair(id))return toast('Só quem criou o imóvel o pode apagar.');
+  if(!imvPossoSair(id))return avisoComAjuda('Só quem criou o imóvel o pode apagar.','sem-permissao');
   const nome=p.name||'Sem nome';
   confirmModal('Apagar «'+nome+'»',imvFraseSaida(p),()=>{
     window.CW.sairDaCasa(id).then(()=>{
       closeAllModals();toast('Saíste de '+nome+'.');
       return depoisDaAcao(()=>casasQueDeixei([id]));
-    },e=>toast((e&&e.message)||'Não deu para sair deste imóvel. Tenta outra vez.'));
+    },e=>avisoComAjuda((e&&e.message)||'Não deu para sair deste imóvel. Tenta outra vez.','imovel-sair',{erro:e}));
   });
 }
 
@@ -3927,7 +3927,8 @@ function imvTransferir(ids,aoPedir){
   const partilhar=servicoLigado('owners')?' em Casas → Pessoas → Proprietários':'';
   if(!vao.length){
     if(ps.length>1)return toast(imvTrfFora(fora,n=>n).join(' '),{ms:6000});
-    return toast(fora.naoMeus.length?'Só quem criou o imóvel lhe transfere o controlo.':fora.pend.length?'Este imóvel já tem um pedido pendente.'
+    return fora.naoMeus.length?avisoComAjuda('Só quem criou o imóvel lhe transfere o controlo.','sem-permissao',{ms:6000})
+      :toast(fora.pend.length?'Este imóvel já tem um pedido pendente.'
       :'Só transferes o controlo a um comproprietário, e este imóvel ainda não tem nenhum. Partilha-o primeiro'+partilhar+'.',{ms:6000});
   }
   const destinos=imvTrfDestinos(id(vao));

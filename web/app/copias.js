@@ -205,14 +205,14 @@ function perguntaDaReposicao(d,quando,plano,comSessao){
    Devolve: nada sem sessão; com sessão, a promessa da leitura da conta (que
    acaba com a pergunta aberta). */
 function bkLoad(text,nome){
-  let d;try{d=JSON.parse(text)}catch(e){return toast('Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.')}
-  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return toast('Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.');
+  let d;try{d=JSON.parse(text)}catch(e){return avisoComAjuda('Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.','copia-ler')}
+  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return avisoComAjuda('Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.','copia-ler');
   const quando=instanteDaCopia(d,nome);delete d.copia;
   const regras=regrasDaReposicao(quando);
   const planear=()=>planoDaReposicao(db,normalizarBase(JSON.parse(JSON.stringify(d))),regras);
   const perguntar=()=>{
     const falta=regras?regras.antes():'';
-    if(falta)return toast(falta);
+    if(falta)return avisoComAjuda(falta,'copia-repor');
     const plano=planear();
     confirmModal('Repor cópia',perguntaDaReposicao(d,quando,plano,!!regras),()=>{
       db=(regras?planear():plano).db;
@@ -482,11 +482,11 @@ function shareReport(){
   if(soLeituraSemFicheiro())return;
   /* o relatório é da Avaliação: sem esse serviço nesta conta não há o que partilhar */
   const txt=servicoLigado('reports')?reportText():null;
-  if(txt==null)return toast(hintServicoDesligado('reports'));
+  if(txt==null)return avisoComAjuda(hintServicoDesligado('reports'),'servico-desligado');
   if(window.Android&&window.Android.shareText)return window.Android.shareText('Avaliação do portefólio',txt);
   if(navigator.share)return navigator.share({title:'Avaliação do portefólio',text:txt}).catch(()=>{});
-  if(navigator.clipboard)return navigator.clipboard.writeText(txt).then(()=>toast('Relatório copiado.'),()=>toast('Não foi possível copiar o relatório.'));
-  toast('Não foi possível partilhar.');
+  if(navigator.clipboard)return navigator.clipboard.writeText(txt).then(()=>toast('Relatório copiado.'),()=>avisoComAjuda('Não foi possível copiar o relatório.','relatorio-copiar'));
+  avisoComAjuda('Não foi possível partilhar.','relatorio-partilhar');
 }
 // Apagar tudo: limpa a base local (mantém o tema) após confirmação; com sessão iniciada recusa e aponta as alternativas seguras.
 // Devolve: nada — com sessão iniciada só explica; sem sessão, apaga após o sim.
