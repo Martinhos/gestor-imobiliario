@@ -68,7 +68,7 @@ export async function estadoDoEmail(env, me, agora) {
    gasta a ligação.
    Recebe: coluna — a coluna com o id da conta (texto nosso, nunca do pedido).
    Devolve: a condição de SQL. */
-const mudadoPelaEquipa = (coluna) => "EXISTS (SELECT 1 FROM audit_log a WHERE a.alvo = " + coluna + " AND a.acao = 'conta.email')";
+const sqlMudadoPelaEquipa = (coluna) => "EXISTS (SELECT 1 FROM audit_log a WHERE a.alvo = " + coluna + " AND a.acao = 'conta.email')";
 
 /* Cria uma ligação de confirmação do email e manda-a, como o repor da
    palavra-passe: um token aleatório, só o SHA-256 na D1
@@ -80,14 +80,14 @@ const mudadoPelaEquipa = (coluna) => "EXISTS (SELECT 1 FROM audit_log a WHERE a.
    Recebe: env — o ambiente do worker (DB, RESEND_API_KEY…); conta — { id,
    email, mudou? } da conta (mudou: o email acabou de ser mudado pela
    equipa, e a carta diz isso; num reenvio, lê-se da base:
-   mudadoPelaEquipa); origem — o início do endereço da app (ex.:
+   sqlMudadoPelaEquipa); origem — o início do endereço da app (ex.:
    'https://app.rendorium.com'), onde a ligação abre.
    Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser. */
 export async function pedirConfirmacao(env, conta, origem) {
   try {
     const t = randomToken();
     const agora = now();
-    const mudou = conta.mudou || !!(await env.DB.prepare('SELECT 1 AS sim FROM users u WHERE u.id = ? AND ' + mudadoPelaEquipa('u.id')).bind(conta.id).first());
+    const mudou = conta.mudou || !!(await env.DB.prepare('SELECT 1 AS sim FROM users u WHERE u.id = ? AND ' + sqlMudadoPelaEquipa('u.id')).bind(conta.id).first());
     await env.DB.batch([
       env.DB.prepare('DELETE FROM email_verifications WHERE expires_at < ?').bind(agora),
       env.DB.prepare('UPDATE email_verifications SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(agora, conta.id),
@@ -141,7 +141,7 @@ const NAO_FUI_EU = {
    uma das chaves do NAO_FUI_EU. */
 async function situacaoDoNaoFuiEu(env, h, agora) {
   const l = await env.DB.prepare(
-    `SELECT v.email, v.used_at, v.expires_at, u.email AS da_conta, u.email_verified_at, u.deleted_at, ${mudadoPelaEquipa('u.id')} AS mudado
+    `SELECT v.email, v.used_at, v.expires_at, u.email AS da_conta, u.email_verified_at, u.deleted_at, ${sqlMudadoPelaEquipa('u.id')} AS mudado
        FROM email_verifications v JOIN users u ON u.id = v.user_id WHERE v.token_hash = ?`
   ).bind(h).first();
   if (!l) return { estado: 'velha' };
@@ -177,7 +177,7 @@ async function apagarPorNaoFuiEu(env, h, agora) {
   const gasto = await env.DB.prepare(
     `UPDATE email_verifications SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at >= ?1
        AND EXISTS (SELECT 1 FROM users u WHERE u.id = email_verifications.user_id AND u.deleted_at IS NULL
-         AND u.email_verified_at IS NULL AND u.email = email_verifications.email AND NOT ${mudadoPelaEquipa('u.id')})`
+         AND u.email_verified_at IS NULL AND u.email = email_verifications.email AND NOT ${sqlMudadoPelaEquipa('u.id')})`
   ).bind(agora, h).run();
   if (!(gasto.meta && gasto.meta.changes === 1)) {
     const s = await situacaoDoNaoFuiEu(env, h, agora);
