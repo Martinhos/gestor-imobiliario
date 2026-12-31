@@ -573,7 +573,7 @@ function cenModeradaDeUmaVez(){
    eletrodomésticos, o notário e os registos, a avaliação). Na Análise › IRS,
    «A tratar» tem o aviso do reembolso do seguro com «É uma indemnização»
    (abre a receita já mudada, no Contrato), o das despesas com «Confirmar as
-   4», e os avisos cinzentos com «Já vi». É o caso do Martinho, que estava na
+   4», e os avisos cinzentos com «Fechar». É o caso do Martinho, que estava na
    produção.
    Devolve: os dados (cenDados). */
 function cenReembolsoSeguro(){

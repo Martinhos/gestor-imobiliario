@@ -266,7 +266,7 @@ describe('KAN-263: «A tratar antes de entregar» explica as duas contagens', ()
     assert.match(conta([]).texto, /Nada encontrado em falta em 2025/);
   });
 
-  test('um aviso com o «Já vi» sai das duas contagens do cartão; o PDF leva todos, com a mesma forma', async () => {
+  test('um aviso fechado sai das duas contagens do cartão; o PDF leva todos, com a mesma forma', async () => {
     contrato({ start: '2024-03-01', end: '2034-02-28' }, { celebracao: '2024-02-15', comunicacoes: {}, comunicacoesV: 2 });
     rendas('C1', 1000);
     const r = app.resumoFiscal(ANO), nota = aviso('Uma nota', 'info');
@@ -274,7 +274,7 @@ describe('KAN-263: «A tratar antes de entregar» explica as duas contagens', ()
     app.db.settings.avisosVistos = { [app.fiscoAvChaveVisto(ANO, nota)]: true };
     const c = conta(r.avisos);
     assert.equal(c.linhas, 2);
-    assert.match(c.texto, /Em 2025: 1 por tratar · 1 para saber .*1 aviso visto/);
+    assert.match(c.texto, /Em 2025: 1 por tratar · 1 para saber .*1 aviso fechado/);
     const p = await pdf(r);
     assert.ok(p.ditos.includes('Em 2025: 1 por tratar · 2 para saber'), p.ditos.filter((x) => /tratar/.test(x)).join(' | '));
   });

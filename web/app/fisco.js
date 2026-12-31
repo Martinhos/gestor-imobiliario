@@ -555,7 +555,7 @@ function fiscoRotuloDoAviso(abrir){
 /* Quantos avisos de «A tratar» são para tratar (vermelhos e âmbar) e quantos só
    dizem (cinzentos), por palavras: o selo do cartão conta os primeiros, e um
    total só fazia parecer que faltavam pontos. O cartão passa os que mostra
-   (sem os do «Já vi»), e o PDF todos (fisco-pdf.js:fiscoPdfDocumento).
+   (sem os fechados), e o PDF todos (fisco-pdf.js:fiscoPdfDocumento).
    Recebe: avisos — os avisos (array, com um ou mais); ano — o ano.
    Devolve: o texto, ex.: «Em 2026: 12 por tratar · 3 para saber». */
 function fiscoContaAvisos(avisos,ano){
@@ -575,9 +575,8 @@ function fiscoContaAvisos(avisos,ano){
    do fiscoRotuloDoAviso). A segunda resposta a um aviso que pergunta (o
    «Fechar» do reembolso do seguro, a.acao2 — KAN-183) é secundária e vem a
    seguir à primária, ou à frente sem ela; o que abre fica sempre no fim. Os
-   avisos escondidos (os cinzentos do «Já vi» e os reembolsos do «Fechar»,
-   a.escondido) saem da lista e da numeração e contam na linha «N avisos
-   vistos», com o «Mostrar». O fim do cartão aponta os Prazos das Finanças só quando
+   avisos fechados (os cinzentos e os reembolsos, a.escondido) saem da lista
+   e da numeração e contam na linha «N avisos fechados», com o «Mostrar». O fim do cartão aponta os Prazos das Finanças só quando
    eles estão na página (com algum prazo na janela de aviso).
    Recebe: r — o resumo (resumoFiscal); temPrazos (opcional) — true quando
    a página mostra os Prazos das Finanças (sem ele, pergunta-se ao fisPrazosLista).
@@ -590,10 +589,10 @@ function fiscoObrigacoesCard(r,temPrazos){
      caminho (imovel.js:imvBotaoDaAcao): um repinte a meio não a devolve */
   const fazer=a=>servicoLigado('properties')?imvBotaoDaAcao('btn sm primary',esc(a.acaoToca||'camada'),a.acao,a.acaoTexto)
     :`<button type="button" class="btn sm primary" data-toca="${esc(a.acaoToca||'camada')}" data-click="${a.acao}">${esc(a.acaoTexto)}</button>`;
-  /* o «Já vi» de um aviso cinzento sem ação própria (KAN-184, fiscoAvJaVi),
+  /* o «Fechar» de um aviso cinzento sem ação própria (KAN-184, KAN-263, fiscoAvJaVi),
      com o contorno dos outros botões do cartão: o fantasma, sem fundo nem
      contorno, lia-se como texto solto (KAN-191) */
-  const jaVi=a=>fiscoAvPodeJaVi(a)?`<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvJaVi('${jsq(fiscoAvChaveVisto(r.ano,a))}')">Já vi</button>`:'';
+  const jaVi=a=>fiscoAvPodeJaVi(a)?`<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvJaVi('${jsq(fiscoAvChaveVisto(r.ano,a))}')">Fechar</button>`:'';
   /* a segunda resposta («Fechar», KAN-183): secundária, só esconde */
   const tem2=a=>!!(a.acao2&&a.acao2Texto);
   const segunda=a=>tem2(a)?`<button type="button" class="btn sm" data-toca="${esc(a.acao2Toca||'dados')}"${a.acao2Aria?` aria-label="${esc(a.acao2Aria)}"`:''} data-click="${a.acao2}">${esc(a.acao2Texto)}</button>`:'';
@@ -602,20 +601,20 @@ function fiscoObrigacoesCard(r,temPrazos){
     :fiscoAvPodeJaVi(a)?`<span class="chips-fila fis-ob-acoes">${abrir(a)}${jaVi(a)}</span>`
     :abrir(a);
   const row=(a,i)=>`<div class="fis-ob"><span class="badge ${cor[a.nivel]||'amber'} fis-num">${i+1}</span><p>${esc(a.texto)}</p>${botoes(a)}</div>`;
-  /* os cinzentos que já vi e os reembolsos do «Fechar» saem da lista e da numeração, e voltam com o «Mostrar» */
+  /* os cinzentos e os reembolsos fechados saem da lista e da numeração, e voltam com o «Mostrar» */
   const vistos=r.avisos.filter(a=>a.escondido===true||(fiscoAvPodeJaVi(a)&&fiscoAvVisto(r.ano,a))),lista=r.avisos.filter(a=>vistos.indexOf(a)<0);
   const nTratar=lista.filter(a=>a.nivel!=='info').length;
   const corpo=lista.length?`<div class="fis-obs">${lista.map(row).join('')}</div>`
     :vistos.length?''
     :`<p class="hint">A app não encontrou nada em falta nos dados que registaste. Confirma que todas as rendas que recebeste em ${r.ano} estão registadas: as que não estão, a app não as vê.</p>`;
-  const mostrar=vistos.length?`<div class="fis-vistos"><span class="small">${vistos.length===1?'1 aviso visto':vistos.length+' avisos vistos'}</span><button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvMostrarVistos(${Number(r.ano)})">Mostrar</button></div>`:'';
+  const mostrar=vistos.length?`<div class="fis-vistos"><span class="small">${vistos.length===1?'1 aviso fechado':vistos.length+' avisos fechados'}</span><button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvMostrarVistos(${Number(r.ano)})">Mostrar</button></div>`:'';
   /* o selo da contagem cola-se ao título (a prancheta), em vez de fugir para o canto */
   return fisCartao('A tratar antes de entregar'+(nTratar?` <span class="badge amber">${nTratar}</span>`:''),
     lista.length?fiscoContaAvisos(lista,r.ano):'Nada encontrado em falta em '+r.ano,
     corpo+mostrar+`<p class="hint">A app resume, não declara: o que falta fica escrito aqui e ao pé de cada linha dos quadros.${temPrazos?' Os prazos com data estão nos Prazos das Finanças, depois dos quadros.':''}</p>`,
     'fis-tratar');
 }
-/* Um aviso de «A tratar» pode levar o «Já vi» (KAN-184)? Os cinzentos, que
+/* Um aviso cinzento de «A tratar» pode levar o «Fechar» (KAN-184)? Os cinzentos, que
    só dizem, e sem ação própria: os que têm um botão que os resolve (o
    «Confirmar as N» das despesas que não contam) resolvem-se por ele.
    Recebe: a — o aviso (fisco-avisos.js:fiscoAvisos).
@@ -634,7 +633,7 @@ function fiscoAvVisto(ano,a){
   const v=db.settings&&db.settings.avisosVistos;
   return !!(v&&typeof v==='object'&&v[fiscoAvChaveVisto(ano,a)]===true);
 }
-/* O «Já vi» de um aviso cinzento (KAN-184): guarda a marca nas definições
+/* O «Fechar» de um aviso cinzento (KAN-184): guarda a marca nas definições
    da conta (db.settings.avisosVistos — por pessoa, como o silenciar dos
    prazos, prazos.js:pzSilencia) e o aviso sai da lista até o texto mudar.
    As marcas de anos com mais de três anos saem. Com «Anular».
@@ -648,7 +647,7 @@ function fiscoAvJaVi(chave){
   comDesfazer('Aviso escondido: volta quando mudar.',()=>{if(db.settings.avisosVistos)delete db.settings.avisosVistos[k]});
 }
 /* As marcas dos avisos escondidos desta conta (db.settings.avisosVistos: as
-   do «Já vi» e as do «Fechar»), já sem as dos anos com mais de três anos antes
+   dos cinzentos e as dos reembolsos), já sem as dos anos com mais de três anos antes
    do ano dado. Cria o mapa nas definições quando não há.
    Recebe: ano — o ano da marca que se vai escrever.
    Devolve: o mapa das marcas ({chave: true}), o mesmo das definições. */
@@ -675,9 +674,9 @@ function fiscoAvNaoEscondido(ano,txId){
 }
 /* O «Fechar» do aviso do reembolso do seguro (KAN-183): esconde do aviso os
    reembolsos que ele lista nesse momento, com uma marca por movimento nas
-   definições da conta (por pessoa, como o «Já vi»). A receita não muda, e
+   definições da conta (por pessoa, como nos cinzentos). A receita não muda, e
    a Declaração conta-a como antes. Não depende dos Movimentos: só esconde.
-   Com «Anular»; o «Mostrar» dos avisos vistos devolve-os.
+   Com «Anular»; o «Mostrar» dos avisos fechados devolve-os.
    Recebe: ano — o ano da Declaração; ids — os ids dos movimentos, separados
    por vírgulas.
    Devolve: nada. */
@@ -691,8 +690,8 @@ function fiscoAvNaoE(ano,ids){
   comDesfazer(n===1?'Reembolso escondido do aviso: a receita fica como está.':n+' reembolsos escondidos do aviso: as receitas ficam como estão.',
     ()=>{const w=db.settings.avisosVistos;if(w)novas.forEach(k=>{delete w[k]})});
 }
-/* O «Mostrar» dos avisos vistos (KAN-184): as marcas desse ano saem — as do
-   «Já vi» e as do «Fechar» (fiscoAvNaoE) —, e os avisos voltam à lista.
+/* O «Mostrar» dos avisos fechados (KAN-184): as marcas desse ano saem — as dos
+   cinzentos e as dos reembolsos (fiscoAvNaoE) —, e os avisos voltam à lista.
    Recebe: ano — o ano da Declaração.
    Devolve: nada. */
 function fiscoAvMostrarVistos(ano){

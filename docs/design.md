@@ -3827,7 +3827,7 @@ uma linha não encolhe: quem parte em linhas é o texto ao lado.
 «A tratar antes de entregar» (fisco.js:fiscoObrigacoesCard): a linha por baixo
 do título diz quantos são por tratar e quantos são só para saber
 (fisco.js:fiscoContaAvisos: «Em 2026: 12 por tratar · 3 para saber»), e o
-primeiro número é o do selo. O cartão conta os que mostra, sem os do «Já vi»; o
+primeiro número é o do selo. O cartão conta os que mostra, sem os fechados; o
 PDF conta todos, porque os lista todos. É numerado, e
 cada aviso leva o selo do seu nível — vermelho o que falta à AT, âmbar o que
 convém tratar, cinzento o que só se diz — e um botão que diz o sítio que
@@ -3851,11 +3851,12 @@ indemnização»). O «Fechar» só esconde
 (fisco.js:fiscoAvNaoE): a receita fica como está, e a Declaração conta-a como
 antes. Esconde os reembolsos que o aviso lista nesse momento, por pessoa,
 com uma marca por movimento — um reembolso novo faz o aviso voltar só com
-ele —, com «Anular». Os cinzentos sem botão próprio levam «Já vi»
+ele —, com «Anular». Os cinzentos sem botão próprio levam também «Fechar»
 (fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
-mudar. Os escondidos, do «Já vi» e do «Fechar», saem da numeração e da
-contagem, e uma linha «N avisos vistos» por baixo da lista tem o «Mostrar»
-que os devolve (fisco.js:fiscoAvMostrarVistos). O «Já vi» e o «Mostrar» têm
+mudar: é a mesma palavra nos dois casos, porque para a pessoa é o mesmo gesto.
+Os fechados saem da numeração e da
+contagem, e uma linha «N avisos fechados» por baixo da lista tem o «Mostrar»
+que os devolve (fisco.js:fiscoAvMostrarVistos). O «Fechar» e o «Mostrar» têm
 o contorno dos outros botões do cartão (.btn.sm), e nunca o fantasma: sem
 fundo nem contorno, com a letra da frase, liam-se como texto solto. O PDF, o
 CSV e o texto levam-nos todos. Com vários

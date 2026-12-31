@@ -1,7 +1,7 @@
 // Os botões que resolvem os avisos de «A tratar antes de entregar» no próprio
 // sítio (KAN-183, KAN-184): o «É uma indemnização» do reembolso do seguro
 // (fisco-avisos.js:fiscoAvEIndemnizacao), o «Confirmar as N» das despesas que
-// a AT não aceita (fisco-avisos.js:fiscoAvConfirmarNaoAceites) e o «Já vi»
+// a AT não aceita (fisco-avisos.js:fiscoAvConfirmarNaoAceites) e o «Fechar»
 // dos avisos cinzentos, com o «Mostrar» que os devolve (fisco.js:fiscoAvJaVi,
 // fisco.js:fiscoAvMostrarVistos, fisco.js:fiscoObrigacoesCard).
 
@@ -193,34 +193,35 @@ describe('KAN-184 — «Confirmar as N» no aviso das despesas que não contam',
   });
 });
 
-describe('KAN-184 — «Já vi» nos avisos cinzentos', () => {
+describe('KAN-184, KAN-263 — «Fechar» nos avisos cinzentos', () => {
   /* um cartão «A tratar» com estes avisos */
   const cartao = (avs) => app.fiscoObrigacoesCard({ ano: 2026, avisos: avs }, false);
   const cinzento = { texto: 'Um aviso que só diz', abrir: '', toca: '', nivel: 'info' };
   const ambar = { texto: 'Um aviso a tratar', abrir: '', toca: '', nivel: 'aviso' };
   const comAcao = { texto: 'Um cinzento com botão', abrir: '', toca: '', nivel: 'info', acao: 'fazer()', acaoTexto: 'Fazer', acaoToca: 'dados' };
 
-  test('só os cinzentos sem ação levam o «Já vi»', () => {
+  test('só os cinzentos sem ação levam o «Fechar»', () => {
     const h = cartao([ambar, cinzento, comAcao]);
-    assert.equal((h.match(/>Já vi</g) || []).length, 1);
-    assert.match(h, new RegExp('data-click="fiscoAvJaVi\\(\'' + app.fiscoAvChaveVisto(2026, cinzento) + '\'\\)">Já vi<'));
+    assert.equal((h.match(/>Fechar</g) || []).length, 1);
+    assert.doesNotMatch(h, /Já vi/, 'KAN-263: o botão diz o que faz');
+    assert.match(h, new RegExp('data-click="fiscoAvJaVi\\(\'' + app.fiscoAvChaveVisto(2026, cinzento) + '\'\\)">Fechar<'));
   });
 
-  test('o «Já vi» esconde-o, tira-o da numeração e da contagem, e o «Mostrar» devolve-o', () => {
+  test('o «Fechar» esconde-o, tira-o da numeração e da contagem, e o «Mostrar» devolve-o', () => {
     correr(`fiscoAvJaVi('${app.fiscoAvChaveVisto(2026, cinzento)}')`);
     assert.equal(ultimo.o.rotulo, 'Anular');
     const h = cartao([cinzento, ambar]);
     assert.doesNotMatch(h, /Um aviso que só diz/);
     assert.match(h, /fis-num">1<\/span><p>Um aviso a tratar/);
     assert.match(h, /Em 2026: 1 por tratar/);
-    assert.match(h, /1 aviso visto<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
+    assert.match(h, /1 aviso fechado<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
     correr('fiscoAvMostrarVistos(2026)');
     assert.match(cartao([cinzento, ambar]), /Um aviso que só diz/);
   });
 
-  test('KAN-191: o «Já vi» e o «Mostrar» são botões com contorno, como os outros do cartão, e não fantasmas', () => {
+  test('KAN-191: o «Fechar» e o «Mostrar» são botões com contorno, como os outros do cartão, e não fantasmas', () => {
     const h = cartao([cinzento, ambar]);
-    assert.match(h, /<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvJaVi\([^)]*\)">Já vi<\/button>/);
+    assert.match(h, /<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvJaVi\([^)]*\)">Fechar<\/button>/);
     correr(`fiscoAvJaVi('${app.fiscoAvChaveVisto(2026, cinzento)}')`);
     assert.match(cartao([cinzento, ambar]), /<button type="button" class="btn sm" data-toca="dados" data-click="fiscoAvMostrarVistos\(2026\)">Mostrar<\/button>/);
     assert.doesNotMatch(cartao([cinzento, ambar]) + h, /class="btn sm ghost"/, 'nenhum fantasma no cartão «A tratar»');
@@ -235,14 +236,14 @@ describe('KAN-184 — «Já vi» nos avisos cinzentos', () => {
     assert.match(cartao([cinzento]), /Um aviso que só diz/);
   });
 
-  test('todos vistos: sem o texto de «nada em falta», com a linha do Mostrar; as marcas antigas saem', () => {
+  test('todos fechados: sem o texto de «nada em falta», com a linha do Mostrar; as marcas antigas saem', () => {
     app.db.settings.avisosVistos = { '2020:id_00000000aaaaaaaa': true, '2025:id_00000000bbbbbbbb': true };
     correr(`fiscoAvJaVi('${app.fiscoAvChaveVisto(2026, cinzento)}')`);
     assert.deepEqual(Object.keys(app.db.settings.avisosVistos).sort(), ['2025:id_00000000bbbbbbbb', app.fiscoAvChaveVisto(2026, cinzento)].sort(),
       'as de mais de três anos saem');
     const h = cartao([cinzento]);
     assert.doesNotMatch(h, /A app não encontrou nada em falta/);
-    assert.match(h, /1 aviso visto/);
+    assert.match(h, /1 aviso fechado/);
     correr("fiscoAvJaVi('nada')");
     assert.equal(Object.keys(app.db.settings.avisosVistos).length, 2, 'uma marca mal formada não entra');
   });

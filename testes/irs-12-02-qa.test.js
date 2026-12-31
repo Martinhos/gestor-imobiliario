@@ -144,7 +144,7 @@ describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve
     assert.equal(b.acao, undefined); assert.equal(b.acao2, undefined);
     const h = cartao();
     assert.doesNotMatch(h, /Devolução Seguro/, 'sai da lista');
-    assert.match(h, /1 aviso visto<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
+    assert.match(h, /1 aviso fechado<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
     ultimo.o.fn();
     assert.deepEqual(Object.keys(app.db.settings.avisosVistos), []);
     assert.match(cartao(), /Devolução Seguro/, 'o Anular repõe');
@@ -174,7 +174,7 @@ describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve
     const h = cartao();
     assert.match(h, /Seguradora B/);
     assert.doesNotMatch(h, /Seguradora A/);
-    assert.match(h, /1 aviso visto/);
+    assert.match(h, /1 aviso fechado/);
   });
 
   test('com vários, esconde todos os que o aviso lista e diz quantos; o Anular repõe-nos', () => {
@@ -200,7 +200,7 @@ describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve
     assert.deepEqual(Object.keys(app.db.settings.avisosVistos), ['2026:nao_' + t.id]);
   });
 
-  test('as marcas de mais de três anos saem; as do «Já vi» ficam', () => {
+  test('as marcas de mais de três anos saem; as dos cinzentos ficam', () => {
     imovel();
     app.db.settings.avisosVistos = { '2020:nao_velho': true, '2025:id_00000000bbbbbbbb': true };
     const t = reembolso('Seguradora', 500);
@@ -217,7 +217,7 @@ describe('KAN-183 — os botões no cartão', () => {
     assert.deepEqual(rotulos(h, 'Devolução Seguro'), ['É uma indemnização', 'Fechar', 'Abrir movimento']);
     assert.match(h, new RegExp(`<button type="button" class="btn sm" data-toca="dados" aria-label="Fechar o aviso: não é uma indemnização" data-click="fiscoAvNaoE\\(2026,'${t.id}'\\)">Fechar</button>`));
     assert.match(h, /class="btn sm primary"[^>]*>É uma indemnização</);
-    assert.doesNotMatch(h, />Já vi</, 'um aviso com respostas não leva o «Já vi»');
+    assert.equal((h.match(/fiscoAvJaVi/g) || []).length, 0, 'um aviso com respostas só tem o «Fechar» dele');
   });
 
   test('sem o «É uma indemnização» (vários, ou uma receita de outra pessoa), o «Fechar» fica sozinho, à frente do que abre', () => {
