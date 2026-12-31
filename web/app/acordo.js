@@ -129,7 +129,8 @@ function acordoPar(id,rotDia,rotValor,valor){
       <label>${esc(rotValor)}<input id="${id}Valor" type="text" inputmode="decimal" class="num" value="${esc(valor)}" placeholder="Opcional" autocomplete="off"></label></div>`;
 }
 /* O corpo da folha: para que serve o papel e o que falta fazer nas Finanças,
-   e as perguntas. Nada vem respondido além do que a app já sabe.
+   e as perguntas. Nada vem respondido além do que a app já sabe: o valor da
+   caução vem escrito no campo dele, e não no título da pergunta.
    Recebe: c — o contrato; dia — o dia em que acaba ('' sem ele).
    Devolve: o HTML. */
 function acordoCorpo(c,dia){
@@ -141,7 +142,7 @@ function acordoCorpo(c,dia){
     <div class="hint ct-colado">Um dia ou um valor em branco fica com uma linha para escrever à mão.</div>
     <label>Entrega da casa e das chaves${sel('ac_entrega','fim',[{v:'fim',label:'No dia em que o contrato acaba'},{v:'outro',label:'Noutro dia'},{v:'entregue',label:'Já foi entregue'}],'acordoMudou','rascunho')}</label>
     <div id="ac_entregaBox" hidden><label><span id="ac_entregaRot">Entrega-se a</span><input id="ac_entregaDia" type="date"></label></div>
-    ${dep>0?`<label>Caução de ${esc(euro2(dep))}${sel('ac_caucao','',[{v:'',label:'Não dizer nada'},{v:'devolvida',label:'Já foi devolvida'},{v:'devolver',label:'Vai ser devolvida'}],'acordoMudou','rascunho')}</label>
+    ${dep>0?`<label>Devolução da caução${sel('ac_caucao','',[{v:'',label:'Não dizer nada'},{v:'devolvida',label:'Já foi devolvida'},{v:'devolver',label:'Vai ser devolvida'}],'acordoMudou','rascunho')}</label>
     <div id="ac_caucaoBox" hidden>${acordoPar('ac_caucao','Devolvida a','Valor (€)',String(dep).replace('.',','))}</div>`:''}
     <label>Rendas e despesas${sel('ac_contas','',[{v:'',label:'Não dizer nada'},{v:'saldadas',label:'Está tudo pago, nada mais a exigir'},{v:'divida',label:'Há contas por pagar'}],'acordoMudou','rascunho')}</label>
     <div class="hint ct-colado" id="ac_contasQuite" hidden>O acordo passa a dizer que nenhuma das partes tem mais nada a exigir à outra, além do que lá fica escrito. Escolhe isto só se for verdade.</div>
