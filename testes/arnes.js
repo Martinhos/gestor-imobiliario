@@ -21,7 +21,7 @@ export const MODULOS = [
   'metricas', 'navegacao', 'servicos', 'acessos', 'vistas',
   'painel-geral', 'lista-imoveis', 'lista-contratos', 'lista-pessoas', 'lista-colaboradores', 'lista-movimentos', 'projecoes',
   'imovel', 'fine', 'pessoas', 'contrato', 'tarefas',
-  'planeados', 'irs-freguesias-2025', 'freguesias', 'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'visitas', 'calendario', 'movimento', 'creditos', 'splitwise', 'contrato-pdf',
+  'planeados', 'irs-freguesias-2025', 'freguesias', 'irs-2025', 'irs-2026', 'prazos', 'notificacoes', 'visitas', 'calendario', 'movimento', 'creditos', 'splitwise', 'contrato-pdf', 'acordo',
   'avaliacao', 'fisco-titulares', 'fisco-resumo', 'fisco-avisos', 'fisco-quadros', 'fisco', 'fisco-exportar', 'fisco-pdf', 'definicoes', 'copias', 'modelos-cenarios',
 ];
 

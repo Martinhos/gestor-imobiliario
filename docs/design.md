@@ -5629,6 +5629,15 @@ páginas têm o rodapé «Feito com o Rendorium» e «Página N de M», escrito 
 fim, quando já se sabe o M. O escritor é o mesmo para o Anexo F
 (fisco-pdf.js:fiscoPdf), com os quadros num cartão por contrato.
 
+O acordo para acabar o contrato antes do prazo (acordo.js, KAN-578) sai com o
+mesmo desenho. Abre das opções da ficha (acordo.js:acordoPossivel diz quando) e
+da folha do «Terminar» (acordo.js:acordoNaFolha), já com o dia que lá está. A
+folha di-lo logo no princípio: não se entrega nas Finanças.
+
+- Um documento para assinar leva só o que está nas fichas e o que se respondeu. O que ficou por responder não entra; um dia ou um valor em branco sai com uma linha para escrever à mão, que nunca se parte em duas linhas.
+- Uma cláusula não se parte entre duas páginas. As assinaturas vão numa grelha, duas por linha, e nunca ficam sozinhas numa página: a última cláusula vai com elas.
+- As perguntas facultativas de um documento abrem em «Não dizer nada»; as que o documento tem sempre de dizer (a entrega da casa) abrem na resposta da lei, e os campos de cada resposta só aparecem com ela escolhida.
+
 Os botões que abrem um campo dentro do formulário do contrato («Escrever outra
 taxa», «Outro encargo») são botões pequenos com contorno e letra de ação
 (estilos.css:.ct-abre); o imposto abre no lugar do botão, por baixo da renda

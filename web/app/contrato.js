@@ -575,6 +575,8 @@ function ctView(id){
       if(servicoLigado('transactions')&&isActive(c)&&pode(pid,'tx.add'))it.push({label:'Registar renda',icon:'up',toca:'camada',act:`ctRegistarRenda('${jsq(pid)}','${jsq(id)}')`});
       if(ctRecebimentoPossivel(c))it.push({label:'Registar recebimento',icon:'up',toca:'camada',act:`ctRegistarRecebimento('${jsq(pid)}','${jsq(id)}')`});
       it.push({label:'Gerar contrato em PDF',icon:'down',toca:'camada',act:`ctPdfJanela('${jsq(id)}')`});
+      /* KAN-578: o papel que senhorio e inquilino assinam quando o acabam por acordo (acordo.js) */
+      if(acordoPossivel(c))it.push({label:'Acordo para acabar em PDF',icon:'down',toca:'camada',act:`acordoJanela('${jsq(id)}')`});
       /* renovar regista a renovação (fisco.renovacoes) e leva o fim para a
          frente — mudar só a data de fim perdia o histórico que o 4.2A pede.
          Com o fim marcado não se renova: desiste-se primeiro */
@@ -3811,6 +3813,7 @@ function ctTerminarFolha(c,doForm,dia){
     ${ms.length?`<label>Motivo${req}${sel('c_cesMot',fimDoPrazo,[{v:'',label:'—'}].concat(ms.map(x=>({v:x.v,label:x.label}))),'ctCessacaoNota','rascunho')}</label>
     <div class="hint ct-colado" id="c_cesMotDica">${esc(ctMotivoDica(c,d))}</div>`:''}
     <div class="hint" id="c_cesNota"${nota?'':' hidden'}>${esc(nota)}</div>
+    ${/* KAN-578: a oferta do acordo em PDF (acordo.js) */acordoNaFolha(c,d,fimDoPrazo)}
     ${caucao?`<div id="c_cesCaucao"${futuro?' hidden':''}><div class="form">${caucao}</div></div>`:''}</div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn ${futuro?'primary':'danger'}" id="c_cesOk" data-toca="dados" data-click="ctTerminarOk('${doForm?'':jsq(c.id)}')">${futuro?'Marcar o fim':'Terminar'}</button>`);
 }
@@ -3927,6 +3930,7 @@ function ctCessacaoNota(){
   n.textContent=t;n.hidden=!t;
   const m=document.getElementById('c_cesMotDica');if(m)m.textContent=ctMotivoDica(r.c,dia);
   ctTerminarPinta(c0,dia);
+  acordoNaFolhaMudou(r.c,dia,val('c_cesMot'));   // KAN-578: a oferta do acordo em PDF segue o dia e o motivo
 }
 /* O «Terminar» da folha: lê a resposta da renovação (se a houver), o dia, o
    motivo e a devolução da caução, diz o erro junto do campo pela ordem da
