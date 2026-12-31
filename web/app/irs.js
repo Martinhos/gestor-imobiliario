@@ -143,10 +143,14 @@ function irsFimEfetivo(c){
 }
 /* A cessação de um contrato, lida com cuidado: o dia em que acabou mesmo e o
    código do motivo do quadro 10 (fisco.cessacao, que o «Terminar contrato»
-   escreve). Um contrato antigo, ou um bloco com lixo, dá os dois vazios.
-   Recebe: c — o contrato (aguenta null).
+   escreve). Um contrato antigo, ou um bloco com lixo, dá os dois vazios. Um
+   fim marcado para um dia que ainda não passou (registos.js:ctFimMarcado)
+   também: até lá o contrato está em vigor, e nada acabou.
+   Recebe: c — o contrato (aguenta null); h (opcional) — o hoje de quem
+   pergunta ('AAAA-MM-DD'); sem ele, o dia real.
    Devolve: {data:'AAAA-MM-DD'|'', motivo:'01'…|''} (objeto novo). */
-function irsCessacao(c){
+function irsCessacao(c,h){
+  if(ctFimMarcado(c,h))return {data:'',motivo:''};
   const x=fiscoDe(c).cessacao,o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   return {data:/^\d{4}-\d{2}-\d{2}$/.test(String(o.data||''))?String(o.data):'',
     motivo:/^\d{2}$/.test(String(o.motivo||''))?String(o.motivo):''};

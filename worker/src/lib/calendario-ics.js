@@ -337,7 +337,7 @@ function contratoEmVigor(c, mes) {
   if (!c || c.active === false) return false;
   const ini = typeof c.start === 'string' ? c.start.slice(0, 7) : '';
   if (ini && mes < ini) return false;
-  const fim = typeof c.end === 'string' ? c.end.slice(0, 7) : '';
+  const fim = String((c.fisco && c.fisco.cessacao && c.fisco.cessacao.data) || c.end || '').slice(0, 7);
   return !fim || mes <= fim;
 }
 

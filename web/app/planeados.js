@@ -93,6 +93,7 @@ function primeiraDesdeACompra(id,dia){
    do termo, ctRendaDepoisDoTermo).
    Devolve: a data do cursor, ou '' se já passou do fim do contrato. */
 function cursorDaRenda(c,next,minNext,from,semFim){
+  const fim=ctFimDoPlano(c);
   const passo=(iso,n)=>{const d=new Date(iso+'T00:00:00');let y=d.getFullYear(),m=d.getMonth()+n;
     y+=Math.floor(m/12);m=((m%12)+12)%12;return dayInMonth(y,m,from)};
   const chao=primeiraDesdeACompra((c||{}).propertyId,from);
@@ -116,15 +117,22 @@ function cursorDaRenda(c,next,minNext,from,semFim){
     if(rendaJaLancada(c,ant))break;
     x=ant;
   }
-  if(!semFim&&c.end&&x>c.end)return '';     // já não há renda nenhuma a pedir
+  if(!semFim&&fim&&x>fim)return '';     // já não há renda nenhuma a pedir
   return x;
 }
+/* O último dia em que o planeado da renda pode pedir uma renda: o fim marcado
+   do contrato (registos.js:ctFimMarcado, KAN-577), senão o termo. A renda do
+   mês em que acaba pede-se quando o dia do pagamento não passa desse dia,
+   como num contrato cujo termo cai a meio do mês.
+   Recebe: c — o contrato.
+   Devolve: 'AAAA-MM-DD', ou '' sem fim. */
+function ctFimDoPlano(c){return ctFimMarcado(c)||(c&&c.end)||''}
 /* O contrato continua depois do termo? Um contrato com prazo certo
    renova-se sozinho no termo (Código Civil, art. 1096.º), e muita gente
    continua a registar as rendas sem carregar em «Renovar…». Com o termo (o
    c.end com as renovações registadas, irs.js:irsFimEfetivo) já passado, sem
-   «Terminar contrato» (active a false, ou o dia da cessação,
-   irs.js:irsCessacao) e com uma renda de um mês depois do termo (mesDaRenda:
+   «Terminar contrato» (o que acabou, registos.js:ctAcabou, ou tem o fim
+   marcado, registos.js:ctFimMarcado) e com uma renda de um mês depois do termo (mesDaRenda:
    a do último mês paga com atraso não conta), o planeado da renda fica e
    continua a pedir as seguintes. Apagá-lo calava as rendas que a pessoa
    continua a receber, e que se declaram (D15); a Declaração diz o resto
@@ -132,10 +140,9 @@ function cursorDaRenda(c,next,minNext,from,semFim){
    Recebe: c — o contrato.
    Devolve: true ou false. */
 function ctRendaDepoisDoTermo(c){
-  if(!c||c.active===false)return false;
+  if(!c||ctAcabou(c)||ctFimMarcado(c))return false;
   const fim=String(irsFimEfetivo(c)||'');
   if(!/^\d{4}-\d{2}-\d{2}$/.test(fim)||fim>=today())return false;
-  if(irsCessacao(c).data)return false;
   const mes=fim.slice(0,7);
   return (db.transactions||[]).some(t=>t.contractId===c.id&&ehRenda(t)&&mesDaRenda(t)>mes);
 }
@@ -230,7 +237,8 @@ function ctRendasEmDivida(c){
 /* Mantém a recorrência automática da renda de um contrato: cria-a, atualiza-a
    ou remove-a conforme o contrato esteja ativo, com renda e com o automático
    ligado (autoRec). A janela payDay..payDayTo dá as datas; rendas antecipadas
-   adiam a primeira ocorrência. A atualização passa pelo aplicaPlanoNaRec, o
+   adiam a primeira ocorrência, e o fim marcado do contrato, senão o termo,
+   acaba o plano (ctFimDoPlano). A atualização passa pelo aplicaPlanoNaRec, o
    mesmo das prestações: despejar o modelo inteiro por cima apagava a divisão
    entre proprietários que o utilizador tinha dado à renda (o modelo traz
    split:null) e a categoria escolhida à mão. Antes, passa à frente as
@@ -250,7 +258,7 @@ function syncContractRec(c){
      nada antes do início. */
   /* nem o que continua depois do termo (ctRendaDepoisDoTermo): esse fica,
      sem fim, até alguém o renovar ou terminar (D15) */
-  const depois=ctRendaDepoisDoTermo(c),fimDoPlano=depois?'':(c.end||'');
+  const depois=ctRendaDepoisDoTermo(c),fimDoPlano=depois?'':ctFimDoPlano(c);
   ctRecRepetidos(c);
   const r=ctRecOf(c),want=(ctVivo(c)||depois)&&c.rent>0&&c.autoRec!==false;
   if(!want){if(r)db.recurring=db.recurring.filter(x=>x.id!==r.id);return}
@@ -776,8 +784,9 @@ function recEncargoDoInquilino(r){
   return (col==='imi'||col==='condominio')&&ids.indexOf(col)>-1?col:'';
 }
 /* O contrato está em vigor neste mês, para os encargos que põe a cargo do
-   inquilino? Do mês do início ao mês do último dia em vigor: a cessação, o
-   termo de um terminado, ou o termo com as renovações (irs.js:irsFimReal).
+   inquilino? Do mês do início ao mês do último dia em vigor: o fim marcado
+   (registos.js:ctFimMarcado), a cessação, o termo de um terminado, ou o termo
+   com as renovações (irs.js:irsFimReal).
    Um contrato que continua depois do termo (ctRendaDepoisDoTermo) não tem
    fim; um terminado sem data nenhuma não está em vigor.
    Recebe: c — o contrato; mes — 'AAAA-MM'.
@@ -786,7 +795,7 @@ function ctEmVigorNoMes(c,mes){
   if(!c||!/^\d{4}-\d{2}$/.test(String(mes||'')))return false;
   const ini=String(c.start||'').slice(0,7);
   if(ini&&mes<ini)return false;
-  const fim=String(irsFimReal(c)||'');
+  const fim=String(ctFimMarcado(c)||irsFimReal(c)||'');
   if(!fim)return c.active!==false;
   if(ctRendaDepoisDoTermo(c))return true;
   return mes<=fim.slice(0,7);

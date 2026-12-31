@@ -2801,7 +2801,7 @@ var ACOES_RASTO = {
   ctModal: 'Adicionar ou editar contrato', ctView: 'Abrir o contrato', ctAbrirDaLista: 'Abrir o contrato',
   ctFiltroRapido: 'Ver terminados', delContract: 'Apagar o contrato', reactivateContract: 'Retomar o contrato',
   ctPdfJanela: 'Gerar contrato em PDF', ctPdfDescarregar: 'Descarregar o PDF', ctRenovar: 'Renovar', ctRenovarOk: 'Renovar',
-  endContract: 'Terminar', ctTerminarOk: 'Terminar o contrato com o dia e o motivo',
+  endContract: 'Terminar', ctTerminarOk: 'Terminar o contrato com o dia e o motivo', ctNaoTermina: 'Desistir do fim marcado',
   ctDevolucaoCaucao: 'Registar a devolução da caução', ctDevolucaoCaucaoOk: 'Registar a devolução da caução',
   ctResolverComunicacao: 'Responder se comunicou a duração do contrato', ctComunicadaPergunta: 'Marcar a comunicação da duração como feita',
   imvPropostaForaEConta: 'Confirmar que o dono de fora é esta conta', imvAbrirQuotas: 'Indicar as quotas',

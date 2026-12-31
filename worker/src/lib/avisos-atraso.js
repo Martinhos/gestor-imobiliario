@@ -192,8 +192,9 @@ export function encargoDoPlaneado(rec) {
 }
 
 /* O último dia em vigor de um contrato, como a app o lê
-   (web/app/irs.js:irsFimReal): o da cessação (fisco.cessacao.data), se o há;
-   senão, num terminado, o c.end; senão o termo com as renovações registadas
+   (web/app/irs.js:irsFimReal): o da cessação (fisco.cessacao.data), se o há
+   — o dia em que acabou ou, num contrato ainda em vigor, o fim marcado
+   (web/app/registos.js:ctFimMarcado) —; senão, num terminado, o c.end; senão o termo com as renovações registadas
    (irs.js:irsFimEfetivo).
    Recebe: c — o contrato (o JSON do registo).
    Devolve: { fim, termo, cessacao } — 'AAAA-MM-DD' ou '' cada um (termo é o
@@ -208,6 +209,18 @@ function fimDoContrato(c) {
   });
   const fim = cessacao || (c.active === false ? (typeof c.end === 'string' ? c.end : '') : termo);
   return { fim, termo, cessacao };
+}
+
+/* A renda deste planeado é de depois do dia em que o contrato acaba (a
+   cessação: o dia em que acabou, ou o fim marcado — KAN-577)? A app acaba o
+   planeado nesse dia (web/app/planeados.js:ctFimDoPlano); se quem marcou o fim
+   não pode mexer nos planeados do imóvel, o planeado guardado ainda pede as
+   rendas seguintes, e o email não as cobra.
+   Recebe: data — 'AAAA-MM-DD' da ocorrência; fim — o dia da cessação do
+   contrato do planeado (qualquer coisa que não seja uma data não conta).
+   Devolve: true ou false. */
+export function depoisDoFimDoContrato(data, fim) {
+  return DATA_ISO.test(String(fim || '')) && String(data) > String(fim);
 }
 
 /* O contrato continua depois do termo (web/app/planeados.js:ctRendaDepoisDoTermo)?
@@ -307,11 +320,15 @@ export async function atrasosPorPessoa(env, hoje) {
     porPessoa.get(uid).set(chave, { casaId, recId: rec.id, data: rec.next, linha: linhaDoAtraso(rec, nomeDaCasa, casaId, datasDe.get(rec)) });
   };
 
-  // 1. os planeados das casas vivas (o next em SQL só poupa o que não pode estar em atraso)
+  // 1. os planeados das casas vivas (o next em SQL só poupa o que não pode estar em atraso),
+  //    cada renda com o dia em que o contrato dela acaba (depoisDoFimDoContrato)
   const casas = new Map();   // houseId → { nome, dono, recs: [], participantes: Set, cargos: Map }
   const jsonDaCasa = new Map();   // houseId → o JSON da casa, lido uma vez
   for (const row of await linhas(env,
-    `SELECT r.house_id, r.id, r.data, h.owner_id, h.data AS casa
+    `SELECT r.house_id, r.id, r.data, h.owner_id, h.data AS casa,
+            (SELECT CASE WHEN json_valid(c.data) THEN json_extract(c.data, '$.fisco.cessacao.data') END FROM records c
+              WHERE c.house_id = r.house_id AND c.kind = '${KIND_CONTRATO}' AND c.deleted = 0
+                AND c.id = CASE WHEN json_valid(r.data) THEN json_extract(r.data, '$.tx.contractId') END) AS fim_ct
        FROM records r JOIN houses h ON h.id = r.house_id AND h.deleted = 0
       WHERE r.kind = ? AND r.deleted = 0 AND ${nextSql('r.data')} <= ?`, KIND_PLANEADO, hoje)) {
     const rec = lerJson(row.data);
@@ -320,8 +337,8 @@ export async function atrasosPorPessoa(env, hoje) {
     if (!jsonDaCasa.has(row.house_id)) jsonDaCasa.set(row.house_id, lerJson(row.casa) || {});
     const c = jsonDaCasa.get(row.house_id);
     // depois da venda a casa já não é de ninguém aqui: a app não o pede (recDepoisDaVenda)
-    if (depoisDaVenda(rec, c)) continue;
-    datasDe.set(rec, datasEmAtraso(rec, hoje).filter((d) => !depoisDaVenda({ next: d }, c)));
+    if (depoisDaVenda(rec, c) || depoisDoFimDoContrato(rec.next, row.fim_ct)) continue;
+    datasDe.set(rec, datasEmAtraso(rec, hoje).filter((d) => !depoisDaVenda({ next: d }, c) && !depoisDoFimDoContrato(d, row.fim_ct)));
     if (!casas.has(row.house_id)) {
       casas.set(row.house_id, {
         nome: String(c.name || '').trim() || 'Imóvel sem nome',

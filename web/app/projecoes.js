@@ -27,11 +27,11 @@ function mesesEmVigor(c,ano){
     return fim?m:m-1;
   };
   const y0=c.start?Number(String(c.start).slice(0,4)):null;
-  const y1=c.end?Number(String(c.end).slice(0,4)):null;
+  const acaba=ctFimMarcado(c)||c.end,y1=acaba?Number(String(acaba).slice(0,4)):null;
   if(y0!=null&&y0>ano)return 0;     /* ainda não começou */
   if(y1!=null&&y1<ano)return 0;     /* já acabou */
   const de=(y0===ano)?mes(c.start,false):0;
-  const ate=(y1===ano)?mes(c.end,true):12;
+  const ate=(y1===ano)?mes(acaba,true):12;
   return Math.max(0,ate-de);
 }
 /* Os números da projeção, sem HTML: por ano do horizonte (s.years), as rendas
@@ -254,7 +254,7 @@ function prjRepintar(){
    Devolve: o HTML do aviso (string), ou ''. */
 function prjRenovacoes(act,last){
   const fimAno=c=>Number(String(c.end||'').slice(0,4));
-  const acabam=act.filter(c=>c.end&&fimAno(c)>=YEAR&&(fimAno(c)<last.yr||(fimAno(c)===last.yr&&String(c.end).slice(5,7)!=='12')));
+  const acabam=act.filter(c=>c.end&&!ctFimMarcado(c)&&fimAno(c)>=YEAR&&(fimAno(c)<last.yr||(fimAno(c)===last.yr&&String(c.end).slice(5,7)!=='12')));
   if(!acabam.length)return '';
   const porAno={};
   acabam.forEach(c=>{const a=fimAno(c);(porAno[a]=porAno[a]||[]).push(ctName(c))});
