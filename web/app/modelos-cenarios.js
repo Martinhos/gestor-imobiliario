@@ -592,6 +592,24 @@ function cenReembolsoSeguro(){
     d('Comissão de avaliação',239.2,1,'Serviços profissionais','Avaliação')]);
   return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:[].concat(cenRendas(c,'Renda T2 Benfica',T),movs,cenSelo(c,o)),settings:cenSituacao(T)});
 }
+/* «Imóvel recebido a meio do ano» (KAN-572): um T1 que era só da mãe até 30 de
+   junho (uma conta que já saiu do imóvel) e que a 1 de julho passou a ser
+   metade da proprietária e metade de um irmão sem conta na app, com as rendas
+   de janeiro a junho registadas. São todas de dias em que ela não tinha parte:
+   não entram no IRS dela, e a página diz quantas são e desde quando a parte
+   dela começa.
+   Devolve: os dados (cenDados). */
+function cenRecebidoAMeio(){
+  const T=cenAnoDaDeclaracao(),o=donoDoExemplo();
+  const p=cenImovel(o,{name:'T1 Arroios',address:'Arroios, Lisboa',value:210000,
+    distrito:'Lisboa',freguesiaCodigo:'110659',tipologia:'T1',vpt:58000,matrix:'2284',fraction:'C',purchaseDate:cenDia(T-12,5,8),
+    ownerShares:{[o.id]:100},comproprietariosFora:[{nome:'Rui Almeida',quota:50}],
+    quotasHist:[{ate:cenDia(T,6,30),ownerIds:['conta-da-mae'],ownerShares:{'conta-da-mae':100},fora:[]}]});
+  const t=normPerson({name:'Marta Lopes',phone:'912 000 141',nif:'220000247',gender:'f',marital:'Solteiro(a)'});
+  const c=cenContrato({propertyId:p.id,tenantIds:[t.id],rent:700,deposit:1400,payDay:5,start:cenDia(T-1,3,1)},
+    {numero:'1187420',celebracao:cenDia(T-1,2,20)});
+  return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:cenRendas(c,'Renda T1 Arroios',T,cenDia(T,6,30)),settings:cenSituacao(T)});
+}
 /* Os modelos de base, pela ordem em que nascem a cada pessoa no Lab. O id é
    o que fica gravado (qa_modelos, tipo «cenario»): nunca muda. O nome é curto
    e a descrição diz numa linha o que o cenário deixa testar. */
@@ -655,7 +673,10 @@ const MODELOS_CENARIOS=[
     construir:cenReembolsoSeguro},
   {id:'comunicacao-antiga',nome:'Marca de uma versão anterior',base:false,
     descricao:'Um contrato de 5 anos com a comunicação da duração marcada numa versão anterior: «A tratar» pede que a confirmes.',
-    construir:cenComunicacaoAntiga}];
+    construir:cenComunicacaoAntiga},
+  {id:'recebido-a-meio',nome:'Imóvel recebido a meio do ano',base:false,
+    descricao:'Um T1 teu desde 1 de julho, com as rendas de janeiro a junho: o IRS diz que são de quando ainda não tinhas parte.',
+    construir:cenRecebidoAMeio}];
 /* Um modelo de base pelo id.
    Recebe: id — o id do cenário (texto).
    Devolve: o cenário ({id, nome, descricao, construir}), ou null. */
