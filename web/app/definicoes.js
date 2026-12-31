@@ -211,7 +211,8 @@ function vDefaults(){
    cima dela; a da nuvem esqueceu «IRS e dedução» e «Filtros comuns», e a
    página dos filtros comuns ficou sem porta nenhuma na app a sério.
    As secções são as do canvas de 2026-10 (M-Definicoes): Conta, Dinheiro e
-   IRS, App. Secções seguidas com o mesmo título juntam-se numa só lista
+   IRS, App; e, desde 2026-12-31, as Comunicações (KAN-583), com o que a app
+   manda à pessoa: os emails e as notificações, tudo da nuvem. Secções seguidas com o mesmo título juntam-se numa só lista
    (seccoesVisiveis): a «App» é a 'aplicacao', a 'ajuda' e o 'sobre', e os
    ids ficam porque a nuvem pendura lá as linhas dela.
    Uma linha é {sec, ordem, page, label, icon, sub, cracha, se} — abre a
@@ -227,7 +228,7 @@ function vDefaults(){
    primeira pintura do arranque (index.html), e até lá fica um traço. As
    categorias, as etiquetas e o IRS eram três linhas e três páginas; são uma
    só (vCats), como no canvas. */
-const DEF_SECCOES=[['conta','Conta'],['dinheiro','Dinheiro e IRS'],['aplicacao','App'],['ajuda','App'],['sobre','App']];
+const DEF_SECCOES=[['conta','Conta'],['comunicacoes','Comunicações'],['dinheiro','Dinheiro e IRS'],['aplicacao','App'],['ajuda','App'],['sobre','App']];
 /* O resumo da linha «Categorias, etiquetas e IRS»: as categorias de
    pagamento (as que vão ao Anexo F) e as etiquetas.
    Recebe: nada.
@@ -366,8 +367,8 @@ function temaEscolher(v){
   const b=document.getElementById('defTema_'+v);
   if(b)try{b.focus({preventScroll:true})}catch(e){}
 }
-/* A raiz das Definições (o canvas de 2026-10, M-Definicoes): Conta, Dinheiro
-   e IRS, App. Cada secção com o rótulo e as linhas numa lista com
+/* A raiz das Definições (o canvas de 2026-10, M-Definicoes): Conta,
+   Comunicações, Dinheiro e IRS, App. Cada secção com o rótulo e as linhas numa lista com
    divisórias; um cartão inteiro de uma linha {html} (o perfil, o Sobre, a app
    no telemóvel) fica à parte, entre as listas. No fim, com sessão, «Terminar
    sessão». No computador as secções correm em duas colunas.

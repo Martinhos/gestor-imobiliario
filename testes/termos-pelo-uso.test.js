@@ -120,27 +120,24 @@ describe('KAN-582: o que o servidor guarda', () => {
     assert.equal((await resp(pedir(env, A, '/api/state/qualquer', 'POST', {}))).erro, 'termos_por_aceitar', 'o portão continua fechado');
   });
 
-  test('o /api/me diz o que falta, e aceitar grava também a escolha das novidades', async () => {
+  test('o /api/me diz o que falta, e aceitar não mexe na escolha das novidades (KAN-581)', async () => {
     const env = ambiente(), A = await conta(env, 'Ana');
     await mudar(env, A.id, { terms_version: '2026-12-26' });
-    let me = await resp(pedir(env, A, '/api/me'));
-    assert.deepEqual([me.termos, me.novidades], [{ aceitar: true, aviso: null, uso: false }, true]);
+    assert.deepEqual((await resp(pedir(env, A, '/api/me'))).termos, { aceitar: true, aviso: null, uso: false });
     assert.equal((await resp(pedir(env, A, '/api/me/terms', 'POST', { accept: true, novidades: false }))).status, 200);
-    me = await resp(pedir(env, A, '/api/me'));
-    assert.deepEqual([me.terms, me.termos.aceitar, me.novidades], [TERMS_VERSION, false, false]);
-    // aceitar sem dizer nada das novidades (uma app antiga) não muda a escolha
-    await pedir(env, A, '/api/me/terms', 'POST', { accept: true });
-    assert.equal((await resp(pedir(env, A, '/api/me'))).novidades, false);
+    const me = await resp(pedir(env, A, '/api/me'));
+    assert.deepEqual([me.terms, me.termos.aceitar], [TERMS_VERSION, false]);
+    assert.equal((await resp(pedir(env, A, '/api/conta/novidades'))).ligado, true, 'só se desligam nas Definições ou no email');
   });
 
-  test('quem criou a conta escolheu as novidades no formulário', async () => {
+  test('uma conta nova nasce com as novidades por email ligadas, diga o pedido o que disser', async () => {
     const env = ambiente();
-    for (const [nov, fica] of [[false, 0], [true, 1], [undefined, 1]]) {
+    for (const nov of [undefined, false]) {
       const email = 'n' + String(nov) + '@exemplo.pt';
       const r = await resp(pedir(env, null, '/api/auth/register', 'POST', { email, password: 'Certa#2026', name: 'N', terms: TERMS_VERSION, novidades: nov }));
       assert.equal(r.status, 201, JSON.stringify(r));
       const u = await env.DB.prepare('SELECT novidades_email AS e, novidades_escolha_em AS q FROM users WHERE email = ?').bind(email).first();
-      assert.deepEqual([u.e, u.q > 0], [fica, nov !== undefined]);
+      assert.deepEqual([u.e, u.q], [1, null], 'ligadas, e sem escolha feita');
     }
   });
 
@@ -220,7 +217,7 @@ describe('KAN-582: a app', () => {
     assert.match(h, /<li>Uma linha de junho\.<\/li><\/ul>/, 'só o que mudou depois da que vale para a pessoa');
     assert.match(h, /data-click="CW\.termosVistos\(\)">Fechar<\/button>/);
     assert.match(h, /data-click="CW\.copiaNosTermos\(\)"/);
-    assert.doesNotMatch(h, /acceptTerms|refuseTerms|cwt_novidades/);
+    assert.doesNotMatch(h, /acceptTerms|refuseTerms/);
     x.a.CW.termosVistos();
     assert.equal(x.ecra(), undefined);
     assert.deepEqual(x.pedidos.filter((p) => p[1] === '/api/me/terms'), [['POST', '/api/me/terms', { visto: NOVA }]]);
@@ -254,17 +251,12 @@ describe('KAN-582: a app', () => {
     assert.equal(x.ouvintes.click.size + x.ouvintes.keydown.size, 0);
   });
 
-  test('a última aceitação leva a escolha das novidades, tal como está na conta', () => {
-    for (const [novidades, marcada] of [[true, true], [false, false]]) {
-      const x = appComSessao();
-      x.a.tratarTermos(me({ aceitar: true }, { terms: '2026-12-26', novidades }));
-      const h = x.ecra().innerHTML;
-      assert.equal(/id="cwt_novidades" checked>/.test(h), marcada);
-      assert.match(h, /data-click="CW\.acceptTerms\(\)">Aceitar e continuar/);
-      x.a.document.getElementById('cwt_novidades').checked = marcada;
-      x.a.CW.acceptTerms();
-      assert.deepEqual(x.pedidos.at(-1), ['POST', '/api/me/terms', { accept: true, novidades: marcada }]);
-    }
+  test('a última aceitação é só isso: «Aceitar e continuar» manda a aceitação e mais nada', () => {
+    const x = appComSessao();
+    x.a.tratarTermos(me({ aceitar: true }, { terms: '2026-12-26' }));
+    assert.match(x.ecra().innerHTML, /data-click="CW\.acceptTerms\(\)">Aceitar e continuar/);
+    x.a.CW.acceptTerms();
+    assert.deepEqual(x.pedidos.at(-1), ['POST', '/api/me/terms', { accept: true }]);
   });
 
   test('na vista só de leitura da equipa não faz nada', () => {

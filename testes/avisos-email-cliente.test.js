@@ -98,14 +98,15 @@ function linhaEspiada() {
 const assentar = () => new Promise((r) => setImmediate(r));
 
 describe('a linha das Definições', () => {
-  test('só aparece com sessão, na secção Conta, a seguir à Segurança', () => {
+  test('só aparece com sessão, a primeira da secção Comunicações (KAN-583)', () => {
     assert.doesNotMatch(app.raizDasDefinicoes(), /id="aveDefinicoes"/, 'sem sessão, não aparece');
     comSessao();
     vm.runInContext('aveEmail=true;aveEmailDe="u1"', app.__ctx);
     const raiz = app.raizDasDefinicoes();
     assert.match(raiz, /id="aveDefinicoes"/);
-    const conta = raiz.slice(raiz.indexOf('<h2 class="def-sec-tit">Conta</h2>'), raiz.indexOf('</section>'));
-    assert.ok(conta.indexOf('>Segurança<') > -1 && conta.indexOf('>Segurança<') < conta.indexOf('id="aveDefinicoes"'), 'na Conta, depois da Segurança');
+    const [conta, comunicacoes] = raiz.split('</section>');
+    assert.match(conta, /def-sec-tit">Conta<[\s\S]*>Segurança</);
+    assert.match(comunicacoes, /def-sec-tit">Comunicações<\/h2><div class="card def-lista"><button type="button" class="linha def-linha ave-def" id="aveDefinicoes"/);
   });
 
   test('é um interruptor com o estado em palavras, e ligado na cor da frente', () => {

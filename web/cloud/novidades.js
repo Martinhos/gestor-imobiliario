@@ -684,7 +684,7 @@ function nveLinhaDasDefinicoes() {
   var sub = e.ligado === true ? nveTextos.ligado : e.ligado === false ? nveTextos.desligado : falhou ? nveTextos.falhouLer : nveTextos.aLer;
   return '<button type="button" class="linha def-linha ave-def" id="nveDefinicoes" role="switch" aria-checked="' + (e.ligado === true) + '"' +
     (ocupado ? ' aria-busy="true" aria-disabled="true"' : '') + ' data-toca="dados" data-click="nveMudarNasDefinicoes()">' +
-    '<span class="ic">' + ic('info', 20) + '</span>' +
+    '<span class="ic">' + ic('carta', 20) + '</span>' +
     '<span class="txt"><b class="u-d-block">' + nveTextos.rotulo + '</b><span class="small' +
     (e.ligado === true ? ' ave-def-ligado' : falhou ? ' ave-def-falhou' : '') + '">' + sub + '</span></span>' +
     '<span class="interruptor" aria-hidden="true"></span></button>';
@@ -723,7 +723,19 @@ function nveRepintar(focar) {
   if (b && typeof b.focus === 'function') b.focus({ preventScroll: true });
 }
 
-linhaDefinicoes({ sec: 'conta', ordem: 31, label: nveTextos.rotulo, linha: nveLinhaDasDefinicoes,
+linhaDefinicoes({ sec: 'comunicacoes', ordem: 20, label: nveTextos.rotulo, linha: nveLinhaDasDefinicoes,
+  se: function () { return !!(CW.user && CW.user.id); } });
+
+/* O fim da secção «Comunicações» (KAN-583): os emails que não se desligam,
+   porque sem eles a conta não funciona ou a pessoa não sabia do que lhe diz
+   respeito (worker/src/lib/correio.js).
+   Recebe: nada.
+   Devolve: o HTML (texto) da nota. */
+function notaDosEmails() {
+  return '<p class="hint def-emails">Os emails de que a conta precisa chegam sempre: confirmar o email, repor a palavra-passe, ' +
+    'as mudanças dos Termos e as respostas aos teus pedidos de ajuda.</p>';
+}
+linhaDefinicoes({ sec: 'comunicacoes', ordem: 90, html: notaDosEmails,
   se: function () { return !!(CW.user && CW.user.id); } });
 
 // A versão verifica-se sempre, com sessão ou sem ela: quem está preso no

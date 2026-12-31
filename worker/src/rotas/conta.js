@@ -56,7 +56,7 @@ export async function rotasConta(c) {
     const em = await estadoDoEmail(env, me);
     // se apagar a conta (e recusar os termos) pede a palavra-passe: a janela mostra o campo, ou não
     const full = await env.DB.prepare(
-      `SELECT pass_hash, terms_version, termos_avisados, termos_avisados_em, termos_vistos, termos_vistos_em, termos_usados, novidades_email
+      `SELECT pass_hash, terms_version, termos_avisados, termos_avisados_em, termos_vistos, termos_vistos_em, termos_usados
          FROM users WHERE id = ?`).bind(me.id).first();
     return json({
       id: me.id, email: me.email, name: me.name,
@@ -64,8 +64,6 @@ export async function rotasConta(c) {
       termsCurrent: TERMS_VERSION,
       // o que falta quanto aos Termos: aceitar com um toque, ver o aviso de uma versão nova, ou guardar o uso (lib/termos.js)
       termos: termosDaPessoa(full || {}, now()),
-      // o interruptor das novidades por email, como o ecrã dos Termos o mostra (KAN-581)
-      novidades: !full || Number(full.novidades_email) !== 0,
       emailConfirmado: em.confirmado,
       confirmarAte: em.ate,
       temPalavraPasse: pedePalavraPasse(env, me, full),
@@ -112,10 +110,6 @@ export async function rotasConta(c) {
       await env.DB.prepare('UPDATE users SET terms_version = ?, terms_at = ? WHERE id = ?')
         .bind(TERMS_VERSION, now(), me.id)
         .run();
-      // o interruptor das novidades por email do mesmo ecrã (KAN-581)
-      if (typeof b.novidades === 'boolean') {
-        await env.DB.prepare('UPDATE users SET novidades_email = ?, novidades_escolha_em = ? WHERE id = ?').bind(b.novidades ? 1 : 0, now(), me.id).run();
-      }
       return json({ ok: true, terms: TERMS_VERSION });
     }
     if (b && b.accept === false) {
