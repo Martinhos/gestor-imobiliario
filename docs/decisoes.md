@@ -297,6 +297,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · Terminar um contrato num dia que ainda vem (KAN-577)
 - 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
 - 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
+- 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7527,3 +7528,11 @@ O Martinho perguntou se há um papel assinado por todos para entregar nas Finan�
 O Martinho escreveu: «Fica estranho. Arranja outro nome mais comum/normal».
 
 - «Dados oficiais» e não «Dados da caderneta»: a descrição predial vem do registo, a licença da câmara, o certificado da ADENE. «Documentos do imóvel» confundia-se com os anexos, «Dados do imóvel» não dizia nada.
+
+## 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
+O Martinho pediu para se escolher se os movimentos antigos divididos por quotas também mudam, e para se dizer quantos são.
+
+- A escolha guarda as quotas por extenso (`saldos` no período do quotasHist), e não um sim/não. Um período sem a marca conta pelas de hoje, e não pelas dele: marcá-lo com um «sim» mudava as contas que se queriam deixar quietas. E uma data para trás apaga o período de onde as quotas vinham.
+- Os movimentos não se reescrevem: a escolha é da casa e só o servidor a escreve, por isso uma versão antiga da app não a apaga ao gravar.
+- Com alguém acabado de entrar «desde um dia», «antigas» são as quotas de antes de ele entrar: é o que o ecrã da partilha já prometia («Até à véspera, conta como antes da partilha»). A divisão pode ser a mesma e ainda assim mexer em dinheiro, por isso pede o sim do outro e diz porquê.
+- A frase de quem confirma conta os movimentos que essa conta vê, e não um número guardado na proposta.

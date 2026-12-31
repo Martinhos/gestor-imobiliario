@@ -44,7 +44,13 @@ function quotasEntre(os,raw){
    relativo entre as contas, como nos Saldos (o sharesOf não muda); os de fora
    (comproprietariosFora: null por confirmar, [] não há outros, ou
    [{id, nome, quota}] com a quota em % da casa inteira) abatem à casa toda:
-   a quota fiscal de cada conta é ownerShares × (100 − soma dos de fora)/100. */
+   a quota fiscal de cada conta é ownerShares × (100 − soma dos de fora)/100.
+   Um período pode levar a marca saldos ({ownerIds, ownerShares}): quem mudou
+   as quotas escolheu que os movimentos antigos divididos por quotas ficassem
+   como estavam, e os Saldos contam os desse período por essas quotas
+   (quotasDosSaldos). Sem a marca contam pelas de hoje. A marca leva as quotas
+   por extenso porque nem sempre são as do período: um período antigo sem ela
+   contava pelas que valiam até à mudança. O IRS não a lê. */
 /* Os comproprietários sem conta de um estado, limpos: só os que têm nome e
    quota entre 0 e 100.
    Recebe: v — o fora guardado (null, [] ou a lista).
@@ -56,7 +62,7 @@ function quotasForaLimpos(v){
 }
 /* Os períodos guardados de um imóvel, válidos e por ordem da data em que acabam.
    Recebe: p — o imóvel (aguenta null).
-   Devolve: array de {ate, ownerIds, ownerShares, fora} (cópias rasas). */
+   Devolve: array de {ate, ownerIds, ownerShares, fora, saldos?} (cópias rasas). */
 function quotasPeriodos(p){
   return ((p&&Array.isArray(p.quotasHist))?p.quotasHist:[])
     .filter(e=>e&&typeof e==='object'&&/^\d{4}-\d{2}-\d{2}$/.test(String(e.ate||'')))
@@ -119,18 +125,80 @@ function quotasMudaramNoAno(p,ano){
   });
   return out.sort();
 }
+/* As quotas com que os Saldos contam os movimentos de uma data, quando quem
+   mudou as quotas escolheu que ficassem como estavam (a marca saldos do
+   período que cobre essa data).
+   Recebe: p — o imóvel (aguenta null); data — a data do movimento.
+   Devolve: {ownerIds, ownerShares}, ou null quando contam pelas de hoje (sem
+   a marca, sem data, ou depois do último período). */
+function quotasDosSaldos(p,data){
+  if(!p||!Array.isArray(p.quotasHist)||!p.quotasHist.some(e=>e&&e.saldos))return null;
+  const d=/^\d{4}-\d{2}-\d{2}/.test(String(data||''))?String(data).slice(0,10):'';
+  const e=d?quotasPeriodos(p).find(x=>x.ate>=d):null;
+  return (e&&e.saldos)||null;
+}
+/* As frações de um estado das quotas pelos donos que entram na divisão: a
+   parte de quem já não é dono reparte-se pelos que ficam, na proporção deles
+   (como a saída de um dono faz), para a soma dar sempre o total.
+   Recebe: e — {ownerIds, ownerShares}, ou null; os — os ids dos donos.
+   Devolve: array de frações pela ordem de os, a somar 1; null sem estado, ou
+   quando nenhum deles tinha quota. */
+function quotasPelosDonos(e,os){
+  if(!e)return null;
+  const q=quotasEntre([...new Set((e.ownerIds||[]).filter(x=>typeof x==='string'&&x))],e.ownerShares);
+  const fr=os.map(o=>q[o]||0),tot=sum(fr);
+  return tot>0?fr.map(x=>x/tot):null;
+}
+/* A marca saldos de um período, reduzida às frações: dois períodos com a
+   mesma chave contam os movimentos da mesma maneira.
+   Recebe: e — {ownerIds, ownerShares}, ou nada.
+   Devolve: a chave (texto); '' sem marca. */
+function quotasChaveDosSaldos(e){
+  if(!e)return '';
+  const q=quotasEntre([...new Set((e.ownerIds||[]).filter(x=>typeof x==='string'&&x))],e.ownerShares);
+  return JSON.stringify(Object.keys(q).sort().map(o=>[o,Math.round(q[o]*1e9)]).filter(x=>x[1]));
+}
+/* Os movimentos antigos divididos por quotas que mudam com as quotas novas:
+   os de antes do dia em que elas começam, sem divisão própria, cuja divisão
+   pelos donos (ao cêntimo) é outra com as novas. Os de um período com a marca
+   saldos já têm a escolha feita e ficam de fora. Os de grupo e de «Todos os
+   imóveis» contam pela parte deste imóvel. Só vê os movimentos desta conta.
+   Recebe: p — o imóvel com as quotas que acabam; novo — {ownerIds,
+   ownerShares} das novas; desde — 'AAAA-MM-DD', o primeiro dia delas; entrada
+   (opcional) — true quando respondem a quem acabou de entrar no imóvel: até
+   ao fim do último período, as antigas são as dele.
+   Devolve: os movimentos (array). */
+function quotasMovimentosAntigos(p,novo,desde,entrada){
+  const os=[...new Set(((novo&&novo.ownerIds)||[]).filter(Boolean))].sort(),d=String(desde||'');
+  if(!p||os.length<2||!/^\d{4}-\d{2}-\d{2}$/.test(d))return [];
+  const ult=entrada?quotasPeriodos(p).slice(-1)[0]:null;
+  const novas=quotasPelosDonos(novo,os)||os.map(()=>1/os.length),hoje=quotasPelosDonos(p,os),antes=quotasPelosDonos(ult,os);
+  return db.transactions.filter(t=>{
+    const dia=String(t.date||''),modo=(t.split||{}).mode;
+    if(!dia||dia>=d||(modo&&modo!=='quota')||['income','expense','loan'].indexOf(t.kind)<0)return false;
+    const peso=txPropShare(t,p.id);if(!peso||quotasDosSaldos(p,dia))return false;
+    const velhas=ult&&dia<=ult.ate?antes:hoje;if(!velhas)return false;
+    const c=Math.round(Math.abs(Math.round((Number(t.amount)||0)*100))*peso),a=splitShares(c,velhas),b=splitShares(c,novas);
+    return a.some((x,i)=>x!==b[i]);
+  });
+}
 /* Fecha o período das quotas que acaba antes de desde, sem nuvem (na nuvem é
    o servidor: worker/src/lib/acesso.js:quotasComHistorico, a mesma regra):
    se desde vem depois do último período guardado, o estado antes entra no
    fim com ate = a véspera de desde; se cai dentro de um período guardado (uma
    correção, ou uma mudança com efeitos para trás), esse período acaba na
    véspera e os seguintes saem. Dois períodos seguidos iguais juntam-se.
+   Com os movimentos antigos a ficar como estavam, cada período ainda sem a
+   marca saldos leva as quotas com que eles contavam até aqui.
    Chama-se com o estado de antes de gravar as quotas novas no imóvel.
    Recebe: p — o imóvel (alterado: p.quotasHist); antes — o estado que acaba,
    {ownerIds, ownerShares, fora} (ou um imóvel, com o comproprietariosFora);
-   desde — 'AAAA-MM-DD', o primeiro dia das quotas novas.
+   desde — 'AAAA-MM-DD', o primeiro dia das quotas novas; movimentos
+   (opcional) — o que acontece aos movimentos antigos divididos por quotas:
+   'antigas' (ficam com as que acabam), 'entrada' (ficam com as do último
+   período, as de antes de alguém entrar), ou 'novas' e nada (seguem as de hoje).
    Devolve: o p.quotasHist novo. */
-function quotasFecharPeriodo(p,antes,desde){
+function quotasFecharPeriodo(p,antes,desde,movimentos){
   const lista=quotasPeriodos(p);
   const valido=/^\d{4}-\d{2}-\d{2}$/.test(String(desde||''));
   const ate=valido?addDays(desde,-1):'';
@@ -138,15 +206,19 @@ function quotasFecharPeriodo(p,antes,desde){
   const a=antes||{},fora=a.fora!==undefined?a.fora:a.comproprietariosFora;
   const ids=[...new Set((Array.isArray(a.ownerIds)?a.ownerIds:[]).filter(x=>typeof x==='string'&&x))],sh={};
   ids.forEach(o=>{const v=(a.ownerShares||{})[o];if(v!==undefined&&v!==null&&v!==''&&isFinite(Number(v))&&Number(v)>=0)sh[o]=Number(v)});
+  const marca=e=>({ownerIds:(e.ownerIds||[]).slice(),ownerShares:Object.assign({},e.ownerShares)});
+  const ficam=movimentos==='antigas'||movimentos==='entrada',acaba={ownerIds:ids,ownerShares:sh};
+  const deles=movimentos==='entrada'&&lista.length?lista[lista.length-1]:acaba;
+  if(ficam)lista.forEach(e=>{if(!e.saldos)e.saldos=marca(deles)});
   const i=lista.findIndex(e=>e.ate>=ate);
   let out;
-  if(i===-1)out=lista.concat([{ate,ownerIds:ids,ownerShares:sh,fora:quotasForaLimpos(fora)}]);
+  if(i===-1)out=lista.concat([Object.assign({ate,ownerIds:ids,ownerShares:sh,fora:quotasForaLimpos(fora)},ficam?{saldos:marca(acaba)}:{})]);
   else{out=lista.slice(0,i+1);out[i].ate=ate}
   /* dois seguidos iguais: o primeiro sai (o segundo cobre os dois períodos) */
   const fiscal=e=>{const q=quotasEntre([...new Set((e.ownerIds||[]).filter(x=>typeof x==='string'&&x))],e.ownerShares),
     f=quotasForaLimpos(e.fora)||[],k=Math.max(0,100-sum(f.map(x=>x.quota)))/100;
     return JSON.stringify(Object.keys(q).sort().map(o=>[o,Math.round(q[o]*k*1e9)]).filter(x=>x[1]))+'|'+f.map(x=>x.nome.trim()+'|'+Math.round(x.quota*100)).sort().join(';')};
-  p.quotasHist=out.filter((e,k)=>k===out.length-1||fiscal(e)!==fiscal(out[k+1]));
+  p.quotasHist=out.filter((e,k)=>k===out.length-1||fiscal(e)!==fiscal(out[k+1])||quotasChaveDosSaldos(e.saldos)!==quotasChaveDosSaldos(out[k+1].saldos));
   return p.quotasHist;
 }
 // quota-parte (fração 0–1) do proprietário oid no imóvel p; 0 se não for dono.
@@ -181,12 +253,14 @@ function splitShares(total,shares){
    equal (partes iguais), quota (quota-parte), pct/percent (pesos ou percentagens próprias),
    amount (valores certos) ou adjust (um extra por cima da parte igual: ao total tira-se a
    soma dos ajustes, o resto divide-se em partes iguais por todos e cada um soma o seu)
-   Recebe: t — o movimento (objeto; usa t.amount e t.split); p — o imóvel (objeto; pode ser null
+   Pelas quotas são as de hoje, ou as antigas quando se escolheu que os
+   movimentos dessa data ficassem com elas (quotasDosSaldos).
+   Recebe: t — o movimento (objeto; usa t.amount, t.split e t.date); p — o imóvel (objeto; pode ser null
    e, sem quotas, a divisão cai em partes iguais); os — os ids dos donos (array de strings).
    Devolve: array de cêntimos (inteiros, positivos) por dono, pela ordem de os. */
 function txSplitCents(t,p,os){
   const total=Math.abs(Math.round((Number(t.amount)||0)*100));
-  const shares=sharesOf(p),fr=os.map(o=>shares[o]||0);
+  const shares=sharesOf(p),fr=quotasPelosDonos(quotasDosSaldos(p,t.date),os)||os.map(o=>shares[o]||0);
   const sp=t.split||{},parts=sp.parts||{},get=o=>Math.max(0,Number(parts[o])||0);
   const eq=os.map(()=>1/os.length);
   if(sp.mode==='equal')return splitShares(total,eq);
@@ -447,7 +521,7 @@ function balancesDetail(pid){
     <div class="hint">Quem paga fica a receber a parte dos outros. Quem recebe fica a dever a parte dos outros. Positivo: a receber. Negativo: a pagar.</div>
     <div class="list u-g-7px">${lines.map((l,i)=>({l,saldo:ate[i]})).reverse().map(({l,saldo})=>{return `<div class="card tap u-p-10px-12px" data-click="txView('${jsq(l.t.id)}')">
       <div class="row-between"><b class="u-minw-0 u-ov-hidden u-to-ellipsis u-ws-nowrap">${esc(l.t.label)}</b><span class="small u-fx-0-0-auto">${dPT(l.t.date)}</span></div>
-      <div class="small">${l.t.kind==='settle'?nm(l.t.paidBy)+' → '+nm(l.t.toId):(KIND[l.t.kind]||{}).short+' · '+(isIn(l.t.kind)?'recebeu ':'pagou ')+nm(l.t.paidBy)+(splitLabel(l.t)?' · '+splitLabel(l.t):' · quotas')}${!pid?' · '+esc(l.p.name):''} · <b>${euro2(l.t.amount)}</b></div>
+      <div class="small">${l.t.kind==='settle'?nm(l.t.paidBy)+' → '+nm(l.t.toId):(KIND[l.t.kind]||{}).short+' · '+(isIn(l.t.kind)?'recebeu ':'pagou ')+nm(l.t.paidBy)+(splitLabel(l.t)?' · '+splitLabel(l.t):quotasDosSaldos(l.p,l.t.date)?' · quotas antigas':' · quotas')}${!pid?' · '+esc(l.p.name):''} · <b>${euro2(l.t.amount)}</b></div>
       <div class="chips u-mt-6px">${ids.map(o=>`<span class="badge grey">${nm(o)} <b class="${l.eff[o]>0?'pos':l.eff[o]<0?'neg':''}">${l.eff[o]?(l.eff[o]>0?'+':'−')+euro2(Math.abs(l.eff[o])/100):'—'}</b> · saldo ${euro2(saldo[o]/100)}</span>`).join('')}</div></div>`}).join('')}</div>
     <div class="hint">«Saldo» é o acumulado até esse movimento: positivo a receber, negativo a pagar. Toca num movimento para o editar.</div></div>`,
     `<button class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>`);

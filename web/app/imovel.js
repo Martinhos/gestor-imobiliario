@@ -77,9 +77,11 @@ function propModal(id){
          a primeira resposta com donos de fora já disse desde quando no formulário (N019) */
       const muda=guardado?imvComoMudamAsQuotas(guardado,pForm):'';
       const primeira=!!guardado&&!Array.isArray(guardado.comproprietariosFora)&&Array.isArray(pForm.comproprietariosFora)&&pForm.comproprietariosFora.length>0;
-      if(muda&&primeira)imvFecharQuotas(pForm,guardado,q1.desde);
+      /* fecha o período com a escolha dos movimentos antigos (se os há) e grava (KAN-580) */
+      const comMovimentos=desde=>imvPerguntarMovimentos({p:guardado,novo:pForm,desde},m=>{imvFecharQuotas(pForm,guardado,desde,m);imvGravarFormulario(id)});
+      if(muda&&primeira)return comMovimentos(q1.desde);
       else if(muda==='paraTras')imvFecharQuotas(pForm,guardado,'');
-      else if(muda==='comData')return imvPerguntarDesde(desde=>{imvFecharQuotas(pForm,guardado,desde);imvGravarFormulario(id)});
+      else if(muda==='comData')return imvPerguntarDesde(comMovimentos);
       /* um imóvel novo cujos donos de fora começaram num dia: até à véspera, só os da app */
       if(!guardado&&q1.desde)imvFecharQuotas(pForm,{ownerIds:pForm.ownerIds||[],ownerShares:pForm.ownerShares||{},comproprietariosFora:null},q1.desde);
       imvGravarFormulario(id);
@@ -3086,16 +3088,17 @@ function imvComoMudamAsQuotas(antes,novo){
    véspera de desde, e o último período igual ao novo sai. Sem desde, os de
    fora acabados de confirmar valem também nos períodos por confirmar.
    Recebe: p — o imóvel do formulário (alterado: p.quotasHist); antes — o
-   guardado; desde — 'AAAA-MM-DD', ou '' para «vale para trás».
+   guardado; desde — 'AAAA-MM-DD', ou '' para «vale para trás»; movimentos
+   (opcional) — a escolha dos movimentos antigos (imvPerguntarMovimentos).
    Devolve: o p.quotasHist novo. */
-function imvFecharQuotas(p,antes,desde){
+function imvFecharQuotas(p,antes,desde,movimentos){
   if(!desde){
     p.quotasHist=(p.quotasHist||[]).map(e=>e&&e.fora===null?Object.assign({},e,{fora:p.comproprietariosFora}):e);
     return p.quotasHist;
   }
-  quotasFecharPeriodo(p,imvEstadoQuotas(antes),desde);
-  const l=p.quotasHist;
-  if(l.length&&imvChaveQuotas(l[l.length-1])===imvChaveQuotas(imvEstadoQuotas(p)))l.pop();
+  quotasFecharPeriodo(p,imvEstadoQuotas(antes),desde,movimentos);
+  const l=p.quotasHist,u=l[l.length-1];
+  if(u&&imvChaveQuotas(u)===imvChaveQuotas(imvEstadoQuotas(p))&&(!u.saldos||quotasChaveDosSaldos(u.saldos)===quotasChaveDosSaldos(p)))l.pop();
   return p.quotasHist;
 }
 /* O que está mal no dia em que as quotas novas começam: tem de ser um dia,
@@ -3123,6 +3126,72 @@ function imvPerguntarDesde(seguir){
     closeModal();seguir(d);
   };
 }
+/* As duas escolhas para os movimentos antigos divididos por quotas, escritas
+   pelo que fazem ao dinheiro (KAN-580): a 1.ª é a que não mexe em nada.
+   Recebe: n — quantos são; entrada — true quando alguém acabou de entrar no imóvel.
+   Devolve: [[valor, título, frase]]. */
+function imvEscolhasDosMovimentos(n,entrada){
+  const um=n===1;
+  return [['ficam',um?'Fica com as quotas antigas':'Ficam com as quotas antigas',
+      entrada?(um?'Conta':'Contam')+' como antes da partilha: quem entrou agora não tem nada a pagar nem a receber por '+(um?'ele.':'eles.')
+        :'O que cada um tem a pagar ou a receber por '+(um?'ele':'eles')+' não muda.'],
+    ['passam',um?'Passa às quotas novas':'Passam às quotas novas',
+      (um?'Volta a dividir-se':'Voltam a dividir-se')+', e o que cada um tem a pagar ou a receber por '+(um?'ele':'eles')+' muda.']];
+}
+/* A escolha da pergunta dos movimentos antigos que está aberta. */
+let _imvMovs='ficam';
+/* O que acontece aos movimentos antigos divididos por quotas quando as
+   quotas mudam (KAN-580): diz quantos são e pergunta se ficam com as antigas
+   (por omissão) ou passam às novas. Sem nenhum que mude, ou sem um dia (as
+   quotas valem «desde sempre»), segue sem perguntar.
+   Recebe: o — {p: o imóvel com as quotas que acabam, novo: {ownerIds,
+   ownerShares}, desde: 'AAAA-MM-DD', entrada: true quando respondem a quem
+   acabou de entrar (as antigas são as de antes), aEntrar: true quando a
+   pessoa entra ao guardar, nome: o do imóvel, para o título}; seguir —
+   função chamada com 'antigas', 'entrada', 'novas', ou '' sem pergunta.
+   Devolve: nada — abre a pergunta, ou segue. */
+function imvPerguntarMovimentos(o,seguir){
+  const n=o.desde&&o.desde!=='sempre'?quotasMovimentosAntigos(o.p,o.novo,o.desde,o.entrada).length:0;
+  const nova=!!(o.entrada||o.aEntrar),nuvem=!!(window.CW&&CW.user);
+  /* com os Movimentos desligados nesta conta não se sabe se os há: ficam como estavam, e os outros veem-no antes de confirmarem */
+  if(!n)return seguir(o.desde&&o.desde!=='sempre'&&nuvem&&!nova&&!servicoLigado('transactions')?'antigas':'');
+  _imvMovs='ficam';
+  openModal('Movimentos antigos'+(o.nome?' · '+o.nome:''),`<div class="form">
+    <div class="hint" id="imv_movsL">${n===1?'Há <b>1 movimento</b>':'Há <b>'+n+' movimentos</b>'} de antes de ${dPT(o.desde)} ${n===1?'dividido por quotas. O que lhe acontece?':'divididos por quotas. O que lhes acontece?'}</div>
+    <div class="seg" id="imv_movs" role="radiogroup" aria-labelledby="imv_movsL">${imvEscolhasDosMovimentos(n,nova).map(([v,b,s])=>
+      `<button type="button" class="opt${v===_imvMovs?' on':''}" role="radio" aria-checked="${v===_imvMovs}" data-v="${v}" data-toca="rascunho" data-click="imvMovimentosEscolher('${v}')"><b>${b}</b><small>${s}</small></button>`).join('')}</div>
+    <div class="hint">Os desse dia em diante contam pelas quotas novas. O IRS não muda com esta escolha.${nuvem?' Os outros donos veem-na antes de confirmarem.':''}</div></div>`);
+  onSave=()=>{const v=_imvMovs;closeModal();seguir(v==='passam'?'novas':nova?'entrada':'antigas')};
+}
+/* Marca uma das escolhas da pergunta dos movimentos antigos, sem repintar.
+   Recebe: v — 'ficam' ou 'passam'.
+   Devolve: nada. */
+function imvMovimentosEscolher(v){
+  _imvMovs=v==='passam'?'passam':'ficam';
+  const g=document.getElementById('imv_movs');if(!g)return;
+  Array.from(g.querySelectorAll('[role="radio"]')).forEach(b=>{const on=b.getAttribute('data-v')===_imvMovs;b.classList.toggle('on',on);b.setAttribute('aria-checked',String(on))});
+}
+/* O que uma proposta faz aos movimentos antigos divididos por quotas, para
+   quem a vai confirmar (e para quem a fez). O número é o dos movimentos que
+   esta conta vê; sem nenhum, a frase não o diz. Com a divisão igual à de hoje,
+   diz porque é que se pede a confirmação.
+   Recebe: p — o imóvel, com as quotas de hoje; prp — a proposta ({shares, desde, movimentos}).
+   Devolve: o texto (por escapar), ou '' quando a proposta não traz a escolha. */
+function imvFraseDosMovimentos(p,prp){
+  const m=prp&&prp.movimentos;if(!p||['antigas','entrada','novas'].indexOf(m)<0)return '';
+  const dia=dataExiste(prp.desde)?prp.desde:today();
+  const n=quotasMovimentosAntigos(p,{ownerIds:p.ownerIds,ownerShares:prp.shares},dia,m==='entrada').length,um=n===1;
+  const igual=m==='entrada'&&imvPropostaSemMudanca(p,Object.assign({},prp,{movimentos:''}));
+  return (um?'O movimento':n?'Os '+n+' movimentos':'Os movimentos')+' de antes de '+dPT(dia)+(um?' dividido':' divididos')+' por quotas '
+    +(m==='novas'?(um?'passa':'passam')+' às quotas novas: o que cada um tem a pagar ou a receber por '+(um?'ele':'eles')+' muda.'
+      :m==='entrada'?(um?'fica':'ficam')+' como antes da partilha.':(um?'fica':'ficam')+' com as quotas antigas.')
+    +(igual?' A divisão é a mesma: pede-se a confirmação porque muda o que cada um tem a pagar ou a receber por '+(um?'ele.':'eles.'):'');
+}
+/* O último período das quotas acabou por alguém ter entrado no imóvel (a
+   marca entrada, que só vem no estado do servidor)?
+   Recebe: hid — o id do imóvel; quem — os ids de quem pode ter entrado.
+   Devolve: true se sim. */
+function imvHaEntrada(hid,quem){return typeof entradasPorResponder==='function'&&entradasPorResponder([hid],quem||[]).length>0}
 /* O cartão das quotas na ficha do dono (D08, D29): cada conta e cada dono
    fora da app com a sua quota da casa toda (saldos.js:quotasFiscais), desde
    quando valem, se os de fora estão por confirmar, a proposta pendente, e o
@@ -3286,10 +3355,13 @@ function imvQuotasDaProposta(live,parts,prp,myId){
   const traz=!!prp&&Object.prototype.hasOwnProperty.call(prp,'fora');
   const prpFora=traz?quotasForaLimpos(prp.fora):fora,prpRel=prp?quotasEntre(parts,prp.shares||{}):{};
   const fator=Math.max(0,100-sum((prpFora||[]).map(f=>f.quota)))/100;
+  /* a divisão é a de hoje, e só se confirma o que acontece aos movimentos antigos: sem «50% → 50%» */
+  const seta=!!prp&&!imvPropostaSemMudanca(live,Object.assign({},prp,{movimentos:''})),movs=imvFraseDosMovimentos(live,prp);
   return parts.map(u=>{const o=owner(u)||{name:u};
-    return `<div class="stat"><span>${esc(o.name)}${u===myId?' (tu)':''}</span><b class="num">${pct(q[u]||0,0)}${prp?` <span class="u-c-v-warn">→ ${imvQuotaTexto((prpRel[u]||0)*fator)}</span>`:''}</b></div>`}).join('')
+    return `<div class="stat"><span>${esc(o.name)}${u===myId?' (tu)':''}</span><b class="num">${pct(q[u]||0,0)}${seta?` <span class="u-c-v-warn">→ ${imvQuotaTexto((prpRel[u]||0)*fator)}</span>`:''}</b></div>`}).join('')
     +imvForaLinhasNuvem(fora)+(traz?imvForaLinhasNuvem(prpFora,true):'')
-    +(prp&&prp.desde?`<div class="hint">${prp.desde==='sempre'?'Valem também para trás: já era assim.':'Valem desde '+dPT(prp.desde)+'.'}</div>`:'');
+    +(prp&&prp.desde?`<div class="hint">${prp.desde==='sempre'?'Valem também para trás: já era assim.':'Valem desde '+dPT(prp.desde)+'.'}</div>`:'')
+    +(movs?`<div class="hint">${esc(movs)}</div>`:'');
 }
 /* A proposta pendente deixa as quotas de hoje como estão? As mesmas frações
    da casa de cada conta, com a folga de arredondamento do servidor (0,05
@@ -3297,10 +3369,12 @@ function imvQuotasDaProposta(live,parts,prp,myId){
    regra do worker/src/rotas/casas.js:propostaSemMudanca, que desde o
    KAN-127-7 já não guarda uma assim. As que lá ficaram de antes (o «50/50 →
    50/50» de uma partilha a meias) não se mostram: não há nova divisão nenhuma.
-   Recebe: p — o imóvel; prp — a proposta ({shares, fora?}), ou nada.
+   A que põe os movimentos antigos como antes de alguém entrar muda o que cada
+   um deve, e confirma-se mesmo com a divisão igual (KAN-580).
+   Recebe: p — o imóvel; prp — a proposta ({shares, fora?, movimentos?}), ou nada.
    Devolve: true quando não muda nada; false sem proposta ou quando muda. */
 function imvPropostaSemMudanca(p,prp){
-  if(!p||!prp||!prp.shares)return false;
+  if(!p||!prp||!prp.shares||prp.movimentos==='entrada')return false;
   const ids=[...new Set(((p.ownerIds)||[]).filter(x=>typeof x==='string'&&x))];
   const a=quotasEntre(ids,p.ownerShares||{}),b=quotasEntre(ids,prp.shares||{});
   if(ids.some(u=>Math.abs((a[u]||0)-(b[u]||0))>0.0005))return false;
@@ -3547,6 +3621,9 @@ function imvPropostaAbrir(hid,fromShare){
     }
     if(typeof enviarProposta!=='function')return toast('Essa ação não está disponível.');
     const um=parts.length<2;
+    /* o que acontece aos movimentos antigos divididos por quotas, se os há (KAN-580) */
+    imvPerguntarMovimentos({p:live,novo:{ownerIds:parts,ownerShares:shares},desde:extra.desde,entrada:entrada&&imvHaEntrada(hid,parts)},m=>{
+    if(m)extra.movimentos=m;
     enviarProposta(hid,shares,extra)
       .then(r=>{
         closeModal();
@@ -3556,6 +3633,7 @@ function imvPropostaAbrir(hid,fromShare){
         imvProximaProposta();
       })
       .catch(e=>toast(e.message));
+    });
   };
 }
 /* Num imóvel que não criei, «Apagar» é sair dele: com sessão (a nuvem traz o

@@ -502,8 +502,7 @@ export async function rotasEstado(c) {
     let proposals = [];
     if (houseIds.length) {
       proposals = (await inChunks(houseIds,
-        `SELECT p.house_id, p.proposed_by, p.shares, p.approvals, p.created_at, p.fora, p.desde,
-                u.name AS proposer_name
+        `SELECT p.*, u.name AS proposer_name
            FROM share_proposals p JOIN users u ON u.id = p.proposed_by
           WHERE p.house_id IN ({IN})`)).map((p) => {
         const onde = 'share_proposals ' + p.house_id;
@@ -524,6 +523,8 @@ export async function rotasEstado(c) {
           desde: typeof p.desde === 'string' && p.desde ? p.desde : null,
         };
         if (fora !== undefined) out.fora = fora;
+        // o que a proposta faz aos movimentos antigos divididos por quotas (migração 0048)
+        if (typeof p.movimentos === 'string' && p.movimentos) out.movimentos = p.movimentos;
         return out;
       }).filter(Boolean);
     }

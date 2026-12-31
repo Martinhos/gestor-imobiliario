@@ -340,9 +340,11 @@ describe('KAN-576 · as quotas, sair e transferir o controlo mudam logo', () => 
     app.CW.proposeShares('H1');
     campos({ cw_pp_EU: '80', cw_pp_RUI: '20', cwq_desde: '2026-12-15' });
     esp.resposta = () => ({ ok: true, applied: false });
+    app.onSave();
+    assert.equal(esp.modais.at(-1).t, 'Movimentos antigos', 'há um movimento de antes: pergunta primeiro');
     await naHora(esp, () => app.onSave());
     const pr = st().proposals.find((x) => x.houseId === 'H1');
-    assert.deepEqual(simples([st().proposals.length, pr.proposedBy, pr.shares, pr.approvals, pr.desde]), [1, 'EU', { EU: 80, RUI: 20 }, ['EU'], '2026-12-15']);
+    assert.deepEqual(simples([st().proposals.length, pr.proposedBy, pr.shares, pr.approvals, pr.desde, pr.movimentos]), [1, 'EU', { EU: 80, RUI: 20 }, ['EU'], '2026-12-15', 'antigas']);
   });
 
   test('sair de um imóvel tira-o da lista, com tudo o que é dele', async () => {

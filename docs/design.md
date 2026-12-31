@@ -7892,7 +7892,27 @@ os escreve (worker/src/lib/permissoes.js:projetarCasa,
 worker/src/lib/permissoes.js:fundirCasa). O saldos.js:quotasFiscais dá a
 quota de cada um num dia, com quem saiu a contar nos dias em que era dono; a
 Declaração conta com ela, movimento a movimento
-(fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje.
+(fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje, menos nos
+períodos com a marca `saldos` (a seguir).
+
+**Os movimentos antigos quando as quotas mudam.** Se há movimentos de antes
+do dia em que as quotas novas começam, divididos por quotas, e a divisão
+deles muda mesmo ao cêntimo (saldos.js:quotasMovimentosAntigos), a app diz
+quantos são e pergunta o que lhes acontece (imovel.js:imvPerguntarMovimentos):
+ficam com as quotas antigas, por omissão, ou passam às novas. Sem nenhum, ou
+com «desde sempre», não pergunta. A escolha vai na proposta
+(`share_proposals.movimentos`: 'antigas', 'entrada' ou 'novas'), quem
+confirma lê-a com o número dos que vê (imovel.js:imvFraseDosMovimentos), e só
+se aplica com a proposta. Os movimentos não se reescrevem: cada período que
+fica por trás do dia novo leva `saldos` ({ownerIds, ownerShares}), as quotas
+com que os Saldos contam os movimentos dele (saldos.js:quotasDosSaldos,
+worker/src/lib/acesso.js:quotasComHistorico). Um período já marcado não muda
+com a escolha seguinte. Se quem tinha quota saiu, a parte dele reparte-se
+pelos que ficam, na proporção deles, e a soma dá sempre o total. Quando a
+pergunta é sobre quem acabou de entrar «desde um dia», as antigas são as de
+antes de ele entrar ('entrada'), e a proposta espera pelo sim dele mesmo com
+a divisão igual (worker/src/rotas/casas.js:propostaSemMudanca). O IRS não lê
+a marca.
 
 **O perfil de quem partilha.** O perfil completo de uma pessoa (NIF, Cartão de
 Cidadão, nascimento, morada fiscal, telemóvel) só vai a quem ela escolheu: o
