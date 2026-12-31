@@ -79,7 +79,7 @@ describe('a lista dos modelos de base', () => {
   const app = montar('2026-11-26');
   const L = json(app.MODELOS_CENARIOS.map((m) => ({ id: m.id, nome: m.nome, descricao: m.descricao, f: typeof m.construir, base: m.base })));
   const DE_BASE = ['exemplo', 'vazio', 'prejuizo', 'isencoes-6h-6f', 'reducao', 'reducao-terminada', 'renda-dezembro', 'email-por-confirmar'];
-  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez', 'reembolso-seguro', 'comunicacao-antiga'];
+  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez', 'reembolso-seguro', 'comunicacao-antiga', 'recebido-a-meio'];
 
   test('cada um é {id, nome, descricao, construir}, com ids estáveis e sem repetir', () => {
     assert.deepEqual(L.map((m) => m.id), DE_BASE.concat(DOS_TICKETS));
@@ -552,6 +552,19 @@ for (const hoje of DIAS) {
       const nao = r.avisos.find((a) => /despesas de \d{4} .* não contam nos gastos/.test(a.texto));
       assert.ok(nao, 'o aviso das despesas que a AT não aceita');
       assert.equal(nao.acaoTexto, 'Confirmar as 4');
+    });
+
+    test('«Imóvel recebido a meio do ano» (KAN-572): as rendas são de antes da parte, e a página di-lo', () => {
+      const { app, T: A, d, r } = cenario(hoje, 'recebido-a-meio');
+      assert.equal(d.transactions.filter((t) => t.kind === 'income').length, 6, 'as rendas de janeiro a junho');
+      assert.equal(r.linhas.length, 0, 'nada no Anexo F');
+      const sem = json(app.fiscoContratosSemRendas(r));
+      assert.equal(sem.length, 1);
+      assert.equal(sem[0].rendasSemParte, 6);
+      assert.equal(sem[0].parteDesde, A + '-07-01');
+      const t = app.vFisco().replace(/<[^>]+>/g, '');
+      assert.match(t, new RegExp('tem 6 rendas em ' + A + ' de quando não tinhas parte no imóvel: não entram no teu IRS\\. A tua parte começa a 01/07/' + A));
+      assert.doesNotMatch(t, /nenhuma renda registada/);
     });
   });
 }
