@@ -155,7 +155,7 @@ describe('o modal e a tabbar', () => {
     app.openModal = (t, b) => { corpo = b; };
     app.notifModal();
     app.openModal = openReal;
-    assert.match(corpo, /Atividade nas casas partilhadas/);
+    assert.match(corpo, /<h3>Atualizações<\/h3>/);
     assert.match(corpo, /Visita — Ana/);
     assert.match(corpo, /Maria Costa/);
   });
@@ -399,7 +399,7 @@ describe('quem saiu, no sino e no painel', () => {
     app.CW.state = { departures: null };
     assert.deepEqual(cru(app.notifSaidas()), []);
     assert.equal(app.notifConta(), 0);
-    assert.doesNotMatch(corpoDoSino().corpo, /Atividade nas casas partilhadas/);
+    assert.doesNotMatch(corpoDoSino().corpo, /<h3>Atualizações<\/h3>/);
     app.window.CW = undefined; app.CW = undefined;
     assert.deepEqual(cru(app.notifSaidas()), [], 'numa app sem nuvem');
     monta();
@@ -467,7 +467,7 @@ describe('quem saiu, no sino e no painel', () => {
   test('o modal mostra as duas na atividade, levam à ficha do imóvel, e nada em linha', () => {
     comSaidas([saida('e1', 'colab.sair', 5000), saida('e2', 'casa.sair', 6000, { actorName: 'Rui Costa' })]);
     const { corpo, pe } = corpoDoSino();
-    assert.match(corpo, /<h3>Atividade nas casas partilhadas<\/h3>/);
+    assert.match(corpo, /<h3>Atualizações<\/h3>/);
     assert.match(corpo, /Rui deixou de colaborar em T2 Benfica\./);
     assert.match(corpo, /Rui Costa saiu de T2 Benfica a 01\/01\/1970: a quota que tinha passou para ti, desse dia em diante\./);
     assert.match(corpo, /<button type="button" class="atencao-linha tap" data-toca="camada" data-click="closeModal\(\);notifLerAviso\('e2'\);propView\('P1'\)"><span class="avatar" aria-hidden="true">RC<\/span>/);

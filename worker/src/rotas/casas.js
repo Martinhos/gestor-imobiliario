@@ -510,6 +510,8 @@ export async function rotasCasas(c) {
 
     if (seg[4] === 'reject' && seg.length === 5) {
       await env.DB.prepare('DELETE FROM share_proposals WHERE house_id = ?').bind(houseId).run();
+      // os outros donos leem no sino que a proposta caiu (lib/notificacoes.js)
+      await auditar(env, quemSou(me), 'quotas.recusar', houseId, null);
       return json({ ok: true });
     }
   }

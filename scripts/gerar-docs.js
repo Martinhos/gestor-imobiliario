@@ -55,7 +55,7 @@ const MAPA = [
   { id: 'creditos', titulo: 'Créditos à habitação',
     ficheiros: ['web/app/credito.js', 'web/app/creditos.js', 'web/app/fine.js', 'worker/src/rotas/fine.js', 'worker/src/lib/fine.js'] },
   { id: 'notif', titulo: 'Notificações e sino',
-    ficheiros: ['web/app/notificacoes.js'] },
+    ficheiros: ['web/app/notificacoes.js', 'worker/src/lib/notificacoes.js'] },
   { id: 'vistas', titulo: 'Métricas, gráficos e filtros',
     ficheiros: ['web/app/metricas.js', 'web/app/graficos.js', 'web/app/lista.js', 'web/app/continuidade.js', 'web/app/ambito.js', 'web/app/vistas.js',
       'web/app/painel-geral.js', 'web/app/projecoes.js', 'web/cloud/painel.js', 'web/cloud/filtros.js'] },

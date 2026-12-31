@@ -1,6 +1,7 @@
 // Ligações entre utilizadores e escolha das casas partilhadas.
 import { json, err, body, now, idsDeCasas } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
+import { auditar } from '../lib/auditoria.js';
 import {
   connectionForUser, limparSaida, participantsOf, participantesDeCasas, estadoDasQuotas, redistribuirQuotas,
   fecharQuotasHoje, fecharQuotasNaEntrada, gravarCasa, comCasaFresca, casaMudou, avisoDeSaida, nomesDeContas, nomeDaCasaGuardada,
@@ -8,6 +9,13 @@ import {
 } from '../lib/acesso.js';
 import { servicosDesligados, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
 import { passarSeTodosAceitaram } from './casas.js';
+
+// Quem fez, na forma que o rasto espera.
+// Recebe: me — o utilizador com sessão.
+// Devolve: o objeto que auditar() espera ({ discordId, nome, papeis }).
+function quemSou(me) {
+  return { discordId: me.id, nome: me.name || '', papeis: ['utilizador'] };
+}
 
 /* Os donos (participantes) de cada casa, ANTES de uma mudança que pode tirar
    alguém delas: cortar uma ligação, deixar de partilhar uma casa nela, tirar
@@ -261,7 +269,9 @@ export async function rotasConexoes(c) {
     const conn = await connectionForUser(env, seg[2], me.id);
     if (!conn) return err(404, 'Este convite já não existe. Pede à outra pessoa que te envie outro.');
     if (conn.target_id !== me.id) return err(403, 'Só o utilizador convidado pode aceitar.');
-    await env.DB.prepare("UPDATE connections SET status = 'accepted' WHERE id = ?").bind(conn.id).run();
+    const r = await env.DB.prepare("UPDATE connections SET status = 'accepted' WHERE id = ? AND status <> 'accepted'").bind(conn.id).run();
+    // quem convidou lê no sino que o convite foi aceite (lib/notificacoes.js, KAN-381)
+    if (r.meta && r.meta.changes > 0) await auditar(env, quemSou(me), 'ligacao.aceitar', conn.requester_id, null);
     return json({ ok: true });
   }
 

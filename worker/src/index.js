@@ -289,6 +289,15 @@ export default {
       } catch (e) {
         await registarOp(env, 'autorizacoes', false, String((e && e.message) || e));
       }
+      /* as atualizações do sino vivem 90 dias (lib/notificacoes.js:podarNotificacoes,
+         que nunca lança e tem um teto por passagem) */
+      try {
+        const { podarNotificacoes } = await import('./lib/notificacoes.js');
+        const p = await podarNotificacoes(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'notificacoes', p.ok, p.ok ? p.apagadas + ' atualizações do sino podadas' : 'a poda falhou');
+      } catch (e) {
+        await registarOp(env, 'notificacoes', false, String((e && e.message) || e));
+      }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
       let entregue = null;

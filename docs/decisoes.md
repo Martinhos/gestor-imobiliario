@@ -299,6 +299,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
 - 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
 - 2026-12-31 · «Pedir ajuda» nos avisos de falha (KAN-303)
+- 2026-12-31 · O sino guarda o que já se leu (KAN-381)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7547,3 +7548,20 @@ A frase do aviso vai no texto do pedido tal como a pessoa a leu, com o nome ou o
 contexto, que não se edita, os nomes e os números saem.
 As perguntas novas são duas (permissões e movimentos de vários imóveis). Os outros erros mais prováveis não têm uma resposta que
 sirva a toda a gente, e uma pergunta que não resolve faz perder mais tempo do que o pedido.
+
+## 2026-12-31 · O sino guarda o que já se leu (KAN-381)
+Pedido do Martinho: «No sino
+devem aparecer todas as atualizações aos imóveis, movimentos, créditos, grupos,
+etc do user e tudo o que precisar de ação do user. Todas as notificações push
+também devem aparecer lá». Decidiu que as atualizações são as dos outros e da
+app, e que as lidas ficam 90 dias, a cinzento. Até aqui o que se lia desaparecia.
+
+O registo é uma tabela nova, `notificacoes` (0049), e não a `house_events`: uma
+linha é da casa ou da conta, sem nomes nem valores, e quem a vê decide-se na
+leitura. Assim quem perde o acesso deixa de ver também o que está para trás. As
+quotas, os grupos e os cargos leem-se do rasto das ações, que já os tinha: não se
+escreve duas vezes. Quem muda a mesma parte do mesmo imóvel várias vezes numa hora
+é uma linha, porque a app grava a cada alteração.
+
+A Política ainda não diz que se guarda quem mudou o quê nos imóveis partilhados, nem os 90 dias (a proposta de texto está no
+cartão). Falta decidir, antes do promove, se pede nova aceitação: pelo ponto 15, guardar um dado novo durante um prazo pede-a.
