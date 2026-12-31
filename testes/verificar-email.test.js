@@ -182,7 +182,7 @@ describe('o registo manda o email «Confirma o teu email»', () => {
     assert.equal(c.assunto, 'Confirma o teu email');
     assert.match(c.html, /<h1[^>]*>Confirma o teu email<\/h1>/);
     assert.match(c.html, /Se o botão não abrir, copia esta ligação/);
-    assert.match(c.html, /Se não foste tu a criar esta conta, responde a este email/);
+    assert.match(c.html, /Se não foste tu a criar esta conta, toca em «Não fui eu»/);
     assert.match(c.texto, /Confirmar o email:\nhttps:\/\/app\.rendorium\.com\/\?confirmar=a{64}/);
     assert.doesNotMatch(c.texto, /!/, 'sem pontos de exclamação');
   });

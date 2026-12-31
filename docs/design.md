@@ -6770,6 +6770,23 @@ Abrir a ligação, com ou sem sessão, diz «Email
 confirmado.» e tira a faixa. Os avisos por email (os planeados em atraso) só
 vão para emails confirmados; o email de repor a palavra-passe vai sempre.
 
+O email de confirmar tem dois botões: «Confirmar o email», cobalto, e «Não fui
+eu», só com contorno (correio.js:botaoSecundario), para quem recebeu o email de
+uma conta que não criou (KAN-394). Em texto vão as duas ligações por extenso. O
+«Não fui eu» abre um ecrã por cima de tudo, com ou sem sessão
+(entrada.js:pintarNaoFuiEu), que diz o email da conta e o que vai acontecer. Só
+o toque em «Apagar a conta» apaga: abrir a ligação nunca muda nada, porque há
+leitores de email que abrem todas. No servidor são dois pedidos, os dois com a
+chave no corpo: um só lê (rotas/auth.js:situacaoDoNaoFuiEu), o outro apaga pelo
+caminho de sempre (rotas/auth.js:apagarPorNaoFuiEu, acesso.js:purgeAccount).
+
+A chave é a do email de confirmar, e só serve por usar, dentro dos 7 dias, com
+o email da conta ainda por confirmar e igual ao do envio. Cada outro caso tem a
+sua frase: já confirmado (apaga-se nas Definições, ou escreve-se ao suporte), já
+apagada, há um email mais recente, já não serve. Uma chave inventada e uma velha
+respondem igual. Uma conta a que a equipa mudou o email nunca se apaga por aqui,
+e o email dela, mesmo reenviado, não leva o botão (rotas/auth.js:mudadoPelaEquipa).
+
 Entrar pela Google numa conta de palavra-passe por confirmar confirma-a, e
 remove a palavra-passe e as outras sessões: quem registou um email que não era
 seu não fica com a conta do dono. Quem a tinha criado e quer palavra-passe usa

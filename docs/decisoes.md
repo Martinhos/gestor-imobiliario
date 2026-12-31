@@ -299,6 +299,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · As fotos dos outros não se tornam a enviar (KAN-575)
 - 2026-12-31 · Um grupo partilhado pode voltar a privado, e cada ação mostra-se logo (KAN-574)
 - 2026-12-31 · Colaboradores, partilha e ficha do imóvel: cada ação mostra-se logo (KAN-576)
+- 2026-12-31 · «Não fui eu» no email de confirmar (KAN-394)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7579,3 +7580,8 @@ retrato, e um imóvel que falta parece um apagar. Agora sai, com o retrato e as 
 clientes contra o servidor confirma que não sobe nada: nem um apagar, nem a ficha de um inquilino a tornar-se de quem saiu.
 As quotas põem-se à mão com as funções do formulário sem nuvem, que já tinham a regra do servidor. O mesmo teste compara o que se
 pôs à mão com o que a leitura traz a seguir: têm de ser iguais.
+
+## 2026-12-31 · «Não fui eu» no email de confirmar (KAN-394)
+O Martinho pediu: «Deveria haver um botão que a pessoa deve clicar e avisa logo que não foi ela. Apaga logo a conta». «Logo» é ao
+segundo toque, na página, e não ao abrir a ligação: há programas de email que abrem sozinhos todas as ligações, e uma que apagasse
+sozinha apagava contas verdadeiras. E só com o email por confirmar, para a ligação nunca servir para apagar uma conta em uso.

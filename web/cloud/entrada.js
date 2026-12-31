@@ -1190,6 +1190,149 @@ function chegadaDoEmail(frase, erro, tentativas) {
     });
 })();
 
+/* ---------------- «Não fui eu» (?nao-fui-eu=<64 hex>, KAN-394) ----------------
+   O segundo botão do email de confirmar, para quem recebeu o email de uma
+   conta que não criou. Abre um ecrã por cima de tudo, com ou sem sessão neste
+   aparelho, que diz de que email é a conta e o que vai acontecer; a conta só
+   se apaga com o toque em «Apagar a conta». Abrir a ligação só pergunta ao
+   servidor (worker/src/rotas/auth.js:situacaoDoNaoFuiEu), que não mexe em
+   nada: há leitores de email que abrem sozinhos todas as ligações. */
+
+/* O título de cada desfecho em que a ligação já não apaga a conta, pelo código
+   que o servidor manda no campo erro (worker/src/rotas/auth.js:NAO_FUI_EU). A
+   frase por baixo é a do servidor. */
+var NAO_FUI_EU = {
+  nao_fui_eu_confirmado: 'O email desta conta já está confirmado',
+  nao_fui_eu_apagada: 'Esta conta já foi apagada',
+  nao_fui_eu_substituida: 'Há um email mais recente',
+  nao_fui_eu_velha: 'Esta ligação já não serve',
+};
+
+/* O miolo do ecrã «Não fui eu»: o título, as frases e os botões de cada passo.
+   Recebe: passo — 'espera' (a perguntar ao servidor), 'pergunta', 'apagada',
+   ou 'fim' (a ligação não serve, ou o pedido falhou); o — { email (nos dois do
+   meio), titulo e frase (no fim), outra (verdadeiro quando vale a pena
+   tentar outra vez) }.
+   Devolve: o HTML (texto). */
+function corpoDoNaoFuiEu(passo, o) {
+  o = o || {};
+  var abrir = '<button type="button" class="btn" data-toca="ecra" data-click="CW.fecharNaoFuiEu()">Abrir o Rendorium</button>';
+  var email = '<b class="email-endereco">' + esc(o.email || '') + '</b>';
+  var c = passo === 'espera'
+    ? { titulo: 'Não criaste esta conta?', texto: 'A verificar a ligação…' }
+    : passo === 'pergunta'
+      ? { titulo: 'Não criaste esta conta?',
+        texto: 'Alguém criou uma conta no Rendorium com o teu email, ' + email + '. Se não foste tu, podes apagá-la já.',
+        dica: 'A conta é apagada com tudo o que lá estiver, e quem a criou deixa de conseguir entrar. Não há volta atrás.',
+        botoes: '<button type="button" class="btn danger" id="cwnApagar" data-toca="dados" data-risco="destroi" data-click="CW.apagarNaoFuiEu()">Apagar a conta</button>' +
+          '<button type="button" class="btn" id="cwnManter" data-toca="ecra" data-click="CW.fecharNaoFuiEu()">Fui eu, manter a conta</button>' }
+      : passo === 'apagada'
+        ? { titulo: 'Conta apagada',
+          texto: 'A conta com o email ' + email + ' foi apagada. Quem a criou já não consegue entrar.',
+          dica: 'Não precisas de fazer mais nada. Podes fechar esta página.', botoes: abrir }
+        : { titulo: o.titulo || 'Não foi possível abrir a ligação', texto: esc(o.frase || ''),
+          botoes: (o.outra ? '<button type="button" class="btn primary" data-toca="dados" data-click="CW.verNaoFuiEu()">Tentar outra vez</button>' : '') + abrir };
+  return '<div class="tg-caixa">' +
+    '<span class="tg-ic" aria-hidden="true">' + (passo === 'apagada' ? ic('check', 28) : icCarta(28)) + '</span>' +
+    '<div class="tg-cab"><h1 id="cwnTit" tabindex="-1">' + c.titulo + '</h1><p id="cwnTxt">' + c.texto + '</p></div>' +
+    (c.dica ? '<p class="email-dica">' + c.dica + '</p>' : '') +
+    (c.botoes ? '<div class="tg-botoes">' + c.botoes + '</div>' : '') +
+    '<p id="cwn_err" class="small email-erro" role="alert"></p></div>';
+}
+
+/* Pinta um passo do ecrã «Não fui eu», e cria-o se ainda não existe: o portão
+   do email (estilos.css:.email-portao) por cima da entrada, como a palavra-passe
+   nova (z 230). O foco vai para o título, para o leitor de ecrã o dizer.
+   Recebe: passo e o — os do corpoDoNaoFuiEu.
+   Devolve: nada. */
+function pintarNaoFuiEu(passo, o) {
+  var el = document.getElementById('cwNaoFuiEu');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cwNaoFuiEu';
+    el.className = 'email-portao';
+    el.style.zIndex = '230';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'cwnTit');
+    el.setAttribute('aria-describedby', 'cwnTxt');
+    document.body.appendChild(el);
+    lockScroll(true);
+  }
+  el.innerHTML = corpoDoNaoFuiEu(passo, o);
+  var tit = document.getElementById('cwnTit');
+  if (tit) { tit.style.outline = 'none'; try { tit.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+/* O que se mostra quando o servidor recusa a ligação, ou o pedido não chega lá.
+   Recebe: e — o erro do api (status, erro, message).
+   Devolve: { titulo, frase, outra } para o passo 'fim'. */
+function fimDoNaoFuiEu(e) {
+  if (!e || e.semResposta || !e.status) return { titulo: 'Sem ligação ao servidor', frase: 'Vê se tens internet e tenta outra vez.', outra: true };
+  return { titulo: NAO_FUI_EU[e.erro] || '', frase: e.message || '', outra: e.status === 429 || e.status >= 500 };
+}
+
+/* Pergunta ao servidor o que a ligação «Não fui eu» pode fazer e mostra-o. Não
+   apaga nada. É também o «Tentar outra vez».
+   Recebe: nada (lê CW._naoFuiEu.t, a chave da ligação).
+   Devolve: nada. */
+CW.verNaoFuiEu = function () {
+  if (!CW._naoFuiEu) return;
+  pintarNaoFuiEu('espera');
+  api('POST', '/api/auth/nao-fui-eu', { t: CW._naoFuiEu.t })
+    .then(function (r) { CW._naoFuiEu.email = String((r && r.email) || ''); pintarNaoFuiEu('pergunta', CW._naoFuiEu); })
+    .catch(function (e) { pintarNaoFuiEu('fim', fimDoNaoFuiEu(e)); });
+};
+
+/* O «Apagar a conta» do ecrã «Não fui eu». Enquanto o pedido anda, os botões
+   ficam desligados. Se a sessão deste aparelho era a dessa conta, acaba aqui
+   também, com os dados dela (nucleo.js:encerrarSessao); a de outra conta fica
+   como está. Uma falha passageira diz-se por baixo dos botões, para se poder
+   tocar outra vez.
+   Recebe: nada (lê CW._naoFuiEu).
+   Devolve: nada. */
+CW.apagarNaoFuiEu = function () {
+  var n = CW._naoFuiEu;
+  var b = document.getElementById('cwnApagar'), manter = document.getElementById('cwnManter'), falhou = document.getElementById('cwn_err');
+  if (!n || !b || b.disabled) return;
+  b.disabled = true;
+  if (manter) manter.disabled = true;
+  b.textContent = 'A apagar…';
+  if (falhou) falhou.textContent = '';
+  api('POST', '/api/auth/nao-fui-eu/apagar', { t: n.t })
+    .then(function () {
+      if (CW.user && String(CW.user.email || '').toLowerCase() === n.email.toLowerCase()) encerrarSessao({ apagarDados: true });
+      pintarNaoFuiEu('apagada', n);
+    })
+    .catch(function (e) {
+      var fim = fimDoNaoFuiEu(e);
+      if (!fim.outra) { pintarNaoFuiEu('fim', fim); return; }
+      b.disabled = false;
+      if (manter) manter.disabled = false;
+      b.textContent = 'Apagar a conta';
+      if (falhou) falhou.textContent = (e && e.status ? '' : 'Sem ligação ao servidor. ') + fim.frase;
+    });
+};
+
+/* Sai do ecrã «Não fui eu» para a app: abre-a de novo, já sem a ligação no
+   endereço, e fica o que este aparelho tiver (a entrada, ou a conta aberta).
+   Recebe: nada.
+   Devolve: nada. */
+CW.fecharNaoFuiEu = function () {
+  CW._naoFuiEu = null;
+  location.reload();
+};
+
+/* A chegada pela ligação: a chave sai já da barra de endereço, para não ficar
+   no histórico nem em partilhas, e o ecrã abre. */
+(function () {
+  var m = /[?&]nao-fui-eu=([^&]*)/.exec(location.search);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  CW._naoFuiEu = { t: m[1], email: '' };
+  CW.verNaoFuiEu();
+})();
+
 /* ---------------- aterragem: ?convite=<token>, ?ligar=<token> e ?grupo=<token> ----------------
    A ligação de convite (uso único, com cargo), a ligação de partilha
    (permanente) e a ligação de um grupo partilhado (multi-uso, 7 dias) chegam

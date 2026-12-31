@@ -1116,6 +1116,8 @@ MATRIZ.push(
     ['POST /api/auth/repor', ['POST', '/api/auth/repor', { email: '@A' }], 200, 'repor a palavra-passe de A é pedir o email para A: o pedido fica na conta dele'],
     ['POST /api/auth/repor/confirmar', ['POST', '/api/auth/repor/confirmar', { token: 'f'.repeat(64), password: 'Uma-Passe-2026!' }], 400],
     ['POST /api/auth/confirmar', ['POST', '/api/auth/confirmar', { token: 'f'.repeat(64) }], 400],
+    ['POST /api/auth/nao-fui-eu', ['POST', '/api/auth/nao-fui-eu', { t: 'f'.repeat(64) }], 410],
+    ['POST /api/auth/nao-fui-eu/apagar', ['POST', '/api/auth/nao-fui-eu/apagar', { t: 'f'.repeat(64) }], 410],
     ['GET /api/auth/config', ['GET', '/api/auth/config'], 200],
     ['POST /api/auth/google', ['POST', '/api/auth/google', { credential: 'x' }], 400],
     ['POST /api/auth/google/app', ['POST', '/api/auth/google/app', {}], 400],
