@@ -120,7 +120,7 @@ describe('KAN-173 · o formulário do imóvel e os nomes do INE', () => {
     rede.entregar();
     await assentar();
     assert.deepEqual([el.p_distrito.value, el.p_concelho.value, el.p_freguesia.value], ['Lisboa', 'Lisboa', 'Campo de Ourique']);
-    assert.match(el.imv_lugar.innerHTML, /Freguesia Campo de Ourique · concelho Lisboa · distrito Lisboa\. Preenchido nos Dados registais\./);
+    assert.match(el.imv_lugar.innerHTML, /Freguesia Campo de Ourique · concelho Lisboa · distrito Lisboa\. Preenchido em «Dados oficiais»\./);
     assert.equal(rede.pedidos, 1, 'um pedido só, mesmo com o código escrito antes de chegar');
     assert.deepEqual(avisos, []);
   });

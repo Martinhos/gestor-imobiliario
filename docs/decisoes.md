@@ -296,6 +296,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · «Não fui eu» no email de confirmar (KAN-394)
 - 2026-12-31 · Terminar um contrato num dia que ainda vem (KAN-577)
 - 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
+- 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7521,3 +7522,8 @@ O Martinho perguntou se há um papel assinado por todos para entregar nas Finan�
 - **O motivo «por acordo» não existe** no Anexo F para um arrendamento (só para o direito real de habitação duradoura). Por isso a folha do «Terminar» não adivinha: oferece o documento quando o dia é antes do prazo e o motivo não é o fim dele. A folha também não diz que a redução da taxa se mantém: não há posição das Finanças sobre um acordo pedido pelo senhorio.
 - **Não se oferece** fora de Portugal, no direito real de habitação duradoura, num contrato que ainda não começou nem num que acabou no fim do prazo.
 - **Nada fica gravado.** Guardar o papel assinado é o anexo do contrato.
+
+## 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
+O Martinho escreveu: «Fica estranho. Arranja outro nome mais comum/normal».
+
+- «Dados oficiais» e não «Dados da caderneta»: a descrição predial vem do registo, a licença da câmara, o certificado da ADENE. «Documentos do imóvel» confundia-se com os anexos, «Dados do imóvel» não dizia nada.

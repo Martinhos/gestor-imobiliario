@@ -1,7 +1,7 @@
 /* ================= FREGUESIAS · O LUGAR PELO CÓDIGO =================
    O distrito, o concelho e o nome da freguesia de um código de freguesia da
    AT (6 caracteres: distrito 2, concelho 2, freguesia 2) — o que o formulário
-   do imóvel escreve sozinho nos Dados registais (imovel.js:imvLugarPreencher).
+   do imóvel escreve sozinho nos «Dados oficiais» (imovel.js:imvLugarPreencher).
 
    O código da AT é o DICOFRE do INE: o «Código da divisão administrativa
    (distritos/municípios/freguesias)» do Sistema de Metainformação, versão
