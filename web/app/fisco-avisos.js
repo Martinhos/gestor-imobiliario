@@ -2238,7 +2238,7 @@ function fiscoAvisos(r){
      «É uma indemnização» (um movimento ao meu alcance) e «Fechar», que só
      esconde. Os escondidos pelo «Fechar» (fiscoAvSeparaNaoE) fazem um aviso à
      parte, escondido: o cartão põe-no nos vistos, e o PDF, o CSV e o texto
-     levam-no, como os do «Já vi». Um reembolso novo faz o seu aviso sozinho */
+     levam-no, como os cinzentos. Um reembolso novo faz o seu aviso sozinho */
   const avisoDoSeguro=(ds,comSeguro)=>{
     const g2=fiscoAvSeparaNaoE(ano,ds);
     [[g2.ver,false],[g2.escondidos,true]].forEach(([g,oculto])=>{
