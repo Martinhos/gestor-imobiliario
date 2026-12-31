@@ -505,7 +505,8 @@ describe('KAN-570: quem salta uma versão dos Termos vê também o que mudou na 
     listas.forEach((l) => l.push(NOVA));
     try { return await f(); } finally { listas.forEach((l) => l.pop()); }
   };
-  const ANTIGAS = globalThis.LEGAL.mudancas[0].linhas;
+  // as linhas de todas as versões, da mais recente para a mais antiga, e só as da primeira
+  const ANTIGAS = globalThis.LEGAL.muda, DEZEMBRO = globalThis.LEGAL.mudancas[0].linhas;
 
   test('a lista acaba na versão em vigor, e as versões sobem', () => {
     const v = globalThis.LEGAL.mudancas.map((m) => m.versao);
@@ -517,7 +518,8 @@ describe('KAN-570: quem salta uma versão dos Termos vê também o que mudou na 
   test('as linhas são as posteriores à versão aceite, as mais recentes primeiro', () => comMaisUma(() => {
     const L = globalThis.LEGAL;
     assert.deepEqual(L.mudaDesde('2026-11-28'), [...NOVA.linhas, ...ANTIGAS]);
-    assert.deepEqual(L.mudaDesde('2026-12-26'), NOVA.linhas);
+    assert.deepEqual(L.mudaDesde(L.version), NOVA.linhas);
+    assert.deepEqual(L.mudaDesde('2026-12-26'), [...NOVA.linhas, ...ANTIGAS.slice(0, ANTIGAS.length - DEZEMBRO.length)]);
     assert.deepEqual(L.mudaDesde('2027-03-01'), []);
     assert.deepEqual(L.mudaDesde(null), [...NOVA.linhas, ...ANTIGAS]);
   }));
@@ -547,9 +549,9 @@ describe('KAN-570: quem salta uma versão dos Termos vê também o que mudou na 
       await env.DB.prepare('UPDATE users SET terms_version = ?, email_verified_at = 1 WHERE id = ?').bind(v, c.id).run();
     }
     assert.equal((await avisarTermos(env, Date.UTC(2027, 2, 2, 9), 20, { pausa: 0 })).enviados, 2);
-    for (const e of enviados) assert.ok(e.text.includes(NOVA.linhas[0]) && e.text.includes(ANTIGAS[0]));
-    // e quem aceitou a de dezembro recebe só a de março, no texto e no HTML
-    for (const t of versoes(cartaTermos({}, '2026-12-26'))) {
+    for (const e of enviados) assert.ok(e.text.includes(NOVA.linhas[0]) && e.text.includes(ANTIGAS[0]) && e.text.includes(DEZEMBRO[0]));
+    // e quem aceitou a última recebe só a de março, no texto e no HTML
+    for (const t of versoes(cartaTermos({}, globalThis.LEGAL.version))) {
       assert.ok(t.includes(NOVA.linhas[0]) && !t.includes(ANTIGAS[0]), t);
     }
   }));
@@ -571,25 +573,11 @@ describe('KAN-279: os documentos explicam as siglas e os termos técnicos', () =
     assert.ok(T.includes('«Conta apagada» nas referências') && P.includes('o nome passa a «Conta apagada»'));
   });
 
-  test('/termos e /privacidade abrem com a última alteração e o que mudou', async () => {
-    for (const [qual, frase] of [['termos', 'Os teus direitos e deveres não mudaram.'], ['privacidade', 'O que fazemos com os teus dados não mudou.']]) {
+  test('/termos e /privacidade abrem com a data da versão em vigor', async () => {
+    for (const qual of ['termos', 'privacidade']) {
       const t = visivel(await paginaLegal(qual, {}).text());
-      assert.ok(t.includes('Em vigor desde 26/12/2026. Última alteração: 27/12/2026.') && t.includes(frase), t.slice(0, 600));
+      assert.ok(t.includes('Em vigor desde ' + L.version.split('-').reverse().join('/') + '.'), t.slice(0, 600));
     }
-  });
-
-  test('a versão não sobe: quem aceitou a de 26/12/2026 não volta ao ecrã nem entra no email', async () => {
-    assert.equal(L.version, '2026-12-26');
-    assert.equal(TERMS_VERSION, '2026-12-26');
-    const env = ambiente({ RESEND_API_KEY: 'k', ENV_NAME: undefined });
-    const A = await conta(env, 'Ana');
-    await env.DB.prepare("UPDATE users SET terms_version = '2026-12-26', email_verified_at = 1 WHERE id = ?").bind(A.id).run();
-    const me = await (await pedir(env, A, '/api/me')).json();
-    assert.equal(me.terms, me.termsCurrent, 'é esta a comparação que abre o ecrã (entrada.js)');
-    let saiu = 0;
-    globalThis.fetch = async () => { saiu++; return new Response('{}', { status: 200 }); };
-    assert.equal((await avisarTermos(env, Date.UTC(2027, 0, 5, 9), 20, { pausa: 0 })).tentados, 0);
-    assert.equal(saiu, 0);
   });
 });
 

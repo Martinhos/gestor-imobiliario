@@ -125,8 +125,33 @@ assumas que o destinatário final é o que passaste.
 ## Mudar o legal.js implica subir a versão
 Qualquer alteração de substância aos termos ou à privacidade exige subir
 `VERSION` no web/legal.js E `TERMS_VERSION` no worker/src/lib/http.js
-(iguais). É isso que faz a app pedir nova aceitação a toda a gente — o
-mecanismo prometido na secção de alterações dos próprios termos.
+(iguais). É isso que avisa toda a gente e faz a versão nova valer 30 dias
+depois: ver «Uma versão nova dos Termos».
+
+### Uma versão nova dos Termos (worker/src/lib/termos.js, KAN-582)
+Desde a versão de 31/12/2026 (`TERMOS_PASSAGEM`), a aceitação não se volta a
+pedir: quem continua a usar a app 30 dias depois do aviso aceita a versão nova.
+Antes de publicar uma:
+- **Precisa de um sim?** Cobrar, mudar as condições do ponto 9 da Política ou
+  tratar dados para um fim que pede consentimento não vão pelo uso. Para as duas
+  primeiras, sobe também a `TERMOS_PASSAGEM`, e a app volta a pedir a aceitação.
+- **A razão cabe no ponto 11 dos Termos?** Se não cabe, a mudança não se pode
+  impor pelo uso.
+- **O texto anterior continua à mão.** Ainda vale 30 dias para quem já tem conta,
+  e o que se publica é o novo: os dois documentos têm de trazer a ligação para a
+  versão anterior (o testes/termos-pelo-uso.test.js falha sem ela).
+- **Nunca se escreve `terms_version` pelo uso.** Essa coluna é o toque em
+  «Aceitar»; o uso vai em `termos_usados`, e a hora em `termos_usados_em`. Por
+  isso um portão novo do género `terms_version >= X`, com X depois da
+  `TERMOS_PASSAGEM`, nunca abre a quem aceitou pelo uso.
+- **Uma mudança que tem de valer já** (a lei, a segurança, ou só a favor da
+  pessoa) não tem caminho no código: uma versão nova dá sempre os 30 dias, e
+  subir só a ALTERADA não avisa ninguém. Decide-se caso a caso, com o aviso.
+- **A `VERSAO_MINIMA` tem de ser 152 ou mais.** Uma app mais antiga compara a
+  versão aceite com a de agora e pede a aceitação em vez de avisar.
+- **A data é a do dia do promove**, em todo o lado: `VERSION`, `TERMS_VERSION`, a
+  última entrada da `MUDA`, o REGISTO do testes/legal-privacidade-datas.test.js e,
+  enquanto a de 31/12/2026 não chegar à produção, a `TERMOS_PASSAGEM`.
 
 ## Um colaborador nunca entra em participants
 `canAccessHouse`/`participantsOf` (worker/src/lib/acesso.js) significam

@@ -1742,7 +1742,7 @@ render = function () {
     return r;
   };
 });
-['acceptLegal', 'acceptTerms', 'guiaFechar'].forEach(function (nome) {
+['acceptLegal', 'acceptTerms', 'termosVistos', 'guiaFechar'].forEach(function (nome) {
   var antes = window.CW && CW[nome];
   if (typeof antes !== 'function') return;
   CW[nome] = function () {

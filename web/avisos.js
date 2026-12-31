@@ -27,6 +27,28 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 152,
+    data: '2026-12-31',
+    titulo: 'As novidades da app, agora por email',
+    seccoes: [
+      {
+        titulo: 'Emails',
+        afeta: ['conta'],
+        itens: [
+          'Quando sai uma versão nova, recebes um email com o que mudou. Desligas em Definições → Novidades por email, ou na ligação de cada email, sem iniciar sessão.',
+        ],
+      },
+      {
+        titulo: 'Termos e Política de Privacidade',
+        afeta: ['conta'],
+        itens: [
+          'Deixas de os aceitar a cada mudança. Avisamos-te 30 dias antes, na app e por email, e continuar a usar a app passa a contar como aceitar.',
+          'O que precisa mesmo do teu sim, como o rasto de utilização ou as notificações no telemóvel, continua a pedir-se à parte.',
+        ],
+      },
+    ],
+  },
+  {
     v: 151,
     data: '2026-12-31',
     titulo: 'Contratos que acabam quando combinas, e um sino que se lembra',

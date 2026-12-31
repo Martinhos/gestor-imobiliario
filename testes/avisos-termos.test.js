@@ -338,9 +338,10 @@ describe('o cron de hora a hora', () => {
   });
 
   test('os emails dos Termos não gastam consultas por pessoa', async () => {
-    const [um, vinte] = [await umaHora(0, 1), await umaHora(0, 20)];
-    assert.deepEqual([um.termos, vinte.termos], [1, 20]);
-    assert.equal(vinte.consultas, um.consultas);
+    // com 20 já não há lugar para o email das novidades (KAN-581), que tem a consulta dele
+    const [um, muitos] = [await umaHora(0, 1), await umaHora(0, 19)];
+    assert.deepEqual([um.termos, muitos.termos], [1, 19]);
+    assert.equal(muitos.consultas, um.consultas);
   });
 });
 

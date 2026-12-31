@@ -2,9 +2,11 @@
    Termos e Condições e Política de Privacidade.
    Ficam num ficheiro à parte por serem longos e mudarem por outras razões
    que não o código. Ao alterá-los, muda também TERMS_VERSION no worker
-   (worker/src/lib/http.js — o api.js só a reexporta) para a app voltar a pedir
-   a aceitação a toda a gente. As duas têm de ficar iguais; há um teste que o
-   verifica (testes/legal.test.js).
+   (worker/src/lib/http.js — o api.js só a reexporta): as duas têm de ficar
+   iguais, e há um teste que o verifica (testes/legal.test.js). Uma versão nova
+   já não pede a aceitação: avisa-se com 30 dias e vale para quem continua a
+   usar a app (KAN-582, worker/src/lib/termos.js). Antes de a publicar, lê
+   «Uma versão nova dos Termos» no docs/armadilhas.md.
 
    ATENÇÃO: preenche a identificação de quem opera o serviço.
 
@@ -21,20 +23,20 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-12-26';
+  var VERSION = '2026-12-31';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
   var EMAIL = 'general@rendorium.com';
 
   /* A VERSION é uma CHAVE: é ela que o servidor compara com a TERMS_VERSION
-     para saber se alguém já aceitou esta versão, e por isso fica em ISO. O que
+     para saber que versão vale para cada pessoa, e por isso fica em ISO. O que
      se ESCREVE nos documentos é outra coisa — lê-se como as outras datas da
      app, em dd/mm/aaaa (a regra vem de formato.js:dPT, que aqui não se pode
      chamar: este ficheiro é lido também pela página /termos e /privacidade do
      worker, worker/src/legal-vista.js, sem a app carregada). */
   var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
-  /* A última vez que o texto mudou sem pedir de novo a aceitação, à parte para
+  /* A última vez que o texto mudou sem ser uma versão nova, à parte para
      a Política (ALTERADA) e para os Termos (ALTERADA_TERMOS).
      Na Política, a VERSION fica (o que se trata, a finalidade, o fundamento, a conservação,
      os destinatários e as transferências, o responsável e o modo de exercer os
@@ -45,16 +47,15 @@
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
      das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
-  var ALTERADA = '2026-12-27';
-  var ALTERADA_TERMOS = '2026-12-27';
-  // o que mudou nessa data, numa frase, logo a seguir à data
-  var O_QUE_MUDOU = 'Explicamos por palavras simples as siglas e os termos técnicos, e uma conta apagada passa a aparecer ' +
-    'como «Conta apagada» (pontos 3, 4, 6, 7, 9 e 10). O que fazemos com os teus dados não mudou.';
-  var O_QUE_MUDOU_TERMOS = 'Explicamos o que são a licença AMI, a «Última alteração» e o foro da comarca, e uma conta apagada ' +
-    'passa a aparecer como «Conta apagada» (pontos 2, 4, 11 e 12). Os teus direitos e deveres não mudaram.';
+  var ALTERADA = VERSION;
+  var ALTERADA_TERMOS = VERSION;
+  /* o que mudou nessa data, numa frase, logo a seguir à data: vazia enquanto a
+     última alteração é a própria versão (o que ela traz está na MUDA) */
+  var O_QUE_MUDOU = '';
+  var O_QUE_MUDOU_TERMOS = '';
 
   /* O começo de um documento: a data em que entrou em vigor e, se o texto
-     mudou depois sem pedir nova aceitação, a última alteração e o que mudou.
+     mudou depois sem ser uma versão nova, a última alteração e o que mudou.
      Recebe: alterada — o dia da última alteração (AAAA-MM-DD); oQueMudou — a
      frase desse dia.
      Devolve: o HTML (texto), a acabar num espaço. */
@@ -66,8 +67,8 @@
   };
 
   /* O que mudou em cada versão, em listas curtas, da mais velha para a mais
-     nova: o ecrã que pede a aceitação da versão nova mostra-as
-     (cloud/ajuda.js:showTermsGate), para a pessoa saber o que aceita sem reler
+     nova: o ecrã que pede a aceitação e o que avisa de uma versão nova
+     mostram-nas (cloud/ajuda.js:ecraDosTermos), para a pessoa saber o que muda sem reler
      os dois documentos (WP260 rev.01, pontos 29 a 31), e vão no email a quem
      ainda não aceitou (worker/src/lib/correio.js:cartaTermos). Quem saltou uma
      versão vê também as linhas dela (mudaDesde, KAN-570). Por isso, quando a
@@ -91,6 +92,16 @@
       'Google.',
       'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
       'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
+    ] },
+    { versao: '2026-12-31', linhas: [
+      'Das próximas vezes que estes documentos mudarem, avisamos-te na app e por email pelo menos 30 dias antes. Se ' +
+      'continuares a usar a app a partir do dia que o aviso disser, a versão nova passa a valer para ti, sem a teres de aceitar outra vez.',
+      'Se não concordares com uma mudança, podes guardar uma cópia dos teus dados e apagar a conta, sem custos. O que só ' +
+      'vale com o teu sim, como o rasto de utilização ou um preço, continua a pedir-se à parte.',
+      'Quando sai uma versão nova da app, mandamos-te um email com as novidades. Podes deixar de o receber quando ' +
+      'quiseres, nas Definições ou na ligação que vai em cada email.',
+      'O sino mostra, durante 90 dias, o que as outras pessoas mudaram nos imóveis e nos grupos que partilham contigo. ' +
+      'Elas também veem o que tu mudaste neles.',
     ] },
   ];
 
@@ -164,7 +175,9 @@
 
     h('3. Fase experimental (demonstração)') +
     p('A aplicação encontra-se em <b>fase experimental</b>: é uma versão de demonstração, disponibilizada ' +
-      'tal como está, e evolui continuamente — funcionalidades podem mudar ou ser descontinuadas.') +
+      'tal como está, e evolui continuamente — funcionalidades podem mudar ou ser descontinuadas. Se uma ' +
+      'mudança te prejudicar no uso da aplicação, avisamos-te antes, com tempo para guardares uma cópia dos teus dados, e ' +
+      'podes sair sem custos.') +
     p('Fazemos cópias de segurança diárias, mas deves manter as tuas próprias cópias dos dados que te ' +
       'importam (Definições → Importar e cópias).') +
 
@@ -217,18 +230,36 @@
       'consumidores.') +
 
     h('10. Cessação') +
-    p('Podes deixar de usar a aplicação quando quiseres. Podemos encerrar ou suspender a tua conta em caso ' +
+    p('Este acordo não tem prazo: dura enquanto tiveres conta. Podes deixar de usar a aplicação quando quiseres. Podemos encerrar ou suspender a tua conta em caso ' +
       'de violação destes termos, de exigência legal, ou de descontinuação do serviço — neste último caso, ' +
       'com aviso prévio razoável e tempo para exportares os teus dados.') +
 
     h('11. Alterações a estes termos') +
-    p('Podemos alterar estes termos. Alterações significativas são comunicadas na aplicação: da próxima vez ' +
-      'que a abrires, mostra-te a nova versão e pede-te que a aceites antes de continuares. Se já tinhas aceitado ' +
-      'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
-      'que mudou. Se não aceitares, ' +
-      'podes guardar uma cópia dos teus dados nesse mesmo ecrã e apagar a conta.') +
-    p('No início destes termos está a data em que entraram em vigor («Em vigor desde») e, se o texto mudou depois ' +
-      'sem pedir nova aceitação, também a «Última alteração», com o que mudou: só aparece quando explicamos melhor ' +
+    p('Podemos alterar estes termos por uma destas razões:') +
+    ul([
+      'a lei, um tribunal ou uma autoridade obriga-nos a isso;',
+      'a aplicação passa a ter uma funcionalidade nova, ou uma que já tinha muda ou acaba;',
+      'é preciso para a segurança do serviço ou para travar abusos;',
+      'muda uma empresa de que o serviço depende, ou as condições dela;',
+      'é preciso corrigir um erro ou explicar melhor o que já dizíamos.',
+    ]) +
+    p('<b>Avisamos-te pelo menos 30 dias antes</b>, na aplicação e, se tiveres o email confirmado, também por email. O ' +
+      'aviso diz o que muda e o dia em que a versão nova passa a valer para ti. Os 30 dias contam do primeiro aviso que te ' +
+      'fizermos, e até esse dia vale a versão anterior. Se só abrires a aplicação depois desse dia, mostramos-te o aviso ' +
+      'antes de a versão nova passar a valer para ti.') +
+    p('<b>Se continuares a usar a aplicação a partir desse dia, passa a valer para ti a versão nova.</b> Usar é abrir a ' +
+      'aplicação e servires-te dela. Ter só a conta criada não conta, nem abrir a aplicação só para guardar uma cópia dos ' +
+      'teus dados e apagar a conta.') +
+    p('Se não concordares, podes sair em qualquer altura, antes ou depois desse dia, sem custos: guarda uma cópia dos teus ' +
+      'dados em <b>Definições → Importar e cópias</b> e apaga a conta em <b>Definições → Segurança</b>.') +
+    p('Só vale logo, sem os 30 dias, o que a lei ou a segurança do serviço obrigarem a mudar já, e o que só te ' +
+      'favorecer. Também aí te avisamos, com a razão.') +
+    p('Há mudanças que só valem com um sim teu, pedido à parte: passares a pagar alguma coisa, as condições com que ' +
+      'tratamos os dados de outras pessoas por ti (ponto 9 da Política de Privacidade) e tudo o que depende do teu ' +
+      'consentimento. Continuar a usar a aplicação nunca conta como consentimento para usarmos os teus dados.') +
+    p('No início destes termos está a data desta versão («Em vigor desde»). Vale desde esse dia para quem cria conta. Se ' +
+      'já tinhas conta, vale para ti a partir do dia que o aviso disser, e até lá podes ler a versão anterior na ligação ' +
+      'que pomos no início. Se o texto mudou depois sem ser uma versão nova, está lá também a «Última alteração», com o que mudou: só aparece quando explicamos melhor ' +
       'o que os termos já diziam, sem mudar os teus direitos nem os teus deveres.') +
 
     h('12. Lei aplicável e resolução de litígios') +
@@ -280,6 +311,12 @@
       '<b>Notificações no telemóvel</b>, só se usares a app para Android e disseres que as queres: o identificador que o ' +
       'serviço de notificações da Google (Firebase Cloud Messaging) dá à app nesse telemóvel, ligado à tua conta e ' +
       'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
+      '<b>Atualizações do sino:</b> quem mudou ou apagou o quê nos imóveis e nos grupos que partilhas, e quando, sem os ' +
+      'valores, e os avisos sobre a tua conta, também quando não queres as notificações no telemóvel.',
+      '<b>Emails de novidades:</b> se os queres receber ou não, quando o escolheste, que versão da app foi no último e ' +
+      'quando, e o código da tua ligação «Deixar de receber».',
+      '<b>Versões destes documentos:</b> que versão aceitaste e quando, quando te avisámos de uma versão nova, na app ' +
+      'ou por email, e quando usaste a aplicação pela primeira vez depois de ela passar a valer.',
     ]) +
     p('Para criar a conta precisamos do teu email e de uma palavra-passe, ou da entrada com a conta Google: sem ' +
       'eles não a podemos criar. Nenhuma lei te obriga a dá-los. O nome, o perfil e o resto são opcionais e ' +
@@ -305,15 +342,23 @@
       '<b>Cumprir obrigações legais</b> — quando alguma norma nos obrigar a conservar ou fornecer informação.',
       '<b>Comunicações sobre o serviço</b> (confirmação de email, avisos de segurança, as ' +
       'alterações aos termos e a esta política e os avisos dos movimentos planeados em atraso dos imóveis que ' +
-      'geres; só estes últimos podes desligar, nas Definições) — execução do contrato. Comunicações de marketing, se as houver, só com o teu consentimento.',
+      'geres; só estes últimos podes desligar, nas Definições) — execução do contrato. Publicidade, se a houver, só com o teu consentimento.',
+      '<b>Contar-te por email as novidades da aplicação</b> (o que mudou em cada versão), se tiveres o email confirmado — ' +
+      'o nosso interesse legítimo em que saibas o que a aplicação que usas passou a fazer (artigo 6.º, n.º 1, alínea f), ' +
+      'do RGPD). Não levam publicidade nem medimos se os abres. Podes deixar de os receber quando quiseres, sem dizeres ' +
+      'porquê, na ligação de cada email ou nas <b>Definições</b>.',
+      '<b>Mostrar-te no sino o que mudou</b> nos imóveis e nos grupos que partilhas e os avisos sobre a tua conta — ' +
+      'execução do contrato.',
+      '<b>Guardar que versão destes documentos vale para ti</b> e como te avisámos dela — o nosso interesse legítimo em ' +
+      'poder provar o que ficou acordado entre nós (artigo 6.º, n.º 1, alínea f), do RGPD).',
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
       'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
       'execução do contrato, a teu pedido. Desligas quando quiseres em Definições → Notificações, na app, ou nas ' +
       'definições de notificações do Android: a ' +
       'app deixa então de registar esse telemóvel e apaga o identificador. Também deixam de chegar a esse telemóvel ' +
-      'quando terminas a sessão nele. Avisos de novidades ou promoções, se os houver, só com o teu consentimento, ' +
-      'pedido à parte.',
+      'quando terminas a sessão nele. Por estas notificações, só te mandamos novidades ou promoções com o teu ' +
+      'consentimento, pedido à parte.',
       '<b>Perceber o que é difícil de usar e melhorar a app e a página</b> (o rasto de utilização do ' +
       'ponto 12) — o teu consentimento, que podes retirar quando quiseres.',
       '<b>Ver a tua conta para te ajudar com o que nos pediste</b>, só quando a equipa pede para a ver num pedido de ' +
@@ -346,7 +391,7 @@
       'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
       'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
       'trata dados de terceiros que introduzas (ponto 9).',
-      '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos e respostas do suporte).',
+      '<b>Resend, Inc.</b> — envio dos emails do serviço (confirmações, avisos, novidades da aplicação e respostas do suporte).',
     ]) +
     p('Fora desta lista fica a <b>Google Ireland Ltd.</b>, como responsável pelo tratamento que faz: apenas se ' +
       'optares por entrar com a conta Google. Só quando tocas em «Continuar com o Google» é que a página fala com a ' +
@@ -358,7 +403,8 @@
       'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
       'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
       'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
-      'Um convite ainda não aceite não dá acesso a nada.') +
+      'Um convite ainda não aceite não dá acesso a nada. Quem partilha contigo um imóvel ou um grupo vê também, no ' +
+      'sino, o que mudaste nele, conforme o acesso que tem.') +
     p('A tua <b>foto de perfil</b> só a vê quem tem uma partilha aceite contigo: quem tem contigo uma ligação que os ' +
       'dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem ' +
       'o recebeu de ti. Com um convite, um pedido ou uma ligação por aceitar, a foto não aparece. Quando a partilha acaba, a foto deixa de aparecer a essa ' +
@@ -414,6 +460,12 @@
       'a janela de cada limite.',
       'A foto de perfil apaga-se logo que a trocas, que a removes ou que apagas a conta. As cópias de segurança não ' +
       'levam a imagem.',
+      'As atualizações do sino mostram-se durante <b>90 dias</b>. Quando apagas a conta, as tuas deixam de se ver, e nas ' +
+      'dos outros o teu nome passa a «Conta apagada». Algumas vêm do registo das ações na aplicação (as quotas, os grupos, ' +
+      'os cargos e o que a equipa fez na tua conta), que fica guardado depois disso, para a segurança e para sabermos quem ' +
+      'mudou o quê.',
+      'A escolha sobre os emails de novidades e o registo da última versão destes documentos que aceitaste, de que te ' +
+      'avisámos e que passou a valer pelo uso ficam enquanto a conta existir, e saem com ela.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
       'conta. As cópias de segurança não o levam.',
       'Os pedidos da equipa para ver a tua conta, a tua resposta e a lista de quem a viu ficam <b>um ano</b> ' +
@@ -441,10 +493,14 @@
       'trocas ou removes. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Definições → Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
+    p('<b>Não queres os emails de novidades?</b> Podes opor-te a qualquer momento, sem custos e sem dizeres porquê. Toca ' +
+      'em «Deixar de receber» em qualquer um desses emails e confirma na página que se abre, desliga-os nas ' +
+      '<b>Definições</b> ou escreve para ' + EMAIL + '. ' +
+      'Deixamos logo de os mandar. Os avisos sobre a tua conta, a segurança e estes documentos continuam a chegar.') +
     p('<b>Direito de oposição.</b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação ' +
-      'particular, ao que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +
-      'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem ' +
-      'viu a tua conta. À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil</b>, sem dizeres porquê. ' +
+      'particular, ao resto do que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +
+      'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu, o registo de quem ' +
+      'viu a tua conta e o das versões destes documentos. À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil</b>, sem dizeres porquê. ' +
       'Para o resto, escreve para ' + EMAIL + ', e deixamos de o fazer, a não ser que haja razões imperiosas e ' +
       'legítimas que prevaleçam sobre os teus interesses, direitos e liberdades, ou que seja preciso para ' +
       'declarar, exercer ou defender um direito num processo judicial.') +
@@ -542,15 +598,23 @@
       'soubermos que o fizemos, apagamo-los.') +
 
     h('14. Alterações') +
-    p('No início desta política está a data em que entrou em vigor («Em vigor desde») e, se o texto mudou depois ' +
-      'sem pedir nova aceitação, também a «Última alteração». «Em vigor desde» muda quando a política muda de forma ' +
+    p('No início desta política está a data desta versão («Em vigor desde»). Vale desde esse dia para quem cria conta. Se ' +
+      'já tinhas conta, vale para ti a partir do dia que o aviso disser, e até lá podes ler a versão anterior na ligação ' +
+      'que pomos no início. Se o texto mudou depois sem ser uma versão nova, está lá também a «Última alteração». «Em ' +
+      'vigor desde» muda quando a política muda de forma ' +
       'significativa (o que tratamos, para quê, com que fundamento, durante quanto tempo, a quem os comunicamos ou ' +
-      'para onde os transferimos, quem é o responsável e como exerces os teus direitos), e então avisamos na ' +
-      'aplicação e pedimos-te que aceites a nova versão da próxima vez que a abrires; se já tinhas aceitado ' +
-      'uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o ' +
-      'que mudou. A «Última alteração» aparece ' +
+      'para onde os transferimos, quem é o responsável e como exerces os teus direitos). Avisamos-te dessas mudanças ' +
+      '<b>pelo menos 30 dias antes</b>, na aplicação e, se tiveres o email confirmado, por email, com o que muda e o dia ' +
+      'em que passa a valer. Só vale logo o que a lei ou a segurança do serviço obrigarem a mudar já, e o que só te ' +
+      'favorecer. Também aí te avisamos, com a razão. Se não concordares, podes guardar uma cópia dos teus dados e apagar ' +
+      'a conta (ponto 8).') +
+    p('Nunca passamos a usar os teus dados para um fim novo sem te avisarmos antes. Se esse fim precisar do teu ' +
+      'consentimento, pedimos-to à parte, e continuar a usar a aplicação não conta como um sim. As condições do ponto 9 ' +
+      'só mudam com o teu acordo expresso. A lista de empresas do ponto 5 pode mudar com aviso prévio, e podes opor-te, ' +
+      'como diz o ponto 9.') +
+    p('A «Última alteração» aparece ' +
       'quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o que já fazemos, e vem com a ' +
-      'data e o que mudou, sem pedir nova aceitação.');
+      'data e o que mudou.');
 
   return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR,
     mudancas: MUDA, muda: mudaDesde(), mudaDesde: mudaDesde };

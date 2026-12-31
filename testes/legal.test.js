@@ -57,14 +57,15 @@ describe('os documentos legais', () => {
     });
   });
 
-  /* A versão de 26/12/2026 pede nova aceitação (a foto de perfil é um dado
-     novo, KAN-565), e leva a de 19/12/2026 (a conservação, KAN-338), que não
-     chegou à produção. A «Última alteração» de 27/12/2026 (KAN-279) só explica o
-     que já lá estava. O que muda vai no ecrã da aceitação (L.muda). */
-  test('a versão fica a de 26/12/2026, com a «Última alteração» ao lado; a lista do que muda vai no ecrã dos termos', () => {
+  /* A versão de 31/12/2026 é a última que se aceita com um toque (KAN-582), e
+     traz os emails das novidades (KAN-581) e o sino (KAN-381). O que muda vai
+     no ecrã da aceitação (L.muda), com as linhas das versões que cada pessoa
+     saltou. */
+  test('a versão é a de 31/12/2026, sem «Última alteração»; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 26\/12\/2026\. Última alteração: 27\/12\/2026\.\s+Explicamos [\s\S]*?não mudou\. Esta política explica/);
-    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 26\/12\/2026\. Última alteração: 27\/12\/2026\.\s+Explicamos [\s\S]*?não mudaram\. Estes termos regulam/);
+    assert.match(texto, /^\s*Em vigor desde 31\/12\/2026\.\s+Esta política explica/);
+    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 31\/12\/2026\.\s+Estes termos regulam/);
+    assert.match(L.mudaDesde('2026-12-26').join(' '), /30 dias antes[\s\S]*sem custos[\s\S]*email com as novidades[\s\S]*O sino mostra, durante 90 dias/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
     assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);
     // quem a vê, na Política: as três relações diretas de worker/src/lib/foto.js, e o que não se promete (numa ligação por aceitar vê-se também o email)
@@ -197,7 +198,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
     assert.match(P, /Mandar-te notificações para o telemóvel na app para Android, só se disseres que as queres: o pedido da equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta\./);
     assert.match(P, /nunca dados dos teus imóveis, contratos ou inquilinos — execução do contrato, a teu pedido\./);
     assert.match(P, /Desligas quando quiseres em Definições → Notificações, na app, ou nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
-    assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
+    assert.match(P, /Por estas notificações, só te mandamos novidades ou promoções com o teu consentimento, pedido à parte\./);
   });
   test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google, fora dos subcontratantes', () => {
     assert.match(P, /Fora desta lista fica a Google Ireland Ltd\., como responsável pelo tratamento que faz: apenas se optares por entrar com a conta Google\. Só quando tocas em «Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua conta Google, o teu email e o teu nome\. Se a tua conta Google tiver foto, devolve-nos também o endereço dela, e é o nosso servidor que a vai buscar e guarda uma cópia, a cada entrada: nem o teu aparelho nem o de quem a vê pedem essa foto à Google\./);

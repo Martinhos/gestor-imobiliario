@@ -300,6 +300,8 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
 - 2026-12-31 · «Pedir ajuda» nos avisos de falha (KAN-303)
 - 2026-12-31 · O sino guarda o que já se leu (KAN-381)
+- 2026-12-31 · Continuar a usar a app é aceitar os Termos novos (KAN-582)
+- 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7563,5 +7565,34 @@ quotas, os grupos e os cargos leem-se do rasto das ações, que já os tinha: n�
 escreve duas vezes. Quem muda a mesma parte do mesmo imóvel várias vezes numa hora
 é uma linha, porque a app grava a cada alteração.
 
-A Política ainda não diz que se guarda quem mudou o quê nos imóveis partilhados, nem os 90 dias (a proposta de texto está no
-cartão). Falta decidir, antes do promove, se pede nova aceitação: pelo ponto 15, guardar um dado novo durante um prazo pede-a.
+A Política diz que se guarda quem mudou o quê nos imóveis partilhados e os 90 dias desde a versão de 31/12/2026, a mesma
+do KAN-581 e do KAN-582: os três vão juntos à produção.
+
+## 2026-12-31 · Continuar a usar a app é aceitar os Termos novos (KAN-582)
+Pedido do Martinho: «Quero que a continuação da utilização da app seja considerado aceitar a política e termos. Assim não
+tenho de estar sempre a pedir para aceitar».
+
+O DL 446/85, artigo 22.º, n.º 2, alínea b), deixa mudar um contrato sem prazo quando se avisa com antecedência razoável e a
+outra parte pode sair. Por isso:
+- As razões para mudar estão escritas no ponto 11 dos Termos, e o aviso vai 30 dias antes, na app e por email.
+- A aceitação pede-se uma última vez, na versão que traz a regra: não se pode dar por aceite uma regra que a pessoa não leu.
+- Usar é o primeiro toque depois do dia. Abrir a app, sincronizar ou só ter a conta não conta.
+- O que se guarda é o que aconteceu, cada coisa no seu campo: o toque em «Aceitar», o aviso visto, o email aceite pelo correio e o
+  primeiro uso. A versão aceite nunca se escreve pelo uso.
+- O consentimento do RGPD não nasce do uso (considerando 32): o rasto e as notificações continuam a pedir-se à parte. Cobrar e
+  as condições do ponto 9 da Política pedem um sim.
+
+## 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
+Pedido do Martinho: «Quando lanço novas versões para prod, devem ser enviados emails para os users com as novidades». Entre pedir
+o sim a cada pessoa e mudar a Política para mandar a todos, decidiu «Mandar a todos».
+
+A ponderação do interesse legítimo (RGPD, artigo 6.º, n.º 1, alínea f)):
+- **O interesse**: quem usa a app saber o que ela passou a fazer. Muitas mudanças nasceram de pedidos de quem a usa.
+- **A necessidade**: as novidades dentro da app só chegam a quem a abre, e só depois de a abrir.
+- **O equilíbrio**: o email já é o da conta, não se junta nenhum dado novo além da escolha e da última versão enviada, não se mede
+  se foi aberto, não leva publicidade, e nunca são dois no mesmo dia.
+- **As garantias**: a Política di-lo antes do primeiro email, e só o recebe quem aceitou essa versão; há um interruptor à parte no ecrã da
+  aceitação e no criar conta; sai-se com um toque em cada email, sem iniciar sessão, e nas Definições; fica guardado quando.
+
+Se o email passar a levar preços, convites ou parceiros, passa a ser publicidade e precisa do consentimento de cada pessoa (Lei
+41/2004, artigo 13.º-A). A carta diz isto no código, e o teste dela recusa essas palavras.

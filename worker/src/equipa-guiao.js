@@ -2901,7 +2901,7 @@ var ACOES_RASTO = {
   temaEscolher: 'Escolher o tema', setTheme: 'Escolher o tema', exportarSoMeu: 'Guardar cópia', driveOpen: 'Repor uma cópia',
   bkPasteBox: 'Colar cópia', bkReporColado: 'Repor', undoImport: 'Desfazer a importação', swEscolherFicheiro: 'Escolher ficheiro',
   swPasteBox: 'Colar o texto do CSV', swParseColado: 'Continuar', swDo: 'Importar', swEscreverQuotas: 'Escrever as quotas', wipe: 'Apagar todos os dados',
-  aveMudarNasDefinicoes: 'Mudar os avisos por email', rstMudarNasDefinicoes: 'Mudar nas Definições',
+  aveMudarNasDefinicoes: 'Mudar os avisos por email', nveMudarNasDefinicoes: 'Mudar as novidades por email', rstMudarNasDefinicoes: 'Mudar nas Definições',
   // ajuda, apresentações, tutorial, novidades e QA
   aprResponder: 'Não mostrar mais ou voltar à apresentação', aprPassar: 'Anterior', aprSeguinte: 'Seguinte',
   aprRever: 'Rever uma apresentação', aprMarcarTodasVistas: 'Marcar todas como vistas',
@@ -2936,7 +2936,7 @@ var ACOES_RASTO = {
   'CW.logout': 'Terminar sessão', 'CW.deleteAccount': 'Apagar a conta', 'CW.doDeleteAccount': 'Apagar definitivamente',
   'CW.savePassword': 'Guardar a palavra-passe', 'CW.editProfile': 'Editar o perfil', 'CW.removerFoto': 'Remover a foto de perfil', 'CW.copyId': 'Copiar o código de partilha',
   'CW.readDoc': 'Ler os Termos ou a Privacidade', 'CW.closeDoc': 'Voltar', 'CW.acceptLegal': 'Começar',
-  'CW.acceptTerms': 'Aceitar e continuar', 'CW.copiaNosTermos': 'Guardar uma cópia (ecrã dos termos)', 'CW.anexosNosTermos': 'Descarregar as fotos e os documentos (recusa dos termos)', 'CW.refuseTerms': 'Recusar e apagar a conta', 'CW.doRefuseTerms': 'Apagar definitivamente',
+  'CW.acceptTerms': 'Aceitar e continuar', 'CW.termosVistos': 'Fechar (aviso dos termos)', 'CW.copiaNosTermos': 'Guardar uma cópia (ecrã dos termos)', 'CW.anexosNosTermos': 'Descarregar as fotos e os documentos (recusa dos termos)', 'CW.refuseTerms': 'Recusar e apagar a conta', 'CW.doRefuseTerms': 'Apagar definitivamente',
   // partilha, proprietários, colaboradores e grupos
   'CW.addConn': 'Ligar', notifLigacaoAceitar: 'Aceitar o convite para ligar as contas', notifLigacaoRecusar: 'Recusar o convite para ligar as contas', 'CW.acceptConn': 'Aceitar o convite para ligar as contas', 'CW.delConn': 'Recusar, cancelar ou remover das contas ligadas',
   'CW.sharesModal': 'Casas partilhadas', 'CW.shareResponder': 'Responder à proposta de divisão',

@@ -28,11 +28,13 @@ const REGISTO = {
     { data: '2026-12-19', corpo: '9bd6675a9df65edc' },
     { data: '2026-12-26', corpo: '1daec92d4e3299a8' },
     { data: '2026-12-27', corpo: '651269d286e3bdd8' },
+    { data: '2026-12-31', corpo: 'ccefee6c21c6c0a0' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },
     { data: '2026-12-26', corpo: '6c4a48c214dede9e' },
     { data: '2026-12-27', corpo: '8a8af500d9bce3c1' },
+    { data: '2026-12-31', corpo: 'e55dcefa6d364765' },
   ],
 };
 
@@ -86,7 +88,7 @@ describe('a data dos documentos acompanha o texto (KAN-340)', () => {
   test('o ponto 15 explica as datas, e é verdade também quando só há uma', () => {
     // com a ALTERADA igual à VERSION, o topo mostra só o «Em vigor desde»: a frase não pode prometer duas
     assert.doesNotMatch(L.privacidade, /há duas datas/);
-    assert.match(L.privacidade, /No início desta política está a data em que entrou em vigor \(«Em vigor desde»\) e, se o texto mudou depois sem pedir nova aceitação, também a «Última alteração»\./);
+    assert.match(L.privacidade, /Se o texto mudou depois sem ser uma versão nova, está lá também a «Última alteração»\./);
     assert.match(L.privacidade, /A «Última alteração» aparece quando o texto muda sem mudar nada disso/);
     assert.doesNotMatch(L.privacidade, /A data no início indica a versão em vigor/);
   });
@@ -100,11 +102,14 @@ describe('o direito de oposição tem frase própria (KAN-340, RGPD 21.º/4)', (
   test('no ponto 8, à parte dos outros direitos, com o que se faz por interesse legítimo', () => {
     const P = L.privacidade;
     const oito = P.slice(P.indexOf('8. Os teus direitos'), P.indexOf('9. Condições de subcontratação'));
-    assert.match(oito, /<p><b>Direito de oposição\.<\/b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação particular, ao que fazemos com base no interesse legítimo \(ponto 4\)/);
+    assert.match(oito, /<p><b>Direito de oposição\.<\/b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação particular, ao resto do que fazemos com base no interesse legítimo \(ponto 4\)/);
     // cada tratamento por interesse legítimo do ponto 4 está na frase
-    assert.match(oito, /a segurança e a prevenção de abusos, a vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu e o registo de quem viu a tua conta/);
+    assert.match(oito, /a segurança e a prevenção de abusos, a vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu, o registo de quem viu a tua conta e o das versões destes documentos/);
+    // e o dos emails de novidades tem parágrafo próprio, antes, sem pedir razões (KAN-581, RGPD 21.º/2 e 3)
+    assert.match(oito, /<p><b>Não queres os emails de novidades\?<\/b> Podes opor-te a qualquer momento, sem custos e sem dizeres porquê\./);
+    assert.ok(oito.indexOf('Não queres os emails de novidades?') < oito.indexOf('Direito de oposição.</b>'));
     const quatro = P.slice(P.indexOf('4. Para quê e com que fundamento'), P.indexOf('5. Quem tem acesso'));
-    assert.equal((quatro.match(/interesse\s+legítimo/g) || []).length, 4, 'quatro tratamentos por interesse legítimo no ponto 4');
+    assert.equal((quatro.match(/interesse\s+legítimo/g) || []).length, 6, 'seis tratamentos por interesse legítimo no ponto 4');
     // o quarto, a foto da conta Google, tem a oposição à mão: removê-la, sem escrever a ninguém (KAN-565)
     assert.match(oito, /À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil<\/b>, sem dizeres porquê\./);
   });

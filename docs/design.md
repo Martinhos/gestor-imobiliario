@@ -6769,12 +6769,21 @@ daí abria a entrada antes de o arranque a decidir. No dedo, o segmentado
 aceitar ficam como texto corrido: uma área maior roubava os toques que
 marcam a caixa.
 
-Os termos novos (ajuda.js:showTermsGate, M-Termos): o ícone, o título, que
-recebe o foco, a data da versão nova, os dois documentos como linhas que
-abrem por cima, o essencial do aviso, «Aceitar e continuar» primário e
-«Recusar e apagar a conta» fantasma, com o texto a vermelho: quem destrói é
-a confirmação que ele abre, e essa leva o botão vermelho cheio e a palavra a
-escrever.
+Os termos novos (ajuda.js:ecraDosTermos, M-Termos) têm dois ecrãs com o mesmo
+desenho: o ícone, o título, que recebe o foco, a frase, o que muda e os dois
+documentos como linhas que abrem por cima. O que pede a aceitação
+(ajuda.js:showTermsGate) tranca a app, e só aparece a quem ainda não aceitou a
+versão de 31/12/2026: leva o essencial do aviso, o interruptor das novidades por
+email, «Aceitar e continuar» primário e «Recusar e apagar a conta» fantasma, com
+o texto a vermelho: quem destrói é a confirmação que ele abre, e essa leva o
+botão vermelho cheio e a palavra a escrever. O que avisa de uma versão nova
+(ajuda.js:avisoDosTermos, KAN-582) não pede nada: diz o dia, como sair, e
+fecha-se com «Fechar», uma vez por versão. Quem só abre a app depois do dia
+vê-o na mesma, e só o toque seguinte conta como uso.
+
+As novidades por email (ajuda.js:caixaDasNovidades) escolhem-se à parte da
+aceitação, nesse ecrã e no criar conta, num interruptor: vem ligado, a frase
+diz que se desliga, não é obrigatório e não trava nada.
 
 A versão velha demais (novidades.js:gateAtualizar, M-Atualizar) é azul-noite
 de ponta a ponta, com o mosaico azul-noite da entrada (o .upd-mosaico guarda
@@ -7418,7 +7427,9 @@ servidor quando a raiz se pinta e grava ao tocar, com um aviso a dizer o que
 ficou. As duas ligações do email chegam pelo endereço
 (avisos-email.js:aveApanharDoEndereco): /?avisos abre a raiz com a linha em
 foco e /?planeados abre os Planeados; sem sessão o destino espera pela entrada
-(avisos-email.js:aveTentarDestino), e a chave sai do endereço.
+(avisos-email.js:aveTentarDestino), e a chave sai do endereço. Logo a seguir vêm
+as «Novidades por email» (novidades.js:nveLinhaDasDefinicoes, KAN-581), com o
+mesmo desenho e as mesmas regras, para qualquer conta.
 
 A cabeça das subpáginas é o backRow, e não é um texto fixo: é um getter do
 window (definicoes.js:cabecaDaSubpagina), lido na hora por todas as
@@ -9647,17 +9658,33 @@ avisos_atraso) só quando o Resend aceitou o email. Desliga-se por conta, nas
 Definições (users.avisos_email), e quem tem os Planeados desligados não o
 recebe.
 
-Quando os Termos ou a Política sobem de versão, a app pede a aceitação a quem
-a abre, e quem ainda não a deu recebe um email (avisos-termos.js:avisarTermos;
-KAN-364). Só em produção, uma vez por versão, a quem aceitou uma versão mais
+Quando os Termos ou a Política sobem de versão, a app avisa quem a abre e o
+email avisa toda a gente (avisos-termos.js:avisarTermos; KAN-364). A quem já
+aceitou a versão de 31/12/2026, os dois dizem o dia em que a nova passa a valer,
+30 dias depois do primeiro aviso, e continuar a usar a app a partir daí é
+aceitá-la (lib/termos.js:termosDaPessoa, KAN-582); aos outros, a app pede a
+aceitação com um toque. O email vai só em produção, uma vez por versão, a quem aceitou uma versão mais
 antiga, tem o email confirmado e não está suspenso. Corre no mesmo cron, depois
 dos atrasos e só de manhã, das 9h às 13h de Lisboa (avisos-termos.js:horaDosTermos):
 até 20 emails por hora entre os dois e 50 dos Termos em 24 horas
 (avisos-termos.js:MAX_TERMOS_POR_DIA), que o Resend grátis dá 100 por dia e
 também leva as confirmações. A carta (correio.js:cartaTermos) não tem texto
-legal próprio: o que mudou são as linhas do ecrã da aceitação, de todas as versões
-depois da que a pessoa aceitou (web/legal.js:mudaDesde), e a data é a da versão. Não se desliga nas Definições, porque é um aviso do
+legal próprio: o que mudou são as linhas do ecrã dos Termos, de todas as versões
+depois da que vale para a pessoa (web/legal.js:mudaDesde), e a data é a da versão. Não se desliga nas Definições, porque é um aviso do
 serviço, e a Política di-lo no ponto 4.
+
+Quando sai uma versão da app, cada pessoa recebe um email com as novidades
+(avisos-novidades.js:avisarNovidades, KAN-581). Só em produção, a quem tem o
+email confirmado, já aceitou a versão dos Termos que o diz e não os desligou.
+Corre depois dos dois de cima, com os lugares que sobram dos 20 por hora, até 30
+em 24 horas, e ninguém recebe dois no mesmo dia: o que sai entretanto vai junto.
+A carta (correio.js:cartaNovidades) usa o texto da app (web/avisos.js), sem o que
+só existe no dev; as versões mais recentes vão por extenso até 12 pontos e as
+outras pelo título. Só leva novidades: nada de preços, convites ou parceiros. No
+corpo, e não só no rodapé, diz quem envia e tem «Deixar de receber», que abre
+/sem-novidades (rotas/novidades.js) sem iniciar sessão: abrir mostra um botão, e
+é o botão que desliga, para um antivírus que abre as ligações não decidir por
+ninguém. O Gmail mostra o botão dele pelo cabeçalho List-Unsubscribe.
 
 O back office tem um endereço só dele: equipa.rendorium.com, e no dev
 equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
