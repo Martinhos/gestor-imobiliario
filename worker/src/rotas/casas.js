@@ -279,6 +279,15 @@ async function propostaIgualUmaVez(env, houseId, parts, p) {
   return true;
 }
 
+/* O SQL que grava uma proposta, no lugar da que lá estivesse.
+   Recebe: cols — os nomes das colunas (texto nosso, nunca do pedido), pela
+   ordem dos valores a dar ao bind() depois do id da casa.
+   Devolve: o SQL (texto). */
+function sqlGravarProposta(cols) {
+  return `INSERT INTO share_proposals (house_id, ${cols.join(', ')}) VALUES (?${', ?'.repeat(cols.length)})
+     ON CONFLICT (house_id) DO UPDATE SET ${cols.map((c) => c + ' = excluded.' + c).join(', ')}`;
+}
+
 /* Guarda a proposta de uma casa, no lugar da que lá estivesse, com o sim de
    quem a fez. Numa base ainda sem a coluna movimentos (a migração 0048 por
    aplicar) grava-se sem ela; se a proposta traz a escolha, não se grava: os
@@ -287,10 +296,7 @@ async function propostaIgualUmaVez(env, houseId, parts, p) {
    a proposta validada (propostaDoCorpo).
    Devolve: promessa de true quando ficou guardada, false quando não pôde. */
 async function guardarProposta(env, houseId, eu, p) {
-  const gravar = (cols, vals) => env.DB.prepare(
-    `INSERT INTO share_proposals (house_id, ${cols.join(', ')}) VALUES (?${', ?'.repeat(cols.length)})
-     ON CONFLICT (house_id) DO UPDATE SET ${cols.map((c) => c + ' = excluded.' + c).join(', ')}`
-  ).bind(houseId, ...vals).run();
+  const gravar = (cols, vals) => env.DB.prepare(sqlGravarProposta(cols)).bind(houseId, ...vals).run();
   const cols = ['proposed_by', 'shares', 'approvals', 'created_at', 'fora', 'desde'];
   const vals = [eu, JSON.stringify(p.quotas), JSON.stringify([eu]), now(), p.fora === undefined ? null : JSON.stringify(p.fora), p.desde];
   try { await gravar([...cols, 'movimentos'], [...vals, p.movimentos]); }
