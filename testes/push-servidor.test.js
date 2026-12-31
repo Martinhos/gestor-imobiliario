@@ -91,7 +91,7 @@ async function registoDe(fn) {
 }
 
 describe('o notificar (lib/push.js)', () => {
-  test('sem o segredo não faz nada: nem lê a base, nem chama o FCM', async () => {
+  test('sem o segredo não manda nada nem chama o FCM (só regista no sino)', async () => {
     const env = ambiente();
     const ana = await conta(env, 'Ana');
     assert.equal((await registar(env, ana, FID_A)).status, 200);
@@ -102,7 +102,7 @@ describe('o notificar (lib/push.js)', () => {
       const espera = [];
       const r = await notificar(env, { waitUntil: (p) => espera.push(p) }, ana.id, AVISO);
       assert.deepEqual(r, { enviadas: 0, falhadas: 0 });
-      assert.equal(espera.length, 0, 'nada fica a correr');
+      assert.equal(espera.length, 1, 'só o registo no sino, sem envio (KAN-381)');
       // um segredo que não é JSON (por exemplo, colado só até à primeira linha): nada, sem lançar, e
       // uma linha no registo, uma vez só e sem o valor
       const erroAntes = console.error;

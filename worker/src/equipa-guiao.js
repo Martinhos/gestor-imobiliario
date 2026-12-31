@@ -2889,7 +2889,7 @@ var ACOES_RASTO = {
   tfEditarTarefa: 'Editar a tarefa', tfRemoverTarefa: 'Remover a tarefa', tfNovaSeccao: 'Nova secção',
   tfRemoverSeccao: 'Remover a secção', tfMudarNomeSeccao: 'Mudar o nome da secção',
   // notificações
-  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifTransfVer: 'Ver', notifContaVer: 'Ver o pedido da equipa para ver a conta',
+  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifAbrir: 'Abrir uma atualização do sino', notifVerMais: 'Ver mais atualizações do sino', notifTransfVer: 'Ver', notifContaVer: 'Ver o pedido da equipa para ver a conta',
   notifTransfAceitar: 'Aceitar', notifTransfRecusar: 'Recusar', notifTransfCancelar: 'Cancelar',
   // definições
   addCat: 'Nova categoria', delCat: 'Apagar a categoria', addSub: 'Nova subcategoria', delSub: 'Apagar a subcategoria',

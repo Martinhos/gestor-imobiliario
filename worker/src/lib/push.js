@@ -27,6 +27,11 @@
 // de uma conta só, e sai quando a sessão que o registou acaba (sair, o fim dos
 // 30 dias, terminar as sessões nos outros aparelhos, mudar a palavra-passe),
 // quando o FCM diz que já não existe (404 com UNREGISTERED) e com a conta.
+//
+// Cada notificação fica primeiro registada para o sino da app
+// (registarNotificacao, KAN-381; quem a lê é o lib/notificacoes.js), em todas
+// as contas: com ou sem a APK, com ou sem o sim da pessoa, e também sem o
+// segredo.
 
 import { now } from './http.js';
 
@@ -324,17 +329,39 @@ async function enviarATodos(env, userId, m) {
   return out;
 }
 
-/* Manda uma notificação a todos os aparelhos de uma conta (a APK, com
-   sessão). Nunca lança; sem o segredo FCM_CONTA_DE_SERVICO não faz nada.
-   Com ctx, corre em ctx.waitUntil: quem chama pode responder já, e o envio
-   acaba depois. Um tipo que não está no AVISOS não manda nada.
+/* Regista no sino uma notificação do telemóvel, antes de ela sair e saia ou
+   não: guarda o tipo e a ligação, nunca o assunto nem o motivo. A mesma
+   ligação outra vez é a mesma linha, com a hora nova. Nunca lança.
+   Recebe: env; userId — a conta; msg — a da mensagemLimpa; t
+   (opcional) — a hora em ms.
+   Devolve: promessa de true quando ficou registada. */
+async function registarNotificacao(env, userId, msg, t = now()) {
+  if (!env || !env.DB || !userId || !msg) return false;
+  try {
+    const onde = 'u:' + userId;
+    await env.DB.prepare(
+      `INSERT INTO notificacoes (id, onde, tipo, ligacao, created_at)
+       SELECT ?1, ?2, ?3, ?4, ?5 WHERE EXISTS (SELECT 1 FROM users WHERE id = ?6 AND deleted_at IS NULL)
+       ON CONFLICT (id) DO UPDATE SET created_at = excluded.created_at`
+    ).bind([onde, msg.tipo, msg.ligacao].join('|'), onde, msg.tipo, msg.ligacao, t, String(userId)).run();
+    return true;
+  } catch (e) {
+    console.error('sino: o registo da notificação falhou (' + String((e && e.name) || 'Error').slice(0, 40) + ')');
+    return false;
+  }
+}
+
+/* Regista uma notificação no sino da conta (KAN-381) e depois manda-a a todos
+   os aparelhos dela (a APK, com sessão). Nunca lança; sem o segredo
+   FCM_CONTA_DE_SERVICO só regista. Com ctx, corre em ctx.waitUntil: quem
+   chama pode responder já, e o resto acaba depois; sem ctx, quem chama espera
+   pela promessa. Um tipo que não está no AVISOS não regista nem manda nada.
    Recebe: env; ctx (ou null); userId — a conta; { tipo, ligacao } — o tipo
    do aviso (ex.: 'equipa.pedir', com o título e o texto do AVISOS) e o
    caminho dentro da app que a notificação abre (ex.: '/?pedido=<id>').
    Devolve: promessa de { enviadas, falhadas }. */
 export function notificar(env, ctx, userId, mensagem) {
-  if (!contaDeServico(env)) return Promise.resolve({ enviadas: 0, falhadas: 0 });
-  const p = enviarATodos(env, userId, mensagem);
+  const p = registarNotificacao(env, userId, mensagemLimpa(mensagem)).then(() => enviarATodos(env, userId, mensagem));
   if (ctx && typeof ctx.waitUntil === 'function') {
     try { ctx.waitUntil(p); } catch (e) { /* sem waitUntil, a promessa corre na mesma */ }
   }

@@ -1701,10 +1701,10 @@ colaborar em T2 Benfica.» (só ao dono) e «Rui saiu de T2 Benfica a
 os que ficam; as outras frases das casas em notificacoes.js:notifFraseDoAviso,
 e em «Quem fica recebe um aviso», nos Grupos partilhados), com a data e a hora por baixo e as
 iniciais de quem saiu (notificacoes.js:notifQuem). A atividade e as saídas
-juntam-se pela hora (notificacoes.js:notifAtividade) — é o que o crachá conta
-(notificacoes.js:notifConta), a secção «Atividade nas casas partilhadas» do
-sino e o cartão do painel —, com a mesma marca de leitura: o «Marcar tudo
-como lido» cala-as também. Tocar numa saída abre a ficha do imóvel quando ele
+juntam-se pela hora (notificacoes.js:notifAtividade) no cartão do painel, e
+são também atualizações do sino (notificacoes.js:notifNovas, o que o crachá
+conta), com a mesma marca de leitura: o «Marcar tudo como lido» passa-as
+também para as lidas. Tocar numa saída abre a ficha do imóvel quando ele
 ainda está na base e os Imóveis estão ligados; sem isso a linha não é um
 botão. Tocar num aviso das casas (uma linha de CW.state.departures: quem saiu,
 «Todos aceitaram: … passou a gerir …», recusou, cancelou) lê esse aviso só,
@@ -1712,13 +1712,14 @@ antes de abrir a ficha, no sino e no cartão da atividade (o ir dele,
 notificacoes.js:notifSaidas): sai das novas e do crachá, e os outros novos
 continuam novos. A marca temporal (db.settings.notifLidoAte) não mexe — pô-la
 até ao aviso tocado calava os mais novos que ainda ninguém viu. O id vai para
-db.settings.notifLidos, um objeto {id: 1} (notificacoes.js:notifLidos), que
+db.settings.notifLidos, um objeto {chave: 1} (notificacoes.js:notifLidos), que
 sobe com as definições e se funde chave a chave entre aparelhos, pela razão
 das apresentações (cloud/apresentacao.js:APR_CHAVE); guarda só os ids que o
 servidor ainda manda (os 90 dias de worker/src/rotas/estado.js:DIAS_DOS_AVISOS),
-e os outros saem a cada toque (notificacoes.js:notifLerAviso). A atividade
-dos registos (um movimento, uma visita de outra pessoa) não tem id de aviso e
-lê-se só pela marca temporal. Com os Colaboradores desligados, as saídas de colaboradores não
+e os outros saem a cada toque (notificacoes.js:notifLer). A atividade dos
+registos (um movimento, uma visita de outra pessoa) não tem id de aviso: tocada
+no sino, a chave dela é o tipo, o id e a hora (notificacoes.js:notifChave), e
+um registo mudado outra vez volta a ser novo. Com os Colaboradores desligados, as saídas de colaboradores não
 entram. Na linha do telemóvel, uma saída vai sozinha, sem o «Nome · » à
 frente, porque já começa por quem saiu.
 
@@ -9059,18 +9060,38 @@ por cima do #view), e passa-se de um ao vizinho também a deslizar de lado
 como o render (ver «O motor das listas»).
 
 O sino abre o «Pede atenção» (notificacoes.js:notifModal,
-notificacoes.js:atencaoCorpo): chips Tudo, Por confirmar, Prazos e Pedidos,
-numa fila só que rola de lado (estilos.css:.chips-fila.atencao-chips), que
+notificacoes.js:atencaoCorpo): chips Tudo, Por confirmar, Prazos, Pedidos e
+Atualizações, numa fila só que rola de lado (estilos.css:.chips-fila.atencao-chips), que
 refazem a mesma janela; os pedidos respondem-se ali; os por confirmar
 confirmam-se ali (ou abrem para rever, ou silenciam-se), só no que o cargo
 deixa, e Confirmar e Silenciar refazem a janela com o mesmo filtro; o valor
 de cada um tem as cores dos Planeados (planeados.js:recValor: a prestação
 roxa); os prazos dizem o que falta (prazos.js:pzQuando), com a cor no selo
 (prazos.js:pzSelo), e levam ao sítio deles — um prazo sem destino é uma
-linha, não um botão; e a atividade nas casas partilhadas, com quem saiu delas
-(notificacoes.js:notifSaidas). «Marcar tudo como
-lido» só aparece com atividade por ler. O sino diz ao leitor de ecrã quantos
-há: «Pede atenção: N por ver» (notificacoes.js:notifSino).
+linha, não um botão; e as «Atualizações», o que os outros, a equipa e a app fizeram na conta
+(notificacoes.js:notifTodas). O que a própria pessoa faz não aparece. O chip
+«Atualizações» mostra só essas. As novas ficam por cima, com o selo «Nova» e o
+título a cheio; as «Já lidas» por baixo, com o título em letra apagada e sem
+selo, durante 90 dias. Tocar numa lê só essa e abre o registo dela
+(notificacoes.js:notifAbrir); se já não existe, um aviso di-lo e nada se abre.
+Uma linha sem nada para abrir não é um botão. Três ou mais do mesmo tipo e da
+mesma pessoa, com menos de dez minutos entre si, são uma linha só
+(notificacoes.js:notifJuntar): «30 movimentos». Veem-se 20 de cada vez, com
+«Ver mais (N)» (notificacoes.js:notifVerMais).
+
+Abrir o sino não marca nada como lido. «Marcar tudo como lido» só aparece com
+atualizações novas, e passa-as para as lidas. O número conta os planeados em
+atraso, os pedidos por responder e as atualizações novas
+(notificacoes.js:notifConta). O sino diz ao leitor de ecrã quantos há: «Pede
+atenção: N por ver» (notificacoes.js:notifSino). Na vista da equipa nada se marca
+como lido, e o botão não aparece.
+
+O que o sino mostra e não se lê nos registos vem do servidor
+(worker/src/lib/notificacoes.js:lerNotificacoes). Cada pessoa recebe só o dos
+imóveis a que chega agora e o que o cargo dela deixa ver. Uma notificação do
+telemóvel fica escrita antes de sair (worker/src/lib/push.js:notificar), em todas as contas. Um
+pedido da equipa para ver a conta aparece uma vez: como pedido enquanto espera, e
+já lido depois da resposta.
 
 A barra de baixo tem quatro destinos, a um toque (navegacao.js:TABBAR,
 navegacao.js:buildTabbar): Início, Casas, Dinheiro e Agenda — duas portas e
