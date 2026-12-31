@@ -311,6 +311,76 @@ describe('a miniatura entre aparelhos', () => {
     assert.equal(puts(), 25, 'nada mais sobe');
   });
 
+  /* A foto «Entrada» de uma casa do dono, partilhada com a pessoa, e o
+     aparelho dela. As sessões seguintes abrem-se com abrir(antes): o mesmo
+     aparelho (a lista do que o servidor já tem e os anexos guardados), a app
+     de novo.
+     Devolve: promessa de {env, P, abrir} — abrir(antes) dá um aparelho com a casa na base e os avisos em ap.avisos. */
+  async function casaDeOutraConta() {
+    const env = ambiente();
+    const D = await conta(env, 'Dono'), P = await conta(env, 'Parceiro');
+    await casa(env, D, 'H1', { name: 'H1', photos: [{ id: 'F1', name: 'Entrada', type: 'image/jpeg' }] });
+    await comproprietario(env, D, P, ['H1']);
+    await anexoNaCasa(env, 'F1', D, 'H1');
+    const abrir = (antes) => {
+      const ap = aparelho(env, P);
+      ap.avisos = [];
+      ap.app.toast = (m) => { ap.avisos.push(String(m)); };
+      ap.app.db.properties = [ap.app.normProp({ id: 'H1', name: 'H1', photos: [{ id: 'F1', name: 'Entrada', type: 'image/jpeg' }] })];
+      if (antes) {
+        antes.idb.forEach((b, k) => ap.idb.set(k, b));
+        const chave = 'gi_anexos_no_servidor:' + P.id;
+        ap.app.localStorage.setItem(chave, antes.app.localStorage.getItem(chave) || '[]');
+      }
+      return ap;
+    };
+    return { env, P, abrir };
+  }
+  const envios = (ap) => ap.pedidos.filter((p) => p.method === 'PUT' && p.url.startsWith('/api/files/F1') && !p.url.includes('miniatura'));
+
+  test('a foto de outra conta que já estava neste aparelho: o 409 não avisa ninguém, e a sessão seguinte já não a envia (KAN-575)', async () => {
+    const { abrir } = await casaDeOutraConta();
+    const A = abrir();
+    A.idb.set('F1', new Blob([JPEG(ORIGINAL)], { type: 'image/jpeg' }));   // desceu numa sessão antiga
+    A.app.subirPendentes();
+    await ate(() => envios(A).some((p) => p.status === 409), 'o servidor disse que já a tem');
+    await espera(30);
+    assert.deepEqual(A.avisos, [], 'nada a dizer: a foto está no servidor');
+    A.app.subirPendentes();
+    await espera(30);
+    assert.equal(envios(A).length, 1, 'nesta sessão não volta a tentar');
+    const B = abrir(A);
+    B.app.subirPendentes();
+    await espera(30);
+    assert.equal(envios(B).length, 0, 'nem na seguinte');
+    assert.deepEqual(B.avisos, []);
+  });
+
+  test('a foto de outra conta que desceu do servidor não se envia na sessão seguinte; um anexo novo meu continua a subir', async () => {
+    const { env, P, abrir } = await casaDeOutraConta();
+    const A = abrir();
+    assert.ok(await A.app.idbGet('F1'), 'controlo: desceu');
+    const B = abrir(A);
+    B.idb.set('N1', new Blob([JPEG(10)], { type: 'application/pdf' }));
+    B.app.db.owners = [{ id: P.id, name: 'Parceiro', files: [{ id: 'N1', name: 'novo.pdf', type: 'application/pdf', size: 10 }] }];
+    B.app.subirPendentes();
+    await ate(() => env.FILES.m.has('N1'), 'o novo subiu');
+    await espera(30);
+    assert.equal(envios(B).length, 0);
+    assert.deepEqual(B.avisos, []);
+  });
+
+  test('a lista do que o servidor já tem é desta conta e só guarda anexos que ainda existem', async () => {
+    const { P, abrir } = await casaDeOutraConta();
+    const A = abrir();
+    await A.app.idbGet('F1');
+    const chave = 'gi_anexos_no_servidor:' + P.id;
+    assert.deepEqual(JSON.parse(A.app.localStorage.getItem(chave)), ['F1']);
+    A.app.db.properties[0].photos = [{ id: 'F2', name: 'Sala', type: 'image/jpeg' }];
+    A.app.anexoNoServidor('F2');
+    assert.deepEqual(JSON.parse(A.app.localStorage.getItem(chave)), ['F2'], 'a F1 já não é de nenhum registo');
+  });
+
   test('uma miniatura que não chegou (sem rede) volta a tentar depois da sincronização seguinte', async () => {
     const env = ambiente();
     const D = await conta(env, 'Dono');

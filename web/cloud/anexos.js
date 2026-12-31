@@ -17,6 +17,41 @@ var baixando = {};     // downloads em curso, para não pedir duas vezes
    estava para lá do vigésimo nunca era revisto */
 var anexosTratados = {};
 
+/* Os anexos que o servidor já tem sem ter sido este aparelho a enviá-los: os
+   que desceram de lá (baixarAnexo) e os que ele recusou por já os ter, de
+   outra conta (o 409 do subirAnexo). As fotos de um imóvel partilhado comigo
+   ficam no aparelho quando se veem, e cada sessão tornava a enviá-las: o
+   servidor recusava, e o aviso «O anexo «Entrada» ainda não foi enviado»
+   aparecia ao gravar fosse o que fosse (KAN-575). Por isso a lista guarda-se no aparelho,
+   uma por conta: a chave acaba no id dela, e sai com os dados da conta
+   (nucleo.js:apagarDadosDoAparelho). */
+var LS_NO_SERVIDOR = 'gi_anexos_no_servidor:';
+
+// A lista guardada dos anexos que o servidor já tem (LS_NO_SERVIDOR).
+// Devolve: array de ids ([] sem sessão, sem lista, ou com uma ilegível).
+function anexosNoServidor() {
+  if (!CW.user) return [];
+  try {
+    var l = JSON.parse(localStorage.getItem(LS_NO_SERVIDOR + CW.user.id) || '[]');
+    return Array.isArray(l) ? l : [];
+  } catch (e) { return []; }
+}
+
+/* O servidor já tem este anexo: não se envia, nem nesta sessão nem nas
+   seguintes. A lista guardada fica só com os anexos que algum registo ainda
+   refere (anexos.js:allFileMetas), para não crescer para sempre.
+   Recebe: id — o id do anexo.
+   Devolve: nada — sem espaço no aparelho, vale só nesta sessão. */
+function anexoNoServidor(id) {
+  anexosTratados[id] = 1;
+  if (!CW.user) return;
+  var vivos = {};
+  (typeof allFileMetas === 'function' ? allFileMetas() : []).forEach(function (f) { if (f) vivos[f.id] = 1; });
+  var lista = anexosNoServidor().filter(function (x) { return x !== id && vivos[x]; });
+  if (vivos[id]) lista.push(id);
+  try { localStorage.setItem(LS_NO_SERVIDOR + CW.user.id, JSON.stringify(lista)); } catch (e) {}
+}
+
 /* As miniaturas na nuvem (files.js:handleMiniatura). A de 220px que este
    aparelho faz (componentes.js:miniaturaDoBlob, guardada como tn_<id>) sobe
    para /api/files/<id>/miniatura, e noutro aparelho o thumbSrc recebe-a de
@@ -103,7 +138,9 @@ function casaDoMovimento(tem) {
 /* Sobe um anexo para o servidor (PUT /api/files/:id), a indicar a casa a que pertence
    para quem recebe a partilha o poder ler. Ignora miniaturas e uploads já em curso.
    Sem rede fica tudo local e tenta-se de novo na próxima sincronização; o que o
-   servidor recusa diz-se num aviso (avisarAnexoRecusado).
+   servidor recusa diz-se num aviso (avisarAnexoRecusado), menos um 409: o
+   servidor já tem o anexo, de outra conta (a foto de um imóvel partilhado que
+   este aparelho descarregou), e não há nada a enviar nem a dizer.
    Uma foto começa a subir mal é escolhida (anexos.js:takeFiles), antes de o
    registo a referir: sobe sem casa, com o nome do ficheiro. Se, quando acaba,
    o registo já está gravado (casaDoAnexo encontra-o), pode ter chegado ao
@@ -126,6 +163,7 @@ function subirAnexo(id, blob) {
     method: 'PUT', headers: h, body: blob, credentials: 'same-origin',
   }).then(function (r) {
     delete subindo[id];
+    if (r && r.status === 409) { anexoNoServidor(id); return; }
     if (r && !r.ok) avisarAnexoRecusado(r, id, meta.name || blob.name || '');
     if (!r || !r.ok) return;
     anexosTratados[id] = 1;
@@ -254,7 +292,7 @@ function baixarAnexo(id) {
     .then(function (r) { return r.ok ? r.blob() : null; })
     .then(function (b) {
       delete baixando[id];
-      if (b) { anexosTratados[id] = 1; _idbPut(id, b); }   // guarda para a próxima vez (e não o volta a subir)
+      if (b) { anexoNoServidor(id); _idbPut(id, b); }   // guarda para a próxima vez (e não o volta a subir)
       return b;
     })
     .catch(function () { delete baixando[id]; return null; });
@@ -296,12 +334,14 @@ idbDel = function (id) {
 };
 
 // Depois de sincronizar, sobe o que ainda só existe neste aparelho: os anexos
-// que esta sessão ainda não tratou (anexosTratados), vinte de
-// cada vez — a sincronização seguinte trata dos vinte seguintes —, e as
-// miniaturas que tentaram subir e não chegaram (miniaturasNaNuvem.porSubir).
+// que esta sessão ainda não tratou (anexosTratados) e que não se sabe já no
+// servidor (anexosNoServidor), vinte de cada vez — a sincronização seguinte
+// trata dos vinte seguintes —, e as miniaturas que tentaram subir e não
+// chegaram (miniaturasNaNuvem.porSubir).
 // Devolve: nada — dispara os uploads (até 20 de cada vez) em fundo.
 function subirPendentes() {
   if (!CW.user) return;
+  anexosNoServidor().forEach(function (id) { anexosTratados[id] = 1; });
   var metas = (typeof allFileMetas === 'function' ? allFileMetas() : []);
   metas.filter(function (m) { return !anexosTratados[m.id] && !subindo[m.id]; }).slice(0, 20).forEach(function (m) {
     _idbGet(m.id).then(function (b) { if (b) subirAnexo(m.id, b); else anexosTratados[m.id] = 1; });

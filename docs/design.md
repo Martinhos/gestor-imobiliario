@@ -7223,7 +7223,10 @@ upload acaba, o cliente pede ao servidor para o prender ao registo da casa que j
 (cloud/anexos.js:prenderAnexo, worker/src/files.js:handlePrender), sem voltar a mandar o
 conteúdo, e o PUT com ?casa= faz o mesmo (worker/src/files.js:prenderAoQueORefere). Depois
 de cada envio aceite sobem os anexos que esta sessão ainda não tratou, vinte de cada vez
-(cloud/anexos.js:subirPendentes) — nunca os mesmos outra vez.
+(cloud/anexos.js:subirPendentes) — nunca os mesmos outra vez. O que o servidor já tem sem
+ter sido este aparelho a enviá-lo — o que desceu de lá, e o que ele recusou com 409 por ser
+de outra conta — não se envia nem nas sessões seguintes, e não se avisa: fica numa lista do
+aparelho, uma por conta, que sai com os dados dela (cloud/anexos.js:anexoNoServidor).
 
 A miniatura de uma foto mora no R2 na chave tn/<id> (worker/src/files.js:chaveDaMiniatura),
 sem linha em files: decide-se tudo pela linha do original (worker/src/files.js:

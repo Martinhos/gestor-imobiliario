@@ -296,6 +296,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
 - 2026-12-26 · Sem contrato, uma despesa diz sempre que não conta no IRS (KAN-416)
 - 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
+- 2026-12-31 · As fotos dos outros não se tornam a enviar (KAN-575)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7550,3 +7551,11 @@ passos tinham sido escritos a partir do código. O testes/ui/passos.mjs percorre
 scripts/kanban.mjs só publica um «O que testar» com essas provas (--provas), com as frases citadas à vista no ecrã e a versão
 do commit, ou com a razão de não se poderem percorrer (--sem-provas), que fica escrita para quem testa. A janela dos tickets
 passa também a avisar quando a app aberta é mais antiga do que a publicada: ele tinha a versão 143 à frente e o teste era da 144.
+
+## 2026-12-31 · As fotos dos outros não se tornam a enviar (KAN-575)
+Um pedido de produção: «Quando crio um movimento ou grupo ou qualquer coisa, aparece um aviso a dizer o anexo não subiu
+(entrada)». «Entrada» é a foto de um imóvel que outra pessoa partilhou com ele: o aparelho guardou-a ao mostrá-la, e o
+subirPendentes, que corre depois de cada gravação, tentava enviá-la uma vez por sessão. O servidor recusava com 409, por
+o id ser de outra conta, e a app dizia «O anexo «Entrada» ainda não foi enviado». O 409 do servidor fica (é ele que impede uma conta de
+trocar o ficheiro de outra); quem deixou de o provocar foi a app. Os anexos do próprio continuam a subir uma vez por
+sessão, porque é esse envio que prende ao registo o que tenha ficado solto.

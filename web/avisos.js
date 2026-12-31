@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 148,
+    data: '2026-12-31',
+    titulo: 'O aviso de um anexo por enviar',
+    seccoes: [
+      {
+        titulo: 'Fotos e documentos',
+        afeta: ['anexos'],
+        itens: [
+          'Ao gravar, já não aparece o aviso de que ainda não foi enviada uma foto de um imóvel que outra pessoa partilhou contigo.',
+        ],
+      },
+    ],
+  },
+  {
     v: 147,
     data: '2026-12-26',
     titulo: 'O aviso «Antes de começares»',
