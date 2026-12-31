@@ -283,11 +283,13 @@ async function generateContractPdf(cid){
 }
 /* O nome do ficheiro do contrato: «contrato-<imóvel>-<hoje>.pdf», só com
    letras sem acento, algarismos e hífenes («T1 Graça» fica «t1-graca»: o
-   acento sai e a letra fica).
-   Recebe: p — o imóvel do contrato.
+   acento sai e a letra fica). O acordo de revogação (acordo.js) usa o mesmo
+   nome com outro começo.
+   Recebe: p — o imóvel do contrato; tipo (opcional) — o começo do nome
+   («contrato» por omissão).
    Devolve: o nome (texto). */
-function ctPdfNome(p){
-  return ('contrato-'+((p&&p.name)||'imovel')+'-'+today()).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'.pdf';
+function ctPdfNome(p,tipo){
+  return ((tipo||'contrato')+'-'+((p&&p.name)||'imovel')+'-'+today()).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'.pdf';
 }
 /* O prazo de um contrato em palavras curtas, para a folha do PDF: «2 anos»,
    «6 meses». O PDF escreve-o por extenso (prazoTexto).
@@ -575,18 +577,25 @@ function tabela(pdf,el,c,p,d,imgs){
   if(!rows.length){pdf.text('(sem elementos registados)',{size:9.5,after:4,cor:PDF_COR.secundario});return}
   pdf.tabela(cols,widths,rows,{size:9.5,direita:fonte==='chaves'?[1]:(fonte==='inventario'?[2]:[]),after:10});
 }
-// Blocos de assinatura de uma das partes, dois por linha: o traço, o nome a forte e o papel ajustado ao género (Senhoria/Senhorio, Inquilina/Inquilino) a cinzento, sem quebrar a meio da página; o título da parte fica com a primeira linha de assinaturas.
+// Blocos de assinatura de uma das partes do contrato (assinaturasBloco), com o papel ajustado ao género (Senhoria/Senhorio, Inquilina/Inquilino).
 // Recebe: pdf — o documento em construção; parte — 'senhorios' ou 'inquilinos'; c — o contrato; p — o imóvel.
 // Devolve: nada — escreve os blocos de assinatura no PDF.
 function assinaturas(pdf,parte,c,p){
   const gente=parte==='senhorios'?ownersOfProp(p).map(owner).filter(Boolean):ctTenants(c);
+  const papel=g=>parte==='senhorios'?(g.gender==='f'?'Senhoria':'Senhorio'):(g.gender==='f'?'Inquilina':'Inquilino');
+  assinaturasBloco(pdf,parte==='senhorios'?'OS SENHORIOS':'OS INQUILINOS',gente.map(g=>({nome:g.name||'',papel:papel(g)})));
+}
+// Os blocos de assinatura, dois por linha: o traço, o nome a forte e o papel a cinzento, sem quebrar a meio da página; o título fica com a primeira linha de assinaturas. É o desenho do contrato e do acordo de revogação (acordo.js:acordoPdf).
+// Recebe: pdf — o documento em construção; titulo — o título do grupo; gente — [{nome, papel}] (nome vazio: só o traço e o papel).
+// Devolve: nada — escreve os blocos no PDF (nada sem ninguém).
+function assinaturasBloco(pdf,titulo,gente){
   if(!gente.length)return;
-  const sep=24,col=(pdf.W-pdf.ML-pdf.MR-sep)/2,papel=g=>parte==='senhorios'?(g.gender==='f'?'Senhoria':'Senhorio'):(g.gender==='f'?'Inquilina':'Inquilino');
+  const sep=24,col=(pdf.W-pdf.ML-pdf.MR-sep)/2;
   pdf.gap(10);
   pdf.need(14+34+40);
-  pdf.text(parte==='senhorios'?'OS SENHORIOS':'OS INQUILINOS',{size:10,titulo:true,after:2});
+  pdf.text(titulo,{size:10,titulo:true,after:2});
   for(let i=0;i<gente.length;i+=2){
-    const par=gente.slice(i,i+2).map(g=>({g,ls:pdf.linhas(g.name||'',9.5,true,col)}));
+    const par=gente.slice(i,i+2).map(g=>({g,ls:pdf.linhas(g.nome,9.5,true,col)}));
     const h=34+Math.max.apply(null,par.map(x=>x.ls.length))*12+24;
     pdf.need(h);
     pdf.gap(34);
@@ -594,7 +603,7 @@ function assinaturas(pdf,parte,c,p){
       const x0=pdf.ML+j*(col+sep);
       pdf.traco(x0,pdf.y,x0+col);
       x.ls.forEach((ln,k)=>pdf.escreve(ln,x0,pdf.y-13-k*12,9.5,'forte',PDF_COR.tinta));
-      pdf.escreve(papel(x.g),x0,pdf.y-13-x.ls.length*12,8.5,'texto',PDF_COR.secundario);
+      pdf.escreve(x.g.papel,x0,pdf.y-13-x.ls.length*12,8.5,'texto',PDF_COR.secundario);
     });
     pdf.gap(h-34);
   }

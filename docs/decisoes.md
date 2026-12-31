@@ -301,6 +301,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · Colaboradores, partilha e ficha do imóvel: cada ação mostra-se logo (KAN-576)
 - 2026-12-31 · «Não fui eu» no email de confirmar (KAN-394)
 - 2026-12-31 · Terminar um contrato num dia que ainda vem (KAN-577)
+- 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7593,3 +7594,16 @@ o estado sai da data. Gravar o terminado no próprio dia pedia uma tarefa no ser
 O dia vai até ao termo, e não para lá dele: o que continua depois do termo é uma renovação, e a taxa do IRS precisa dela registada
 (quadro 4.2A). Um cliente antigo lê um contrato ligado com cessação como já acabado e apaga o dia ao guardar: por isso a versão mínima
 sobe com esta.
+
+## 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
+O Martinho perguntou se há um papel assinado por todos para entregar nas Finanças. Há o papel; não se entrega.
+
+- **É uma revogação por acordo** (Código Civil, art. 1082.º), e não uma denúncia nem uma oposição à renovação. O escrito é obrigatório quando a casa não se entrega logo ou quando há outras cláusulas (n.º 2), como o acerto da caução ou uma dívida; sem ele, o acordo é nulo (art. 220.º). A folha diz que a lei o pede por escrito, sem falar em nulidade.
+- **O fim do contrato e a entrega da casa são dois dias**, e o documento diz sempre os dois: o primeiro conta para o prazo das Finanças, o segundo é a «data fixada por convenção» de um despejo (NRAU, art. 15.º, n.º 1). Sem outra resposta é o mesmo dia, como na lei (art. 1081.º, n.º 1).
+- **A quitação** («nada mais têm a exigir») só entra com «Está tudo pago, nada mais a exigir», e ressalva o que está no acordo, a caução de que ele não fala e as rendas até ao fim.
+- **Não se entrega nas Finanças.** O senhorio comunica o fim do contrato no Portal, até ao fim do mês seguinte (Código do Imposto do Selo, art. 60.º). O acordo guarda-se: num contrato com a taxa reduzida pela duração, é o comprovativo do fim que o senhorio tem de ter (Portaria 110/2019, art. 3.º, al. d)).
+- **O cônjuge do inquilino** tem de consentir quando a casa é a morada de família, mesmo fora do contrato e em qualquer regime de bens (Código Civil, art. 1682.º-B, al. b)). O consentimento é para este ato (art. 1684.º, n.º 1), e por isso o papel di-lo na cláusula e por baixo da assinatura. A app pergunta, porque não sabe se é: vem ligado só com um inquilino, casado, em habitação permanente.
+- **O fiador** só aparece quando o acordo o obriga a algo novo: a garantir uma dívida que fica por pagar. O fim do contrato não precisa da assinatura dele.
+- **O motivo «por acordo» não existe** no Anexo F para um arrendamento (só para o direito real de habitação duradoura). Por isso a folha do «Terminar» não adivinha: oferece o documento quando o dia é antes do prazo e o motivo não é o fim dele. A folha também não diz que a redução da taxa se mantém: não há posição das Finanças sobre um acordo pedido pelo senhorio.
+- **Não se oferece** fora de Portugal, no direito real de habitação duradoura, num contrato que ainda não começou nem num que acabou no fim do prazo.
+- **Nada fica gravado.** Guardar o papel assinado é o anexo do contrato.
