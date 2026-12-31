@@ -2946,7 +2946,7 @@ var ACOES_RASTO = {
   'CW.apagarCargo': 'Apagar o cargo', 'CW.conviteModal': 'Convidar', 'CW.conviteCargo': 'Escolher o cargo do convite',
   'CW.conviteGrupo': 'Escolher o grupo do convite', 'CW.criarConvite': 'Criar ligação de convite',
   'CW.partilharLigacao': 'Partilhar…', 'CW.copiar': 'Copiar ligação', 'CW.mudarColaborador': 'Mudar cargo ou imóveis',
-  'CW.quotasVer': 'Ver as novas quotas', 'CW.quotasResponder': 'Responder às novas quotas', cwGerirColaboradores: 'Gerir', 'CW.removerColaborador': 'Remover', imvPartilhar: 'Partilhar o imóvel', imvPartilharCom: 'Escolher com quem partilhar', 'CW.revogarConvite': 'Apagar o convite', 'CW.sairDeImovel': 'Deixar de colaborar', imvFixasAbrir: 'Abrir as despesas fixas',
+  'CW.quotasVer': 'Ver as novas quotas', 'CW.quotasResponder': 'Responder às novas quotas', cwGerirColaboradores: 'Gerir', 'CW.removerColaborador': 'Remover', imvPartilhar: 'Partilhar o imóvel', imvPartilharCom: 'Escolher com quem partilhar', 'CW.revogarConvite': 'Apagar o convite', 'CW.verOndeColaboro': 'Ver os imóveis', 'CW.sairDeImovel': 'Deixar de colaborar', imvFixasAbrir: 'Abrir as despesas fixas',
   'CW.aceitarConvite': 'Aceitar convite', 'CW.enviarPedido': 'Enviar pedido', 'CW.entrarNoGrupo': 'Pedir para entrar',
   'CW.grupoModal': 'Abrir o grupo', 'CW.grupoPartilhar': 'Partilhar este grupo', 'CW.grupoImoveis': 'Adicionar imóveis ao grupo',
   'CW.grupoRemoverImovel': 'Remover o imóvel do grupo', 'CW.grupoRemoverMembro': 'Remover do grupo', 'CW.grupoSair': 'Sair do grupo',

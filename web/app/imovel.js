@@ -2912,9 +2912,9 @@ function imvGravarComForaNaNuvem(id,guardado,desde){
   const enviar=d=>{
     imvGravarFormulario(id);
     if(typeof enviarProposta!=='function')return toast('As quotas precisam do servidor. Tenta outra vez daqui a pouco.');
+    /* o formulário já mostra a resposta: o que falta (o período fechado) vem na leitura */
     Promise.resolve(enviarProposta(hid,{[eu]:100},{fora,desde:d}))
-      .then(()=>typeof pullNow==='function'?pullNow(true):null)
-      .then(()=>render(),e=>toast('As quotas não seguiram: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.'));
+      .then(()=>{depoisDaAcao()},e=>toast('As quotas não seguiram: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.'));
   };
   if(antes===null)return enviar(desde||'sempre');
   imvPerguntarDesde(enviar);
@@ -3001,8 +3001,8 @@ function imvBotaoDaAcao(classe,toca,acao,texto){
    se responde: com mais de uma conta na casa (a resposta é de todos: a
    janela das quotas) ou com donos de fora já escritos (não os apaga:
    imvAbrirQuotas). A quem não é dono, ou não pode editar a ficha, a recusa
-   num toast. Com nuvem, enquanto a proposta e a leitura do estado não
-   voltam, os botões «É só meu» desta casa dizem «A guardar…» e um toque a
+   num toast. Com nuvem, enquanto a resposta do servidor não chega,
+   os botões «É só meu» desta casa dizem «A guardar…» e um toque a
    mais não faz nada (imvAcaoComecou, KAN-154-6); numa falha voltam ao que
    eram e o aviso diz porquê.
    Recebe: hid — o id do imóvel.
@@ -3023,12 +3023,14 @@ function imvSoMeu(hid){
     const eu=meuId(),acao=`imvSoMeu('${jsq(hid)}')`;
     if(imvAcaoACaminho(acao))return;
     if(typeof enviarProposta!=='function')return toast('As quotas precisam do servidor. Tenta outra vez daqui a pouco.');
-    const fim=imvAcaoComecou(acao);let seguiu=false;
-    return new Promise(ok=>ok(enviarProposta(hid,{[eu]:100},{fora:[],desde:'sempre'})))
-      .then(()=>{seguiu=true;return typeof pullNow==='function'?pullNow(true):null})
-      /* a leitura do estado que falha não desfaz a resposta, que já seguiu */
-      .catch(e=>{if(!seguiu)throw e})
-      .then(()=>{fim();render();toast(frase)},e=>{fim();toast('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.')});
+    const fim=imvAcaoComecou(acao),quotas={[eu]:100},extra={fora:[],desde:'sempre'};
+    return new Promise(ok=>ok(enviarProposta(hid,quotas,extra)))
+      .then(r=>{
+        fim();
+        /* a leitura do estado vem por trás: se falhar, a resposta já seguiu e já se vê */
+        depoisDaAcao(()=>{if(typeof propostaSeguiuAqui==='function')propostaSeguiuAqui(hid,quotas,extra,r)});
+        toast(frase);
+      },e=>{fim();toast('A resposta não seguiu: '+String((e&&e.message)||'tenta outra vez').replace(/\.$/,'')+'.')});
   }
   const antes={fora:fora===undefined?null:fora,hist:JSON.parse(JSON.stringify(p.quotasHist||[]))};
   p.comproprietariosFora=[];
@@ -3548,9 +3550,10 @@ function imvPropostaAbrir(hid,fromShare){
       .then(r=>{
         closeModal();
         toast(um||(r&&r.applied)?'Quotas guardadas.':'Proposta enviada — falta a confirmação dos outros comproprietários.');
-        return typeof pullNow==='function'?pullNow(true):null;
+        depoisDaAcao(()=>{if(typeof propostaSeguiuAqui==='function')propostaSeguiuAqui(hid,shares,extra,r)});
+        if(typeof refreshPropModal==='function')refreshPropModal(hid);
+        imvProximaProposta();
       })
-      .then(()=>{if(typeof refreshPropModal==='function')refreshPropModal(hid);imvProximaProposta()})
       .catch(e=>toast(e.message));
   };
 }
@@ -3620,8 +3623,9 @@ function imvFraseSaida(p){
    do criador, sem Anular: a saída acontece no servidor
    (cloud/partilha.js:CW.sairDaCasa) e não se desfaz. Só com a resposta: o
    aviso, as janelas fecham (a ficha ficava sobre um imóvel que já não está
-   na lista), os filtros que apontavam para ele limpam-se e o estado volta a
-   ler-se. Um erro diz a frase do servidor e não muda nada.
+   na lista), o imóvel sai da lista com o que é dele e com os filtros que
+   apontavam para ele (cloud/nucleo.js:casasQueDeixei), e o estado lê-se por
+   trás. Um erro diz a frase do servidor e não muda nada.
    Recebe: id — o id do imóvel.
    Devolve: nada — abre a confirmação; só se sai depois do sim. */
 function imvSair(id){
@@ -3630,9 +3634,8 @@ function imvSair(id){
   const nome=p.name||'Sem nome';
   confirmModal('Apagar «'+nome+'»',imvFraseSaida(p),()=>{
     window.CW.sairDaCasa(id).then(()=>{
-      if(dashProp===id)dashProp='';if(txProp===id)txProp='';
       closeAllModals();toast('Saíste de '+nome+'.');
-      return Promise.resolve(typeof pullNow==='function'?pullNow(true):null).catch(()=>{}).then(()=>render());
+      return depoisDaAcao(()=>casasQueDeixei([id]));
     },e=>toast((e&&e.message)||'Não deu para sair deste imóvel. Tenta outra vez.'));
   });
 }
@@ -3867,8 +3870,8 @@ function imvTransferir(ids,aoPedir){
    servidor (CW.pedirTransferencia) — sem esperar por ligações: quem não
    estiver ligado a quem recebe fica ligado ao aceitar. Com a resposta, a
    folha fecha, o aviso diz a quem foi o pedido (todos os comproprietários)
-   e que até todos aceitarem se cancela na ficha, e o estado relê-se: a
-   ficha passa a mostrar o pendente. Um erro do servidor diz-se junto do
+   e que até todos aceitarem se cancela na ficha, e a ficha passa logo a
+   mostrar o pendente (o estado lê-se por trás). Um erro do servidor diz-se junto do
    «Para quem» quando é sobre ele (já não é comproprietário), ou num aviso,
    e a folha fica. Um segundo toque com o pedido a meio não repete.
    Devolve: nada. */
@@ -3880,12 +3883,18 @@ function imvTrfPedir(){
   const t=_trf,todos=imvTrfQuemAceita(t.ids,t.para),um=t.ids.length===1;
   const ate=todos.length<2?'Até aceitar':todos.length===2?'Até os dois aceitarem':'Até todos aceitarem';
   t.enviando=true;
-  Promise.resolve(f({houseIds:t.ids.slice(),toUserId:t.para})).then(()=>{
+  Promise.resolve(f({houseIds:t.ids.slice(),toUserId:t.para})).then(r=>{
     t.enviando=false;
+    const gente=u=>({id:u,name:nomeUtilizador(u)}),eu=meuId();
     if(modalTop()&&modalTop().trfFolha)closeModal();
     toast('Pedido enviado a '+listaE(todos.length?todos:[nomeUtilizador(t.para)])+'. '+ate+', nada muda: podes cancelá-lo na ficha '+(um?'do imóvel.':'de cada imóvel.'),{ms:5000});
     if(t.aoPedir)try{t.aoPedir()}catch(e){}
-    return Promise.resolve(typeof pullNow==='function'?pullNow(true):null).catch(()=>{}).then(()=>render());
+    return depoisDaAcao(st=>{
+      const lista=st.transfers&&st.transfers.outgoing;
+      if(!r||!r.lote||!Array.isArray(lista))return;
+      lista.unshift({lote:r.lote,to:gente(t.para),at:Date.now(),houses:t.ids.map(prop).filter(Boolean).map(p=>(
+        {id:p.id,name:p.name||'',aceitaram:[],faltam:(p.ownerIds||[]).filter(u=>u&&u!==eu).map(gente)}))});
+    });
   },e=>{
     t.enviando=false;
     const msg=(e&&e.message)||'Não deu para enviar o pedido. Tenta outra vez.';

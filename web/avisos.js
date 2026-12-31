@@ -27,6 +27,27 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 150,
+    data: '2026-12-31',
+    titulo: 'Partilhar e gerir pessoas, sem esperas',
+    seccoes: [
+      {
+        titulo: 'Colaboradores',
+        afeta: ['colaboradores'],
+        itens: [
+          'Ao mudar um cargo, criar ou apagar um convite e remover alguém, a lista muda logo que a ação fica feita.',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha'],
+        itens: [
+          'O mesmo ao ligar contas, partilhar imóveis, responder a uma divisão de quotas, transferir o controlo e sair de um imóvel.',
+        ],
+      },
+    ],
+  },
+  {
     v: 149,
     data: '2026-12-31',
     titulo: 'Os grupos partilhados, mais rápidos e com volta atrás',

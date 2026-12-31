@@ -511,6 +511,61 @@ function enviarProposta(hid, shares, extra) {
   return api('POST', '/api/houses/' + hid + '/proposal', corpo);
 }
 
+/* Uma divisão que o servidor acabou de aplicar, posta já no imóvel com a
+   regra dele (worker/src/lib/acesso.js:aplicarQuotas): o período que acaba
+   fecha-se na véspera do dia em que a nova começa (hoje, sem dia), os de fora
+   que estavam por confirmar passam a ser os confirmados também para trás
+   quando não há dia, e com 'sempre' o estado de antes não fica guardado e os
+   períodos abertos só porque alguém entrou na app saem. São as contas que o
+   formulário sem nuvem já faz (imovel.js:imvFecharQuotas). A leitura traz a
+   seguir o que o servidor guardou, e é esse que fica.
+   Recebe: hid — o id da casa; d — {shares, fora (se mudam), desde}.
+   Devolve: true quando a pôs; false quando a casa já não está na base. */
+function divisaoEmVigorAqui(hid, d) {
+  var p = prop(hid);
+  if (!p || !d) return false;
+  var antes = { ownerIds: (p.ownerIds || []).slice(), ownerShares: Object.assign({}, p.ownerShares), comproprietariosFora: p.comproprietariosFora };
+  var muda = d.fora !== undefined, sempre = d.desde === 'sempre';
+  if (Array.isArray(d.fora) && (sempre || !d.desde)) {
+    if (!Array.isArray(antes.comproprietariosFora)) antes.comproprietariosFora = d.fora;
+    p.quotasHist = (p.quotasHist || []).map(function (e) { return e && !Array.isArray(e.fora) ? Object.assign({}, e, { fora: d.fora }) : e; });
+  }
+  p.ownerShares = Object.assign({}, d.shares);
+  if (muda) p.comproprietariosFora = d.fora;
+  if (sempre) {
+    // a marca de quem entrou só vem no estado (o normQuotasHist do cliente tira-a)
+    var h = listaDoEstado(CW.state, 'houses').find(function (x) { return x.id === hid; }), deEntrada = {};
+    ((h && h.data && h.data.quotasHist) || []).forEach(function (e) {
+      if (e && Array.isArray(e.entrada) && e.entrada.some(function (u) { return (p.ownerIds || []).indexOf(u) > -1; })) deEntrada[e.ate] = 1;
+    });
+    p.quotasHist = (p.quotasHist || []).filter(function (e) { return !(e && deEntrada[e.ate]); });
+  } else if (servicoLigado('properties')) imvFecharQuotas(p, antes, d.desde || today());
+  camposDoServidorAqui(hid);
+  return true;
+}
+
+/* Uma proposta de divisão que acabou de seguir, posta já no ecrã: a que
+   espera pelos outros fica por confirmar (uma por casa: a nova toma o lugar
+   da que lá estava), com o meu sim dado; a que o servidor aplicou logo — um
+   dono só, ou a divisão igual à de hoje (igual), que fica com as quotas de
+   hoje e não com as escritas — entra em vigor. Quem chama repinta e lê
+   (nucleo.js:aposAcao).
+   Recebe: hid, shares, extra — os que foram para enviarProposta; r — a
+   resposta ({applied, igual}).
+   Devolve: nada — mexe em CW.state.proposals e na casa. */
+function propostaSeguiuAqui(hid, shares, extra, r) {
+  var o = extra || {}, d = { houseId: hid, proposedBy: CW.user.id, proposedByName: CW.user.name || '', shares: shares,
+    approvals: [CW.user.id], createdAt: Date.now(), desde: o.desde || null };
+  if (o.fora !== undefined) d.fora = o.fora;
+  CW.state.proposals = listaDoEstado(CW.state, 'proposals').filter(function (x) { return x.houseId !== hid; });
+  if (!r || !r.applied) { CW.state.proposals.push(d); return; }
+  if (r.igual) {
+    if (!o.desde && o.fora === undefined) return;
+    d.shares = (prop(hid) || {}).ownerShares || {};
+  }
+  divisaoEmVigorAqui(hid, d);
+}
+
 /* A janela das quotas da casa hid (D08, D29, D93): é dos Imóveis
    (imovel.js:imvPropostaAbrir — as percentagens da casa toda, os donos fora
    da app e desde quando valem); daqui só sai pela rota (enviarProposta).
@@ -525,23 +580,32 @@ CW.proposeShares = function (hid, fromShare) {
 
 /* responde à proposta de divisão pendente da casa hid: com accept confirma (e avisa
    se, sendo o último, a divisão entrou logo em vigor, com a minha quota nova), sem
-   accept rejeita — que serve também para quem propôs a cancelar. Fala com a API,
-   relê o estado, repinta e atualiza o modal; o aviso vem depois de reler.
+   accept rejeita — que serve também para quem propôs a cancelar. Com a resposta
+   da API, a proposta e a divisão mudam logo no ecrã (divisaoEmVigorAqui), com o
+   aviso, e o estado lê-se por trás (KAN-576).
    Recebe: hid — o id da casa; accept — 1/verdadeiro confirma, 0/falso rejeita.
    Devolve: a promessa — resolve depois de repintar o modal (o modal das
    partilhas repinta a seguir o seu bloco: partilha.js:CW.shareResponder). */
 CW.answerProposal = function (hid, accept) {
-  var r;
   return api('POST', '/api/houses/' + hid + '/proposal/' + (accept ? 'accept' : 'reject'))
-    .then(function (x) { r = x || {}; return pullNow(true); })
-    .then(function () {
-      var p = prop(hid), casa = (p && p.name) || 'este imóvel';
-      // a minha quota só se diz se a leitura trouxe a divisão nova (sem rede, a proposta ainda lá está)
-      var lida = p && !(CW.state.proposals || []).some(function (x) { return x.houseId === hid; });
+    .then(function (r) {
+      r = r || {};
+      var p = prop(hid), casa = (p && p.name) || 'este imóvel', emVigor = false;
+      var lido = aposAcao(function (st) {
+        var pr = listaDoEstado(st, 'proposals').find(function (x) { return x.houseId === hid; });
+        if (accept && !r.applied) {
+          if (pr && pr.approvals.indexOf(meuId()) < 0) pr.approvals.push(meuId());
+          return;
+        }
+        st.proposals = st.proposals.filter(function (x) { return x !== pr; });
+        if (accept && pr) emVigor = divisaoEmVigorAqui(hid, pr);
+      });
+      // a proposta que este aparelho ainda não tinha lido: a divisão nova só vem na leitura
+      if (accept && r.applied && !emVigor) lido.then(function () { refreshPropModal(hid); });
+      // a minha quota só se diz com a divisão nova já no imóvel
       toast(!accept ? 'Proposta rejeitada. As quotas de ' + casa + ' ficam como estavam.'
         : !r.applied ? 'Confirmaste. A nova divisão de ' + casa + ' espera pela resposta dos outros comproprietários.'
-        : 'A nova divisão de ' + casa + ' está em vigor.' + (lida && servicoLigado('properties') ? ' A tua quota é de ' + imvQuotaTexto(imvQuotasDaCasa(p)[meuId()] || 0) + '.' : ''), { ms: 6000 });
-      render();
+        : 'A nova divisão de ' + casa + ' está em vigor.' + (emVigor && servicoLigado('properties') ? ' A tua quota é de ' + imvQuotaTexto(imvQuotasDaCasa(p)[meuId()] || 0) + '.' : ''), { ms: 6000 });
       refreshPropModal(hid);
     })
     .catch(function (e) { toast(e.message); });

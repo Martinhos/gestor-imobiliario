@@ -357,14 +357,49 @@ function notifTransfFechar(){
   if(modalTop()&&modalTop().trf)closeModal();
   if(modalTop()&&modalTop().title==='Pede atenção')closeModal();
 }
-/* Depois de responder ou cancelar: relê o estado (pullNow, da nuvem),
-   repinta, e refaz o sino se ele ficou aberto — com o pedido já fora.
-   Devolve: a promessa (resolve depois de repintar). */
-function notifTransfReler(){
-  return Promise.resolve(typeof pullNow==='function'?pullNow(true):null).catch(()=>{}).then(()=>{
-    render();
-    if(modalTop()&&modalTop().title==='Pede atenção')notifModal(_atencaoFiltro);
+/* Depois de responder ou cancelar: muda já o ecrã com o que a resposta diz e
+   lê o estado por trás (acessos.js:depoisDaAcao). O sino, se ficou aberto,
+   refaz-se das duas vezes — com o pedido já fora.
+   Recebe: mudar (opcional) — função que recebe a lista dos pedidos do estado
+   ({incoming, outgoing}) e a altera; sem ela (o servidor recusou), só lê.
+   Devolve: a promessa (resolve depois da leitura). */
+function notifTransfReler(mudar){
+  const sino=()=>{if(modalTop()&&modalTop().title==='Pede atenção')notifModal(_atencaoFiltro)};
+  const lido=depoisDaAcao(typeof mudar==='function'?st=>{if(st.transfers)mudar(st.transfers)}:undefined);
+  sino();
+  return lido.then(sino);
+}
+/* Um pedido respondido com «não», ou cancelado, sai das duas listas.
+   Recebe: ts — os pedidos do estado ({incoming, outgoing}); lote — o id do pedido.
+   Devolve: nada — mexe em ts. */
+function notifTransfSaiu(ts,lote){
+  ['incoming','outgoing'].forEach(k=>{if(Array.isArray(ts[k]))ts[k]=ts[k].filter(t=>t.lote!==lote)});
+}
+/* Um pedido que aceitei, já com o que o servidor fez de cada casa: as que
+   mudaram de mãos e as que ficaram de fora saem do pedido, e as que esperam
+   ficam com o meu sim e com quem falta; um pedido sem casas sai. Numa casa
+   que mudou de mãos, quem a controla passa a ser quem recebe — eu
+   (acessos.js:souCriador) ou outro comproprietário.
+   Recebe: ts — os pedidos do estado; lote — o id do pedido; r — a resposta
+   ({aceites, aguardam, falhadas}).
+   Devolve: nada — mexe em ts, em CW.cargos e nos imóveis. */
+function notifTransfAceitei(ts,lote,r){
+  const t=(ts.incoming||[]).find(x=>x.lote===lote);if(!t)return;
+  const eu=meuId(),mim=notifTransfParaMim(t),aceites=(r&&r.aceites)||[],esperam=(r&&r.aguardam)||[];
+  aceites.forEach(hid=>{
+    const p=prop(hid),c=CW.cargos&&CW.cargos[hid];
+    if(c&&c.dono)c.criador=mim;
+    if(!p)return;
+    if(mim){delete p._sharedFrom;delete p._ownerUserId}
+    else{p._sharedFrom=notifTransfNome(t.to);p._ownerUserId=t.to.id}
   });
+  t.houses=(t.houses||[]).filter(h=>h&&esperam.some(a=>a.houseId===h.id));
+  t.houses.forEach(h=>{
+    if(!h.euAceitei)h.aceitaram=(h.aceitaram||[]).concat([{id:eu,name:nomeUtilizador(eu)}]);
+    h.euAceitei=true;h.faltam=esperam.find(a=>a.houseId===h.id).faltam||[];
+  });
+  t.porResponder=false;
+  if(!t.houses.length)notifTransfSaiu(ts,lote);
 }
 /* Uma resposta a um pedido para transferir o controlo, ao servidor, com a guarda do toque repetido:
    enquanto o do mesmo lote não responde, outro não sai. Sem a nuvem
@@ -405,9 +440,9 @@ function notifTransfAvisoAceite(ok,falhas,para,aguardam){
 }
 /* Aceitar um pedido para transferir o controlo (CW.aceitarTransferencia): fecha
    a folha e o sino, e só com a resposta diz o que passou, o que espera por
-   quem e o que ficou de fora (notifTransfAvisoAceite); depois relê o
-   estado, e o pedido que espera pelos outros passa para «À espera dos
-   outros». Um erro diz a frase do servidor e relê na mesma (o pedido pode
+   quem e o que ficou de fora (notifTransfAvisoAceite); o pedido que espera
+   pelos outros passa logo para «À espera dos outros» (notifTransfAceitei), e
+   o estado lê-se por trás. Um erro diz a frase do servidor e relê na mesma (o pedido pode
    ter mudado).
    Recebe: lote — o id do pedido.
    Devolve: a promessa (ou nada, quando não saiu). */
@@ -421,6 +456,7 @@ function notifTransfAceitar(lote){
     const falhas=((r&&r.falhadas)||[]).map(f=>({nome:nomeDe(f&&f.houseId),erro:f&&f.error}));
     const aguardam=((r&&r.aguardam)||[]).filter(Boolean).map(a=>({nome:nomeDe(a.houseId),faltam:notifTransfGente(a.faltam)}));
     toast(notifTransfAvisoAceite(((r&&r.aceites)||[]).map(nomeDe),falhas,para,aguardam),falhas.length||aguardam.length?{ms:7000}:undefined);
+    return ts=>notifTransfAceitei(ts,lote,r);
   },e=>{toast((e&&e.message)||'Não deu para aceitar. Tenta outra vez.')}).then(notifTransfReler);
 }
 /* Recusar um pedido para transferir o controlo (CW.recusarTransferencia), sem
@@ -432,7 +468,7 @@ function notifTransfAceitar(lote){
 function notifTransfRecusar(lote){
   const p=notifTransfPedido(lote,'recusarTransferencia');if(!p)return;
   notifTransfFechar();
-  return p.then(()=>{toast('Recusaste o pedido: nada muda. Quem pediu e os outros comproprietários são avisados.')},
+  return p.then(()=>{toast('Recusaste o pedido: nada muda. Quem pediu e os outros comproprietários são avisados.');return ts=>notifTransfSaiu(ts,lote)},
     e=>{toast((e&&e.message)||'Não deu para recusar. Tenta outra vez.')}).then(notifTransfReler);
 }
 /* Cancelar um pedido para transferir o controlo que fiz (CW.cancelarTransferencia):
@@ -443,7 +479,7 @@ function notifTransfRecusar(lote){
    Devolve: a promessa (ou nada, quando não saiu). */
 function notifTransfCancelar(lote){
   const p=notifTransfPedido(lote,'cancelarTransferencia');if(!p)return;
-  return p.then(()=>{toast('Cancelaste o pedido.')},e=>{toast((e&&e.message)||'Não deu para cancelar. Tenta outra vez.')}).then(notifTransfReler);
+  return p.then(()=>{toast('Cancelaste o pedido.');return ts=>notifTransfSaiu(ts,lote)},e=>{toast((e&&e.message)||'Não deu para cancelar. Tenta outra vez.')}).then(notifTransfReler);
 }
 
 /* A atividade dos outros: registos de casas partilhadas escritos por outra

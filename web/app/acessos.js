@@ -262,6 +262,17 @@ function cargosDoEstado(st,myId){
   return {cargos,pessoas,ownersIds};
 }
 
+/* Depois de uma ação que o servidor confirmou (sair de um imóvel, as quotas,
+   o controlo): o ecrã muda já com o que a resposta diz, e o estado lê-se por
+   trás (cloud/nucleo.js:aposAcao, KAN-576). Sem a nuvem carregada, só repinta.
+   Recebe: mudar (opcional) — função que recebe o CW.state e muda o que a
+   resposta diz.
+   Devolve: a promessa da leitura (nunca rejeita). */
+function depoisDaAcao(mudar){
+  if(typeof aposAcao==='function')return aposAcao(mudar);
+  render();return Promise.resolve();
+}
+
 /* Lê a porta de entrada do URL: ?convite=<token> (ligação de convite, uso
    único), ?ligar=<token> (ligação de partilha) ou ?grupo=<token> (ligação
    de um grupo partilhado, multi-uso). O token são 64 hex.

@@ -240,7 +240,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
   test('guardar cargo envia PUT /api/roles/:id com o nome e o fecho das permissões', async () => {
     const caixas = [{ checked: true, dataset: { perm: 'contract.add' } }, { checked: false, dataset: { perm: 'tx.view' } }];
     app.document.querySelectorAll = (q) => (q === 'input[data-perm]' ? caixas : []);
-    app.document.getElementById = (id) => ({ value: id === 'cg_nome' ? ' Gestor ' : '', classList: { add() {}, remove() {} }, addEventListener() {}, focus() {}, scrollIntoView() {} });
+    app.document.getElementById = (id) => ({ value: id === 'cg_nome' ? ' Gestor ' : '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, addEventListener() {}, focus() {}, scrollIntoView() {}, setAttribute() {}, removeAttribute() {}, querySelectorAll: () => [], querySelector: () => null, style: {}, dataset: {} });
     app.CW._cargoId = 'R7';
     app.CW.guardarCargo();
     await espera();

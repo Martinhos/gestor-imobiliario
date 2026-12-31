@@ -2554,8 +2554,12 @@ para voltar quem o criou
 tem de o partilhar outra vez. Não há Anular: a saída é no servidor
 (cloud/partilha.js:CW.sairDaCasa). Só depois da resposta aparece o aviso
 «Saíste de Nome.», as janelas fecham, os filtros que apontavam para o imóvel
-limpam-se e o estado relê-se; o imóvel nunca sai da base à mão. Um erro diz a
-frase do servidor e não muda nada.
+limpam-se e o imóvel sai logo da lista, com os contratos, os movimentos, os
+planeados, as visitas e as fichas dos inquilinos dele
+(cloud/nucleo.js:casasQueDeixei). Sai do aparelho sem deixar nada por enviar:
+o retrato e as bases dele esquecem-se no mesmo gesto, senão o envio seguinte
+mandava apagar registos que são do dono. Um erro diz a frase do servidor e
+não muda nada.
 
 O ⋯ da ficha do imóvel é «Transferir o controlo», «Marcar como vendido» (ou
 «Desfazer venda») e «Apagar imóvel» (imovel.js:imvMenuDaFicha). Um imóvel
@@ -7092,6 +7096,26 @@ JSON, o retrato chegava a passar de um terço da base. Quem não quer esperar
 pelo ciclo puxa a página para baixo no topo: é uma leitura forçada, a mesma do
 pullNow (cloud/puxar.js:puxAtualizar).
 
+**Uma ação que o servidor confirma mostra-se logo.** Os colaboradores, os
+cargos, os convites, as contas ligadas, as casas partilhadas, as quotas, o
+controlo de um imóvel e sair dele não passam pelo envio: são pedidos à parte.
+Com a resposta, a app muda a base e o CW.state com o que ela diz, repinta, e
+só depois lê o estado inteiro, por trás (nucleo.js:aposAcao; nos ficheiros da
+app, acessos.js:depoisDaAcao). Esperar pela leitura antes de repintar deixava
+o aviso a dizer «feito» com o ecrã por mudar durante segundos. Quem escreve
+uma ação destas segue três regras:
+
+- Muda-se só o que a resposta garante, com a regra do servidor: a mesma pessoa
+  com dois cargos fica numa linha só (cloud/colaboradores.js:colaboradorMudadoAqui),
+  e uma divisão aplicada fecha o período de antes
+  (cloud/utilizadores.js:divisaoEmVigorAqui). O que só ele sabe espera pela
+  leitura: os dados de um imóvel que acaba de chegar, e as janelas das quotas
+  de quem entra.
+- O que se põe à mão não sobe. Os campos que só o servidor escreve ficam
+  também na base do aparelho (nucleo.js:camposDoServidorAqui), e um imóvel que
+  sai leva o retrato com ele (nucleo.js:casasQueDeixei).
+- O que o servidor recusa não muda nada no ecrã.
+
 Ler o estado é uma fusão a três, com o retrato como base
 (nucleo.js:applyState). O que aqui está igual ao retrato passa a ser o que o
 servidor tem, incluindo desaparecer; o que é novo, foi editado ou foi apagado
@@ -8182,7 +8206,7 @@ recebe fica ligado ao aceitar. O rodapé é Cancelar e «Enviar pedido»
 (cloud/partilha.js:CW.pedirTransferencia); um segundo toque com o pedido a
 meio não repete. Com a resposta a folha fecha, o aviso diz a quem foi o
 pedido (todos os comproprietários: «Pedido enviado a Bruno e Ana. Até os dois
-aceitarem, nada muda: …»), e o estado relê-se. Um erro do servidor sobre
+aceitarem, nada muda: …»), e a ficha mostra logo o pedido pendente. Um erro do servidor sobre
 quem recebe (já não é comproprietário) vai para o «Para quem»; os outros,
 num aviso, com a folha aberta.
 
@@ -8264,6 +8288,11 @@ divisórias e a caixa de 22px (cloud/colaboradores.js:caixaDeCasa,
 estilos.css:.colab-casas). As caixas Ver, Adicionar e Editar da janela do
 cargo têm o rótulo como área de toque, de 44px no dedo
 (cloud/colaboradores.js:caixaPerm, estilos.css:.colab-perm-caixa).
+
+Aceite um convite, a janela «Agora colaboras com…» abre logo, e os imóveis vêm
+na leitura, por trás. O «Ver os imóveis» espera por ela: se ainda não
+chegaram, o botão roda e diz «A trazer os imóveis…», e a lista abre já com
+eles (cloud/colaboradores.js:CW.verOndeColaboro).
 
 Quem colabora vê nos Colaboradores «Colaboras com <dono>», o cargo, o que o
 cargo deixa fazer e em que imóveis, e — quando o cargo não vê os movimentos

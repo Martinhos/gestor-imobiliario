@@ -1051,7 +1051,8 @@ var pushing = false, pushAgain = false, pushTimer = null;
    de o trazer. */
 var seloAplicado = '', resumoAplicado = '';
 /* As mudanças que uma ação fez no servidor sem passar pelo envio (pushNow):
-   as dos grupos partilhados (cloud/grupos.js). Quantas foram nesta página, e
+   as dos grupos partilhados, dos colaboradores, das contas ligadas, das
+   quotas e do controlo (aposAcao). Quantas foram nesta página, e
    a leitura que a última pediu (lerDepoisDaAcao). Uma leitura que saiu antes
    de uma delas traz o estado de antes, e não se aplica (pullNow). */
 var mudancasDiretas = 0, leituraDaAcao = null;
@@ -2440,7 +2441,7 @@ function estadoIgual() {
 }
 
 /* Lê o estado depois de uma ação que o servidor já confirmou e que o ecrã já
-   mostra (cloud/grupos.js:aposAcaoNoGrupo): a leitura só traz o que a app não
+   mostra (aposAcao, cloud/grupos.js:aposAcaoNoGrupo): a leitura só traz o que a app não
    podia saber (as quotas, os imóveis que se deixaram de ver). É inteira, sem
    o selo do último estado: o que está na base já não é o que esse estado
    trouxe. E uma leitura que já ia a caminho deixa de valer: respondia com o
@@ -2450,8 +2451,82 @@ function estadoIgual() {
 function lerDepoisDaAcao() {
   mudancasDiretas++;
   seloAplicado = ''; resumoAplicado = '';
-  leituraDaAcao = pullNow(true);
+  // quem a chama não espera por ela: uma falha aqui ficava por apanhar
+  leituraDaAcao = Promise.resolve(pullNow(true)).catch(function () {});
   return leituraDaAcao;
+}
+
+/* O que se faz depois de cada ação que o servidor confirmou e que não passa
+   pelo envio (os colaboradores, as contas ligadas, as quotas, o controlo de
+   um imóvel, sair dele): muda já a base e o estado em memória com o que a
+   resposta diz, grava, repinta, e só depois lê o estado, por trás
+   (lerDepoisDaAcao). Ler tudo demora segundos numa conta cheia, e o aviso
+   dizia «feito» com o ecrã ainda por mudar (KAN-574, KAN-576). Se essa
+   leitura falhar, o ecrã já está certo e o ciclo seguinte lê.
+   Recebe: mudar (opcional) — função que recebe o CW.state e o altera (e à
+   base, db); sem ela, só repinta e lê.
+   Devolve: Promise que resolve quando a leitura acabar (nunca rejeita). */
+function aposAcao(mudar) {
+  if (typeof mudar === 'function') mudar(CW.state);
+  save(); buildNav(); render();
+  return lerDepoisDaAcao();
+}
+
+/* Uma lista do estado em memória, sempre com forma: um estado de um servidor
+   de antes pode não trazer o campo.
+   Recebe: onde — o objeto que a tem (CW.state, ou uma parte dele); campo — o nome.
+   Devolve: a lista (a própria, para se mexer nela). */
+function listaDoEstado(onde, campo) {
+  if (!Array.isArray(onde[campo])) onde[campo] = [];
+  return onde[campo];
+}
+
+/* Os imóveis de que saí (ou que deixei de receber) saem já da base, com tudo
+   o que é deles: os contratos, os movimentos, os planeados, as visitas e as
+   fichas dos inquilinos presas a eles. As fichas têm de ir junto: uma presa
+   a um imóvel que já não está na base passava a ser minha e subia
+   (exportEntities). O retrato e as bases deles esquecem-se, para o envio
+   seguinte não tomar a falta por um apagar meu: os registos ficam com o dono.
+   Os imóveis saem também das casas recebidas de cada ligação e dos pedidos
+   de transferência que me chegaram. O CW.state.houses fica como está até à
+   leitura: é por ele que o pushNow sabe que a casa é de outra pessoa.
+   Recebe: ids — os ids dos imóveis (array).
+   Devolve: nada — mexe em db e em CW.state; quem chama repinta e lê (aposAcao). */
+function casasQueDeixei(ids) {
+  var sai = function (id) { return !!id && ids.indexOf(id) > -1; };
+  var fica = function (lista, casaDe) { return (lista || []).filter(function (x) { return !sai(casaDe(x)); }); };
+  var doImovel = function (x) { return x.propertyId; };
+  db.properties = fica(db.properties, function (p) { return p.id; });
+  db.contracts = fica(db.contracts, doImovel);
+  db.transactions = fica(db.transactions, doImovel);
+  db.visits = fica(db.visits, doImovel);
+  db.recurring = fica(db.recurring, function (r) { return r.tx && r.tx.propertyId; });
+  db.tenants = fica(db.tenants, casaDaFicha);
+  if (sai(dashProp)) dashProp = '';
+  if (sai(txProp)) txProp = '';
+  Object.keys(snap).forEach(function (k) { if (sai(parseKey(k).houseId)) delete snap[k]; });
+  [bases, basesPorEnviar].forEach(function (b) {
+    Object.keys(b).forEach(function (k) { if (sai(k) || sai(parseKey(k).houseId)) delete b[k]; });
+  });
+  saveSnap(); saveBases();
+  listaDoEstado(CW.state, 'connections').forEach(function (c) { c.peerShares = (c.peerShares || []).filter(function (h) { return !sai(h); }); });
+  var t = CW.state.transfers;
+  if (t && Array.isArray(t.incoming)) {
+    t.incoming = t.incoming.filter(function (l) { l.houses = (l.houses || []).filter(function (h) { return h && !sai(h.id); }); return l.houses.length > 0; });
+  }
+}
+
+/* Um imóvel em que se pôs já o que o servidor acabou de gravar nos campos que
+   só ele escreve (CAMPOS_DO_SERVIDOR: os de fora e o histórico das quotas): a
+   base deste aparelho fica com os mesmos, senão o envio seguinte mandava-os
+   como uma edição feita aqui.
+   Recebe: hid — o id do imóvel.
+   Devolve: nada — mexe em bases. */
+function camposDoServidorAqui(hid) {
+  var p = prop(hid), b = bases[chaveDaBase('h:' + hid)];
+  if (!p || !b) return;
+  var c = stripHouse(p);
+  CAMPOS_DO_SERVIDOR.forEach(function (k) { if (c[k] === undefined) delete b[k]; else b[k] = c[k]; });
 }
 
 // Lê o estado do servidor e adota-o. Com um modal aberto, ou alguém a

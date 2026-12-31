@@ -298,6 +298,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
 - 2026-12-31 · As fotos dos outros não se tornam a enviar (KAN-575)
 - 2026-12-31 · Um grupo partilhado pode voltar a privado, e cada ação mostra-se logo (KAN-574)
+- 2026-12-31 · Colaboradores, partilha e ficha do imóvel: cada ação mostra-se logo (KAN-576)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7569,3 +7570,12 @@ já sabe, e a leitura confirma por trás.
 O «não volta a ser privado» era um limite do que estava feito, e não uma regra: o Martinho disse «Faz o tornar privado». Só o
 dono, e só sozinho no grupo. Tornar privado com pessoas lá dentro tirava-lhes os imóveis sem que o botão o dissesse; removê-las
 primeiro já o diz, uma a uma.
+
+## 2026-12-31 · Colaboradores, partilha e ficha do imóvel: cada ação mostra-se logo (KAN-576)
+Os grupos tinham uma espera entre o aviso e o ecrã (KAN-574), e a mesma existia em mais vinte ações: todas liam o estado inteiro
+antes de repintar. O Martinho quis a mesma correção nos três sítios.
+A regra antiga dizia que um imóvel de que se sai nunca sai da base à mão. Tinha uma razão: o envio seguinte compara a base com o
+retrato, e um imóvel que falta parece um apagar. Agora sai, com o retrato e as bases dele no mesmo gesto, e um teste com dois
+clientes contra o servidor confirma que não sobe nada: nem um apagar, nem a ficha de um inquilino a tornar-se de quem saiu.
+As quotas põem-se à mão com as funções do formulário sem nuvem, que já tinham a regra do servidor. O mesmo teste compara o que se
+pôs à mão com o que a leitura traz a seguir: têm de ser iguais.

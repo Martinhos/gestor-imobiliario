@@ -406,14 +406,15 @@ function repintarGrupo(id) {
 /* O que se faz depois de cada ação que o servidor confirmou, com a base já
    mudada por quem chama: grava-a e repinta logo a navegação (os crachás dos
    pedidos), o ecrã de baixo e a janela do grupo, e só depois lê o estado,
-   por trás (nucleo.js:lerDepoisDaAcao), que traz o resto e repinta outra vez.
+   por trás (nucleo.js:aposAcao), que traz o resto e repinta outra vez.
    Se essa leitura falhar, o ecrã já está certo e o ciclo seguinte lê.
    Recebe: id — o id do grupo.
    Devolve: Promise que resolve quando a leitura acabar e a janela estiver
    repintada com ela (nunca rejeita). */
 function aposAcaoNoGrupo(id) {
-  save(); buildNav(); render(); repintarGrupo(id);
-  return lerDepoisDaAcao().then(function () { repintarGrupo(id); });
+  var lido = aposAcao();
+  repintarGrupo(id);
+  return lido.then(function () { repintarGrupo(id); });
 }
 
 // Os outros membros de um grupo partilhado: quem lá está sem ser eu.
