@@ -2367,9 +2367,12 @@ function fiscoAvisos(r){
       +(varios?', mas há pagamentos de vários meses num movimento: não registes as rendas outra vez — parte cada pagamento num movimento por mês, com o mês a que respeita. Os meses que ficarem sem renda são os que faltam; as que não recebeste não se declaram'
         :' — se recebeste as outras, regista-as; as que não recebeste não se declaram'),...verCt(l.contratoId),'aviso');
   });
-  const semRendas=(Array.isArray(r.contratosSemRendas)||typeof fiscoContratosSemRendas!=='function'?(r.contratosSemRendas||[]):fiscoContratosSemRendas(r))
-    .map(x=>{const id=(x&&(x.contratoId||x.id))||'',c=id?contract(id):null;return {contratoId:id,nome:String((x&&x.nome)||(c?ctName(c):''))}})
+  let semRendas=(Array.isArray(r.contratosSemRendas)||typeof fiscoContratosSemRendas!=='function'?(r.contratosSemRendas||[]):fiscoContratosSemRendas(r))
+    .map(x=>{const id=(x&&(x.contratoId||x.id))||'',c=id?contract(id):null;return {contratoId:id,nome:String((x&&x.nome)||(c?ctName(c):'')),rendasSemParte:(x&&x.rendasSemParte)||0,parteDesde:(x&&x.parteDesde)||''}})
     .filter(x=>x.contratoId&&x.nome&&!semDia[x.contratoId]);
+  /* os que têm rendas de quando não se tinha parte no imóvel (KAN-572): só se diz */
+  semRendas.filter(x=>x.rendasSemParte).forEach(x=>add(typeof fiscoFraseSemParte==='function'?fiscoFraseSemParte(x,ano).replace(/\.$/,''):x.nome,...verCt(x.contratoId),'info'));
+  semRendas=semRendas.filter(x=>!x.rendasSemParte);
   if(semRendas.length)add((semRendas.length===1?'Contrato '+semRendas[0].nome+': em vigor em '+ano+' e sem nenhuma renda registada neste ano — se recebeste rendas dele, regista-as ligadas ao contrato'
     :semRendas.length+' contratos em vigor em '+ano+' sem nenhuma renda registada neste ano: '+listaE(semRendas.slice(0,5).map(x=>x.nome).concat(semRendas.length>5?[fiscoN(semRendas.length-5,'outro','outros')]:[]))
       +' — se recebeste rendas deles, regista-as ligadas a cada contrato')+'; as que não recebeste não se declaram',...umCt(semRendas),'aviso');

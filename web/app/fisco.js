@@ -158,10 +158,13 @@ function vFisco(){
    adivinha: fica de fora (como no fisco-resumo.js:fiscoHaviaContrato). Quando
    o resumo já os traz (r.contratosSemRendas, da vaga 2), usam-se esses.
    Recebe: r — o resumo (resumoFiscal).
-   Devolve: [{contratoId, nome}], pelo nome. */
+   Devolve: [{contratoId, nome}], pelo nome; com rendasSemParte e parteDesde
+   nos que têm rendas de quando não se tinha parte no imóvel
+   (fisco-resumo.js:fiscoSemRendasDoAno). */
 function fiscoContratosSemRendas(r){
   if(Array.isArray(r.contratosSemRendas))return r.contratosSemRendas
-    .map(x=>{const id=(x&&(x.contratoId||x.id))||'',c=id?contract(id):null;return {contratoId:id,nome:String((x&&x.nome)||(c?ctName(c):''))}})
+    .map(x=>{const id=(x&&(x.contratoId||x.id))||'',c=id?contract(id):null,y={contratoId:id,nome:String((x&&x.nome)||(c?ctName(c):''))};
+      return x&&x.rendasSemParte?Object.assign(y,{rendasSemParte:x.rendasSemParte,parteDesde:x.parteDesde||''}):y})
     .filter(x=>x.nome);
   const A=String(r.ano),ini=A+'-01-01',fimAno=A+'-12-31',hoje=today(),ate=hoje<fimAno?hoje:fimAno;
   if(ate<ini)return [];
@@ -230,14 +233,30 @@ function fiscoFraseAindaSemRendas(x,ano){
    «e N outros», no singular ou no plural. Não diz que as rendas faltam — a app
    não sabe o que entrou —, diz o que fazer com as que entraram.
    Recebe: sem — [{contratoId, nome}]; ano — o ano.
+   Os que têm rendas de dias em que não se tinha parte no imóvel (KAN-572)
+   dizem-se à parte, um a um: essas rendas existem e são de quem tinha a
+   parte nesses dias (fiscoFraseSemParte).
    Devolve: a frase (HTML, com um espaço no fim), ou '' sem contratos. */
 function fiscoFraseSemRendas(sem,ano){
+  const deOutros=(sem||[]).filter(x=>x.rendasSemParte);
+  if(deOutros.length)return fiscoFraseSemRendas(sem.filter(x=>!x.rendasSemParte),ano)+deOutros.slice(0,5).map(x=>esc(fiscoFraseSemParte(x,ano))+' ').join('');
   if(!sem||!sem.length)return '';
   const nomes=sem.slice(0,5).map(x=>esc(x.nome)),mais=sem.length-nomes.length;
   const lista=listaE(mais>0?nomes.concat([fiscoN(mais,'outro','outros')]):nomes);
   return sem.length===1
     ?`O contrato ${lista}, em vigor em ${ano}, não tem nenhuma renda registada neste ano. Se recebeste rendas dele, regista-as ligadas ao contrato; as que não recebeste não se declaram. `
     :`Os contratos ${lista}, em vigor em ${ano}, não têm nenhuma renda registada neste ano. Se recebeste rendas deles, regista-as ligadas a cada contrato; as que não recebeste não se declaram. `;
+}
+/* A frase de um contrato cujas rendas do ano são todas de dias em que não se
+   tinha parte no imóvel (KAN-572: quem o recebeu a meio do ano), para o vazio
+   «Sem rendas» e para os avisos (fisco-avisos.js:fiscoAvisos): quantas são,
+   porque não contam, e o que fazer com as que se receberam depois.
+   Recebe: x — {nome, rendasSemParte, parteDesde}; ano — o ano.
+   Devolve: a frase (texto, por escapar, com o ponto final). */
+function fiscoFraseSemParte(x,ano){
+  const n=Number(x.rendasSemParte)||0,uma=n===1;
+  return 'O contrato '+x.nome+' tem '+fiscoN(n,'renda','rendas')+' em '+ano+' de quando não tinhas parte no imóvel: '+(uma?'não entra':'não entram')+' no teu IRS.'
+    +(x.parteDesde?' A tua parte começa a '+dPT(x.parteDesde)+': se recebeste rendas desde esse dia, regista-as ligadas ao contrato.':'');
 }
 /* O aviso de responsabilidade da Declaração, num cartão discreto no fim da
    página: o texto aprovado (irs.js:IRS_AVISO), à letra — o mesmo do PDF, do
