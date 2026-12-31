@@ -146,17 +146,19 @@ describe('a linha das Definições', () => {
 describe('ler a escolha', () => {
   test('pinta-se a raiz das Definições com sessão: pede-a uma vez e mostra-a', async () => {
     comSessao();
-    const pedidos = apiFalsa({ 'GET /api/conta/avisos': { email: false } });
+    const todos = apiFalsa({ 'GET /api/conta/avisos': { email: false }, 'GET /api/conta/novidades': { ligado: true } });
+    // a linha de baixo, «Novidades por email», pede a dela (testes/novidades-email-cliente.test.js)
+    const pedidos = () => todos.filter((p) => p[1] !== '/api/conta/novidades');
     app.tab = 'settings'; app.setPage = '';
     app.render();
     app.render();
-    assert.deepEqual(pedidos.map((p) => p[0] + ' ' + p[1]), ['GET /api/conta/avisos'], 'um pedido só, mesmo com dois render');
+    assert.deepEqual(pedidos().map((p) => p[0] + ' ' + p[1]), ['GET /api/conta/avisos'], 'um pedido só, mesmo com dois render');
     assert.match(app.aveLinhaDasDefinicoes(), /A ler a tua escolha…/);
     await assentar();
     assert.equal(app.aveEmail, false);
     assert.match(elementos(app).view.innerHTML, new RegExp(DESLIGADO), 'repintou com a escolha');
     app.render();
-    assert.equal(pedidos.length, 1, 'sabida, não se pede outra vez');
+    assert.equal(pedidos().length, 1, 'sabida, não se pede outra vez');
   });
 
   test('sem sessão, ou fora da raiz das Definições, não pede', () => {

@@ -1366,7 +1366,9 @@ async function purgarConta(env, uid) {
            pass_hash = '', pass_salt = '', google_sub = NULL, apple_sub = NULL,
            rasto_escolha = NULL, rasto_escolha_at = NULL,
            foto_versao = NULL, foto_origem = NULL,
-           termos_avisados = NULL, termos_avisados_em = NULL, deleted_at = ?
+           terms_version = NULL, terms_at = NULL, termos_avisados = NULL, termos_avisados_em = NULL,
+           termos_vistos = NULL, termos_vistos_em = NULL, termos_usados = NULL, termos_usados_em = NULL,
+           novidades_email = 1, novidades_escolha_em = NULL, novidades_avisadas = NULL, novidades_avisadas_em = NULL, novidades_chave = NULL, deleted_at = ?
          WHERE id = ?`
       ).bind(now(), uid),
       // os avisos a quem fica (e a quem perde as casas dela), depois da

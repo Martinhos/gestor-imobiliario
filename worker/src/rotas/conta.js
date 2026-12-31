@@ -1,6 +1,7 @@
 // A conta de quem está ligado: dados, termos, avisos por email, palavra-passe, sessões e apagar.
 import { createSession, destroySession, sessionCookie, palavraNova, conferePalavra, tokenNoCorpo } from '../auth.js';
 import { json, err, body, now, weakPassword, TERMS_VERSION } from '../lib/http.js';
+import { termosDaPessoa, guardarNosTermos, temDeAceitar } from '../lib/termos.js';
 import { rateLimit } from '../lib/limites.js';
 import { purgeAccount } from '../lib/acesso.js';
 import { estadoDoEmail, pedirConfirmacao } from './auth.js';
@@ -54,11 +55,17 @@ export async function rotasConta(c) {
     // a confirmação do email: a app pinta a faixa (até confirmarAte) ou o ecrã
     const em = await estadoDoEmail(env, me);
     // se apagar a conta (e recusar os termos) pede a palavra-passe: a janela mostra o campo, ou não
-    const full = await env.DB.prepare('SELECT pass_hash FROM users WHERE id = ?').bind(me.id).first();
+    const full = await env.DB.prepare(
+      `SELECT pass_hash, terms_version, termos_avisados, termos_avisados_em, termos_vistos, termos_vistos_em, termos_usados, novidades_email
+         FROM users WHERE id = ?`).bind(me.id).first();
     return json({
       id: me.id, email: me.email, name: me.name,
       terms: me.terms_version || null,
       termsCurrent: TERMS_VERSION,
+      // o que falta quanto aos Termos: aceitar com um toque, ver o aviso de uma versão nova, ou guardar o uso (lib/termos.js)
+      termos: termosDaPessoa(full || {}, now()),
+      // o interruptor das novidades por email, como o ecrã dos Termos o mostra (KAN-581)
+      novidades: !full || Number(full.novidades_email) !== 0,
       emailConfirmado: em.confirmado,
       confirmarAte: em.ate,
       temPalavraPasse: pedePalavraPasse(env, me, full),
@@ -95,20 +102,27 @@ export async function rotasConta(c) {
      recusa não apaga nada. A palavra-passe errada é 403, não 401: a app lê
      um 401 nesta rota como sessão caída (cloud/nucleo.js:sessaoCaiu) e punha
      a pessoa no ecrã de entrada. As tentativas contam no travão da
-     palavra-passe (pw:, o mesmo da mudança). */
+     palavra-passe (pw:, o mesmo da mudança).
+     Uma versão nova depois da TERMOS_PASSAGEM não se aceita aqui (KAN-582):
+     { visto } guarda que o aviso dela foi visto na app, e { uso } o primeiro
+     toque depois do dia em que passou a valer (lib/termos.js). */
   if (path === '/api/me/terms' && method === 'POST') {
     const b = await body(request);
     if (b && b.accept === true) {
       await env.DB.prepare('UPDATE users SET terms_version = ?, terms_at = ? WHERE id = ?')
         .bind(TERMS_VERSION, now(), me.id)
         .run();
+      // o interruptor das novidades por email do mesmo ecrã (KAN-581)
+      if (typeof b.novidades === 'boolean') {
+        await env.DB.prepare('UPDATE users SET novidades_email = ?, novidades_escolha_em = ? WHERE id = ?').bind(b.novidades ? 1 : 0, now(), me.id).run();
+      }
       return json({ ok: true, terms: TERMS_VERSION });
     }
     if (b && b.accept === false) {
       if (String(b.confirm || '').trim().toUpperCase() !== 'APAGAR') {
         return err(400, 'Escreve APAGAR para confirmar que queres apagar a conta.');
       }
-      if (me.terms_version === TERMS_VERSION) {
+      if (!temDeAceitar(me.terms_version)) {
         return err(400, 'Já aceitaste os termos em vigor. Para apagar a conta, usa Definições → Segurança → Apagar a conta.');
       }
       const full = await env.DB.prepare('SELECT * FROM users WHERE id = ?').bind(me.id).first();
@@ -120,6 +134,9 @@ export async function rotasConta(c) {
       await purgeAccount(env, me.id);
       await destroySession(env, me.token);
       return json({ ok: true, deleted: true }, 200, { 'Set-Cookie': sessionCookie('', true) });
+    }
+    if (b && (typeof b.visto === 'string' || typeof b.uso === 'string')) {
+      return json({ ok: true, termos: await guardarNosTermos(env, me.id, b, now()) });
     }
     return err(400, 'Corpo inválido.');
   }
@@ -136,6 +153,21 @@ export async function rotasConta(c) {
     if (!b || typeof b !== 'object' || typeof b.email !== 'boolean') return err(400, 'Corpo inválido.');
     await env.DB.prepare('UPDATE users SET avisos_email = ? WHERE id = ?').bind(b.email ? 1 : 0, me.id).run();
     return json({ email: b.email });
+  }
+
+  /* O email das novidades de cada versão (KAN-581, lib/avisos-novidades.js):
+     ligado por omissão. A linha «Novidades por email» das Definições lê-o e
+     muda-o aqui; o corpo é { ligado: true|false }. Fica quando se escolheu: é
+     a lista de quem se opôs (Lei 41/2004, artigo 13.º-B). */
+  if (path === '/api/conta/novidades' && method === 'GET') {
+    const u = await env.DB.prepare('SELECT novidades_email FROM users WHERE id = ?').bind(me.id).first();
+    return json({ ligado: !u || Number(u.novidades_email) !== 0 });
+  }
+  if (path === '/api/conta/novidades' && method === 'POST') {
+    const b = await body(request);
+    if (!b || typeof b !== 'object' || typeof b.ligado !== 'boolean') return err(400, 'Corpo inválido.');
+    await env.DB.prepare('UPDATE users SET novidades_email = ?, novidades_escolha_em = ? WHERE id = ?').bind(b.ligado ? 1 : 0, now(), me.id).run();
+    return json({ ligado: b.ligado });
   }
 
   // Mudar a palavra-passe (ou definir uma, numa conta que entra com Google).

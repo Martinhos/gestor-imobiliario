@@ -846,6 +846,7 @@ var ERROS_COM_AJUDA = {
   'calendario-ligacao': { tentei: 'ligar o meu calendário' },
   'notificacoes': { tentei: 'mudar as notificações' },
   'avisos-email': { tentei: 'mudar os avisos por email' },
+  'novidades-email': { tentei: 'mudar as novidades por email' },
   'escolha-guardar': { tentei: 'guardar uma escolha de privacidade' },
   'quotas-guardar': { tentei: 'guardar as quotas de um imóvel' },
   'quotas-responder': { tentei: 'responder a uma proposta de quotas' },
@@ -1225,19 +1226,31 @@ CW.closeDoc = function () {
   lockScroll(false);
 };
 
-/* Ecrã bloqueante para quem aceitou uma versão antiga dos termos (o canvas
-   M-Termos): o ícone do documento, o título, a frase com a data da versão
-   nova, os dois documentos para ler (cada um abre por cima, CW.readDoc), o
-   essencial do aviso prático, e só sai dali aceitando — ou recusando, o que
-   apaga a conta depois de mais uma confirmação, essa sim com o botão
-   vermelho (CW.refuseTerms). Se já estiver aberto, não duplica. «O que muda»
-   traz as linhas de todas as versões depois da que a pessoa aceitou
-   (legal.js:mudaDesde): quem saltou uma vê também as dela.
-   Recebe: aceite (opcional) — a versão que a pessoa aceitou (o terms do
-   /api/me); sem ela (nucleo.js:api, no 403), vão as linhas todas.
-   Devolve: nada — monta o ecrã #cwTerms e trava o scroll. */
-function showTermsGate(aceite) {
-  if (document.getElementById('cwTerms')) return;
+/* O interruptor das novidades por email (KAN-581), à parte da aceitação: no
+   registo e no ecrã que pede a aceitação dos Termos. Vem ligado, e a frase diz
+   que se desliga, porque os emails vão a todos menos a quem os desliga
+   (worker/src/lib/avisos-novidades.js): é uma oposição, e não um
+   consentimento. Desligá-lo não trava nada.
+   Recebe: id — o id do interruptor; ligada — se vem ligado.
+   Devolve: o HTML (texto) da linha com o interruptor. */
+function caixaDasNovidades(id, ligada) {
+  return '<label class="check"><span class="ct-sw-txt"><b>Novidades da app por email</b>' +
+    '<span class="small">Um email quando sai uma versão nova. Desliga se não o quiseres; podes mudar isto nas Definições.</span></span>' +
+    '<input type="checkbox" role="switch" id="' + id + '"' + (ligada ? ' checked' : '') + '></label>';
+}
+
+/* O ecrã inteiro dos Termos (o canvas M-Termos), que serve à aceitação
+   (showTermsGate) e ao aviso de uma versão nova (avisoDosTermos): o ícone do
+   documento, o título, a frase, o que muda depois da versão que vale para a
+   pessoa (legal.js:mudaDesde; quem saltou uma vê também as dela), os dois
+   documentos para ler (cada um abre por cima, CW.readDoc), o que cada um dos
+   dois junta, e os botões. Se já estiver aberto, não duplica.
+   Recebe: o — { titulo, frase, aceite (opcional: a versão que vale para a
+   pessoa; sem ela vão as linhas todas), resto (opcional), botoes } — tudo
+   HTML já escapado, menos a aceite.
+   Devolve: true se o abriu (#cwTerms, com o scroll travado). */
+function ecraDosTermos(o) {
+  if (document.getElementById('cwTerms')) return false;
   var el = document.createElement('div');
   el.id = 'cwTerms';
   el.style.cssText = 'position:fixed;inset:0;z-index:196;background:var(--bg);overflow:auto;overscroll-behavior:contain;' +
@@ -1250,35 +1263,131 @@ function showTermsGate(aceite) {
       '<span class="tg-doc-txt"><b>' + titulo + '</b><span class="small">' + sub + '</span></span>' +
       '<span class="seta">' + ic('chevR', 20) + '</span></button>';
   };
-  var muda = L.mudaDesde(aceite);
+  var muda = L.mudaDesde(o.aceite);
   el.innerHTML =
     '<div class="tg-caixa">' +
     '<span class="tg-ic" aria-hidden="true">' + ic('contract', 28) + '</span>' +
-    '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">Os termos foram atualizados</h1>' +
-    '<p class="num">A versão de ' + esc(LEGAL_UPDATED) + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
-    'Para continuar a usar a app, aceita a versão nova.</p></div>' +
+    '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">' + o.titulo + '</h1><p class="num">' + o.frase + '</p></div>' +
     (muda.length ? '<div class="tg-aviso"><p class="tg-aviso-tit">O que muda</p><ul>' +
       muda.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '') +
     '<div class="card tg-docs">' +
       doc('termos', 'Termos e Condições', 'O acordo entre ti e quem opera o serviço') +
       doc('privacidade', 'Política de Privacidade', 'Que dados tratamos, porquê e por quanto tempo') +
-    '</div>' +
-    '<div class="tg-aviso"><p class="tg-aviso-tit">Antes de confiares dados reais</p><ul>' +
-      '<li>Guarda cópias tuas: aqui, em «Guardar uma cópia», ou depois em Definições → Importar e cópias.</li>' +
-      '<li>Os valores e as projeções são estimativas, não aconselhamento.</li>' +
-      '<li>O contrato em PDF é uma minuta genérica.</li>' +
-      '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>' +
-    '<div class="tg-botoes">' +
-    '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
-    '<button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>' +
-    '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>' +
-    '</div><p id="cwt_err" class="small u-c-v-danger" role="alert"></p></div>';
+    '</div>' + (o.resto || '') +
+    '<div class="tg-botoes">' + o.botoes + '</div><p id="cwt_err" class="small u-c-v-danger" role="alert"></p></div>';
   document.body.appendChild(el);
   lockScroll(true);
   // o foco entra no ecrã, para o teclado e o leitor de ecrã não ficarem na app por trás
   try { document.getElementById('tgTit').focus({ preventScroll: true }); } catch (e) {}
+  return true;
+}
+
+// Tira o ecrã dos Termos da frente e deixa seguir o que esperava por ele (as
+// notificações do telemóvel que o servidor recusou enquanto faltava aceitar, push.js).
+// Devolve: nada.
+function fecharEcraDosTermos() {
+  var el = document.getElementById('cwTerms');
+  if (el) el.remove();
+  lockScroll(false);
+  if (typeof avtContaPronta === 'function') avtContaPronta();
+}
+
+// o «Guardar uma cópia» dos dois ecrãs dos Termos
+var BOTAO_COPIA_TERMOS = '<button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>';
+
+/* Ecrã bloqueante para quem ainda não aceitou a versão que se aceita com um
+   toque (worker/src/lib/termos.js:TERMOS_PASSAGEM): além do que muda, o
+   essencial do aviso prático e o interruptor das novidades por email, e só sai dali
+   aceitando — ou recusando, o que apaga a conta depois de mais uma
+   confirmação, essa sim com o botão vermelho (CW.refuseTerms).
+   Recebe: aceite (opcional) — a versão que a pessoa aceitou (o terms do
+   /api/me); sem ela (nucleo.js:api, no 403), vão as linhas todas.
+   Devolve: nada — monta o ecrã #cwTerms e trava o scroll. */
+function showTermsGate(aceite) {
+  var abriu = ecraDosTermos({
+    titulo: 'Os termos foram atualizados',
+    frase: 'A versão de ' + esc(LEGAL_UPDATED) + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
+      'Para continuar a usar a app, aceita a versão nova.',
+    aceite: aceite,
+    resto: '<div class="tg-aviso"><p class="tg-aviso-tit">Antes de confiares dados reais</p><ul>' +
+      '<li>Guarda cópias tuas: aqui, em «Guardar uma cópia», ou depois em Definições → Importar e cópias.</li>' +
+      '<li>Os valores e as projeções são estimativas, não aconselhamento.</li>' +
+      '<li>O contrato em PDF é uma minuta genérica.</li>' +
+      '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>' +
+      caixaDasNovidades('cwt_novidades', CW._novidades !== false),
+    botoes: '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
+      BOTAO_COPIA_TERMOS +
+      '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>',
+  });
   // a recusa pede a palavra-passe? Pergunta-se já, para a janela abrir sem esperar
-  recusaPedePalavra().catch(function () {});
+  if (abriu) recusaPedePalavra().catch(function () {});
+}
+
+/* O aviso de uma versão nova dos Termos, a quem já aceitou a regra do uso
+   (KAN-582): o dia em que passa a valer, o que muda e como sair. Não pede
+   nada: «Fechar» fecha-o, e o servidor guarda que foi visto. Sem o toque,
+   volta a aparecer da próxima vez.
+   Quem só abre a app depois do dia vê-o na mesma, antes de o uso contar.
+   Recebe: aviso — o do /api/me ({ versao, desde, vale, passou }, worker/src/lib/termos.js).
+   Devolve: nada — monta o ecrã. */
+function avisoDosTermos(aviso) {
+  var dia = String(aviso.vale).split('-').reverse().join('/');
+  CW._termosPorVer = aviso.versao;
+  ecraDosTermos({
+    titulo: (aviso.passou ? 'Os termos mudaram a ' : 'Os termos mudam a ') + esc(dia),
+    frase: aviso.passou
+      ? 'Se continuares a usar a app, passa a valer para ti a versão nova dos Termos e da Política de Privacidade.'
+      : 'Se continuares a usar a app a partir desse dia, passa a valer para ti a versão nova dos Termos e da Política de Privacidade. ' +
+        'Até lá, vale a anterior.',
+    aceite: aviso.desde,
+    resto: '<p class="small">Se não concordares, guarda uma cópia dos teus dados e apaga a conta em Definições → Segurança. Não tem custos.</p>',
+    botoes: '<button type="button" class="btn primary" data-toca="dados" data-click="CW.termosVistos()">Fechar</button>' + BOTAO_COPIA_TERMOS,
+  });
+}
+
+/* O «Fechar» do aviso: fecha-o e diz ao servidor que foi visto. Se o dia já
+   passou, o toque seguinte na app é que conta como uso, e não este. Se o pedido
+   falhar, o aviso volta a aparecer da próxima vez que a app abrir.
+   Recebe: nada.
+   Devolve: nada. */
+CW.termosVistos = function () {
+  var versao = CW._termosPorVer;
+  fecharEcraDosTermos();
+  api('POST', '/api/me/terms', { visto: versao }).then(function (r) {
+    if (r && r.termos && r.termos.uso) esperarUso(versao);
+  }).catch(function () {});
+};
+
+/* Depois do dia, o primeiro toque ou tecla a sério na app é o uso que faz
+   valer a versão nova: guarda-se uma vez. Abrir a app ou sincronizar não
+   chega, e um clique feito por código também não (isTrusted).
+   Recebe: versao — a versão que passou a valer.
+   Devolve: nada — fica à escuta até esse toque. */
+function esperarUso(versao) {
+  if (CW._esperaUso === versao) return;
+  CW._esperaUso = versao;
+  var usou = function (e) {
+    if (!e || !e.isTrusted) return;
+    document.removeEventListener('click', usou, true);
+    document.removeEventListener('keydown', usou, true);
+    api('POST', '/api/me/terms', { uso: versao }).catch(function () { CW._esperaUso = ''; });
+  };
+  document.addEventListener('click', usou, true);
+  document.addEventListener('keydown', usou, true);
+}
+
+/* O que o /api/me diz dos Termos, posto em prática: pedir a aceitação, avisar
+   de uma versão nova, ou esperar pelo primeiro uso depois do dia. Na vista só
+   de leitura da equipa não faz nada: quem lá está não é a pessoa.
+   Recebe: m — a resposta do /api/me ({ terms, termsCurrent, termos, novidades }).
+   Devolve: nada. */
+function tratarTermos(m) {
+  if (window.CW_LEITURA || !m) return;
+  CW._novidades = m.novidades;
+  var t = m.termos || {};
+  if (t.aceitar) showTermsGate(m.terms);
+  else if (t.aviso && t.aviso.porVer) avisoDosTermos(t.aviso);
+  else if (t.uso) esperarUso(m.termsCurrent);
 }
 
 /* Se a recusa dos termos pede a palavra-passe: as contas com palavra-passe
@@ -1366,18 +1475,16 @@ CW.anexosNosTermos = function () {
   });
 };
 
-// Regista a aceitação dos termos na API e fecha o ecrã bloqueante; se o
+// Regista a aceitação dos termos na API, com a escolha das novidades por
+// email que está no ecrã, e fecha o ecrã bloqueante; se o
 // registo falhar, o erro aparece no próprio ecrã e ele fica aberto.
 // Devolve: nada — regista na API e fecha o ecrã quando corre bem.
 CW.acceptTerms = function () {
-  api('POST', '/api/me/terms', { accept: true })
+  var nov = document.getElementById('cwt_novidades');
+  api('POST', '/api/me/terms', nov ? { accept: true, novidades: !!nov.checked } : { accept: true })
     .then(function () {
       CW.termsOk = true;
-      var el = document.getElementById('cwTerms');
-      if (el) el.remove();
-      lockScroll(false);
-      // as notificações do telemóvel que o servidor recusou enquanto faltava aceitar (push.js)
-      if (typeof avtContaPronta === 'function') avtContaPronta();
+      fecharEcraDosTermos();
       toast('Termos aceites.');
     })
     .catch(function (e) {

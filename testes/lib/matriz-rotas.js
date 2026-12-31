@@ -150,6 +150,8 @@ export const ROTAS_SO_DO_BACK_OFFICE = {
    um travão ou um serviço desligado que corre antes de qualquer rota, um
    método que não existe. A chave é a do leitor (condicoesDe). */
 export const GUARDAS = {
+  "rotas/novidades.js › rotaSemNovidades › request.method !== 'GET' && request.method !== 'POST'": 'a página pública de saída dos emails de novidades: quem manda é a chave do email, e não há sessão (testes/avisos-novidades.test.js)',
+  "rotas/novidades.js › rotaSemNovidades › request.method === 'GET' && Number(u.novidades_email) !== 0": 'na mesma página: o GET só mostra o botão, e é o POST que desliga',
   "api.js › portaoDoEmail › PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/')":
     'o portão do email por confirmar: diz o que passa, não é rota',
   "api.js › portaoDosTermos › c.method === 'GET' || c.method === 'HEAD'":
@@ -986,6 +988,8 @@ MATRIZ.push(
     ['POST /api/me/terms', "path === '/api/me/terms' && method === 'POST'", ['POST', '/api/me/terms', { accept: true }], 200],
     ['GET /api/conta/avisos', "path === '/api/conta/avisos' && method === 'GET'", ['GET', '/api/conta/avisos'], 200],
     ['POST /api/conta/avisos', "path === '/api/conta/avisos' && method === 'POST'", ['POST', '/api/conta/avisos', { email: false }], 200],
+    ['GET /api/conta/novidades', "path === '/api/conta/novidades' && method === 'GET'", ['GET', '/api/conta/novidades'], 200],
+    ['POST /api/conta/novidades', "path === '/api/conta/novidades' && method === 'POST'", ['POST', '/api/conta/novidades', { ligado: false }], 200],
     ['POST /api/me/password', "path === '/api/me/password' && method === 'POST'", ['POST', '/api/me/password', { current: PASSE_B, next: 'Outra-Passe-2026!' }], 200, true],
     ['DELETE /api/me/sessions', "path === '/api/me/sessions' && method === 'DELETE'", ['DELETE', '/api/me/sessions'], 200],
     ['DELETE /api/me', "path === '/api/me' && method === 'DELETE'", ['DELETE', '/api/me', { confirm: 'APAGAR', password: PASSE_B }], 200, true],

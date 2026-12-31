@@ -601,7 +601,7 @@ CW.talvezNovidades = function () {
 };
 
 // quando um desses avisos se fecha, é a vez das novidades
-['acceptLegal', 'acceptTerms'].forEach(function (nome) {
+['acceptLegal', 'acceptTerms', 'termosVistos'].forEach(function (nome) {
   var antes = CW[nome];
   if (typeof antes !== 'function') return;
   CW[nome] = function () {
@@ -610,6 +610,121 @@ CW.talvezNovidades = function () {
     return r;
   };
 });
+
+/* ------------------------------------------------ as novidades por email */
+
+/* A linha «Novidades por email» das Definições (KAN-581): o email que o
+   servidor manda quando sai uma versão nova (worker/src/lib/
+   avisos-novidades.js), ligado por omissão. A escolha é da conta: lê-se e
+   grava-se em /api/conta/novidades ({ligado}). Vive logo a seguir aos «Avisos
+   por email» e é igual a eles (cloud/avisos-email.js): a linha inteira é o
+   interruptor, o estado diz-se em palavras e na cor da letra, e enquanto não
+   se sabe, ou se falhou, a frase di-lo e tocar pede outra vez. */
+var nveTextos = {
+  rotulo: 'Novidades por email',
+  ligado: 'Ligado: um email com o que mudou, quando sai uma versão nova',
+  desligado: 'Desligado: não recebes estes emails',
+  aLer: 'A ler a tua escolha…',
+  falhouLer: 'Não deu para ler a tua escolha. Toca para tentar outra vez',
+  avisoLigado: 'Novidades ligadas. Recebes um email quando sair uma versão nova.',
+  avisoDesligado: 'Novidades desligadas. Deixas de receber estes emails.',
+  avisoFalhou: 'Não deu para mudar as novidades por email. Tenta outra vez.',
+};
+// a escolha (true, false, ou null por saber), de que conta é, e o que está em curso
+var nveEstado = { de: '', ligado: null, aPedir: false, falhou: false, aMudar: false };
+
+/* O estado desta conta: outra conta, ou nenhuma, esquece a escolha de antes.
+   Recebe: nada.
+   Devolve: o nveEstado, já da conta com sessão. */
+function nveDaConta() {
+  var uid = CW.user && CW.user.id ? String(CW.user.id) : '';
+  if (nveEstado.de !== uid) nveEstado = { de: uid, ligado: null, aPedir: false, falhou: false, aMudar: false };
+  return nveEstado;
+}
+
+/* Um pedido ao servidor sobre a escolha, e a linha repintada no fim. A
+   resposta de uma conta que já saiu não conta.
+   Recebe: metodo — 'GET' ou 'POST'; corpo (opcional) — { ligado }.
+   Devolve: Promise com true se correu, false se falhou, e null se a conta
+   mudou entretanto. */
+function nvePedir(metodo, corpo) {
+  var e = nveDaConta();
+  return Promise.resolve().then(function () { return api(metodo, '/api/conta/novidades', corpo); }).then(function (r) {
+    if (nveEstado !== e) return null;
+    if (!r || typeof r.ligado !== 'boolean') return false;
+    e.ligado = r.ligado;
+    return true;
+  }, function () { return nveEstado === e ? false : null; });
+}
+
+/* Lê a escolha, uma vez de cada vez.
+   Recebe: nada.
+   Devolve: Promise que acaba com a linha repintada, ou null quando não pede. */
+function nveLer() {
+  var e = nveDaConta();
+  if (!e.de || e.aPedir) return null;
+  e.aPedir = true; e.falhou = false;
+  return nvePedir('GET').then(function (ok) {
+    if (ok === null) return;
+    e.aPedir = false; e.falhou = !ok;
+    nveRepintar();
+  });
+}
+
+/* O HTML da linha. Com a escolha por saber, pede-a a seguir ao desenho; depois
+   de uma falha, só o toque a pede outra vez.
+   Recebe: nada.
+   Devolve: o HTML (texto) da linha. */
+function nveLinhaDasDefinicoes() {
+  var e = nveDaConta();
+  // dois desenhos seguidos marcam dois: o segundo já encontra a escolha lida
+  if (e.ligado === null && !e.aPedir && !e.falhou) setTimeout(function () { if (nveDaConta().ligado === null) nveLer(); }, 0);
+  var falhou = e.ligado === null && e.falhou && !e.aPedir;
+  var ocupado = e.aMudar || (e.ligado === null && !falhou);
+  var sub = e.ligado === true ? nveTextos.ligado : e.ligado === false ? nveTextos.desligado : falhou ? nveTextos.falhouLer : nveTextos.aLer;
+  return '<button type="button" class="linha def-linha ave-def" id="nveDefinicoes" role="switch" aria-checked="' + (e.ligado === true) + '"' +
+    (ocupado ? ' aria-busy="true" aria-disabled="true"' : '') + ' data-toca="dados" data-click="nveMudarNasDefinicoes()">' +
+    '<span class="ic">' + ic('info', 20) + '</span>' +
+    '<span class="txt"><b class="u-d-block">' + nveTextos.rotulo + '</b><span class="small' +
+    (e.ligado === true ? ' ave-def-ligado' : falhou ? ' ave-def-falhou' : '') + '">' + sub + '</span></span>' +
+    '<span class="interruptor" aria-hidden="true"></span></button>';
+}
+
+/* O toque na linha: grava a escolha contrária e diz como ficou; por saber,
+   pede-a outra vez. A meio de um pedido não faz nada.
+   Recebe: nada.
+   Devolve: Promise com true se gravou e false se falhou, ou null. */
+function nveMudarNasDefinicoes() {
+  var e = nveDaConta();
+  if (!e.de || e.aMudar || e.aPedir) return null;
+  if (e.ligado === null) { var p = nveLer(); nveRepintar(true); return p ? p.then(function () { return null; }) : null; }
+  e.aMudar = true;
+  var feito = nvePedir('POST', { ligado: !e.ligado }).then(function (ok) {
+    if (ok === null) return null;
+    e.aMudar = false;
+    if (ok) toast(e.ligado ? nveTextos.avisoLigado : nveTextos.avisoDesligado);
+    else avisoComAjuda(nveTextos.avisoFalhou, 'novidades-email');
+    nveRepintar(true);
+    return ok;
+  });
+  nveRepintar(true);
+  return feito;
+}
+
+/* Repinta a raiz das Definições, se é lá que se está, e devolve o foco à
+   linha quando o tinha: o render refaz o botão.
+   Recebe: focar (opcional) — true para lhe dar o foco na mesma.
+   Devolve: nada. */
+function nveRepintar(focar) {
+  if (tab !== 'settings' || setPage) return;
+  var a = document.activeElement, tinha = !!focar || !!(a && a.id === 'nveDefinicoes');
+  render();
+  var b = tinha ? document.getElementById('nveDefinicoes') : null;
+  if (b && typeof b.focus === 'function') b.focus({ preventScroll: true });
+}
+
+linhaDefinicoes({ sec: 'conta', ordem: 31, label: nveTextos.rotulo, linha: nveLinhaDasDefinicoes,
+  se: function () { return !!(CW.user && CW.user.id); } });
 
 // A versão verifica-se sempre, com sessão ou sem ela: quem está preso no
 // ecrã de entrada por causa de um erro já corrigido também precisa. Menos na

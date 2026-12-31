@@ -269,10 +269,11 @@ export function dominioDaCasa(email) {
    em HTML; texto (opcional) — o corpo em texto simples; remetente (opcional)
    — chave de REMETENTES ('maquina' por omissão); chave (opcional) — a
    Idempotency-Key: durante 24 horas, o Resend não manda outra vez o que já
-   aceitou com ela.
+   aceitou com ela; cabecalhos (opcional) — outros cabeçalhos do email, como o
+   List-Unsubscribe das novidades.
    Devolve: promessa de { enviado, motivo } — o motivo só vem quando não foi —,
    com incerto: true quando ficou sem resposta (o email pode ter saído). */
-export async function enviarEmail(env, { para, assunto, html, texto, remetente, chave }) {
+export async function enviarEmail(env, { para, assunto, html, texto, remetente, chave, cabecalhos }) {
   if (!env.RESEND_API_KEY) return { enviado: false, motivo: 'sem RESEND_API_KEY' };
   /* O correio de uma conta de teste não vai para o endereço dela (não
      existe, só daria bounces): vai para o email do DEV que a criou — o que
@@ -313,6 +314,7 @@ export async function enviarEmail(env, { para, assunto, html, texto, remetente, 
         subject: prefixo + String(assunto).slice(0, 200),
         html: html || undefined,
         text: texto || undefined,
+        headers: cabecalhos || undefined,
       }),
       signal: corta ? corta.signal : undefined,
     });
@@ -560,28 +562,34 @@ export async function emailEmailMudou(env, para, novo) {
   return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
-/* O aviso de que os Termos e a Política mudaram (KAN-364), a quem ainda não
-   aceitou a versão nova (lib/avisos-termos.js). O que mudou é a lista que a
-   app mostra no ecrã que pede a aceitação, com as linhas de todas as versões
-   depois da que a pessoa aceitou (web/legal.js: mudaDesde), e a data é a da
-   versão em vigor: o email não tem texto legal próprio. É um aviso do serviço, e
+/* O aviso de que os Termos e a Política mudaram (KAN-364, lib/avisos-termos.js).
+   O que mudou é a lista que a app mostra no ecrã que o diz, com as linhas de
+   todas as versões depois da que vale para a pessoa (web/legal.js: mudaDesde),
+   e a data é a da versão nova: o email não tem texto legal próprio. A quem já
+   aceitou a regra do uso (KAN-582) diz o dia em que a nova passa a valer; aos
+   outros, que a app lhes vai pedir que a aceitem. É um aviso do serviço, e
    por isso não traz como o desligar.
    Recebe: env — o ambiente do worker (dá o endereço da app); aceite
-   (opcional) — a versão que a pessoa aceitou; sem ela vão as linhas todas.
+   (opcional) — a versão que vale para a pessoa; sem ela vão as linhas todas;
+   vale (opcional) — o dia em que a nova passa a valer para ela (AAAA-MM-DD);
+   vazio quando tem de a aceitar com um toque.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
-export function cartaTermos(env, aceite) {
+export function cartaTermos(env, aceite, vale) {
   const L = globalThis.LEGAL;
   const muda = L.mudaDesde(aceite);
-  const titulo = 'Os Termos do Rendorium mudaram';
-  const data = L.version.split('-').reverse().join('/');
-  const intro = 'Há uma nova versão dos Termos e da Política de Privacidade, de ' + data +
-    '. Da próxima vez que abrires a app, pedimos-te que a aceites para continuares.';
+  const dia = (iso) => iso.split('-').reverse().join('/');
+  const titulo = vale ? 'Os Termos do Rendorium mudam a ' + dia(vale) : 'Os Termos do Rendorium mudaram';
+  const intro = 'Há uma nova versão dos Termos e da Política de Privacidade, de ' + dia(L.version) + '. ' + (vale
+    ? 'Se continuares a usar a app a partir de ' + dia(vale) + ', passa a valer para ti. Até lá, vale a versão anterior.'
+    : 'Da próxima vez que abrires a app, pedimos-te que a aceites para continuares.');
   const mudou = 'O que muda';
   const app = enderecoDaApp(env);
   const termos = 'https://' + DOMINIO + '/termos';
   const politica = 'https://' + DOMINIO + '/privacidade';
-  const naoAceitas = 'Se não aceitares, podes guardar uma cópia dos teus dados no ecrã que pede a aceitação e apagar a conta.';
-  const rodape = 'Recebeste este email porque tens uma conta no Rendorium e ainda não aceitaste a nova versão. ' +
+  const naoAceitas = vale
+    ? 'Se não concordares, guarda uma cópia dos teus dados em Definições → Importar e cópias e apaga a conta em Definições → Segurança. Não tem custos.'
+    : 'Se não aceitares, podes guardar uma cópia dos teus dados no ecrã que pede a aceitação e apagar a conta.';
+  const rodape = 'Recebeste este email porque tens uma conta no Rendorium' + (vale ? '. ' : ' e ainda não aceitaste a nova versão. ') +
     'É um aviso sobre o serviço, e não publicidade.';
   const lig = (href, rotulo) => '<a class="rd-lig" href="' + escaparHtml(href) + '" target="_blank" style="color:' + COR.cobalto +
     ';text-decoration:underline">' + escaparHtml(rotulo) + '</a>';
@@ -609,11 +617,93 @@ export function cartaTermos(env, aceite) {
 
 // O aviso da versão nova dos Termos (a cartaTermos), enviado do no-reply.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; chave — a
-// Idempotency-Key deste envio; aceite — a versão dos Termos que a pessoa aceitou.
+// Idempotency-Key deste envio; aceite e vale — os da cartaTermos.
 // Devolve: promessa de { enviado, motivo, incerto } — o que o enviarEmail disser.
-export async function emailTermos(env, para, chave, aceite) {
-  const c = cartaTermos(env, aceite);
+export async function emailTermos(env, para, chave, aceite, vale) {
+  const c = cartaTermos(env, aceite, vale);
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto, chave });
+}
+
+// Quantos pontos de novidades um email leva por extenso; o resto vai só pelo
+// título, para o email se ler de uma vez.
+const MAX_PONTOS_DE_NOVIDADES = 12;
+
+/* As novidades que vão por extenso e as que vão só pelo título: das mais
+   recentes para trás, versões inteiras até MAX_PONTOS_DE_NOVIDADES. A mais
+   recente vai sempre por extenso, mesmo que passe.
+   Recebe: novas — as entradas, da mais recente para trás (avisos-novidades.js:
+   novidadesDesde).
+   Devolve: { inteiras, titulos } — duas listas de entradas. */
+function partirNovidades(novas) {
+  let pontos = 0, n = 0;
+  for (const a of novas) {
+    pontos += a.seccoes.reduce((s, x) => s + x.itens.length, 0);
+    if (n && pontos > MAX_PONTOS_DE_NOVIDADES) break;
+    n++;
+  }
+  return { inteiras: novas.slice(0, n), titulos: novas.slice(n) };
+}
+
+/* O email das novidades de uma versão (KAN-581): o que mudou na app desde o
+   último, com o texto das Definições → Novidades (web/avisos.js), o botão para
+   abrir a app e, à vista e não só no rodapé, porque se recebe, quem o envia e
+   como deixar de o receber. Só leva novidades: nada de preços, convites nem
+   parceiros. O texto novo dos Termos tem o email dele (cartaTermos).
+   Recebe: env — o ambiente do worker (dá o endereço da app); novas — as
+   entradas, da mais recente para trás; chave — a chave da ligação de saída
+   (users.novidades_chave).
+   Devolve: { assunto, html, texto, sair } — sair é o endereço de saída. */
+export function cartaNovidades(env, novas, chave) {
+  const { inteiras, titulos } = partirNovidades(novas);
+  const titulo = 'O que há de novo no Rendorium';
+  const app = enderecoDaApp(env);
+  const sair = app + '/sem-novidades?c=' + chave;
+  const intro = 'A app tem uma versão nova. Isto é o que mudou:';
+  const outras = 'Mais novidades';
+  const resto = 'Lê-as por extenso na app, em Definições → Novidades.';
+  const porque = 'Recebes este email porque tens uma conta no Rendorium. Quem envia é ' + globalThis.LEGAL.operador + ', ' + globalThis.LEGAL.email + '.';
+  const naoQueres = 'Não queres receber as novidades?';
+  const deixar = 'Deixar de receber';
+  const semCusto = 'Não precisas de iniciar sessão. Os avisos sobre a tua conta continuam a chegar.';
+  const seccoes = inteiras.flatMap((a) => a.seccoes);
+  const h2 = (t) => '<h2 class="rd-tinta" style="margin:0 0 8px;font-family:' + LETRA_TITULO + ';font-size:16px;line-height:1.3;font-weight:700;color:' +
+    COR.tinta + '">' + escaparHtml(t) + '</h2>';
+  const lista = (itens) => '<ul class="rd-tinta" style="margin:0;padding:0 0 0 20px;font-family:' + LETRA + ';font-size:15px;line-height:1.5;color:' + COR.tinta + '">' +
+    itens.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>';
+  return {
+    assunto: titulo + ': ' + novas[0].titulo.charAt(0).toLowerCase() + novas[0].titulo.slice(1),
+    sair,
+    texto: textoDoEmail([titulo, intro, ...seccoes.map((s) => s.titulo + '\n' + s.itens.map((i) => '- ' + i).join('\n')),
+      titulos.length && outras + '\n' + titulos.map((a) => '- ' + a.titulo).join('\n') + '\n' + resto,
+      'Abrir a app: ' + app, porque, naoQueres + ' ' + deixar + ': ' + sair + '\n' + semCusto]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo(escaparHtml(intro)),
+        ...seccoes.map((s) => h2(s.titulo) + lista(s.itens)),
+        titulos.length && h2(outras) + lista(titulos.map((a) => a.titulo)) + paragrafo(escaparHtml(resto)),
+        botao(app, 'Abrir a app'),
+        paragrafo(escaparHtml(naoQueres) + ' <a class="rd-lig" href="' + escaparHtml(sair) + '" target="_blank" style="color:' + COR.cobalto +
+          ';font-weight:600;text-decoration:underline">' + deixar + '</a>. ' + escaparHtml(semCusto)),
+      ],
+      rodape: porque,
+    }),
+  };
+}
+
+// O email das novidades (a cartaNovidades), enviado do no-reply. Os dois
+// cabeçalhos põem o «Anular subscrição» do Gmail e de outros ao lado do
+// remetente, e um toque lá faz o POST à página de saída (RFC 8058).
+// Recebe: env — o ambiente do worker; para — o email da pessoa; chaveDoEnvio —
+// a Idempotency-Key; novas — as entradas; chave — a chave de saída da conta.
+// Devolve: promessa de { enviado, motivo, incerto } — o que o enviarEmail disser.
+export async function emailNovidades(env, para, chaveDoEnvio, novas, chave) {
+  const c = cartaNovidades(env, novas, chave);
+  return enviarEmail(env, {
+    para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto, chave: chaveDoEnvio,
+    cabecalhos: { 'List-Unsubscribe': '<' + c.sair + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  });
 }
 
 /* A resposta da equipa a um pedido: o número e o assunto por cima, a

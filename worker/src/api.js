@@ -20,6 +20,7 @@
 import { getSessionUser, tokensDoPedido } from './auth.js';
 import { foraDaLeitura } from './lib/sessao-leitura.js';
 import { json, err, body, CATEGORIAS, TERMS_VERSION } from './lib/http.js';
+import { temDeAceitar } from './lib/termos.js';
 import { recordReport } from './lib/relatos.js';
 import { largarAparelhosDaSessao } from './lib/push.js';
 
@@ -115,7 +116,8 @@ async function portaoDoEmail(c) {
    autorização), proteger a conta (terminar as outras sessões, mudar a
    palavra-passe), reenviar a confirmação do email, retirar os consentimentos
    (o rasto, as notificações no telemóvel: retirar um consentimento não
-   depende de aceitar nada, RGPD, artigo 7.º, n.º 3), remover a sua foto de
+   depende de aceitar nada, RGPD, artigo 7.º, n.º 3), deixar de receber as
+   novidades por email (artigo 21.º, n.º 3), remover a sua foto de
    perfil (a da Google pode ter entrado antes de aceitar) e, no dev, trocar de
    conta de teste. Sair é
    do rotasAuth, antes da sessão. Ler (GET e HEAD) passa sempre: é o que deixa
@@ -132,6 +134,7 @@ const PASSA_SEM_TERMOS = new Set([
   'POST /api/me/password',
   'POST /api/me/confirmar/reenviar',
   'POST /api/rasto/escolha',
+  'POST /api/conta/novidades',
   'DELETE /api/push/aparelho',
   'DELETE /api/me/foto',
 ]);
@@ -148,7 +151,7 @@ const PASSA_SEM_TERMOS_PREFIXO = ['/api/teste/', '/api/conta/autorizacao-equipa/
    Devolve: a Response 403, ou null quando o pedido segue. */
 export function portaoDosTermos(c) {
   if (c.method === 'GET' || c.method === 'HEAD') return null;
-  if (c.me.terms_version === TERMS_VERSION) return null;
+  if (!temDeAceitar(c.me.terms_version)) return null;
   if (PASSA_SEM_TERMOS.has(c.method + ' ' + c.path) || PASSA_SEM_TERMOS_PREFIXO.some((p) => c.path.startsWith(p))) return null;
   return json({
     error: 'Os Termos e Condições mudaram. Aceita-os para continuar, ou guarda uma cópia dos teus dados e apaga a conta.',

@@ -285,10 +285,12 @@ export async function rotasAuth(c) {
     // colisão de id curto é improvável mas barata de evitar
     while (await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) id = newUserId();
     await env.DB.prepare(
-      `INSERT INTO users (id, email, name, pass_hash, pass_salt, pass_v, created_at, terms_version, terms_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+      `INSERT INTO users (id, email, name, pass_hash, pass_salt, pass_v, created_at, terms_version, terms_at, novidades_email, novidades_escolha_em)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(id, email, String(b.name || '').trim(), hash, salt, v, now(), TERMS_VERSION, now())
+      // as novidades por email (KAN-581): ligadas, a não ser que se desliguem no formulário
+      .bind(id, email, String(b.name || '').trim(), hash, salt, v, now(), TERMS_VERSION, now(), b.novidades === false ? 0 : 1,
+        typeof b.novidades === 'boolean' ? now() : null)
       .run();
     const token = await createSession(env, id);
     // o email «Confirma o teu email» sai em fundo: o registo não espera nem falha por ele

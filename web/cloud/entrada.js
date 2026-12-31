@@ -305,7 +305,8 @@ function showAuth(msg, nota) {
       '<label class="check ent-termos">' +
       '<input type="checkbox" id="cwa_terms">' +
       '<span>Li e aceito os <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'termos\')">Termos e Condições</a> ' +
-      'e a <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a>. <span class="req">*</span></span></label>') +
+      'e a <a href="#" data-toca="camada" data-click="CW.readDoc(event,\'privacidade\')">Política de Privacidade</a>. <span class="req">*</span></span></label>' +
+      caixaDasNovidades('cwa_novidades', true)) +
     '<p id="cwa_err" class="erro-campo" role="alert"></p>' +
     '<p id="cwa_info" class="small ent-info" role="status"></p>' +
     '<button type="button" class="btn primary ent-botao" data-toca="dados" data-click="CW.submitAuth()">' + (login ? 'Entrar' : 'Criar conta') + depois + '</button>' +
@@ -434,7 +435,7 @@ function finishLogin(u) {
   showLegalGate();
   // quem entra com Google numa conta antiga também tem de aceitar
   api('GET', '/api/me').then(function (m) {
-    if (m.termsCurrent && m.terms !== m.termsCurrent) showTermsGate(m.terms);
+    tratarTermos(m);   // aceitar, o aviso de uma versão nova, ou nada (ajuda.js)
     pintarEmailPorConfirmar(m);   // a faixa dos 7 dias, ou o ecrã depois deles
     if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
   }).catch(function () {});
@@ -474,6 +475,8 @@ CW.submitAuth = function () {
       return;
     }
     payload.terms = L.version;
+    var nov = document.getElementById('cwa_novidades');
+    if (nov) payload.novidades = !!nov.checked;
   }
   /* numa rede lenta não acontecia nada visível: o segundo toque disparava
      um segundo pedido */
@@ -2161,8 +2164,9 @@ if (window.CW_LEITURA) {
   api('GET', '/api/me').then(function (u) {
     CW.user = Object.assign({}, CW.user, { id: u.id, name: u.name, email: u.email });
     guardarSessao();
-    // conta anterior a estes documentos: pedir a aceitação antes de continuar
-    if (u.termsCurrent && u.terms !== u.termsCurrent) showTermsGate(u.terms);
+    // conta anterior a estes documentos: pedir a aceitação antes de continuar;
+    // a quem já os aceitou, avisar de uma versão nova (ajuda.js)
+    tratarTermos(u);
     // o email por confirmar: a faixa dos 7 dias, ou o ecrã depois deles
     pintarEmailPorConfirmar(u);
     if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
