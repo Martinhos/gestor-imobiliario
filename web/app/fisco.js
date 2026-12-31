@@ -663,9 +663,9 @@ function fiscoAvJaVi(chave){
   const v=fiscoAvMarcas(Number(k.slice(0,4)));
   v[k]=true;
   save();render();
-  comDesfazer('Aviso escondido: volta quando mudar.',()=>{if(db.settings.avisosVistos)delete db.settings.avisosVistos[k]});
+  comDesfazer('Aviso fechado: volta quando mudar.',()=>{if(db.settings.avisosVistos)delete db.settings.avisosVistos[k]});
 }
-/* As marcas dos avisos escondidos desta conta (db.settings.avisosVistos: as
+/* As marcas dos avisos fechados desta conta (db.settings.avisosVistos: as
    dos cinzentos e as dos reembolsos), já sem as dos anos com mais de três anos antes
    do ano dado. Cria o mapa nas definições quando não há.
    Recebe: ano — o ano da marca que se vai escrever.
