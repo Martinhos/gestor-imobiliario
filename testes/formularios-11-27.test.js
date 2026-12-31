@@ -176,7 +176,7 @@ describe('KAN-173 · o código da freguesia preenche os dados registais', () => 
     assert.equal(el.p_distrito.value, 'Lisboa');
     assert.equal(el.p_concelho.value, 'Lisboa');
     assert.equal(el.p_freguesia.value, '');
-    assert.match(el.imv_lugar.innerHTML, /Concelho Lisboa · distrito Lisboa\. Preenchido nos Dados registais\./);
+    assert.match(el.imv_lugar.innerHTML, /Concelho Lisboa · distrito Lisboa\. Preenchido em «Dados oficiais»\./);
     assert.match(el.imv_lugarNota.innerHTML, /Preenchido pelo código da freguesia\./);
     el.p_freguesiaCodigo.value = '010612';
     app.imvMatrizEscrito();
@@ -224,7 +224,7 @@ describe('KAN-173 · o código da freguesia preenche os dados registais', () => 
     app.pForm = app.normProp({ id: 'N1', name: 'Novo', freguesiaCodigo: '010612', distrito: 'Aveiro' });
     app.imvForaIniciar('p', app.pForm.comproprietariosFora);
     const h = app.propBody();
-    assert.match(h, /<div id="imv_lugar" class="imv-lugar"><div class="hint imv-colado">Freguesia Bairros · concelho Castelo de Paiva · distrito Aveiro\. Preenchido nos Dados registais\.<\/div><\/div>/);
+    assert.match(h, /<div id="imv_lugar" class="imv-lugar"><div class="hint imv-colado">Freguesia Bairros · concelho Castelo de Paiva · distrito Aveiro\. Preenchido em «Dados oficiais»\.<\/div><\/div>/);
     assert.match(h, /<div id="imv_lugarNota" class="imv-lugar"><div class="hint imv-colado">Preenchido pelo código da freguesia\.<\/div><\/div>/);
     for (const id of ['p_freguesia', 'p_concelho', 'p_distrito']) assert.match(h, new RegExp('id="' + id + '"[^>]*data-input="imvLugarPintar\\(\\)"'), id);
   });

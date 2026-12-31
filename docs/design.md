@@ -2524,8 +2524,8 @@ saldos.js:settlePlan); a nota de quem colabora
 (imovel.js:imvNotaDeColaborador); as ações rápidas
 (imovel.js:imvAcoesRapidas); o cartão dos números
 (imovel.js:imvNumerosDaFicha); e os cartões — os por confirmar, os quartos ou
-o contrato, as hipotecas, as despesas fixas, as tarefas, os dados registais e
-fiscais e o anúncio. O registo diz «descrição predial n.º …», e não «n.º …»
+o contrato, as hipotecas, as despesas fixas, as tarefas, os «Dados oficiais»
+(o registo e o fiscal) e o anúncio. O registo diz «descrição predial n.º …», e não «n.º …»
 sozinho, na ficha e no resumo da dobra do formulário (imovel.js:imvRegistais).
 O título é o da janela e o «Editar» o do rodapé, só para quem pode
 (imovel.js:propView, componentes.js:fichaRodape), como nas outras fichas; o
@@ -8446,8 +8446,8 @@ toda ou só uma parte e, sendo parte, a renda dessa parte, todos obrigatórios
 — o que o quadro 5 pede (imovel.js:imvSubSect, imovel.js:imvSubErro). Depois,
 sempre aberto, o grupo «Para o Anexo F · da caderneta predial»
 (imovel.js:imvAnexoFSect), em que o código da freguesia preenche o
-distrito, o concelho e, quando a app sabe o nome, a freguesia dos Dados
-registais — só nos campos vazios ou que foram preenchidos por ele, nunca por
+distrito, o concelho e, quando a app sabe o nome, a freguesia dos «Dados
+oficiais» — só nos campos vazios ou que foram preenchidos por ele, nunca por
 cima do que a pessoa escreveu —, com a linha do que preencheu por baixo
 (freguesias.js:freguesiaLugar, imovel.js:imvLugarPreencher; os distritos e os
 concelhos do INE, revisão de 2025; os nomes das freguesias só das repostas em
@@ -8458,8 +8458,8 @@ fixas, com a frase das prestações do IMI escrita enquanto se escreve, que diz
 a nota de cada dono com os imóveis que estão na app (imovel.js:imvFraseImi,
 imovel.js:imvFraseDasNotas, imovel.js:imvImiMudou) e, por baixo do condomínio, a
 regra do fundo comum de reserva, a mesma do mapa das categorias
-(imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os dados
-registais (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a
+(imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os «Dados
+oficiais» (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a
 afetação, o 6A e o 6B) e o anúncio com os comentários.
 
 Cada campo do imóvel aparece quando as respostas de cima o fazem contar, e
@@ -8504,7 +8504,7 @@ quantos planeados nasceram, «Imóvel guardado. Nasceram 3 planeados.», com «V
 para os Planeados; num imóvel novo o «Ver» leva à ficha. A divisão entre donos
 chama-se «quota» no formulário e na partilha, com o % junto ao número, e um erro
 diz de quem é a quota a escrever, ou quanto as quotas somam
-(imovel.js:imvFraseSoma). Na dobra dos dados registais vai a «Afetação
+(imovel.js:imvFraseSoma). Na dobra «Dados oficiais» vai a «Afetação
 (da caderneta)» (imovel.js:IMV_AFETACOES), que decide o quadro 9 do AIMI.
 
 O código da freguesia aceita o formato da AT, quatro algarismos e dois

@@ -153,7 +153,7 @@ function campoFechado(k, perms) {
 // A casa como um cargo a vê: sem os campos de CAMPOS_DA_CASA de cada
 // permissão que o cargo não tem, e nunca as quotas (nem os comproprietários
 // sem conta, nem o histórico delas). O que fica é o que qualquer colaborador
-// vê: nome, morada, quartos, dados registais (a afetação incluída), a venda
+// vê: nome, morada, quartos, dados oficiais (a afetação incluída), a venda
 // e o subarrendamento.
 // Recebe: data — o JSON da casa já interpretado (objeto); perms — Set ou array.
 // Devolve: um objeto novo, despido; data não é alterado.

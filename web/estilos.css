@@ -2325,7 +2325,7 @@ button.vg-item-abrir:active{background:var(--press)}
 /* O seguro e o mês dele: no telemóvel uma coluna só, porque o valor por
    omissão do menu («O mês em que o guardares») não cabe em meia coluna. */
 @media(max-width:480px){.imv-2col.imv-2col-largo{grid-template-columns:1fr}}
-/* As dobras do formulário (fotos, dados registais, anúncio): o título numa
+/* As dobras do formulário (fotos, dados oficiais, anúncio): o título numa
    linha inteira e o resumo por baixo, como o canvas — lado a lado, no
    telemóvel, o resumo comia o título («Dados re…»). O resumo é uma nota e
    pode ficar com reticências. Só no formulário do imóvel: as dobras das

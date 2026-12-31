@@ -182,12 +182,12 @@ function imvMatrizEscrito(){
   if(outroCodigo)imvLugarPreencher();
 }
 /* O que o código da freguesia escreveu por último no distrito, no concelho e
-   na freguesia dos Dados registais (KAN-173): um campo vazio, ou com esse
+   na freguesia dos «Dados oficiais» (KAN-173): um campo vazio, ou com esse
    texto, é do código, e o código seguinte pode trocá-lo; o que a pessoa
    escreveu fica. Nasce, em cada formulário, com o lugar do código já guardado
    (propModal): o que ele preencheu antes continua a ser dele. */
 let _imvLugarAuto=null;
-/* Os campos dos Dados registais que o código da freguesia preenche. */
+/* Os campos dos «Dados oficiais» que o código da freguesia preenche. */
 const IMV_LUGAR_CAMPOS=['distrito','concelho','freguesia'];
 /* O lugar de um código de freguesia (freguesias.js:freguesiaLugar), com os três
    campos sempre presentes.
@@ -290,7 +290,7 @@ function imvLugarHtml(p){
   if(!l)return `<div class="hint imv-lugar-desconhecido">Os primeiros quatro algarismos do código não são de nenhum concelho: confirma o código na caderneta.</div>`;
   const regiao=/^Região/.test(l.distrito),uniao=/^Uni[ãa]o das freguesias\b/i.test(l.freguesia);
   const partes=[l.freguesia?(uniao?l.freguesia:'Freguesia '+l.freguesia):'',(l.freguesia?'concelho ':'Concelho ')+l.concelho,regiao?l.distrito:'distrito '+l.distrito].filter(Boolean);
-  return `<div class="hint imv-colado">${esc(partes.join(' · '))}.${imvLugarDoCodigo(p)?' Preenchido nos Dados registais.':''}</div>`;
+  return `<div class="hint imv-colado">${esc(partes.join(' · '))}.${imvLugarDoCodigo(p)?' Preenchido em «Dados oficiais».':''}</div>`;
 }
 /* A nota por baixo da freguesia, do concelho e do distrito, nos Dados
    registais (KAN-173), quando algum deles tem o que o código lá escreve.
@@ -573,7 +573,7 @@ function minDaCompra(casa,valor){
    prancheta M-Imovel — a capa (a primeira foto, ou o mosaico) com quantas
    fotos há, a morada e os selos, os donos com as quotas e quem deve a quem,
    o pedido pendente para transferir o controlo (imvTrfNaFicha), as ações rápidas, o cartão dos números, os por confirmar, os quartos ou o
-   contrato, as hipotecas, as despesas fixas, as tarefas, os dados registais
+   contrato, as hipotecas, as despesas fixas, as tarefas, os dados oficiais
    e fiscais e o anúncio. O título é o da janela; o «Editar» é o do rodapé, e
    só existe para quem pode (propView).
 
@@ -888,7 +888,7 @@ function imvParteDoAnoTexto(p){
   if(!(isFinite(v)&&v>0))return '';
   return 'parte arrendada em '+YEAR+': '+dec(Math.round(v*1000)/10)+'% da casa'+(o.porOmissao?' (por omissão: os quartos contam o mesmo)':'');
 }
-/* O cartão dos dados registais e fiscais: o registo (freguesia, concelho,
+/* O cartão «Dados oficiais»: o registo (freguesia, concelho,
    distrito, tipo, tipologia, fração, andar, descrição, artigo, classe e
    validade do certificado energético) e, para quem vê os valores, o fiscal —
    o VPT (reparte os gastos quando só se arrenda parte do imóvel) e o dia em
@@ -932,7 +932,7 @@ function imvRegistais(p,vRep){
   const faltaHtml=falta.length?`<div class="imv-nota imv-nota-falta small">Falta para o Anexo F: ${esc(listaE(falta.map(f=>f.nome)))}. Vêm da caderneta predial atual ou da nota de cobrança do IMI.${podeEd?`
       <div class="imv-botoes u-mt-12px"><button type="button" class="btn sm" data-toca="camada" data-click="imvAbrirNoCampo('${q}','${falta[0].campo}')">Preencher</button></div>`:''}</div>`:'';
   if(!reg&&!fisco&&!faltaHtml)return '';
-  return `<div class="card imv-sec">${imvCab('Dados registais e fiscais')}<div class="imv-sec-corpo">
+  return `<div class="card imv-sec">${imvCab('Dados oficiais')}<div class="imv-sec-corpo">
     ${faltaHtml}${reg?`<p class="small num"><b class="imv-rot">Registo</b> ${reg}</p>`:''}${aviso}${fisco?`<p class="small num"><b class="imv-rot">Fiscal</b> ${fisco}</p>`:''}</div></div>`;
 }
 /* O imóvel é de arrendamento para o IRS: o destino de hoje é «Arrendamento»,
@@ -1702,7 +1702,7 @@ function imvSegmentado(rotulo,ops,atual,fn){
    grupo «Para o Anexo F», sempre aberto, com o código da freguesia, o tipo
    de prédio, o artigo e a fração ou secção; os proprietários e as
    quotas-partes; os valores; as hipotecas; as despesas fixas; e, recolhidos,
-   as fotos, os dados registais (os do contrato em PDF, o VPT, a afetação, o
+   as fotos, os dados oficiais (os do contrato em PDF, o VPT, a afetação, o
    6A e o 6B) e o anúncio com os comentários.
    Cada campo aparece quando as respostas de cima o fazem contar — e sempre
    que já tem valor, para nunca se gravar um campo escondido: o que é só de
@@ -1757,7 +1757,7 @@ function propBody(){
     </div>`}
     ${fixasSect()}
     ${fold('photos','Fotos',fileBlock('',p.photos||[],'p_photoin','propAddPhotos','delPropPhoto',{photos:true,move:1,semAdicionar:!pode(p.id,'file.add'),hint:'A primeira foto é a capa do imóvel. Arrasta pelo puxador para reordenar.'}),{icon:'photo',open:!!(p.photos||[]).length,summary:(p.photos||[]).length?p.photos.length+' foto'+(p.photos.length===1?'':'s'):'a primeira é a capa'})}
-    ${fold('reg','Dados registais',imvRegistaisCampos(p),
+    ${fold('reg','Dados oficiais',imvRegistaisCampos(p),
       {icon:'recibo',summary:[p.freguesia||p.parish||'',p.freguesiaCodigo?'freguesia n.º '+p.freguesiaCodigo:'',p.registry?'descrição predial n.º '+p.registry:''].filter(Boolean).join(' · ')||'para o contrato em PDF'})}
     ${fold('text','Anúncio e comentários',`<label>Descrição para anúncios<textarea id="p_listing" placeholder="Opcional">${esc(p.listing||'')}</textarea></label>
       ${richEditor('Comentários dos proprietários','p_notes',p.notes,'Opcional')}
@@ -1824,7 +1824,7 @@ function imvAnterior1951Mudou(){
   if(l&&!chk('p_anterior1951')&&imvLicencaNaoExigivel(l.value))l.value='';
   collectProp();
 }
-/* Os campos da dobra «Dados registais»: os do contrato em PDF (a freguesia,
+/* Os campos da dobra «Dados oficiais»: os do contrato em PDF (a freguesia,
    o concelho e o distrito por extenso, a tipologia, o andar, a descrição
    predial, a rua, a porta, o código postal, a localidade, a licença, a
    seleção do prédio anterior a 1951 e o certificado energético), o VPT, a afetação e os benefícios do quadro 6
