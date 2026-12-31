@@ -27,6 +27,39 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 151,
+    data: '2026-12-31',
+    titulo: 'Contratos que acabam quando combinas, e um sino que se lembra',
+    seccoes: [
+      {
+        titulo: 'Contratos e imóveis',
+        afeta: ['contratos', 'imoveis'],
+        itens: [
+          'Podes terminar um contrato num dia que ainda vem: continua em vigor até lá e depois termina sozinho. Até esse dia, podes mudá-lo ou desistir.',
+          'Combinaste com o inquilino acabar antes do prazo? A app faz o acordo em PDF, pronto a assinar: está nas opções do contrato e em «Terminar contrato».',
+          'Na ficha do imóvel, os dados da caderneta, do registo e da licença chamam-se agora «Dados oficiais».',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha', 'movimentos'],
+        itens: [
+          'Ao mudar as quotas de um imóvel, escolhes se os movimentos antigos ficam com as quotas antigas ou passam às novas. A app diz quantos são.',
+          'O sino mostra o que as outras pessoas mudaram nos imóveis e nos grupos que partilhas, e guarda durante 90 dias o que já leste.',
+        ],
+      },
+      {
+        titulo: 'Conta e ajuda',
+        afeta: ['conta', 'suporte'],
+        itens: [
+          'Quando não consegues fazer uma coisa, o aviso traz «Pedir ajuda»: abre a resposta, ou um pedido já escrito para enviares.',
+          'O email de confirmar a conta tem um botão «Não fui eu»: se alguém usou o teu email, apagas essa conta em dois toques.',
+          'Nos avisos, «Já vi» passou a «Fechar».',
+        ],
+      },
+    ],
+  },
+  {
     v: 150,
     data: '2026-12-31',
     titulo: 'Partilhar e gerir pessoas, sem esperas',
@@ -3372,7 +3405,7 @@ var VERSAO = AVISOS[0].v;
 /* Versão mínima aceite. Subir isto obriga toda a gente a atualizar antes de
    continuar a usar a app — é para quando uma versão antiga passa a estar
    errada, não para empurrar novidades. */
-var VERSAO_MINIMA = 82;
+var VERSAO_MINIMA = 151;
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { AVISOS: AVISOS, VERSAO: VERSAO, VERSAO_MINIMA: VERSAO_MINIMA, FUNCIONALIDADES: FUNCIONALIDADES };
