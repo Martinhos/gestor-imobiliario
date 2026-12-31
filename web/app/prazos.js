@@ -72,6 +72,9 @@ const PZ_MODELO44 = { fevereiroDesde: '2025-07-01' };
    4.º n.º 1 c)) — por isso os prazos do Código Civil português (a oposição à
    renovação, o fim, o aumento) não se avisam (decisão do Martinho). */
 const PZ_LEI_DO_PAIS='Os prazos do contrato seguem a lei do país do imóvel (Regulamento Roma I, art. 4.º), salvo se o contrato escolheu outra.';
+/* A frase do prazo de um contrato com o fim marcado (registos.js:ctFimMarcado):
+   acaba nesse dia, sem oposição nem renovação a avisar. */
+const PZ_FRASE_MARCADO='É o dia que marcaste. Até lá continua em vigor, e no dia seguinte passa a terminado sozinho: não se renova.';
 
 /* O Modelo 2 só vale para os contratos com início desde 1 de abril de 2015
    (Portaria 98-A/2015; FAQ 1523 da AT). Os de antes não o têm: o n.º que o
@@ -353,7 +356,7 @@ function pzCelebracao(c){
    Recebe: c — o contrato; h — o hoje dos prazos ('AAAA-MM-DD').
    Devolve: 'AAAA-MM-DD', ou '' quando não acabou ou não se sabe o dia. */
 function pzDiaDaCessacao(c,h){
-  const d=irsCessacao(c).data;if(d)return d;
+  const d=irsCessacao(c,h).data;if(d)return d;
   return c&&c.active===false&&c.end&&c.end<=h?c.end:'';
 }
 /* Uma cessação ainda acende o «Comunicar a cessação à AT» nos prazos? Só a
@@ -489,8 +492,8 @@ function pzPodeMarcar(c){return !!c&&!!podeEditar(c.propertyId,'contract.add',c)
    As fontes: contratos em vigor com fim de um imóvel em Portugal (num de
    fora vale a lei do país dele — PZ_LEI_DO_PAIS) (a oposição, pela antecedência da
    lei — pzOposicao —, e o fim, que num ativo com o termo passado pede para
-   registar a renovação; sem oposição, só o fim — pzRenovaSe), o aumento anual (o aviso de
-   30 dias — pzProximoAumento), os cartões de cidadão de inquilinos ativos e de proprietários,
+   registar a renovação; sem oposição, só o fim — pzRenovaSe; com o fim marcado, só esse dia — PZ_FRASE_MARCADO), o aumento anual (o aviso de
+   30 dias — pzProximoAumento — se a renda nova ainda chega a valer), os cartões de cidadão de inquilinos ativos e de proprietários,
    os certificados energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
    E a AT: o Modelo 2 dos por indicar começados desde 1 de abril de 2015 (os
    de antes, um aviso sem data: os elementos mínimos e o n.º); a cessação de
@@ -543,23 +546,27 @@ function prazosDe(hoje){
        depois de passar (renovou-se sozinho; atualiza a data).
        Era o ctVivo que decidia isto, pelo dia REAL — o «fim» morria no próprio
        dia em que passava, e um teste com hoje fingido só passava por acaso. */
-    if(c.active===false||irsCessacao(c).data)return;
-    /* um imóvel fora de Portugal: o arrendamento segue a lei do país do imóvel
-       (Regulamento Roma I, art. 4.º n.º 1 c)), e não o Código Civil — sem a
-       oposição, o fim nem o aumento daqui (PZ_LEI_DO_PAIS) */
-    if(pzForaDePortugal(c.propertyId))return;
+    if(ctAcabou(c,h))return;
     const nome=c.name||propName(c.propertyId)||'contrato';
     /* o toque abre a ficha do contrato (tocar num registo é lê-lo; o «Editar»
        está lá para quem pode) — só com os Contratos ligados nesta conta; sem
        eles o prazo continua a dizer-se, mas não leva a lado nenhum */
     const abrir=servicoLigado('contracts')?`ctView('${jsq(c.id)}')`:'';
-    const o=pzOposicao(c);
+    /* o fim que a pessoa marcou (KAN-577), seja onde for o imóvel: o contrato
+       acaba nesse dia, e não há renovação nem oposição a avisar */
+    const marcado=ctFimMarcado(c,h);
+    if(marcado)poe('fim',c.id+':'+marcado,marcado,'Fim do contrato — '+nome,PZ_FRASE_MARCADO,abrir,false);
+    /* um imóvel fora de Portugal: o arrendamento segue a lei do país do imóvel
+       (Regulamento Roma I, art. 4.º n.º 1 c)), e não o Código Civil — sem a
+       oposição, o fim nem o aumento daqui (PZ_LEI_DO_PAIS) */
+    if(pzForaDePortugal(c.propertyId))return;
+    const o=marcado?null:pzOposicao(c);
     if(o&&o.semOposicaoAte){
       /* não habitacional nos cinco primeiros anos (CC art. 1110.º n.º 4): não
          há oposição a avisar; o fim diz porquê e pede a renovação */
       poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,
         pzFraseCincoAnos(c,o)+' Regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
-    }else if(!o&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))){
+    }else if(!o&&!marcado&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))){
       /* não se renova sozinho (pzRenovaSe: o contrato diz que não, ou a
          habitação não permanente, CC art. 1096.º n.º 2): sem oposição; o fim
          diz que acaba, e depois dele pede a renovação combinada ou o fim */
@@ -573,6 +580,7 @@ function prazosDe(hoje){
     }
     if(c.increase!=null&&c.start){
       const aniv=pzProximoAumento(c,h),ult=pzUltimaAtualizacao(c,h);
+      if(marcado&&aniv>marcado)return;   // acaba antes de a renda nova valer
       const aviso=pzAddDias(aniv,-30);
       /* a atualização pelo coeficiente legal não se comunica (FAQ 5005 da AT: a
          renda nova vai no recibo); um aumento combinado entre as partes é uma
@@ -601,7 +609,7 @@ function prazosDe(hoje){
   const nomeDe=c=>c.name||propName(c.propertyId)||'contrato';
   /* vivo em `hoje` (e não no dia real, como o ctVivo): um contrato que já
      terminou não pede o Modelo 2 do início */
-  const vivoEm=c=>c.active!==false&&!(c.end&&c.end<h)&&!irsCessacao(c).data;
+  const vivoEm=c=>!ctAcabou(c,h)&&!(c.end&&c.end<h);
   const desde=pzIso(new Date(ano,Number(h.slice(5,7))-1-3,1));   // primeiro dia de há três meses
   /* os anexos das rendas do ano anterior: o F, o J (imóveis fora de Portugal,
      D133) e o B ou C (as rendas da categoria B, D134); e, para o Modelo 44, as

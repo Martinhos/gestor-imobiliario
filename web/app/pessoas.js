@@ -234,8 +234,9 @@ function pesNumeroEstrangeiro(nif,pais){
    Devolve: o HTML da linha. */
 function pesLinhaContrato(c,modo){
   const ver=servicoLigado('contracts')&&pode(c.propertyId,'contract.view');
-  const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(ctNuncaEmVigor(c)?['inativo',c.start?'de '+dPT(c.start)+(c.end?' a '+dPT(c.end):''):''].filter(Boolean).join(' · '):c.end?'terminou a '+dPT(c.end):''):
-    [c.start?'desde '+dPT(c.start):'',c.end?'até '+dPT(c.end):''].filter(Boolean).join(' · ');
+  const fim=irsCessacao(c).data||c.end,marcado=ctFimMarcado(c);
+  const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(ctNuncaEmVigor(c)?['inativo',c.start?'de '+dPT(c.start)+(c.end?' a '+dPT(c.end):''):''].filter(Boolean).join(' · '):fim?'terminou a '+dPT(fim):''):
+    [c.start?'desde '+dPT(c.start):'',marcado?'termina a '+dPT(marcado):c.end?'até '+dPT(c.end):''].filter(Boolean).join(' · ');
   const r=modo==='ativo'?pesRenda(c):null;
   /* as rendas por receber, cada uma com o seu valor — o resto de uma paga só
      em parte diz «em dívida» (planeados.js:ctRendasEmDivida, KAN-129-4) */

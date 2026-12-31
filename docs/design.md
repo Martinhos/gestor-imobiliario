@@ -3338,6 +3338,32 @@ cada save() carimba o dia em que viu um contrato desligado antes de começar
 é um terminado à moda antiga (o «Terminar» de antes de 2026-11-17), e fica
 «Terminado», como o IRS o conta.
 
+Um contrato em vigor pode ter o **fim marcado**: o «Terminar» com um dia que
+ainda vem (KAN-577). O dia e o motivo ficam em fisco.cessacao, e o contrato
+fica ligado (active true). O estado vem da data, sem tarefa nem gravação: até
+ao dia, incluído, está em vigor (registos.js:ctFimMarcado dá o dia); no dia
+seguinte está terminado (registos.js:ctAcabou). Um contrato ligado com
+cessação não é um erro a corrigir: nada a apaga só por ele o estar, nem o
+formulário (contrato.js:ctGravarOuCessar). Só saem o «Já não termina»
+(contrato.js:ctNaoTermina) e o «Retomar».
+
+- O dia vai do início ao termo com as renovações registadas
+  (contrato.js:ctTerminarMax). Depois do termo, primeiro regista-se a
+  renovação. Sem fim escrito, qualquer dia.
+- Enquanto se espera, a cessação não é um facto: irs.js:irsCessacao devolve-a
+  vazia, e o IRS, os avisos da Declaração e a caução contam o contrato como em
+  vigor. No dia seguinte passam a lê-la, sem mudar os anos anteriores.
+- As rendas planeadas acabam no dia marcado (planeados.js:ctFimDoPlano), e o
+  email dos atrasos não cobra as de depois
+  (worker/src/lib/avisos-atraso.js:depoisDoFimDoContrato).
+- Os prazos dizem só que acaba: sem oposição, sem renovação e sem o aumento
+  que já não chega a valer (prazos.js:prazosDe).
+- Na lista, «Em vigor · termina a» e o dia (lista-contratos.js:ctSeloDoEstado);
+  na ficha, os dias que faltam; nas opções, mudar o dia ou desistir
+  (contrato.js:ctTerminarOuReativar). «Renovar…» só volta depois de desistir.
+- As datas do contrato não passam por cima do dia marcado
+  (contrato.js:ctSaver).
+
 A renda planeada acompanha o início nos dois sentidos, sem nunca voltar a
 pedir um mês que já tem renda (planeados.js:syncContractRec): a regra está
 em «A renda planeada e as rendas já lançadas».

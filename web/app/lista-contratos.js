@@ -190,8 +190,9 @@ function ctTextoDoPrazo(p){
    Recebe: c — o contrato; p — o imóvel dele; ctx — o ctContextoDaLista.
    Devolve: [{txt, cor}] — cor é a classe do .badge ('red', 'amber', 'grey' ou '' para o cobalto). */
 function ctAvisos(c,p,ctx){
-  const out=[];
-  const pzs=ctx.pz[c.id]||[],recibos=pzs.filter(x=>x.tipo==='recibos');
+  const out=[],marcado=ctFimMarcado(c);
+  /* o fim marcado já o diz o selo do estado (ctSeloDoEstado) */
+  const pzs=(ctx.pz[c.id]||[]).filter(x=>!(marcado&&x.tipo==='fim')),recibos=pzs.filter(x=>x.tipo==='recibos');
   pzs.filter(x=>x.tipo!=='recibos').forEach(x=>out.push({txt:ctTextoDoPrazo(x),cor:pzSelo(x)}));
   if(recibos.length){
     const pior=recibos.slice().sort((a,b)=>a.dias-b.dias)[0];
@@ -203,7 +204,8 @@ function ctAvisos(c,p,ctx){
   return out.sort((a,b)=>peso[a.cor]-peso[b.cor]);
 }
 /* O selo do estado de um contrato: «Em vigor» a verde (com quantos dias
-   faltam, quando o fim está a menos de meio ano), «Por começar» a cobalto,
+   faltam, quando o fim está a menos de meio ano; com o fim marcado,
+   registos.js:ctFimMarcado, o dia em que termina), «Por começar» a cobalto,
    «Terminado» a cinzento — as cores do contrato visual —, e «Inativo», também
    a cinzento, num desligado que nunca esteve em vigor (registos.js:ctNuncaEmVigor).
    Recebe: c — o contrato.
@@ -213,13 +215,15 @@ function ctSeloDoEstado(c){
   if(e==='futuro')return {txt:'Por começar',cor:''};
   if(e==='terminado')return {txt:'Terminado',cor:'grey'};
   if(e==='inativo')return {txt:'Inativo',cor:'grey'};
+  const m=ctFimMarcado(c);
+  if(m)return {txt:'Em vigor · termina '+(m===today()?'hoje':'a '+dPT(m)),cor:'in'};
   const d=c.end?pzDias(c.end):null;
   return {txt:'Em vigor'+(d!=null&&d>=0&&d<=180?(d===0?' · acaba hoje':d===1?' · falta 1 dia':' · faltam '+d+' dias'):''),cor:'in'};
 }
 /* O estado dos contratos numa linha, para o subtítulo do separador
    (navegacao.js:subtituloDoEcra): «4 em vigor · 1 a acabar · 1 por começar».
-   «A acabar» são os em vigor com o fim a menos de meio ano, o mesmo prazo do
-   selo «faltam N dias» (ctSeloDoEstado). Só diz o que há (o pedido do
+   «A acabar» são os em vigor com o fim (o marcado, ou o termo) a menos de
+   meio ano, o mesmo prazo do selo «faltam N dias» (ctSeloDoEstado). Só diz o que há (o pedido do
    Martinho no KAN-22, a partir do canvas de 2026-10).
    Devolve: o texto, ou '' sem nenhum contrato em vigor nem por começar. */
 function resumoDosContratos(){
@@ -229,7 +233,7 @@ function resumoDosContratos(){
     if(e==='futuro'){futuro++;return}
     if(e!=='ativo')return;
     vigor++;
-    const d=c.end?pzDias(c.end):null;
+    const f=ctFimMarcado(c)||c.end,d=f?pzDias(f):null;
     if(d!=null&&d>=0&&d<=180)acabar++;
   });
   if(!vigor&&!futuro)return '';
@@ -237,7 +241,8 @@ function resumoDosContratos(){
 }
 /* O período de um contrato numa linha curta, para o telemóvel: até quando,
    desde quando, quando começa ou quando terminou; num inativo, que nunca
-   terminou, as datas que tinha (ctPeriodo).
+   terminou, as datas que tinha (ctPeriodo); com o fim marcado, desde quando,
+   porque o dia em que termina está no selo (ctSeloDoEstado).
    Recebe: c — o contrato.
    Devolve: o texto (por escapar). */
 function ctPeriodoCurto(c){
@@ -245,7 +250,7 @@ function ctPeriodoCurto(c){
   if(e==='futuro')return c.start?'começa a '+dPT(c.start):'por começar';
   if(e==='terminado')return c.end&&c.end<=today()?'terminou a '+dPT(c.end):'terminado';
   if(e==='inativo')return ctPeriodo(c);
-  return c.end?'até '+dPT(c.end):c.start?'desde '+dPT(c.start):'sem datas';
+  return c.end&&!(c.start&&ctFimMarcado(c))?'até '+dPT(c.end):c.start?'desde '+dPT(c.start):'sem datas';
 }
 /* O período inteiro, para a coluna da tabela: início – fim, ou só o que há.
    Sem fim, um contrato que ainda não começou «começa a» (e não «desde» uma
@@ -274,7 +279,7 @@ function ctSeloDaAt(c){
    o de dentro (.row-between, onde a seleção põe a caixa) é o que se toca para
    abrir a ficha. Assim tocar no Confirmar de um por confirmar não abre também
    o contrato por baixo. No telemóvel vê-se quem, a parte e até quando, os
-   selos (o estado quando não está em vigor, e os dois avisos mais graves) e a
+   selos (o estado quando não está em vigor ou tem o fim marcado, e os dois avisos mais graves) e a
    renda com a líquida; no computador, as colunas da tabela. O imposto e a
    líquida são os de irs.js:irsTaxaParaMostrar — sem taxa escrita, um
    contrato do Anexo J ou da categoria B fica com «—» e «sem estimativa»
@@ -286,7 +291,7 @@ function ctLinha(c,p,ctx){
   const parte=c.roomId?(roomName(p,c.roomId)||'Quarto'):'Imóvel inteiro';
   const st=ctSeloDoEstado(c),avisos=ctAvisos(c,p,ctx);
   const selo=x=>`<span class="badge${x.cor?' '+x.cor:''}">${esc(x.txt)}</span>`;
-  const selosTel=(ctEstado(c)==='ativo'?[]:[st]).concat(avisos.slice(0,2)).map(selo).join('');
+  const selosTel=(ctEstado(c)==='ativo'&&!ctFimMarcado(c)?[]:[st]).concat(avisos.slice(0,2)).map(selo).join('');
   const tx=irsTaxaParaMostrar(c),lq=irsLiquidaParaMostrar(c),liq=lq==null?'—':euro2(lq);
   return `<div class="ct-linha" data-lp="ct:${esc(c.id)}" data-fk="ct:${esc(c.id)}">
     <div class="row-between ct-cols" data-toca="camada" data-click="ctAbrirDaLista('${jsq(c.id)}')">

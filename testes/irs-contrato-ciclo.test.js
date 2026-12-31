@@ -93,7 +93,7 @@ describe('terminar: a data em que acabou e o motivo, e o termo fica (D02, D39, D
     app.endContract('C1');
     const f = ultima(o);
     assert.equal(f.t, 'Terminar contrato');
-    assert.match(f.b, /Acabou a <span class="req">\*<\/span><input id="c_cesData" type="date" value="2026-11-17" min="2024-03-01" max="2026-11-17"/);
+    assert.match(f.b, /Acabou a <span class="req">\*<\/span><input id="c_cesData" type="date" value="2026-11-17" min="2024-03-01" max="2029-02-28"/);
     assert.match(f.b, /Motivo <span class="req">\*<\/span>/);
     assert.match(f.f, /data-click="ctTerminarOk\('C1'\)">Terminar</);
     const codigos = opcoes('c_cesMot');
@@ -118,9 +118,9 @@ describe('terminar: a data em que acabou e o motivo, e o termo fica (D02, D39, D
     domCom({ c_cesData: '2024-02-10', c_cesMot: '02' });
     app.ctTerminarOk('C1');
     assert.match(o.erros.pop(), /^c_cesData: .*01\/03\/2024/, 'nunca antes do início');
-    domCom({ c_cesData: '2026-12-01', c_cesMot: '02' });
+    domCom({ c_cesData: '2029-03-01', c_cesMot: '02' });
     app.ctTerminarOk('C1');
-    assert.match(o.erros.pop(), /^c_cesData: .*depois de hoje/);
+    assert.match(o.erros.pop(), /^c_cesData: .*28\/02\/2029/, 'nunca depois do termo');
     domCom({ c_cesData: '2026-05-31', c_cesMot: '' });
     app.ctTerminarOk('C1');
     assert.match(o.erros.pop(), /^c_cesMot: /, 'num contrato declarado o motivo é obrigatório');

@@ -1239,8 +1239,8 @@ function txContratosDaReceita(t){
   if(!servicoLigado('contracts')||!t||!t.propertyId)return [];
   const d=/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))?t.date:today(),desde=(Number(d.slice(0,4))-2)+'-01-01';
   const fim=c=>txFimDoContrato(c);
-  const cs=contractsOf(t.propertyId).filter(c=>c.id===t.contractId||ctVivo(c)||c.active!==false||!fim(c)||fim(c)>=desde);
-  const vivo=c=>ctVivo(c)||c.active!==false;
+  const cs=contractsOf(t.propertyId).filter(c=>c.id===t.contractId||ctVivo(c)||!ctAcabou(c)||!fim(c)||fim(c)>=desde);
+  const vivo=c=>ctVivo(c)||!ctAcabou(c);
   return cs.filter(vivo).concat(cs.filter(c=>!vivo(c)).sort((a,b)=>String(fim(b)).localeCompare(String(fim(a)))));
 }
 /* As opções do seletor do contrato de uma receita: «Sem contrato» à cabeça
@@ -1259,7 +1259,7 @@ function txOpcoesDoContrato(t,acs){
     if(e==='futuro'&&c.start)return ctName(c)+' · começa a '+dPT(c.start);
     if(e!=='terminado')return ctName(c);
     if(ctNuncaEmVigor(c))return ctName(c)+' · inativo';
-    if(c.active===false)return ctName(c)+(f?' · terminou a '+dPT(f):' · terminado');
+    if(ctAcabou(c))return ctName(c)+(f?' · terminou a '+dPT(f):' · terminado');
     return ctName(c)+(c.end?' · termo a '+dPT(c.end):'');
   };
   return [{v:'',label:pede?'— escolhe o contrato —':'Sem contrato'}]
