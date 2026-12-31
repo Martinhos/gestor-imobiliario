@@ -603,6 +603,16 @@ vai ao 4.2 e há uma 05/02 no 4.1, a 05/02 vem primeiro no array. Quem
 deduplica por contrato (os avisos, um `visto` por contratoId) e fica com a
 primeira que encontra apanha a linha errada: prefere l.papel === 'renda'.
 
+## Embrulhar o startSync no DOMContentLoaded chega tarde
+Com a sessão guardada, o arranque (entrada.js) chama o `startSync` assim que o
+`/api/state` responde. Numa rede lenta isso acontece antes de os últimos
+ficheiros da app chegarem, e o `DOMContentLoaded` só vem depois deles. Quem
+embrulha o `startSync` nesse evento perde a única chamada que conta: o sino
+ficava sem saber que a equipa pediu para ver a conta (KAN-381). Um embrulho do
+que o `nucleo.js` define faz-se logo que o ficheiro carrega. Só o que vem num
+ficheiro posterior (o `finishLogin`) espera pelo evento. Prova-se atrasando o
+`cloud/puxar.js` uns segundos com o `route` do Playwright.
+
 ## Um caminho novo que apaga movimentos tem de chamar o swIgnorar
 A importação do Splitwise salta as linhas que a pessoa apagou de propósito
 pela chave delas (t.swKey), guardada na ficha do imóvel do movimento

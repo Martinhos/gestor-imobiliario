@@ -516,6 +516,23 @@ function ajAbrirPedidoGuardado() {
 }
 
 try { ajPedidoDoEndereco(); } catch (e) {}
+/* Ao entrar e ao abrir a app com a sessão guardada (os dois acabam no
+   nucleo.js:startSync), o sino fica a saber dos pedidos da equipa sem abrir a
+   Ajuda (KAN-527-6). Embrulha-se já, e não no DOMContentLoaded: com a sessão
+   guardada, o arranque (entrada.js) corre assim que o /api/state responde, o
+   que numa rede lenta acontece antes de os últimos ficheiros chegarem, e o
+   sino ficava sem saber do pedido (KAN-381). O nucleo.js carrega antes deste
+   ficheiro. */
+try {
+  if (typeof startSync === 'function') {
+    var ajStartSyncDeAntes = startSync;
+    startSync = function () {
+      var r = ajStartSyncDeAntes.apply(this, arguments);
+      try { ajRelerComOTempo(); } catch (e) {}
+      return r;
+    };
+  }
+} catch (e) {}
 try {
   var ajQuandoPronto = function () {
     // o finishLogin (entrada.js) carrega depois deste ficheiro: embrulha-se quando tudo está carregado
@@ -524,17 +541,6 @@ try {
       finishLogin = function () {
         var r = ajFinishLoginDeAntes.apply(this, arguments);
         try { ajTentarPedido(); } catch (e) {}
-        return r;
-      };
-    }
-    /* ao entrar e ao abrir a app com a sessão guardada (os dois acabam no
-       nucleo.js:startSync), o sino fica a saber dos pedidos da equipa sem
-       abrir a Ajuda (KAN-527-6) */
-    if (typeof startSync === 'function') {
-      var ajStartSyncDeAntes = startSync;
-      startSync = function () {
-        var r = ajStartSyncDeAntes.apply(this, arguments);
-        try { ajRelerComOTempo(); } catch (e) {}
         return r;
       };
     }

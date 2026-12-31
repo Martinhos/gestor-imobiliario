@@ -368,7 +368,8 @@ describe('N103 — a versão mínima também no servidor', () => {
     await a.versaoMinimaAoVoltar();
     assert.equal(a.CW.trancado, true);
     assert.equal(gate, a.VERSAO + 1);
-    assert.match(String(a.startSync), /addEventListener\('online', function \(\) \{ versaoMinimaAoVoltar\(\); syncCycle\(\); \}\)/);
+    // o motor vive dentro do embrulho da Ajuda (cloud/ajuda.js)
+    assert.match(String(a.ajStartSyncDeAntes), /addEventListener\('online', function \(\) \{ versaoMinimaAoVoltar\(\); syncCycle\(\); \}\)/);
   });
 });
 
