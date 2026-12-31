@@ -907,6 +907,14 @@ MATRIZ.push(
     porque: 'A partilha um grupo novo (201); o id de um grupo de A dá 404 a B',
   },
   {
+    rota: 'POST /api/shared-groups/:id/privado',
+    onde: ["rotas/grupos.js › rotasGrupos › seg.length === 4 && seg[3] === 'privado' && method === 'POST'"],
+    tipo: 'objeto', objeto: 'um grupo partilhado de A, só com A',
+    criar: (m) => grupoDeA(m),
+    pedido: (o) => ['POST', '/api/shared-groups/' + o.g + '/privado'],
+    dono: 200, estranho: 404,
+  },
+  {
     rota: 'DELETE /api/shared-groups/:id/requests/:uid',
     onde: ["rotas/grupos.js › rotasGrupos › seg.length === 5 && seg[3] === 'requests' && method === 'DELETE'"],
     tipo: 'objeto', objeto: 'o pedido de A para entrar no grupo de outra pessoa',

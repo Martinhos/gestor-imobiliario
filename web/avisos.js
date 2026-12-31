@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 149,
+    data: '2026-12-31',
+    titulo: 'Os grupos partilhados, mais rápidos e com volta atrás',
+    seccoes: [
+      {
+        titulo: 'Grupos partilhados',
+        afeta: ['partilha'],
+        itens: [
+          'Ao criar ou desativar a ligação, aceitar ou remover pessoas e adicionar ou remover imóveis, o ecrã muda logo que a ação fica feita.',
+          'Se só tu estiveres num grupo partilhado teu, podes torná-lo privado outra vez, com os mesmos imóveis e movimentos.',
+        ],
+      },
+    ],
+  },
+  {
     v: 148,
     data: '2026-12-31',
     titulo: 'O aviso de um anexo por enviar',

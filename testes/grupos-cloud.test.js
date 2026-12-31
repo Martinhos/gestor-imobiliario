@@ -37,7 +37,8 @@ function armazem() {
    esp.confirmados as confirmações (aceites na hora), esp.prompts os prompts
    (respondidos com esp.nomeDoPrompt), as janelas abrem numa pilha observável
    (esp.abertas), e o pullNow corre esp.aoPuxar — a forma de fingir o estado
-   que a leitura traria. O espião da api entra ANTES do entrada.js, porque a
+   que a leitura traria — ou, com esp.parado, nunca responde. esp.renders
+   conta os repintes. O espião da api entra ANTES do entrada.js, porque a
    aterragem de ?grupo= pede a pré-visualização ao carregar.
    Recebe: o (opcional) — {search: o location.search com que a app arranca;
    resposta: a função da api desde o arranque}.
@@ -51,7 +52,7 @@ function montar(o) {
   app.document.documentElement.style.removeProperty = () => {};
   const ctx = app.__ctx;
   const carregar = (nome) => vm.runInContext(le('web/cloud/' + nome + '.js'), ctx, { filename: 'cloud/' + nome + '.js' });
-  const esp = { api: [], toasts: [], confirmados: [], prompts: [], nomeDoPrompt: '', resposta: o.resposta || null, aoPuxar: null, puxou: 0 };
+  const esp = { api: [], toasts: [], confirmados: [], prompts: [], nomeDoPrompt: '', resposta: o.resposta || null, aoPuxar: null, puxou: 0, parado: false, renders: 0 };
   carregar('nucleo');
   app.api = (method, p, body) => {
     esp.api.push({ method, path: p, body: body === undefined ? undefined : cru(body) });
@@ -64,7 +65,8 @@ function montar(o) {
   esp.abertas = janelasFalsas(app, 'render', 'setSyncBadge', 'subirPendentes', 'save', 'scheduleReminders', 'buildNav', 'schedulePush');
   app.confirmModal = (t, txt, cb) => { esp.confirmados.push({ t, txt }); cb(); };
   app.promptModal = (t, l, v, cb) => { esp.prompts.push({ t, l, v }); if (esp.nomeDoPrompt) cb(esp.nomeDoPrompt); };
-  app.pullNow = () => { esp.puxou++; if (esp.aoPuxar) esp.aoPuxar(); return Promise.resolve(); };
+  app.render = () => { esp.renders++; };
+  app.pullNow = () => { esp.puxou++; if (esp.parado) return new Promise(() => {}); if (esp.aoPuxar) esp.aoPuxar(); return Promise.resolve(); };
   app.CW.user = { id: 'EU', name: 'Eu', email: 'eu@exemplo.pt' };
   app.CW._pulled = 1; app.CW._esperaFim = 1;
   esp.chamadas = () => esp.api.map((x) => x.method + ' ' + x.path);
@@ -644,7 +646,7 @@ describe('os cartões dos grupos partilhados no separador Grupos (o canvas de 20
     assert.equal((h.match(/CW\.grupoPartilhar\(/g) || []).length, 1, 'só no privado: os partilhados não se partilham outra vez');
     assert.ok(!h.includes('CW.grupoNovo()') && !h.includes('Novo grupo partilhado'), 'o «Novo grupo partilhado» saiu do cabeçalho');
     assert.ok(!h.includes('Novo grupo de imóveis'), 'e o «Novo grupo de imóveis» também');
-    assert.match(h, /Partilhar um grupo é para sempre: não volta a ser privado\./);
+    assert.match(h, /Podes torná-lo privado outra vez quando só tu estiveres no grupo\./);
     // os grupos vivem no separador Grupos, das Casas: a página da conta, que passou a ser só a Segurança, já não tem a linha que levava lá
     const c = app.vCloud();
     assert.ok(c.includes('Apagar a conta'), 'controlo: é a página da Segurança');
@@ -947,5 +949,221 @@ describe('os Proprietários com sessão: a lista e o «Editar casas partilhadas�
     // o que o repinte lê agora: sem «Remover das contas ligadas», e o rodapé passa ao grupo
     assert.ok(!L.ficha.menu().includes('Remover das contas ligadas'), 'o ⋯ já não tem a opção');
     assert.match(app.fichaRodape(L.ficha), /data-click="CW\.casasDoGrupoCom\('RUI'\)">Editar casas partilhadas</);
+  });
+});
+
+/* ------------------------------------------------ o ecrã muda quando o servidor confirma */
+
+describe('cada ação de um grupo mostra-se logo, sem esperar pela leitura do estado (KAN-574)', () => {
+  /* O estado com dois pedidos meus por responder e um que fiz, e a leitura do
+     estado parada: só o que a ação muda na hora se vê.
+     Devolve: {app, esp}. */
+  function parado() {
+    const st = ESTADO();
+    st.sharedGroupRequests = {
+      incoming: [{ groupId: 'G2', groupName: 'Família', userId: 'ZE', name: 'Zé', createdAt: 1 }, { groupId: 'G2', groupName: 'Família', userId: 'LU', name: 'Lurdes', createdAt: 2 }],
+      outgoing: [{ groupId: 'G7', groupName: 'Casas de Faro', ownerName: 'Tó', createdAt: 3 }],
+    };
+    const x = comEstado(st);
+    x.esp.parado = true;
+    return x;
+  }
+  const janela = (esp) => esp.abertas[0].body.innerHTML;
+  const cartao = (app, id) => app.cartaoDoGrupoPartilhado(app.grp(id));
+
+  test('aceitar: a pessoa passa a membro e o pedido sai; recusar e cancelar tiram o pedido', async () => {
+    const { app, esp } = parado();
+    app.CW.grupoModal('G2');
+    app.CW.grupoAceitarPedido('G2', 'ZE');
+    await espera();
+    assert.equal(esp.puxou, 1, 'a leitura está a correr, e nunca responde');
+    assert.ok(esp.renders >= 1, 'repintou');
+    assert.match(janela(esp), /<b class="u-d-block">Zé<\/b><span class="small">membro<\/span>/);
+    assert.ok(!janela(esp).includes("grupoAceitarPedido('G2','ZE')"));
+    assert.match(cartao(app, 'G2'), /<li>Zé<\/li>/);
+    app.CW.grupoRecusarPedido('G2', 'LU');
+    await espera();
+    assert.ok(!janela(esp).includes('Lurdes'));
+    const n = esp.renders;
+    app.CW.grupoCancelarPedido('G7');
+    await espera();
+    assert.ok(esp.renders > n);
+    assert.ok(!app.vGrupos().includes('Casas de Faro'));
+  });
+
+  test('remover uma pessoa leva-a e aos imóveis dela; remover e adicionar imóveis; mudar o nome', async () => {
+    const { app, esp } = parado();
+    const g = () => app.grp('G2');
+    g().ids.push('H2');                                        // uma casa do Rui no meu grupo
+    g()._membros.push({ id: 'RUI', name: 'Rui' });
+    app.CW.grupoModal('G2');
+    app.CW.grupoRemoverMembro('G2', 'RUI');
+    await espera();
+    assert.deepEqual(cru(g()._membros).map((m) => m.id), ['EU', 'ANA']);
+    assert.deepEqual(cru(g().ids), ['H3'], 'a casa dele saiu com ele');
+    assert.ok(!janela(esp).includes('Rui'));
+    app.CW.grupoRemoverImovel('G2', 'H3');
+    await espera();
+    assert.deepEqual(cru(g().ids), []);
+    assert.match(janela(esp), /Ainda não há imóveis no grupo/);
+    app.CW.grupoImoveis('G2');
+    app.document.getElementById('cwg_h_H1').checked = true;
+    app.document.getElementById('cwg_h_H3').checked = false;
+    esp.abertas[1].onSave();
+    await espera();
+    assert.deepEqual(cru(g().ids), ['H1']);
+    assert.match(janela(esp), /<b class="u-d-block">Minha<\/b>/);
+    esp.nomeDoPrompt = 'Família toda';
+    app.CW.grupoRenomear('G2');
+    await espera();
+    assert.match(cartao(app, 'G2'), /<h3>Família toda<\/h3>/);
+    assert.equal(esp.abertas[0].el.querySelector('.head h2').textContent, 'Família toda');
+  });
+
+  test('num grupo de outra pessoa, desmarcar os meus imóveis não tira os dela', async () => {
+    const { app } = parado();
+    app.CW.grupoImoveis('G1');
+    app.document.getElementById('cwg_h_H1').checked = false;
+    app.document.getElementById('cwg_h_H3').checked = true;
+    app.onSave();
+    await espera();
+    assert.deepEqual(cru(app.grp('G1').ids), ['H2', 'H3']);
+  });
+
+  test('a ligação: desativar e criar mudam a janela e o cartão na hora', async () => {
+    const { app, esp } = parado();
+    esp.resposta = (m, p) => (p.endsWith('/link') && m === 'POST' ? { url: 'https://teste.local/?grupo=' + TOKEN, expiresAt: 4102444800000 } : {});
+    app.CW.grupoModal('G2');
+    app.CW.grupoLigacaoDesativar('G2');
+    await espera();
+    assert.match(janela(esp), /Criar ligação/);
+    assert.match(cartao(app, 'G2'), /Por criar\. Cria uma para convidares\./);
+    app.CW.grupoLigacaoCriar('G2');
+    await espera();
+    assert.match(janela(esp), /Ativa · expira a \S+ · ainda por usar/);
+    assert.match(cartao(app, 'G2'), /ainda por usar/);
+  });
+
+  test('sair, apagar, criar, partilhar e pedir para entrar repintam e abrem a janela sem esperar', async () => {
+    const { app, esp } = parado();
+    app.CW.grupoSair('G1');
+    await espera();
+    assert.equal(esp.renders, 1, 'sair repintou');
+    assert.ok(!app.vGrupos().includes('Casas do Porto'));
+    app.CW.grupoApagar('G2');
+    await espera();
+    assert.equal(esp.renders, 2, 'apagar repintou');
+    app.uid = () => 'G9';
+    esp.nomeDoPrompt = 'Casas de Faro 2';
+    app.CW.grupoNovo();
+    await espera();
+    assert.equal(esp.abertas[esp.abertas.length - 1].t, 'Casas de Faro 2', 'a janela do grupo novo abriu');
+    esp.resposta = (m, p) => (p.endsWith('/partilhar') ? { ok: true, id: 'GP', url: 'https://teste.local/?grupo=' + TOKEN, expiresAt: 4102444800000 }
+      : p.endsWith('/entrar') ? { id: 'G8', name: 'Prédio do Tó', ownerName: 'Tó', houses: [], jaEstava: false, pedido: true } : {});
+    const n = esp.renders;
+    app.CW.grupoPartilhar('GP');
+    await espera();
+    assert.ok(esp.renders > n, 'partilhar repintou');
+    app.CW.entrarNoGrupo(TOKEN);
+    await espera();
+    assert.equal(esp.abertas[esp.abertas.length - 1].t, 'Pedido enviado');
+    assert.match(app.pedidosQueFizHtml(), /<h3>Prédio do Tó<\/h3><span class="badge">À espera de Tó<\/span>/);
+  });
+
+  test('o que o servidor recusa não muda nada no ecrã', async () => {
+    const { app, esp } = parado();
+    const antes = cru(app.db.groups);
+    esp.resposta = () => Object.assign(new Error('Não deu.'), { status: 500 });
+    esp.nomeDoPrompt = 'Outro';
+    app.CW.grupoRenomear('G2');
+    app.CW.grupoRemoverMembro('G2', 'ANA');
+    app.CW.grupoRemoverImovel('G2', 'H3');
+    app.CW.grupoLigacaoDesativar('G2');
+    app.CW.grupoAceitarPedido('G2', 'ZE');
+    app.CW.grupoSair('G1');
+    await espera();
+    assert.deepEqual(cru(app.db.groups), antes);
+    assert.equal(app.pedidosParaEntrar('G2').length, 2);
+    assert.equal(esp.puxou, 0);
+  });
+});
+
+/* ------------------------------------------------ tornar privado */
+
+describe('«Tornar privado…» (CW.grupoTornarPrivado, KAN-574)', () => {
+  // O estado com o grupo G2 só comigo, um pedido por responder e um movimento do grupo.
+  const SOZINHO = () => {
+    const st = ESTADO();
+    st.sharedGroups[1].members = [{ id: 'EU', name: 'Eu' }];
+    st.sharedGroupRequests = { incoming: [{ groupId: 'G2', groupName: 'Família', userId: 'ZE', name: 'Zé', createdAt: 1 }], outgoing: [] };
+    st.userRecords.push({ kind: 'tx', id: 'T1', updatedAt: 1, data: { id: 'T1', kind: 'expense', label: 'Seguro', amount: 10, date: '2026-01-01', groupId: 'G2' } });
+    return st;
+  };
+
+  test('sozinho no grupo: confirma, chama a rota e o grupo fica privado na hora, com o mesmo id, os imóveis e os movimentos', async () => {
+    const { app, esp } = comEstado(SOZINHO());
+    esp.parado = true;
+    app.localStorage.setItem('gi_ligacao_url_grupo_G2_EU', 'https://teste.local/?grupo=' + TOKEN);
+    app.CW.grupoModal('G2');
+    assert.match(esp.abertas[0].b, /data-toca="camada" data-click="CW\.grupoTornarPrivado\('G2'\)">[\s\S]*?Tornar privado…</, 'à vista nos Membros');
+    app.CW.grupoTornarPrivado('G2');
+    await espera();
+    assert.equal(esp.confirmados[0].t, 'Tornar o grupo privado');
+    assert.match(esp.confirmados[0].txt, /<b>«Família»<\/b> passa a ser só teu/);
+    assert.match(esp.confirmados[0].txt, /A ligação de convite deixa de funcionar e o pedido de <b>Zé<\/b> fica sem efeito\./);
+    assert.match(esp.confirmados[0].txt, /Podes partilhá-lo outra vez quando quiseres\./);
+    assert.deepEqual(esp.chamadas(), ['POST /api/shared-groups/G2/privado']);
+    const g = cru(app.grp('G2'));
+    assert.deepEqual(g, { id: 'G2', name: 'Família', kind: 'prop', ids: ['H3'] }, 'sem marcas de partilha');
+    assert.equal(app.db.transactions.find((t) => t.id === 'T1').groupId, 'G2', 'o movimento continua no grupo');
+    assert.deepEqual(cru(app.CW.state.sharedGroupRequests.incoming), []);
+    assert.equal(app.localStorage.getItem('gi_ligacao_url_grupo_G2_EU'), null, 'a ligação guardada sai');
+    assert.equal(app.modalStack.length, 0);
+    assert.ok(esp.toasts.includes('O grupo «Família» é privado.'), esp.toasts.join(' | '));
+    assert.ok(esp.renders >= 1);
+    assert.equal(esp.puxou, 1);
+    assert.ok(!app.vGrupos().includes('Partilhado · teu'));
+    // e volta a poder partilhar-se
+    app.CW.grupoPartilhar('G2');
+    await espera();
+    assert.equal(esp.chamadas()[1], 'POST /api/shared-groups/G2/partilhar');
+  });
+
+  test('com outras pessoas: a opção está no menu e diz quem remover primeiro, sem chamar o servidor; o botão dos Membros não está', async () => {
+    const { app, esp } = comEstado();
+    app.CW.grupoModal('G2');
+    assert.match(esp.abertas[0].m, /data-click="closePops\(\);CW\.grupoTornarPrivado\('G2'\)"/);
+    assert.ok(!esp.abertas[0].b.includes('grupoTornarPrivado'));
+    app.CW.grupoTornarPrivado('G2');
+    await espera();
+    assert.deepEqual(esp.api, []);
+    assert.equal(esp.confirmados.length, 0);
+    const j = esp.abertas[1];
+    assert.equal(j.t, 'Ainda há outras pessoas no grupo');
+    assert.match(j.b, /Para tornares privado o grupo <b>«Família»<\/b>, remove primeiro <b>Ana<\/b>/);
+  });
+
+  test('a quem não é dono não aparece nem faz nada; uma recusa do servidor deixa o grupo partilhado e lê o estado', async () => {
+    const { app, esp } = comEstado(SOZINHO());
+    app.CW.grupoModal('G1');
+    assert.ok(!(esp.abertas[0].b + esp.abertas[0].m).includes('grupoTornarPrivado'));
+    app.CW.grupoTornarPrivado('G1');
+    await espera();
+    assert.deepEqual(esp.api, []);
+    esp.resposta = () => Object.assign(new Error('Ainda há outras pessoas no grupo. Remove-as primeiro para o tornares privado.'), { status: 409 });
+    app.CW.grupoTornarPrivado('G2');
+    await espera();
+    assert.equal(app.grp('G2')._partilhado, true);
+    assert.ok(esp.toasts.some((t) => /Remove-as primeiro/.test(t)));
+    assert.equal(esp.puxou, 1, 'alguém entrou entretanto: lê-se quem');
+  });
+
+  test('os textos já não dizem que partilhar é para sempre', async () => {
+    const { app, esp } = comEstado();
+    assert.ok(!app.vGrupos().includes('não volta a ser privado'));
+    assert.match(app.vGrupos(), /Podes torná-lo privado outra vez quando só tu estiveres no grupo\./);
+    app.CW.grupoPartilhar('GP');
+    assert.ok(!esp.confirmados[0].txt.includes('não volta a ser privado'));
+    assert.match(esp.confirmados[0].txt, /Podes torná-lo privado outra vez quando só tu estiveres no grupo\./);
   });
 });

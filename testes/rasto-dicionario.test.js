@@ -45,7 +45,7 @@ const PRINCIPAIS = [
   'newFromTemplate', 'abrirFicha', 'lpMenu', 'aplicarFiltroComum', 'pagarCredor', 'ctEscolheQuarto', 'ctComecaNoFim',
   'anaChipFocar', 'delTx', 'delProp', 'delPerson', 'delContract', 'delRec', 'delTpl', 'reactivateContract', 'endContract',
   'imvTransferir', 'verMovimentosDoImovel', 'pagamentoNoImovel', 'despesaNoImovel', 'novoGrupoEscolher', 'editarMovimento',
-  'CW.selEditar', 'CW.selApagar', 'CW.apagarCargo', 'CW.rejectRec', 'CW.grupoRenomear', 'CW.grupoApagar',
+  'CW.selEditar', 'CW.selApagar', 'CW.apagarCargo', 'CW.rejectRec', 'CW.grupoRenomear', 'CW.grupoApagar', 'CW.grupoTornarPrivado',
 ];
 
 /* O guião do back office num browser de faz-de-conta, para ler os

@@ -2,8 +2,9 @@
    ---------------------------------------------------
    Os cartões e as ações dos grupos partilhados: criar ou partilhar um grupo,
    a ligação de convite por onde os outros pedem para entrar, os pedidos
-   (aceitar, recusar, cancelar), adicionar e remover imóveis, sair, apagar, e a
-   aterragem de ?grupo=<token>. O servidor decide, o cliente esconde
+   (aceitar, recusar, cancelar), adicionar e remover imóveis, sair, apagar,
+   tornar privado, e a aterragem de ?grupo=<token>. O servidor decide, o
+   cliente esconde
    (worker/src/rotas/grupos.js).
 
    Um grupo partilhado chega no estado (st.sharedGroups) e o rebuildDb
@@ -13,11 +14,14 @@
    cada membro põe no grupo imóveis seus; o dono cria a ligação multi-uso
    (7 dias) por onde os outros PEDEM para entrar — só entram quando o dono
    aceita (st.sharedGroupRequests: incoming, os que me chegam como dono;
-   outgoing, os que fiz) — e pode remover, alterar ou desativar. Depois de cada
-   ação: pullNow(true) e render() — e a janela do grupo, se está aberta,
-   repinta-se (repintarGrupo). Os cartões e as janelas escondem o que o
-   servidor recusaria: «Apagar grupo», «Remover», a ligação, «Aceitar» e
-   «Recusar» só ao dono; «Sair do grupo» só a quem não é; «Tirar» ao dono do
+   outgoing, os que fiz) — e pode remover, alterar ou desativar. Quando
+   o servidor confirma uma ação, a base muda aqui e o ecrã repinta-se logo —
+   e a janela do grupo, se está aberta (repintarGrupo) —; o estado lê-se a
+   seguir, por trás (aposAcaoNoGrupo): ler tudo demora segundos numa conta
+   cheia, e o aviso dizia «feito» com o ecrã ainda por mudar (KAN-574).
+   Os cartões e as janelas escondem o que o servidor recusaria: «Apagar
+   grupo», «Tornar privado…», «Remover», a ligação, «Aceitar» e «Recusar» só
+   ao dono; «Sair do grupo» só a quem não é; «Tirar» ao dono do
    grupo e ao dono do imóvel.
 
    Os movimentos não vivem no grupo: um movimento de grupo parte-se por
@@ -148,6 +152,22 @@ function desligarGrupoLocal(id) {
   save();
 }
 
+/* Um grupo partilhado meu que passou a privado, posto já na base sem esperar
+   pelo estado: o contrário do grupoLocalPartilhado. Fica o id (os movimentos,
+   os planeados e os modelos do grupo continuam a apontar para ele), o nome e
+   os imóveis; saem as marcas da partilha, e do estado em memória o grupo
+   partilhado e os pedidos dele, que o servidor apagou.
+   Recebe: id — o id do grupo.
+   Devolve: nada — mexe em db e em CW.state; quem chama grava (aposAcaoNoGrupo). */
+function grupoLocalPrivado(id) {
+  var g = grupoPartilhado(id);
+  if (!g) return;
+  Object.keys(g).forEach(function (k) { if (k.charAt(0) === '_') delete g[k]; });
+  var st = CW.state || {}, sr = st.sharedGroupRequests;
+  if (Array.isArray(st.sharedGroups)) st.sharedGroups = st.sharedGroups.filter(function (x) { return !(x && x.id === id); });
+  if (sr && Array.isArray(sr.incoming)) sr.incoming = sr.incoming.filter(function (p) { return !(p && p.groupId === id); });
+}
+
 /* ---------------- os pedidos para entrar ---------------- */
 
 /* Os pedidos por responder para entrar num grupo meu. O estado trá-los em
@@ -218,6 +238,10 @@ function responderPedidoDeGrupo(gid, uid, aceitar) {
   api('POST', '/api/shared-groups/' + encodeURIComponent(gid) + '/requests/' + encodeURIComponent(uid) + (aceitar ? '/accept' : '/reject'))
     .then(function () {
       pedidoDeGrupoResolvido(gid, uid);
+      var agora = grupoPartilhado(gid);
+      if (aceitar && agora && !(agora._membros || []).some(function (m) { return m.id === uid; })) {
+        agora._membros = (agora._membros || []).concat([{ id: uid, name: nome }]);
+      }
       if (aceitar) toast(nome + ' entrou no grupo' + (grupo ? ' «' + grupo + '»' : '') + '.', { ms: 5000 });
       else toast('Pedido recusado.');
       return aposAcaoNoGrupo(gid).then(function () {
@@ -249,8 +273,7 @@ CW.grupoCancelarPedido = function (gid) {
   if (!CW.user) return;
   if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
   api('DELETE', '/api/shared-groups/' + encodeURIComponent(gid) + '/requests/' + encodeURIComponent(meuId()))
-    .then(function () { pedidoDeGrupoResolvido(gid, null); toast('Pedido cancelado.'); return pullNow(true); })
-    .then(function () { render(); })
+    .then(function () { pedidoDeGrupoResolvido(gid, null); toast('Pedido cancelado.'); return aposAcaoNoGrupo(gid); })
     .catch(function (e) { toast(e.message, { ms: 6000 }); });
 };
 
@@ -261,7 +284,8 @@ CW.grupoCancelarPedido = function (gid) {
    «Aceitar» e «Recusar»); os membros (o dono marcado, eu com «(eu)»,
    «Remover» nos outros só para o dono, «Sair do grupo» para quem não é
    dono); os imóveis com o dono de cada um e «Tirar» a quem pode (o dono do
-   grupo, o dono do imóvel); «Adicionar os meus imóveis…» (ou a saída para criar o
+   grupo, o dono do imóvel); sozinho no grupo, o dono tem «Tornar privado…»
+   debaixo dos membros; «Adicionar os meus imóveis…» (ou a saída para criar o
    primeiro); e, só para o dono, a ligação de convite — criar, ou copiar,
    alterar e desativar, com «expira a <data> · usada N vezes». O que o servidor
    recusaria não se escreve.
@@ -296,7 +320,11 @@ function corpoDoGrupo(g) {
         ? '<button class="btn sm danger u-fx-0-0-auto" data-toca="dados" data-risco="destroi" data-click="CW.grupoRemoverMembro(\'' + gid + '\',\'' + jsq(m.id) + '\')">Remover</button>'
         : '') + '</div>';
   }).join('');
-  var sair = dono ? '' :
+  var sair = dono
+    ? (outrosNoGrupo(g).length ? '' :
+      '<div class="toolbar u-mt-9px"><button class="btn sm" data-toca="camada" data-click="CW.grupoTornarPrivado(\'' + gid + '\')">' + ic('lock', 14) + ' Tornar privado…</button></div>' +
+      '<div class="hint u-mt-6px">Só tu estás no grupo. Privado, fica só na tua conta, com os mesmos imóveis e movimentos.</div>')
+    :
     '<div class="toolbar u-mt-9px"><button class="btn sm danger" data-toca="dados" data-risco="destroi" data-click="CW.grupoSair(\'' + gid + '\')">Sair do grupo</button></div>' +
     '<div class="hint u-mt-6px">Ao saíres, os imóveis que adicionaste são removidos do grupo. Os movimentos já registados ficam em cada imóvel.</div>';
   var casas = (g.ids || []).map(function (pid) {
@@ -339,7 +367,9 @@ function corpoDoGrupo(g) {
 
 /* Abre a janela de um grupo partilhado (corpoDoGrupo), com «Fechar» no
    rodapé — cada ação lá dentro grava na hora, não há Guardar — e, só para o
-   dono, o menu com «Mudar o nome…» e «Apagar grupo». Guarda a camada em
+   dono, o menu com «Mudar o nome…», «Tornar privado…» (com outras pessoas no
+   grupo também: diz quem é preciso remover primeiro) e «Apagar grupo».
+   Guarda a camada em
    CW._grupoJanela para a repintar depois de cada ação.
    Recebe: id — o id do grupo.
    Devolve: nada — abre a janela (ou avisa, se o grupo já não está na base). */
@@ -348,6 +378,7 @@ CW.grupoModal = function (id) {
   if (!g) return toast('Esse grupo já não está na lista.');
   var m = g._meu ? menu('grupo_' + g.id, [
     { label: 'Mudar o nome…', icon: 'pen', toca: 'camada', act: "CW.grupoRenomear('" + jsq(id) + "')" },
+    { label: 'Tornar privado…', icon: 'lock', toca: 'camada', act: "CW.grupoTornarPrivado('" + jsq(id) + "')" },
     { label: 'Apagar grupo', icon: 'trash', danger: true, toca: 'dados', risco: 'destroi', act: "CW.grupoApagar('" + jsq(id) + "')" },
   ]) : '';
   openModal(g.name || 'Grupo partilhado', corpoDoGrupo(g),
@@ -372,12 +403,25 @@ function repintarGrupo(id) {
   if (t) t.textContent = g.name || 'Grupo partilhado';
 }
 
-// O que se faz depois de cada ação num grupo: ler o estado, repintar o ecrã
-// de baixo e a janela do grupo.
-// Recebe: id — o id do grupo.
-// Devolve: Promise que resolve quando tudo estiver repintado (nunca rejeita).
+/* O que se faz depois de cada ação que o servidor confirmou, com a base já
+   mudada por quem chama: grava-a e repinta logo a navegação (os crachás dos
+   pedidos), o ecrã de baixo e a janela do grupo, e só depois lê o estado,
+   por trás (nucleo.js:lerDepoisDaAcao), que traz o resto e repinta outra vez.
+   Se essa leitura falhar, o ecrã já está certo e o ciclo seguinte lê.
+   Recebe: id — o id do grupo.
+   Devolve: Promise que resolve quando a leitura acabar e a janela estiver
+   repintada com ela (nunca rejeita). */
 function aposAcaoNoGrupo(id) {
-  return pullNow(true).then(function () { render(); repintarGrupo(id); });
+  save(); buildNav(); render(); repintarGrupo(id);
+  return lerDepoisDaAcao().then(function () { repintarGrupo(id); });
+}
+
+// Os outros membros de um grupo partilhado: quem lá está sem ser eu.
+// Recebe: g — o grupo (de grupoPartilhado).
+// Devolve: array de {id, name}.
+function outrosNoGrupo(g) {
+  var eu = meuId();
+  return ((g && g._membros) || []).filter(function (m) { return m && m.id !== eu; });
 }
 
 /* ---------------- as ações do grupo ---------------- */
@@ -392,7 +436,7 @@ CW.grupoRenomear = function (id) {
     nome = nome.slice(0, 60);
     if (nome === g.name) return;
     api('PUT', '/api/shared-groups/' + encodeURIComponent(id), { name: nome })
-      .then(function () { g.name = nome; toast('Grupo guardado.'); return aposAcaoNoGrupo(id); })
+      .then(function () { (grupoPartilhado(id) || g).name = nome; toast('Grupo guardado.'); return aposAcaoNoGrupo(id); })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
   }, 'Casas de Lisboa');
 };
@@ -425,6 +469,12 @@ CW.grupoImoveis = function (id) {
     api('PUT', '/api/shared-groups/' + encodeURIComponent(id) + '/houses', { houseIds: ids })
       .then(function () {
         closeModal();
+        // os meus que desmarquei saem, os que marquei entram no fim; os dos outros ficam
+        var agora = grupoPartilhado(id), minhas = meus.map(function (p) { return p.id; });
+        if (agora) {
+          agora.ids = (agora.ids || []).filter(function (h) { return minhas.indexOf(h) < 0 || ids.indexOf(h) > -1; });
+          agora.ids = agora.ids.concat(ids.filter(function (h) { return agora.ids.indexOf(h) < 0; }));
+        }
         toast(ids.length ? 'Imóveis no grupo atualizados.' : 'Os teus imóveis saíram do grupo.');
         return aposAcaoNoGrupo(id);
       })
@@ -445,7 +495,12 @@ CW.grupoRemoverImovel = function (id, pid) {
   var p = prop(pid), nome = (p && p.name) || 'Este imóvel';
   confirmModal('Remover imóvel do grupo', '<b>' + esc(nome) + '</b> deixa de estar partilhado pelo grupo: os outros membros deixam de o ver por ele. Os registos ficam.', function () {
     api('DELETE', '/api/shared-groups/' + encodeURIComponent(id) + '/houses/' + encodeURIComponent(pid))
-      .then(function () { toast('Imóvel removido do grupo.'); return aposAcaoNoGrupo(id); })
+      .then(function () {
+        var g = grupoPartilhado(id);
+        if (g) g.ids = (g.ids || []).filter(function (h) { return h !== pid; });
+        toast('Imóvel removido do grupo.');
+        return aposAcaoNoGrupo(id);
+      })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
   });
 };
@@ -460,7 +515,15 @@ CW.grupoRemoverMembro = function (id, uid) {
   var nome = (m && m.name) || nomeUtilizador(uid);
   confirmModal('Remover do grupo', '<b>' + esc(nome) + '</b> deixa de ver os imóveis do grupo, e os imóveis que adicionou são removidos dele. O que registou fica.', function () {
     api('DELETE', '/api/shared-groups/' + encodeURIComponent(id) + '/members/' + encodeURIComponent(uid))
-      .then(function () { toast('Membro removido.'); return aposAcaoNoGrupo(id); })
+      .then(function () {
+        var agora = grupoPartilhado(id);
+        if (agora) {
+          agora._membros = (agora._membros || []).filter(function (x) { return x.id !== uid; });
+          agora.ids = (agora.ids || []).filter(function (h) { return (prop(h) || {})._ownerUserId !== uid; });
+        }
+        toast('Membro removido.');
+        return aposAcaoNoGrupo(id);
+      })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
   });
 };
@@ -477,9 +540,8 @@ CW.grupoSair = function (id) {
       .then(function () {
         closeAllModals();
         toast('Saíste do grupo «' + nome + '».');
-        return pullNow(true);
+        return aposAcaoNoGrupo(id);
       })
-      .then(function () { render(); })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
   });
 };
@@ -501,10 +563,52 @@ CW.grupoApagar = function (id) {
       .then(function () {
         closeAllModals();
         toast('Grupo apagado.');
-        return pullNow(true);
+        return aposAcaoNoGrupo(id);
       })
-      .then(function () { render(); })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
+  });
+};
+
+/* «Tornar privado…» (só o dono): o contrário de partilhar. Só se pode com o
+   dono sozinho no grupo — com outras pessoas, a janela diz quem é preciso
+   remover primeiro, porque é aí que elas deixam de ver os imóveis, e isso
+   pergunta-se pessoa a pessoa. Confirmado, POST …/privado: o servidor apaga o
+   grupo partilhado, a ligação e os pedidos por responder, e deixa o grupo na
+   conta com o mesmo id; a base muda já (grupoLocalPrivado). Se entretanto
+   alguém entrou por outro aparelho, o servidor recusa e lê-se o estado, para
+   se ver quem.
+   Recebe: id — o id do grupo.
+   Devolve: nada — abre a confirmação, ou a janela que explica. */
+CW.grupoTornarPrivado = function (id) {
+  var g = grupoPartilhado(id);
+  if (!g || !g._meu) return;
+  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  var nome = g.name || 'Sem nome', negrito = function (m) { return '<b>' + esc(m.name || nomeUtilizador(m.id || m.userId)) + '</b>'; };
+  var outros = outrosNoGrupo(g);
+  if (outros.length) {
+    openModal('Ainda há outras pessoas no grupo',
+      '<div class="form"><div class="hint u-fs-14px">Para tornares privado o grupo <b>«' + esc(nome) + '»</b>, remove primeiro ' + listaE(outros.map(negrito)) + ', em «Membros».</div>' +
+      '<div class="hint">Quem sai deixa de ver os imóveis do grupo, e os imóveis que adicionou saem com essa pessoa.</div></div>',
+      '<button class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
+    return;
+  }
+  var pedidos = pedidosParaEntrar(id), ativa = !!(g._ligacao && g._ligacao.ativo);
+  var semEfeito = !pedidos.length ? '' : (pedidos.length === 1 ? 'o pedido de ' : 'os pedidos de ') + listaE(pedidos.map(negrito)) + (pedidos.length === 1 ? ' fica' : ' ficam') + ' sem efeito.';
+  var fim = ativa ? ' A ligação de convite deixa de funcionar' + (semEfeito ? ' e ' + semEfeito : '.')
+    : semEfeito ? ' ' + semEfeito.charAt(0).toUpperCase() + semEfeito.slice(1) : '';
+  confirmModal('Tornar o grupo privado', 'O grupo <b>«' + esc(nome) + '»</b> passa a ser só teu, com os mesmos imóveis e movimentos.' + fim + ' Podes partilhá-lo outra vez quando quiseres.', function () {
+    api('POST', '/api/shared-groups/' + encodeURIComponent(id) + '/privado')
+      .then(function () {
+        grupoLocalPrivado(id);
+        guardarLigacaoDoGrupo(id, '');
+        closeAllModals();
+        toast('O grupo «' + nome + '» é privado.');
+        return aposAcaoNoGrupo(id);
+      })
+      .catch(function (e) {
+        toast(e.message, { ms: 6000 });
+        if (e && (e.status === 409 || e.status === 404)) return aposAcaoNoGrupo(id);
+      });
   });
 };
 
@@ -540,6 +644,8 @@ function ligacaoDoGrupoNova(id, msg) {
   api('POST', '/api/shared-groups/' + encodeURIComponent(id) + '/link')
     .then(function (r) {
       guardarLigacaoDoGrupo(id, r.url || '');
+      var agora = grupoPartilhado(id);
+      if (agora) agora._ligacao = { ativo: true, expiresAt: r.expiresAt || 0, uses: 0 };
       toast(msg);
       ligacaoModal('Ligação do grupo', r.url || '',
         'Vale 7 dias e serve para várias pessoas. Quem a abrir entra (ou cria conta) e pede para entrar no grupo <b>«' + esc(nome) +
@@ -569,7 +675,13 @@ CW.grupoLigacaoRodar = function (id) {
 CW.grupoLigacaoDesativar = function (id) {
   confirmModal('Desativar a ligação', 'Quem a tiver deixa de conseguir pedir para entrar por ela. Quem já entrou fica no grupo, e podes criar outra quando quiseres.', function () {
     api('DELETE', '/api/shared-groups/' + encodeURIComponent(id) + '/link')
-      .then(function () { guardarLigacaoDoGrupo(id, ''); toast('Ligação do grupo desativada.'); return aposAcaoNoGrupo(id); })
+      .then(function () {
+        guardarLigacaoDoGrupo(id, '');
+        var g = grupoPartilhado(id);
+        if (g && g._ligacao) g._ligacao.ativo = false;
+        toast('Ligação do grupo desativada.');
+        return aposAcaoNoGrupo(id);
+      })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
   });
 };
@@ -601,9 +713,9 @@ CW.grupoNovo = function () {
       .then(function () {
         grupoLocalPartilhado(id, nome, []);
         toast('Grupo adicionado — junta-lhe imóveis e cria a ligação.');
-        return pullNow(true);
+        CW.grupoModal(id);
+        return aposAcaoNoGrupo(id);
       })
-      .then(function () { render(); CW.grupoModal(id); })
       .catch(function (e) { toast(e.message, { ms: 6000 }); });
   }, 'Casas de Lisboa');
 };
@@ -708,7 +820,7 @@ CW.grupoPartilhar = function (id) {
   confirmModal('Partilhar este grupo',
     'O grupo <b>«' + esc(nome) + '»</b> passa a partilhado: quem pedir para entrar pela ligação, e tu aceitares, passa a ver e a gerir os imóveis dele (contratos, movimentos e pessoas) e pode adicionar ao grupo imóveis seus. ' +
     (fora.length ? 'Só os imóveis teus entram: <b>' + esc(nomesFora) + '</b> ' + (fora.length === 1 ? 'sai' : 'saem') + ' do grupo. ' : '') +
-    'Um grupo partilhado não volta a ser privado. ' + FRASE_QUEM_CONVIDAR,
+    'Podes torná-lo privado outra vez quando só tu estiveres no grupo. ' + FRASE_QUEM_CONVIDAR,
     function () { partilharGrupoDeUmaVez(id, nome, minhas, fora, nomesFora); });
 };
 
@@ -761,7 +873,7 @@ function partilharGrupoDeUmaVez(id, nome, minhas, fora, nomesFora) {
       toast(fora.length
         ? 'Grupo partilhado. ' + nomesFora + (fora.length === 1 ? ' ficou de fora — não é teu.' : ' ficaram de fora — não são teus.') + onde
         : aberta ? 'Grupo partilhado — copia a ligação e envia-a.' : 'Grupo partilhado.' + onde, { ms: 6000 });
-      return pullNow(true).then(function () { render(); });
+      return aposAcaoNoGrupo(id);
     }, function (e) {
       acabou();
       if (aindaAberta()) closeModal();
@@ -809,8 +921,8 @@ function desfechoDoGrupo(r, prev) {
    ligação. Entrar num grupo é um pedido que o dono aceita: a resposta diz
    se ficou pedido (pedido; jaPedido quando já havia um) ou se eu já era
    membro (jaEstava). Nos dois casos esquece o token guardado (entrada.js),
-   fecha as janelas, sincroniza (o pedido que fiz passa a estar nos imóveis
-   dos Grupos — pedidosQueFizHtml) e mostra o desfecho (desfechoDoGrupo). Um 404 (a
+   fecha as janelas, mostra o desfecho (desfechoDoGrupo) com o pedido já nos
+   imóveis dos Grupos (pedidosQueFizHtml), e sincroniza por trás. Um 404 (a
    ligação não serve) ou um 400 (o grupo é meu) esquecem o token e fecham,
    para não voltar a perguntar; um erro passageiro — ou o 429 de um grupo
    com pedidos de mais por responder — deixa tudo como está, para se tentar
@@ -829,11 +941,16 @@ CW.entrarNoGrupo = function (token) {
   };
   api('POST', '/api/grupo/' + encodeURIComponent(token) + '/entrar')
     .then(function (r) {
+      r = r || {};
       esquecer();
       closeAllModals();
-      return pullNow(true).then(function () { render(); return r; });
+      var sr = CW.state && CW.state.sharedGroupRequests;
+      if (r.pedido && r.id && sr && Array.isArray(sr.outgoing) && !sr.outgoing.some(function (p) { return p && p.groupId === r.id; })) {
+        sr.outgoing.push({ groupId: r.id, groupName: r.name || prev.name || '', ownerName: r.ownerName || prev.ownerName || '', createdAt: Date.now() });
+      }
+      desfechoDoGrupo(r, prev);
+      return aposAcaoNoGrupo(r.id);
     })
-    .then(function (r) { desfechoDoGrupo(r || {}, prev); })
     .catch(function (e) {
       if (e && (e.status === 404 || e.status === 400)) { esquecer(); closeAllModals(); }
       toast(e.message || 'Não deu para pedir para entrar no grupo.', { ms: 6000 });

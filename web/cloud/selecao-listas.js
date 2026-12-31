@@ -1098,7 +1098,8 @@ function selLApagarGrupos(ids) {
       if (copia) comDesfazer(msg, function () { gruposReporLocal(copia); });
       else toast(msg, falhas.length ? { ms: 6000 } : undefined);
       if (!ok.length) return;
-      return Promise.resolve(pullNow(true)).catch(function () {}).then(function () { render(); });
+      buildNav(); render();   // já sem eles; o estado lê-se por trás
+      return lerDepoisDaAcao();
     });
   });
 }

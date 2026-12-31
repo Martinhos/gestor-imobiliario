@@ -1050,6 +1050,11 @@ var pushing = false, pushAgain = false, pushTimer = null;
    ligações, pedidos) só vive em memória, e a primeira leitura da página tem
    de o trazer. */
 var seloAplicado = '', resumoAplicado = '';
+/* As mudanças que uma ação fez no servidor sem passar pelo envio (pushNow):
+   as dos grupos partilhados (cloud/grupos.js). Quantas foram nesta página, e
+   a leitura que a última pediu (lerDepoisDaAcao). Uma leitura que saiu antes
+   de uma delas traz o estado de antes, e não se aplica (pullNow). */
+var mudancasDiretas = 0, leituraDaAcao = null;
 var semLigacao = false;   // a última conversa com o servidor falhou por falta de rede
 var porLigar = true;      // nesta sessão ainda nenhuma conversa com o servidor acabou
 var ultimaTentativa = 0;  // quando começou a última tentativa de ligar (tentarLigar), em ms
@@ -2434,9 +2439,26 @@ function estadoIgual() {
   schedulePush();
 }
 
+/* Lê o estado depois de uma ação que o servidor já confirmou e que o ecrã já
+   mostra (cloud/grupos.js:aposAcaoNoGrupo): a leitura só traz o que a app não
+   podia saber (as quotas, os imóveis que se deixaram de ver). É inteira, sem
+   o selo do último estado: o que está na base já não é o que esse estado
+   trouxe. E uma leitura que já ia a caminho deixa de valer: respondia com o
+   estado de antes da ação e desfazia-a no ecrã até à leitura seguinte.
+   Recebe: nada.
+   Devolve: Promise que resolve quando a leitura acabar (nunca rejeita). */
+function lerDepoisDaAcao() {
+  mudancasDiretas++;
+  seloAplicado = ''; resumoAplicado = '';
+  leituraDaAcao = pullNow(true);
+  return leituraDaAcao;
+}
+
 // Lê o estado do servidor e adota-o. Com um modal aberto, ou alguém a
 // escrever num campo, não faz nada (para não pisar uma edição a meio), salvo
-// com force. Se nada mudou — um 304 ao selo, ou a mesma resposta que o
+// com force. Se uma ação mudou o servidor enquanto esta leitura ia a caminho
+// (lerDepoisDaAcao), o que ela traz é de antes: não se aplica, e quem
+// esperava por ela espera pela leitura da ação. Se nada mudou — um 304 ao selo, ou a mesma resposta que o
 // último estado aplicado —, não refaz a base nem repinta: conta como leitura.
 // Depois de uma falha a leitura é uma tentativa de ligar e o selo diz «A
 // ligar» enquanto ela dura (tentarLigar); falhas põem-no a 'off'.
@@ -2445,10 +2467,11 @@ function estadoIgual() {
 function pullNow(force) {
   if (!CW.user) return Promise.resolve();
   if (!force && (modalStack.length || aEscreverNumCampo())) return Promise.resolve();
-  var quem = CW.user.id;
+  var quem = CW.user.id, vez = mudancasDiretas;
   tentarLigar();
   return pedirEstado(true).then(function (x) {
     if (!CW.user || CW.user.id !== quem) return;   // a sessão mudou entretanto: o estado já não é de ninguém
+    if (vez !== mudancasDiretas) return leituraDaAcao;
     lastPull = Date.now();
     if (x.naoMudou || (x.resumo && x.resumo === resumoAplicado)) return estadoIgual();
     applyState(x.estado, x.selo, x.resumo);

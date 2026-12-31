@@ -130,7 +130,7 @@ describe('o «Partilhar» está sempre à vista', () => {
     app.CW.user = null;
     const semSessao = app.vGrupos();
     assert.deepEqual(comBotao(semSessao), ['GP', 'GR', 'GV', 'GX'], 'sem sessão');
-    assert.match(semSessao, /Partilhar um grupo é para sempre: não volta a ser privado\./, 'a nota diz o que é');
+    assert.match(semSessao, /Um grupo de imóveis pode partilhar-se\. Podes torná-lo privado outra vez/, 'a nota diz o que é');
     const base = carregarApp();
     base.db.groups.push(base.normGroup({ id: 'B1', kind: 'prop', name: 'Lisboa', ids: [] }));
     assert.ok(!base.vGrupos().includes('grupoPartilhar'), 'a base sozinha não tem quem atenda o toque');

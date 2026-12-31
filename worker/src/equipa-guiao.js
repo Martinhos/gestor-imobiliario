@@ -2950,7 +2950,7 @@ var ACOES_RASTO = {
   'CW.aceitarConvite': 'Aceitar convite', 'CW.enviarPedido': 'Enviar pedido', 'CW.entrarNoGrupo': 'Pedir para entrar',
   'CW.grupoModal': 'Abrir o grupo', 'CW.grupoPartilhar': 'Partilhar este grupo', 'CW.grupoImoveis': 'Adicionar imóveis ao grupo',
   'CW.grupoRemoverImovel': 'Remover o imóvel do grupo', 'CW.grupoRemoverMembro': 'Remover do grupo', 'CW.grupoSair': 'Sair do grupo',
-  'CW.grupoRenomear': 'Mudar o nome do grupo', 'CW.grupoApagar': 'Apagar o grupo', 'CW.casasDoGrupoCom': 'Casas partilhadas',
+  'CW.grupoRenomear': 'Mudar o nome do grupo', 'CW.grupoApagar': 'Apagar o grupo', 'CW.grupoTornarPrivado': 'Tornar o grupo privado', 'CW.casasDoGrupoCom': 'Casas partilhadas',
   'CW.grupoAceitarPedido': 'Aceitar', 'CW.grupoRecusarPedido': 'Recusar', 'CW.grupoCancelarPedido': 'Cancelar pedido',
   'CW.grupoLigacaoCopiar': 'Copiar', 'CW.grupoLigacaoRodar': 'Alterar', 'CW.grupoLigacaoDesativar': 'Desativar',
   'CW.grupoLigacaoCriar': 'Criar ligação',

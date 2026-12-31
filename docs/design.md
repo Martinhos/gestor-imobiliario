@@ -7769,6 +7769,25 @@ primeiro) abre a janela do grupo já partilhado. Fechar a janela de espera não
 cancela: a ligação fica guardada no aparelho e o «Copiar ligação» está na
 janela do grupo.
 
+**Tornar privado.** O dono que está sozinho no grupo pode torná-lo privado
+outra vez, no ⋯ da janela dele e no botão debaixo dos Membros
+(web/cloud/grupos.js:CW.grupoTornarPrivado). O grupo fica na conta com o mesmo
+id, o mesmo nome e os mesmos imóveis; a ligação deixa de servir e os pedidos
+por responder ficam sem efeito, e a confirmação di-lo. Com outras pessoas no
+grupo, a opção do ⋯ diz quem é preciso remover primeiro: é aí que elas perdem
+os imóveis, e isso pergunta-se pessoa a pessoa. O servidor faz tudo num lote,
+e só se não houver mais ninguém no instante em que corre (POST …/privado,
+worker/src/rotas/grupos.js:rotasGrupos). A linha do grupo partilhado apaga-se
+sem lápide, para o mesmo grupo se poder partilhar outra vez.
+
+**O ecrã muda quando o servidor confirma.** Depois de cada ação num grupo, a
+base muda aqui e o ecrã repinta-se logo; o estado lê-se a seguir, por trás
+(web/cloud/grupos.js:aposAcaoNoGrupo). O aviso e o ecrã dizem o mesmo ao mesmo
+tempo. Uma leitura que já ia a caminho quando a ação aconteceu não se aplica:
+trazia o estado de antes (web/cloud/nucleo.js:lerDepoisDaAcao). O que depende
+do que o servidor calcula, como as janelas das quotas de quem entra, espera
+pela leitura. E o que o servidor recusa não muda nada no ecrã.
+
 Um movimento atribuído a um grupo partilhado chega a todos os membros porque
 se parte por imóvel ao guardar (ver «Um movimento de vários imóveis parte-se
 por imóvel»).

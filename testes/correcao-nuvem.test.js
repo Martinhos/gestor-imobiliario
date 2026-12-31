@@ -700,6 +700,57 @@ describe('a sincronização de fundo só repinta o que mudou', () => {
   });
 });
 
+/* ======================================================== KAN-574 */
+
+describe('uma leitura que já ia a caminho não desfaz a ação que aconteceu entretanto', () => {
+  test('o estado velho que chega depois da ação não se aplica: vale o da leitura da ação', async () => {
+    const { app, esp } = montar();
+    esp.responde = respondeEstado(ESTADO({ label: 'antes' }));
+    await app.pullNow(true);
+    app.clearTimeout(app.pushTimer);
+    const nome = () => app.db.transactions.find((t) => t.id === 'T1').label;
+    // uma leitura de fundo sai, e o servidor demora a responder-lhe o estado de então
+    let solta;
+    const velha = new Promise((r) => { solta = r; });
+    esp.responde = () => velha;
+    const fundo = app.pullNow(true);
+    // entretanto uma ação muda o servidor, e lê o estado já com ela
+    const novo = ESTADO({ label: 'depois' });
+    esp.responde = respondeEstado(novo);
+    const daAcao = app.lerDepoisDaAcao();
+    await daAcao;
+    app.clearTimeout(app.pushTimer);
+    assert.equal(nome(), 'depois');
+    const n = esp.renders;
+    solta(resposta({ status: 200, json: ESTADO({ label: 'velho' }) }));
+    await fundo;
+    assert.equal(nome(), 'depois', 'o estado velho não passou por cima');
+    assert.equal(esp.renders, n, 'nem se repintou');
+  });
+
+  test('depois da ação a leitura é inteira (sem o selo do último estado), e quem esperava pela leitura velha espera pela nova', async () => {
+    const { app, esp } = montar();
+    esp.responde = respondeEstado(ESTADO({ label: 'antes' }), '"s1"');
+    await app.pullNow(true);
+    app.clearTimeout(app.pushTimer);
+    let soltaVelha, soltaNova;
+    esp.responde = () => new Promise((r) => { soltaVelha = r; });
+    let acabou = false;
+    const fundo = app.pullNow(true).then(() => { acabou = true; });
+    esp.responde = () => new Promise((r) => { soltaNova = r; });
+    app.lerDepoisDaAcao();
+    const cab = leituras(esp)[leituras(esp).length - 1].headers;
+    assert.equal(cab['If-None-Match'], undefined, 'sem selo: um 304 deixava a base com o que a ação pôs à mão');
+    soltaVelha(resposta({ status: 200, json: ESTADO({ label: 'velho' }) }));
+    await assenta();
+    assert.equal(acabou, false);
+    soltaNova(resposta({ status: 200, json: ESTADO({ label: 'depois' }) }));
+    await fundo;
+    app.clearTimeout(app.pushTimer);
+    assert.equal(app.db.transactions.find((t) => t.id === 'T1').label, 'depois');
+  });
+});
+
 /* ======================================================== A.3-18 */
 
 describe('um 429 não é falta de rede', () => {

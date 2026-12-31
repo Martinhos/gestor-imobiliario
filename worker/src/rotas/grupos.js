@@ -11,7 +11,9 @@
    para a janela da ligação não esperar por três idas à base. O dono não sai
    do grupo: apaga-o, e com ele saem os
    membros, as casas, a ligação e os pedidos — as casas em si ficam de quem
-   são. Um grupo de outrem chega ao cliente como um grupo de imóveis marcado
+   são. Quando está sozinho nele, pode torná-lo privado outra vez (POST
+   …/privado): o grupo passa a registo da conta dele (user_records, kind
+   'group') com o mesmo id, e pode voltar a partilhar-se. Um grupo de outrem chega ao cliente como um grupo de imóveis marcado
    _partilhado (web/cloud/grupos.js).
 
    O dono aceita cada entrada. Cria uma ligação de convite multi-uso com
@@ -97,6 +99,7 @@ const ERRO_LIGACAO = 'Esta ligação expirou, foi trocada ou foi desativada. Ped
 const ERRO_GRUPO = 'Grupo não encontrado.';
 const ERRO_ID = 'Identificador inválido.';
 const ERRO_PEDIDO = 'Pedido não encontrado.';
+const ERRO_COM_GENTE = 'Ainda há outras pessoas no grupo. Remove-as primeiro para o tornares privado.';
 // quantos pedidos por responder um grupo aguenta: a ligação não é um canal
 // para encher de pedidos a caixa do dono
 const MAX_PEDIDOS_POR_GRUPO = 20;
@@ -351,7 +354,7 @@ export async function rotasPreVisualizacaoGrupo(c) {
 }
 
 /* As rotas com sessão dos grupos partilhados: criar e renomear (PUT), apagar
-   (DELETE), a ligação de convite (criar/rodar e revogar), pedir para entrar
+   (DELETE), tornar privado, a ligação de convite (criar/rodar e revogar), pedir para entrar
    por ela, os pedidos (o dono aceita ou recusa, quem pediu cancela), as
    casas que cada membro põe (PUT substitui o SEU conjunto), tirar uma casa,
    e sair ou remover um membro. Cada uma verifica que quem age é quem pode: o
@@ -599,6 +602,49 @@ export async function rotasGrupos(c) {
     await auditar(env, eu, 'grupo.pedido.aceitar', uid, id);
     await fecharQuotasDeQuemEntrou(env, donos);
     return json({ ok: true });
+  }
+
+  // ---- Tornar privado (POST …/privado) -------------------------------------
+  // Só o dono, e só sozinho no grupo (409 com outras pessoas nele). Um lote,
+  // tudo ou nada: o membro que sai primeiro é o dono, e só se não houver mais
+  // ninguém; as outras instruções só pegam num grupo que ficou sem membros.
+  // Assim, alguém aceite noutro aparelho no mesmo instante deixa tudo como
+  // estava. O grupo privado escreve-se no mesmo lote (user_records, kind
+  // 'group', o mesmo id: os movimentos que apontam para ele continuam a
+  // apontar), por cima da lápide do de antes: se a resposta se perder, o
+  // grupo não se perde com ela. A linha de shared_groups apaga-se mesmo, sem
+  // lápide, ou o …/partilhar recusava-o para sempre. Os imóveis são os do
+  // dono: sozinho no grupo, não há de mais ninguém (quem sai leva os seus, e
+  // passar o controlo de um muda-lhe o added_by, rotas/casas.js).
+  if (seg.length === 4 && seg[3] === 'privado' && method === 'POST') {
+    if (!dono) return err(404, ERRO_GRUPO);
+    const casas = await casasDoGrupo(env, id);
+    const perdidas = casas.map((h) => h.id);
+    const donos = await donosAntes(env, perdidas);
+    const dados = { id, kind: 'prop', name: g.name, ids: casas.filter((h) => h.ownerId === me.id).map((h) => h.id) };
+    const vazio = 'NOT EXISTS (SELECT 1 FROM shared_group_members WHERE group_id = ?1)';
+    const [saiu] = await env.DB.batch([
+      env.DB.prepare(
+        `DELETE FROM shared_group_members WHERE group_id = ?1 AND user_id = ?2
+           AND NOT EXISTS (SELECT 1 FROM shared_group_members WHERE group_id = ?1 AND user_id <> ?2)`
+      ).bind(id, me.id),
+      env.DB.prepare(
+        `INSERT INTO user_records (user_id, kind, id, data, updated_at, deleted)
+         SELECT ?2, 'group', ?1, ?3, ?4, 0 WHERE ${vazio}
+         ON CONFLICT (user_id, kind, id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at, deleted = 0`
+      ).bind(id, me.id, JSON.stringify(dados), now()),
+      env.DB.prepare(`DELETE FROM shared_group_houses WHERE group_id = ?1 AND ${vazio}`).bind(id),
+      env.DB.prepare(`DELETE FROM shared_group_links WHERE group_id = ?1 AND ${vazio}`).bind(id),
+      env.DB.prepare(`DELETE FROM shared_group_requests WHERE group_id = ?1 AND ${vazio}`).bind(id),
+      env.DB.prepare(`DELETE FROM shared_groups WHERE id = ?1 AND ${vazio}`).bind(id),
+    ]);
+    if (!(saiu && saiu.meta && saiu.meta.changes > 0)) return err(409, ERRO_COM_GENTE);
+    await auditar(env, eu, 'grupo.tornar-privado', id, g.name);
+    // sozinho, ninguém perde casa nenhuma; fica pela regra deste ficheiro:
+    // cada caminho de saída acaba aqui
+    await fecharQuotasDeQuemSaiu(env, donos, undefined, me);
+    await passarSeTodosAceitaram(env, perdidas);
+    return json({ ok: true, id });
   }
 
   // ---- A ligação de convite (só o dono) ------------------------------------

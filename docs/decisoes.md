@@ -297,6 +297,7 @@ confere que cada uma aponta para código que existe.
 - 2026-12-26 · Sem contrato, uma despesa diz sempre que não conta no IRS (KAN-416)
 - 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
 - 2026-12-31 · As fotos dos outros não se tornam a enviar (KAN-575)
+- 2026-12-31 · Um grupo partilhado pode voltar a privado, e cada ação mostra-se logo (KAN-574)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7559,3 +7560,12 @@ subirPendentes, que corre depois de cada gravação, tentava enviá-la uma vez p
 o id ser de outra conta, e a app dizia «O anexo «Entrada» ainda não foi enviado». O 409 do servidor fica (é ele que impede uma conta de
 trocar o ficheiro de outra); quem deixou de o provocar foi a app. Os anexos do próprio continuam a subir uma vez por
 sessão, porque é esse envio que prende ao registo o que tenha ficado solto.
+
+## 2026-12-31 · Um grupo partilhado pode voltar a privado, e cada ação mostra-se logo (KAN-574)
+Um pedido de produção: «O aviso aparece logo a dizer que foi feito, mas a ação em si demora muito tempo», e «Porque é que não
+posso voltar a ter um grupo como privado depois de o partilhar, se já não tiver ninguém?». A app avisava quando o servidor
+confirmava e só repintava depois de ler o estado inteiro, que são cerca de vinte consultas à base. Agora muda o ecrã com o que
+já sabe, e a leitura confirma por trás.
+O «não volta a ser privado» era um limite do que estava feito, e não uma regra: o Martinho disse «Faz o tornar privado». Só o
+dono, e só sozinho no grupo. Tornar privado com pessoas lá dentro tirava-lhes os imóveis sem que o botão o dissesse; removê-las
+primeiro já o diz, uma a uma.

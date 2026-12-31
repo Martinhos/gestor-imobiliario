@@ -1354,7 +1354,7 @@ function vGrupos(){
   return `<p class="def-intro">Servem de filtro em toda a app. Um movimento lançado num grupo de imóveis divide-se por eles.</p>
   <div class="def-cab grp-cab-tipos"><div class="segm def-abas" role="group" aria-label="Tipo de grupo">${aba('prop')}${aba('owner')}${aba('contract')}</div></div>
   ${lista}
-  ${kind==='prop'&&nuvemDosGrupos()?'<p class="hint def-nota">Partilhar um grupo é para sempre: não volta a ser privado. Quem entra pela ligação, e tu aceitas, passa a ver e a gerir todos os imóveis do grupo. Só entram os imóveis teus. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.</p>':''}`;
+  ${kind==='prop'&&nuvemDosGrupos()?'<p class="hint def-nota">Um grupo de imóveis pode partilhar-se. Podes torná-lo privado outra vez quando só tu estiveres no grupo. Quem entra pela ligação, e tu aceitas, passa a ver e a gerir todos os imóveis do grupo. Só entram os imóveis teus. Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.</p>':''}`;
 }
 let gForm=null;
 /* Abre o modal de criar (só kind) ou editar (com id) um grupo. Trabalha numa
