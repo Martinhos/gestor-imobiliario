@@ -3877,7 +3877,11 @@ permanente sem redução (só uma renovação de 5 anos ou mais a pode ter), e
 nos outros contratos não se dizem (fisco-avisos.js:fiscoAvAnaliseDasRendas).
 As rendas de meses depois do dia em que o contrato acabou são âmbar, por
 contrato: confirma-se o dia da cessação ou o mês de cada renda
-(fisco-avisos.js:fiscoAvDepoisDoFim). As rendas sem
+(fisco-avisos.js:fiscoAvDepoisDoFim). Um contrato cujas rendas do ano são
+todas de dias em que a pessoa ainda não tinha parte no imóvel (quem o recebeu a
+meio do ano) não é um contrato sem rendas: a página vazia e o aviso, cinzento,
+dizem quantas são, que não entram no IRS dela e desde que dia a parte começa
+(fisco.js:fiscoFraseSemParte, fisco-resumo.js:fiscoSemRendasDoAno). As rendas sem
 contrato também são vermelhas, com o valor: declaram-se na mesma. A taxa
 escrita que não é a da lei do ano dá um aviso. O fim de cada contrato
 diz-se: um terminado sem o dia em que acabou é vermelho quando o termo ainda

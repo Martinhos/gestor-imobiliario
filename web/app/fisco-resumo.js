@@ -1357,15 +1357,26 @@ function fiscoReporte(ano,porTitular,L,anterior){
    nem fora do Anexo F (fiscoForaDoAnexoF),
    com meses em vigor no ano (fiscoCoberturaDoAno) e sem linha.
    Recebe: ano — o ano (número); props — {id: imóvel}; L — as linhas;
-   mesesDe — {contractId: {'AAAA-MM': 1}} dos meses com renda.
+   mesesDe — {contractId: {'AAAA-MM': 1}} dos meses com renda; tits — os ids
+   dos titulares ([''] por inteiro).
    Devolve: [{contratoId, nome, imovel, propertyId, mesesEmVigor,
    mesesComRenda}] — mesesComRenda conta as rendas do ano pagas noutro (a de
-   dezembro paga em janeiro). */
-function fiscoSemRendasDoAno(ano,props,L,mesesDe){
+   dezembro paga em janeiro). Um contrato com rendas no ano, todas de dias em
+   que nenhum titular tinha parte no imóvel (KAN-572), leva também
+   rendasSemParte, quantas são, e parteDesde, o primeiro dia do ano depois
+   delas em que algum passou a ter parte ('' se nenhum). */
+function fiscoSemRendasDoAno(ano,props,L,mesesDe,tits){
   const com={};L.forEach(l=>{com[l.contratoId]=1});
+  const temParte=(p,d)=>(tits||[]).some(o=>fiscoQuota(p,o,d)>0),semParte={};
+  (db.transactions||[]).forEach(t=>{
+    const p=t&&t.kind==='income'&&t.contractId&&!com[t.contractId]?props[t.propertyId]:null,d=p?fiscoDataDaQuota(t):'';
+    if(!p||!String(t.date||'').startsWith(String(ano))||!fiscoRendaDoMes(t)||temParte(p,d))return;
+    const x=semParte[t.contractId]||(semParte[t.contractId]={n:0,ultima:''});x.n++;if(d>x.ultima)x.ultima=d;
+  });
   return (db.contracts||[]).filter(c=>c&&!com[c.id]&&props[c.propertyId]&&!ctNaoDeclarado(c)&&!fiscoForaDoAnexoF(c,props[c.propertyId])).map(c=>{
     const p=props[c.propertyId],cob=fiscoCoberturaDoAno(c,p,ano,mesesDe[c.id]);
-    return {contratoId:c.id,nome:ctName(c),imovel:p.name||'',propertyId:c.propertyId,mesesEmVigor:cob.mesesEmVigor,mesesComRenda:cob.mesesComRenda};
+    const x={contratoId:c.id,nome:ctName(c),imovel:p.name||'',propertyId:c.propertyId,mesesEmVigor:cob.mesesEmVigor,mesesComRenda:cob.mesesComRenda},s=semParte[c.id];
+    return s?Object.assign(x,{rendasSemParte:s.n,parteDesde:fiscoDiasDasQuotas(p,ano).find(d=>d>s.ultima&&temParte(p,d))||''}):x;
   }).filter(x=>x.mesesEmVigor>0).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));
 }
 /* As rendas do ano de meses depois do dia em que o contrato acabou (N033): o
@@ -2520,7 +2531,7 @@ function fiscoResumoDoAno(ano,eu,opcoes){
     rendasDeOutraQuota:rendasDeOutraQuota.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:pt(a.nome,b.nome)),
     imiDeOutraQuota:imiDeOutraQuota.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:pt(a.nome,b.nome)),
     quotasSemHistorico:fiscoQuotasSemHistorico(ano,propsDoAno),
-    contratosSemRendas:fiscoSemRendasDoAno(ano,props,L.concat(Q5),mesesDe),
+    contratosSemRendas:fiscoSemRendasDoAno(ano,props,L.concat(Q5),mesesDe,tits),
     quadro5:Q5,obrasPorConfirmar:obrasPorConfirmar,foraPorEscolha:foraPorEscolha,semImovel:semImovel,
     porClassificar:porClassificar,reembolsosGasto:reembolsosGasto,seguroDeRenda:seguroDeRenda,
     rendasForaDosTotais:{n:foraDosTotais.n,valor:r2(foraDosTotais.valor)},

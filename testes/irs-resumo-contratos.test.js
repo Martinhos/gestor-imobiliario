@@ -472,6 +472,56 @@ describe('D04 — a cobertura dos meses de cada contrato, e os contratos vivos s
   });
 });
 
+describe('KAN-572 — as rendas de quando ainda não se tinha parte no imóvel', () => {
+  const app26 = carregarApp({ hoje: '2026-11-13' });
+  afterEach(() => repor(app26));
+  beforeEach(() => base(app26));
+  /* a casa era só da Ana até 30/06/2026; o Bruno entrou a 01/07 com metade */
+  const partilhada = (extra) => imovel(app26, Object.assign({ ownerIds: ['ana', 'bruno'], ownerShares: { ana: 50, bruno: 50 },
+    quotasHist: [{ ate: '2026-06-30', ownerIds: ['ana'], ownerShares: { ana: 100 } }] }, extra || {}));
+  const semRendas = (quem) => json(app26.resumoFiscal(2026, quem).contratosSemRendas);
+  const texto = (h) => h.replace(/<[^>]+>/g, '');
+
+  test('só com rendas de antes da parte: diz quantas, porque não contam e desde quando', () => {
+    partilhada();
+    contrato(app26, { name: 'Arroios', start: '2024-01-01' });
+    rendas(app26, 'C1', 2026, 1000, [1, 2, 3]);
+    const [x, ...resto] = semRendas('bruno');
+    assert.equal(resto.length, 0);
+    assert.equal(x.rendasSemParte, 3);
+    assert.equal(x.parteDesde, '2026-07-01');
+    const frase = texto(app26.fiscoFraseSemRendas(app26.fiscoContratosSemRendas({ ano: 2026, contratosSemRendas: [x] }), 2026));
+    assert.equal(frase.trim(), 'O contrato Arroios tem 3 rendas em 2026 de quando não tinhas parte no imóvel: não entram no teu IRS. A tua parte começa a 01/07/2026: se recebeste rendas desde esse dia, regista-as ligadas ao contrato.');
+    assert.doesNotMatch(frase, /nenhuma renda registada/);
+  });
+
+  test('o aviso de «A tratar» diz o mesmo, e não que faltam rendas', () => {
+    partilhada();
+    contrato(app26, { name: 'Arroios', start: '2024-01-01' });
+    rendas(app26, 'C1', 2026, 1000, [5]);
+    const r = app26.resumoFiscal(2026, 'bruno'), ts = app26.fiscoAvisos(r).map((a) => a.texto);
+    assert.ok(ts.some((t) => t.startsWith('O contrato Arroios tem 1 renda em 2026 de quando não tinhas parte no imóvel: não entra no teu IRS')), ts.join(' | '));
+    assert.ok(!ts.some((t) => /Arroios.*nenhuma renda/.test(t)), ts.join(' | '));
+  });
+
+  test('a Ana, dona desde o princípio, tem a linha; o Bruno com uma renda de depois também', () => {
+    partilhada();
+    contrato(app26, { start: '2024-01-01' });
+    rendas(app26, 'C1', 2026, 1000, [1, 2, 8]);
+    assert.deepEqual(semRendas('ana'), []);
+    assert.deepEqual(semRendas('bruno'), []);
+    assert.equal(linha(app26.resumoFiscal(2026, 'bruno'), 'C1').mesesComRenda, 3);
+  });
+
+  test('um contrato mesmo sem rendas continua a dizer que não tem nenhuma', () => {
+    partilhada();
+    contrato(app26, { name: 'Arroios', start: '2024-01-01' });
+    const [x] = semRendas('bruno');
+    assert.equal(x.rendasSemParte, undefined);
+    assert.match(texto(app26.fiscoFraseSemRendas(app26.fiscoContratosSemRendas({ ano: 2026, contratosSemRendas: [x] }), 2026)), /não tem nenhuma renda registada neste ano/);
+  });
+});
+
 describe('as quotas na data (com a 2.2.7): por inteiro, a meio do ano e o VPT do AIMI', () => {
   test('sem saber quem és, os donos fora da app abatem: a casa a 50 % com um irmão fora', () => {
     imovel(app, { ownerIds: ['ana', 'bruno'], ownerShares: { ana: 50, bruno: 50 }, comproprietariosFora: [{ id: 'f1', nome: 'Irmão', quota: 50 }] });
