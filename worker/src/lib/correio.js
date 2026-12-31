@@ -90,6 +90,7 @@ const ESTILO = '<style>' +
   '.rd-rodape{color:' + COR_ESCURO.terciario + '!important;border-color:' + COR_ESCURO.contorno + '!important}' +
   '.rd-rodape a,.rd-lig{color:' + COR_ESCURO.cobalto + '!important}' +
   '.rd-caixa{border-color:' + COR_ESCURO.contorno + '!important}' +
+  '.rd-botao-sec{border-color:' + COR_ESCURO.terciario + '!important}' +
   '.rd-cit{background:' + COR_ESCURO.suave + '!important;color:' + COR_ESCURO.suaveTinta + '!important}' +
   '.rd-botao{background:' + COR_ESCURO.cobalto + '!important}' +
   '.rd-botao a{color:' + COR_ESCURO.sobreCobalto + '!important}}' +
@@ -167,6 +168,19 @@ function botao(href, rotulo) {
     '<tr><td class="rd-botao" bgcolor="' + COR.cobalto + '" style="border-radius:12px;background:' + COR.cobalto + ';mso-padding-alt:14px 22px">' +
     '<a href="' + escaparHtml(href) + '" target="_blank" style="display:inline-block;padding:14px 22px;border-radius:12px;font-family:' + LETRA +
     ';font-size:15px;line-height:20px;font-weight:600;color:' + COR.sobreCobalto + ';text-decoration:none">' +
+    escaparHtml(rotulo) + '</a></td></tr></table>';
+}
+
+/* O botão secundário: só o contorno e a letra na cor da tinta, com a altura do
+   outro (13 + 20 + 13, mais o contorno), para não se confundir com o que se
+   pede. Hoje é o «Não fui eu» do email de confirmar.
+   Recebe: href — o endereço (é escapado aqui); rotulo — o texto do botão.
+   Devolve: a tabela do botão. */
+function botaoSecundario(href, rotulo) {
+  return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0">' +
+    '<tr><td class="rd-botao-sec" style="border:1px solid ' + COR.terciario + ';border-radius:12px;mso-padding-alt:13px 21px">' +
+    '<a class="rd-tinta" href="' + escaparHtml(href) + '" target="_blank" style="display:inline-block;padding:13px 21px;border-radius:12px;font-family:' + LETRA +
+    ';font-size:15px;line-height:20px;font-weight:600;color:' + COR.tinta + ';text-decoration:none">' +
     escaparHtml(rotulo) + '</a></td></tr></table>';
 }
 
@@ -444,13 +458,17 @@ export async function emailRecuperarEquipa(env, para, ligacao) {
 
 /* O email «Confirma o teu email», no molde do repor: o botão com a ligação,
    a ligação por extenso por baixo para quem a tiver de copiar, a validade
-   (7 dias, a mesma janela em que a conta funciona sem confirmar) e, no
-   rodapé, o que fazer se a conta não é de quem o recebe: responder, que chega
-   ao suporte (a conta já existe com o email dela, e ignorar não a fecha). O «vale 7 dias e serve uma vez» é garantido por quem a criou
+   (7 dias, a mesma janela em que a conta funciona sem confirmar) e, à parte, o
+   «Não fui eu» para quem não criou a conta (KAN-394): um segundo botão, com a
+   mesma chave da ligação de confirmar, que abre a página onde a conta se apaga
+   (web/cloud/entrada.js:pintarNaoFuiEu). Abrir essa página não apaga nada. O
+   «vale 7 dias e serve uma vez» é garantido por quem a criou
    (rotas/auth.js:pedirConfirmacao) — aqui só se escreve o envelope.
    Quando o email da conta foi mudado pela equipa (a ação «Mudar email» do
-   back office, equipa-api.js), a carta diz isso e não «criaste uma conta»;
-   e, como a conta já passou dos 7 dias, a app pede a confirmação logo.
+   back office, equipa-api.js), a carta diz isso e não «criaste uma conta», e
+   não leva o «Não fui eu»: a conta é de outra pessoa, com os dados dela, e
+   quem recebeu o email por engano responde. Como a conta já passou dos 7
+   dias, a app pede a confirmação logo.
    Recebe: ligacao — o URL de confirmação, completo (…/?confirmar=<token>);
    mudou (opcional) — true quando o email acabou de mudar.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
@@ -466,11 +484,14 @@ export function cartaConfirmarEmail(ligacao, mudou) {
     : 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
   const naoFoste = mudou
     ? 'Se não pediste esta mudança, responde a este email. A equipa revê a mudança e fala contigo.'
-    : 'Se não foste tu a criar esta conta, responde a este email e apagamo-la.';
+    : 'Se não foste tu a criar esta conta, toca em «Não fui eu». Abre-se uma página onde podes apagá-la logo.';
   const url = String(ligacao || '');
+  const urlNao = mudou ? '' : url.replace('?confirmar=', '?nao-fui-eu=');
+  const ajuda = mudou ? '' : 'Se os botões não abrirem, responde a este email e a equipa ajuda-te.';
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, pedido, 'Confirmar o email:\n' + url, validade, naoFoste]),
+    texto: textoDoEmail([titulo, pedido, 'Confirmar o email:\n' + url, validade, naoFoste, urlNao && 'Não fui eu:\n' + urlNao,
+      ajuda && 'Se as ligações não abrirem, responde a este email e a equipa ajuda-te.']),
     html: molde({
       assunto: titulo,
       titulo,
@@ -480,14 +501,16 @@ export function cartaConfirmarEmail(ligacao, mudou) {
         paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
         paragrafo(escaparHtml(validade)),
+        urlNao && paragrafo(escaparHtml(naoFoste)),
+        urlNao && botaoSecundario(urlNao, 'Não fui eu'),
       ],
-      rodape: naoFoste,
+      rodape: ajuda || naoFoste,
     }),
   };
 }
 
 // O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do support@: pede
-// para responder a quem não criou a conta.
+// para responder a quem não consegue abrir os botões, ou recebeu a mudança por engano.
 // Uma conta de teste recebe-o no email do dev que a criou (enviarEmail).
 // Recebe: env — o ambiente do worker; para — o email da conta; ligacao — o
 // URL de confirmação, completo; mudou (opcional) — true quando o email

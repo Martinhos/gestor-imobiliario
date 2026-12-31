@@ -105,9 +105,9 @@ describe('KAN-400: as recusas que só o suporte resolve dizem a quem escrever', 
 describe('KAN-394: cada email da conta diz o que fazer a quem não o pediu', () => {
   const URL_ = 'https://app.rendorium.com/?x=abc';
 
-  test('o de confirmar manda responder, porque a conta já existe; nunca manda ignorar', () => {
+  test('o de confirmar leva a apagar a conta, porque ela já existe; nunca manda ignorar', () => {
     for (const t of versoes(cartaConfirmarEmail(URL_))) {
-      assert.ok(t.includes('Se não foste tu a criar esta conta, responde a este email e apagamo-la.'), t);
+      assert.ok(t.includes('Se não foste tu a criar esta conta, toca em «Não fui eu». Abre-se uma página onde podes apagá-la logo.'), t);
       assert.doesNotMatch(t, /ignora/);
     }
     for (const t of versoes(cartaConfirmarEmail(URL_, true))) {

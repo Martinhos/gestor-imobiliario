@@ -2855,6 +2855,8 @@ var ACOES_RASTO = {
   // a confirmação do email (a faixa dos 7 dias e o ecrã depois deles)
   'CW.reenviarConfirmacao': 'Reenviar', 'CW.jaConfirmei': 'Já confirmei', 'CW.sairSemConfirmar': 'Sair', 'CW.pedirAjudaSemConfirmar': 'Pedir ajuda',
   'CW.protegerNoPortao': 'Terminar as outras sessões ou mudar a palavra-passe',
+  // o «Não fui eu» do email de confirmar
+  'CW.verNaoFuiEu': 'Tentar outra vez', 'CW.apagarNaoFuiEu': 'Apagar a conta («Não fui eu»)', 'CW.fecharNaoFuiEu': 'Fui eu, manter a conta, ou Abrir o Rendorium',
   // visitas e calendário
   visitModal: 'Adicionar ou editar visita', visView: 'Abrir a visita', visLimparChip: 'Limpar o filtro',
   calNav: 'Mudar de mês', calSel: 'Escolher um dia', calMarcarVisita: 'Marcar visita', calNovoPlaneado: 'Recorrente',
