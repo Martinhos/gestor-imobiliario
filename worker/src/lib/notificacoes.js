@@ -61,7 +61,7 @@ const DETALHE_E_GRUPO = ['grupo.pedido.aceitar'];
 /* Uma lista de textos fixos deste ficheiro, para dentro de um IN (…) do SQL.
    Recebe: l — a lista (só constantes daqui, nunca o que vem de um pedido).
    Devolve: o texto. */
-const lista = (l) => l.map((x) => "'" + x + "'").join(',');
+const sqlLista = (l) => l.map((x) => "'" + x + "'").join(',');
 
 /* O valor não diz nada? Uma app mais nova acrescenta campos vazios à ficha ao
    gravá-la, e isso não é uma mudança de ninguém.
@@ -184,20 +184,20 @@ export async function lerNotificacoes(env, meId, o) {
             AND created_at >= ?2 AND actor_id IS NOT ?1
          UNION ALL
          SELECT NULL, 'h:' || alvo, acao, '', 1, '', quem, at FROM audit_log
-          WHERE alvo IN (SELECT value FROM json_each(?4)) AND at >= ?2 AND acao IN (${lista(ACOES_NA_CASA)}) AND quem <> ?1
+          WHERE alvo IN (SELECT value FROM json_each(?4)) AND at >= ?2 AND acao IN (${sqlLista(ACOES_NA_CASA)}) AND quem <> ?1
          UNION ALL
-         SELECT NULL, 'g:' || a.alvo, a.acao, CASE WHEN a.acao IN (${lista(DETALHE_E_CASA)}) THEN a.detalhe ELSE '' END, 1, '', a.quem, a.at
+         SELECT NULL, 'g:' || a.alvo, a.acao, CASE WHEN a.acao IN (${sqlLista(DETALHE_E_CASA)}) THEN a.detalhe ELSE '' END, 1, '', a.quem, a.at
            FROM shared_group_members m JOIN shared_groups g ON g.id = m.group_id AND g.deleted = 0
            JOIN audit_log a ON a.alvo = m.group_id AND a.at >= ?2
-          WHERE m.user_id = ?1 AND ?5 = 0 AND a.at > m.joined_at AND a.acao IN (${lista(ACOES_NO_GRUPO)}) AND a.quem <> ?1
+          WHERE m.user_id = ?1 AND ?5 = 0 AND a.at > m.joined_at AND a.acao IN (${sqlLista(ACOES_NO_GRUPO)}) AND a.quem <> ?1
          UNION ALL
          SELECT NULL, 'g:' || m.group_id, 'grupo.entrar', '', 1, '', o.user_id, o.joined_at
            FROM shared_group_members m JOIN shared_groups g ON g.id = m.group_id AND g.deleted = 0 AND g.owner_id <> ?1
            JOIN shared_group_members o ON o.group_id = m.group_id AND o.user_id <> ?1
           WHERE m.user_id = ?1 AND ?5 = 0 AND o.joined_at > m.joined_at AND o.joined_at >= ?2
          UNION ALL
-         SELECT NULL, 'u:' || alvo, acao, CASE WHEN acao IN (${lista(DETALHE_E_CASA.concat(DETALHE_E_GRUPO))}) THEN detalhe ELSE '' END, 1, '', quem, at
-           FROM audit_log WHERE alvo = ?1 AND at >= ?2 AND acao IN (${lista(comigo)}) AND quem <> ?1
+         SELECT NULL, 'u:' || alvo, acao, CASE WHEN acao IN (${sqlLista(DETALHE_E_CASA.concat(DETALHE_E_GRUPO))}) THEN detalhe ELSE '' END, 1, '', quem, at
+           FROM audit_log WHERE alvo = ?1 AND at >= ?2 AND acao IN (${sqlLista(comigo)}) AND quem <> ?1
        ) ORDER BY at DESC, tipo, quem LIMIT ${MAX_NO_ESTADO}`
     ).bind(meId, desde, JSON.stringify(o.casas.concat([...o.colab.keys()])), JSON.stringify(o.casas), o.semColab ? 1 : 0).all()).results || [];
   } catch (e) {
