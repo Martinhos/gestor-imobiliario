@@ -162,7 +162,8 @@ describe('KAN-578: a folha', () => {
     const h = app.acordoCorpo(semear(['ana'], ['rui']), '2027-01-31');
     assert.match(h, /Não se entrega nas Finanças: o senhorio comunica o fim do contrato no Portal das Finanças, até ao fim do mês seguinte àquele em que acabou\./);
     assert.match(h, /id="ac_dia" type="date" value="2027-01-31" min="2025-02-01"/);
-    assert.match(h, /Caução de 1\s800,00\s€/);
+    assert.match(h, /<label>Devolução da caução</); assert.doesNotMatch(h, /Caução de/, 'o valor não vai no título');
+    assert.match(h, /id="ac_caucaoValor"[^>]*value="1800"/, 'vem escrito no campo');
     assert.match(h, /id="ac_caucao" value=""/); assert.match(h, /id="ac_contas" value=""/); assert.match(h, /id="ac_entrega" value="fim"/, 'a entrega nunca fica por dizer');
     assert.match(h, /se há caução ou contas a acertar, a lei pede-o por escrito\./);
     assert.match(h, /É uma minuta genérica: lê-a com atenção antes de assinar\./, 'a frase do contrato em PDF');
