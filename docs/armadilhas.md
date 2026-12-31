@@ -976,6 +976,13 @@ do ctKv no KAN-462, `<b>${v}</b>`) não se vê. As regras da casa (.semgrep/casa
 ou um data-click, o dec(), o innerHTML); o resto continua a ser dos testes de XSS (testes/seguranca-xss.test.js) e da
 revisão.
 
+## O Semgrep só corre no CI
+Nesta máquina não há Semgrep, por isso um aviso dele só aparece depois do push. As duas regras da casa em que se cai mais:
+- **SQL aos pedaços** (d1-prepare.yaml): dentro de um `prepare()`, um pedaço que não é um `?` tem de ser uma constante
+  EM_MAIÚSCULAS ou sair de uma função `sql…()`. Um nome como `lista` é acusado, mesmo que o texto seja fixo.
+- **O campo de um objeto no `innerHTML`** (html-sem-esc.yaml): `o.titulo` cru é acusado, mesmo que quem chama já o tenha
+  escapado. O texto escapa-se no sítio onde entra no HTML; o que já é HTML entra num parâmetro à parte.
+
 ## O Semgrep lê «?.5» como encadeamento opcional
 O analisador de JavaScript do Semgrep tropeça num número sem o zero depois de um «?» (`a<2?.5:b`): lê o «?.» como
 encadeamento opcional e deixa o ficheiro «lido em parte», sem acusar o resto. Escreve-se `0.5` (o web/app/graficos.js

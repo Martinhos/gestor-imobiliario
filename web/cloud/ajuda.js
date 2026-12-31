@@ -1246,10 +1246,10 @@ function caixaDasNovidades(id, ligada) {
    documentos para ler (cada um abre por cima, CW.readDoc), o que cada um dos
    dois junta, e os botões. Se já estiver aberto, não duplica.
    Recebe: o — { titulo, frase, aceite (opcional: a versão que vale para a
-   pessoa; sem ela vão as linhas todas), resto (opcional), botoes } — tudo
-   HTML já escapado, menos a aceite.
+   pessoa; sem ela vão as linhas todas) }, em texto, que se escapa aqui; meio
+   — o HTML entre os documentos e os botões; botoes — o HTML dos botões.
    Devolve: true se o abriu (#cwTerms, com o scroll travado). */
-function ecraDosTermos(o) {
+function ecraDosTermos(o, meio, botoes) {
   if (document.getElementById('cwTerms')) return false;
   var el = document.createElement('div');
   el.id = 'cwTerms';
@@ -1267,14 +1267,14 @@ function ecraDosTermos(o) {
   el.innerHTML =
     '<div class="tg-caixa">' +
     '<span class="tg-ic" aria-hidden="true">' + ic('contract', 28) + '</span>' +
-    '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">' + o.titulo + '</h1><p class="num">' + o.frase + '</p></div>' +
+    '<div class="tg-cab"><h1 id="tgTit" tabindex="-1">' + esc(o.titulo) + '</h1><p class="num">' + esc(o.frase) + '</p></div>' +
     (muda.length ? '<div class="tg-aviso"><p class="tg-aviso-tit">O que muda</p><ul>' +
       muda.map(function (m) { return '<li>' + esc(m) + '</li>'; }).join('') + '</ul></div>' : '') +
     '<div class="card tg-docs">' +
       doc('termos', 'Termos e Condições', 'O acordo entre ti e quem opera o serviço') +
       doc('privacidade', 'Política de Privacidade', 'Que dados tratamos, porquê e por quanto tempo') +
-    '</div>' + (o.resto || '') +
-    '<div class="tg-botoes">' + o.botoes + '</div><p id="cwt_err" class="small u-c-v-danger" role="alert"></p></div>';
+    '</div>' + meio +
+    '<div class="tg-botoes">' + botoes + '</div><p id="cwt_err" class="small u-c-v-danger" role="alert"></p></div>';
   document.body.appendChild(el);
   lockScroll(true);
   // o foco entra no ecrã, para o teclado e o leitor de ecrã não ficarem na app por trás
@@ -1306,19 +1306,18 @@ var BOTAO_COPIA_TERMOS = '<button type="button" class="btn" data-toca="nada" dat
 function showTermsGate(aceite) {
   var abriu = ecraDosTermos({
     titulo: 'Os termos foram atualizados',
-    frase: 'A versão de ' + esc(LEGAL_UPDATED) + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
+    frase: 'A versão de ' + LEGAL_UPDATED + ' dos Termos e da Política de Privacidade substitui a que aceitaste. ' +
       'Para continuar a usar a app, aceita a versão nova.',
     aceite: aceite,
-    resto: '<div class="tg-aviso"><p class="tg-aviso-tit">Antes de confiares dados reais</p><ul>' +
+  }, '<div class="tg-aviso"><p class="tg-aviso-tit">Antes de confiares dados reais</p><ul>' +
       '<li>Guarda cópias tuas: aqui, em «Guardar uma cópia», ou depois em Definições → Importar e cópias.</li>' +
       '<li>Os valores e as projeções são estimativas, não aconselhamento.</li>' +
       '<li>O contrato em PDF é uma minuta genérica.</li>' +
       '<li>Quem guarda dados de inquilinos é responsável por eles.</li></ul></div>' +
       caixaDasNovidades('cwt_novidades', CW._novidades !== false),
-    botoes: '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
-      BOTAO_COPIA_TERMOS +
-      '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>',
-  });
+  '<button type="button" class="btn primary" data-toca="dados" data-click="CW.acceptTerms()">Aceitar e continuar</button>' +
+    BOTAO_COPIA_TERMOS +
+    '<button type="button" class="btn ghost tg-recusa" data-toca="camada" data-click="CW.refuseTerms()">Recusar e apagar a conta</button>');
   // a recusa pede a palavra-passe? Pergunta-se já, para a janela abrir sem esperar
   if (abriu) recusaPedePalavra().catch(function () {});
 }
@@ -1334,15 +1333,14 @@ function avisoDosTermos(aviso) {
   var dia = String(aviso.vale).split('-').reverse().join('/');
   CW._termosPorVer = aviso.versao;
   ecraDosTermos({
-    titulo: (aviso.passou ? 'Os termos mudaram a ' : 'Os termos mudam a ') + esc(dia),
+    titulo: (aviso.passou ? 'Os termos mudaram a ' : 'Os termos mudam a ') + dia,
     frase: aviso.passou
       ? 'Se continuares a usar a app, passa a valer para ti a versão nova dos Termos e da Política de Privacidade.'
       : 'Se continuares a usar a app a partir desse dia, passa a valer para ti a versão nova dos Termos e da Política de Privacidade. ' +
         'Até lá, vale a anterior.',
     aceite: aviso.desde,
-    resto: '<p class="small">Se não concordares, guarda uma cópia dos teus dados e apaga a conta em Definições → Segurança. Não tem custos.</p>',
-    botoes: '<button type="button" class="btn primary" data-toca="dados" data-click="CW.termosVistos()">Fechar</button>' + BOTAO_COPIA_TERMOS,
-  });
+  }, '<p class="small">Se não concordares, guarda uma cópia dos teus dados e apaga a conta em Definições → Segurança. Não tem custos.</p>',
+  '<button type="button" class="btn primary" data-toca="dados" data-click="CW.termosVistos()">Fechar</button>' + BOTAO_COPIA_TERMOS);
 }
 
 /* O «Fechar» do aviso: fecha-o e diz ao servidor que foi visto. Se o dia já
