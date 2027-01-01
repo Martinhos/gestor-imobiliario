@@ -27,6 +27,22 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 158,
+    data: '2027-01-01',
+    titulo: 'As rendas planeadas com quem colabora contigo',
+    seccoes: [
+      {
+        titulo: 'Planeados',
+        afeta: ['movimentos', 'colaboradores'],
+        itens: [
+          'Quem colabora num imóvel teu já não apaga nem muda a data das tuas rendas planeadas só por abrir a app.',
+          'Quem vê o contrato e os movimentos trata das rendas por ti, mesmo que não abras a app.',
+          'A última renda de um contrato, confirmada por quem colabora, fica confirmada e deixa de mandar emails de atraso.',
+        ],
+      },
+    ],
+  },
+  {
     v: 157,
     data: '2027-01-01',
     titulo: 'A app já não te pede para entrares todos os meses',
@@ -3531,7 +3547,7 @@ var VERSAO = AVISOS[0].v;
 /* Versão mínima aceite. Subir isto obriga toda a gente a atualizar antes de
    continuar a usar a app — é para quando uma versão antiga passa a estar
    errada, não para empurrar novidades. */
-var VERSAO_MINIMA = 152;
+var VERSAO_MINIMA = 158;
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { AVISOS: AVISOS, VERSAO: VERSAO, VERSAO_MINIMA: VERSAO_MINIMA, FUNCIONALIDADES: FUNCIONALIDADES };
