@@ -79,18 +79,36 @@ export async function criarPedidoDeDados(env, uid, direito, texto, context, agor
    Devolve: promessa da linha de pedidos_de_dados, ou null. */
 export const dadosDoPedido = (env, id) => env.DB.prepare('SELECT * FROM pedidos_de_dados WHERE ticket_id = ?').bind(id).first();
 
+/* De quando conta o prazo de um pedido: de quando a pessoa o reabriu ou, se
+   nunca o fez, de quando o pediu.
+   Recebe: p — a linha de pedidos_de_dados.
+   Devolve: o instante, em ms. */
+export const inicioDoPrazo = (p) => p.reaberto_at || p.pedido_at;
+
+/* O prazo novo de um pedido que a pessoa reabre: um mês a contar de agora, e
+   pode prorrogar-se outra vez. O pedido_at fica. Num pedido que não é sobre os
+   dados, não muda nada. Quando é a equipa a reabrir, isto não corre: fechar e
+   reabrir não dá mais tempo a ninguém.
+   Recebe: env; t — o pedido concluído, como se leu (a linha de tickets); agora.
+   Devolve: a instrução, para ir no lote antes de o pedido mudar. */
+export const reabrirPrazo = (env, t, agora) => env.DB.prepare(
+  `UPDATE pedidos_de_dados SET reaberto_at = ?, prazo_at = ?, prorrogado_at = NULL
+    WHERE ticket_id = ? AND EXISTS (SELECT 1 FROM tickets WHERE id = ? AND status = 'concluido' AND updated_at = ?)`
+).bind(agora, prazoDoPedido(agora, 1), t.id, t.id, t.updated_at);
+
 // o pedido ainda se pode prorrogar: uma vez, antes da data-limite e por concluir. Devolve: o SQL, com dois ? (o pedido e a hora).
 const sqlPorProrrogar = () => "ticket_id = ? AND prorrogado_at IS NULL AND prazo_at >= ? AND EXISTS (SELECT 1 FROM tickets t WHERE t.id = pedidos_de_dados.ticket_id AND t.status <> 'concluido')";
 // a prorrogação deste mesmo lote pegou. Devolve: o SQL, com dois ? (o pedido e a hora).
 const sqlProrrogado = () => 'EXISTS (SELECT 1 FROM pedidos_de_dados WHERE ticket_id = ? AND prorrogado_at = ?)';
 
 /* Mais dois meses para responder: a pessoa fica avisada, com o motivo, na
-   conversa do pedido. Só uma vez, e só antes de o primeiro mês acabar.
+   conversa do pedido. Só uma vez, e só antes de o primeiro mês acabar; num
+   pedido que a pessoa reabriu, conta tudo da reabertura.
    Recebe: env; eu — a sessão de equipa; p — a linha de pedidos_de_dados; texto
    — o que a pessoa lê; agora.
    Devolve: promessa de true quando ficou feito. */
 export async function prorrogar(env, eu, p, texto, agora) {
-  const prazo = prazoDoPedido(p.pedido_at, 3);
+  const prazo = prazoDoPedido(inicioDoPrazo(p), 3);
   const [feito] = await env.DB.batch([
     env.DB.prepare(`UPDATE pedidos_de_dados SET prorrogado_at = ?, prazo_at = ? WHERE ${sqlPorProrrogar()}`).bind(agora, prazo, p.ticket_id, agora),
     env.DB.prepare(

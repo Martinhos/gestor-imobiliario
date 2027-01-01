@@ -37,7 +37,7 @@ import { capturasDosPedidos, capturaParaAbrir } from './lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './rotas/kanban.js';
 import { trocarCampos, camposPorTrocar, fraseDosCampos, primeiroNome, versaoDaApp } from './lib/respostas-tipo.js';
 import { vezDoPedido, ordenarCaixa, sqlEsperaDesde, esperaDoPedido } from './lib/caixa-pedidos.js';
-import { dadosDoPedido, avisoDoPrazo, diaDoPrazo, prazoDoPedido, prorrogar, prazosAAcabar } from './lib/pedidos-de-dados.js';
+import { dadosDoPedido, avisoDoPrazo, diaDoPrazo, prazoDoPedido, inicioDoPrazo, prorrogar, prazosAAcabar } from './lib/pedidos-de-dados.js';
 import { guardarCopia, largarCopia } from './lib/copia-dos-dados.js';
 import { rotasEstado } from './rotas/estado.js';
 import { MAX_JUNTOS, numeroDoCartao, grupoDoPedido, pedidoPeloComeco, juntarAoPedido, juntarAoCartao, separar, enviarATodos } from './lib/pedidos-juntos.js';
@@ -540,8 +540,9 @@ async function pedidoDeDadosAberto(env, eu, id) {
 
 /* O que o detalhe de um pedido sobre os dados pessoais mostra a mais.
    Recebe: env; eu — a sessão de equipa; t — o pedido.
-   Devolve: promessa de { direito, prazo ('AAAA-MM-DD'), aviso, dias
-   (avisoDoPrazo), prorrogado, podeProrrogar, tratar (se envia a cópia e
+   Devolve: promessa de { direito, pedidoEm (o primeiro pedido, 'AAAA-MM-DD'),
+   reabertoEm (quando a pessoa o reabriu e o prazo recomeçou, ou null), prazo
+   ('AAAA-MM-DD'), aviso, dias (avisoDoPrazo), prorrogado, podeProrrogar, tratar (se envia a cópia e
    apaga a conta), copiaAte (até quando a pessoa descarrega a que se lhe
    enviou, 'AAAA-MM-DD', ou null) }, ou null. Nunca o id da cópia. */
 async function dadosParaAEquipa(env, eu, t) {
@@ -549,7 +550,7 @@ async function dadosParaAEquipa(env, eu, t) {
   if (!p) return null;
   const c = await env.DB.prepare('SELECT expira_at FROM copias_de_dados WHERE ticket_id = ? AND expira_at > ?').bind(t.id, agora).first();
   return Object.assign({
-    direito: p.direito, prazo: diaDoPrazo(p.prazo_at), prorrogado: p.prorrogado_at != null,
+    direito: p.direito, pedidoEm: diaDoPrazo(p.pedido_at), reabertoEm: p.reaberto_at ? diaDoPrazo(p.reaberto_at) : null, prazo: diaDoPrazo(p.prazo_at), prorrogado: p.prorrogado_at != null,
     podeProrrogar: p.prorrogado_at == null && agora <= p.prazo_at, tratar: podeNosDados(eu.papeis || eu.papel, 'tratar'),
     copiaAte: c ? diaDoPrazo(c.expira_at) : null,
   }, avisoDoPrazo(p.prazo_at, agora));
@@ -1039,7 +1040,7 @@ export async function rotasEquipaApi(c) {
     if (motivo.length < 10 || motivo.length > 1000) return err(400, 'Escreve porque precisas de mais tempo, entre 10 e 1000 caracteres: a pessoa lê-o.');
     if (r.p.prorrogado_at != null) return err(409, 'O prazo deste pedido já foi prorrogado. Só se prorroga uma vez.');
     if (agora > r.p.prazo_at) return err(409, 'O prazo já passou, e já não se prorroga. Responde à pessoa.');
-    const ate = diaDoPrazo(prazoDoPedido(r.p.pedido_at, 3));
+    const ate = diaDoPrazo(prazoDoPedido(inicioDoPrazo(r.p), 3));
     const texto = 'Precisamos de mais tempo para responder a este pedido. Respondemos até ' + ate.split('-').reverse().join('/') + '.\n\n' + motivo;
     if (!(await auditar(env, eu, 'dados.prorrogar', r.t.id, 'até ' + ate))) return err(500, 'A auditoria não está a escrever: sem rasto não se prorroga.');
     if (!(await prorrogar(env, eu, r.p, texto, agora))) return err(409, 'Este pedido mudou entretanto: abre-o de novo.');

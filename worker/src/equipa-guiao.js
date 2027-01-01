@@ -1316,6 +1316,7 @@ function blocoDosDados(p, s, passo) {
   return '<div class="pd-decisao"><p><span class="pd-decisao-tit">' + esc(DIREITOS[s.direito] || 'Dados pessoais') + '</span>' +
     (passo === 'concluido' ? '<span class="sub n">O prazo era ' + esc(s.prazo.split('-').reverse().join('/')) + '.</span>'
       : '<span class="sub n">' + maiuscula(prazoDosDados(s.prazo, s)) + (s.prorrogado ? ' · já prorrogado, a pessoa foi avisada' : '') + '</span>') +
+    (s.reabertoEm ? '<span class="sub n">Pedido a ' + esc(s.pedidoEm.split('-').reverse().join('/')) + ', e reaberto pela pessoa a ' + esc(s.reabertoEm.split('-').reverse().join('/')) + '.' + (passo === 'concluido' ? '' : ' O prazo conta da reabertura.') + '</span>' : '') +
     (proximo ? '<span class="sub">' + proximo + '</span>' : '') + '</p>' +
     (botoes ? '<div class="pd-decisao-botoes">' + botoes + '</div>' : '') + '</div>';
 }
@@ -1329,7 +1330,7 @@ function prorrogarPedido(id) {
   ], function (v) {
     return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/prorrogar', { motivo: v.motivo })
       .then(function () { avisar('Prazo prorrogado. A pessoa foi avisada.'); verPedido(id); });
-  }, { texto: 'O prazo passa a três meses a contar do dia do pedido. Só se faz uma vez, e só num pedido complexo. A pessoa recebe a data nova e o motivo na app e por email.', botao: 'Prorrogar' });
+  }, { texto: 'O prazo passa a três meses a contar do dia do pedido ou, se a pessoa o reabriu, do dia em que o reabriu. Só se faz uma vez, e só num pedido complexo. A pessoa recebe a data nova e o motivo na app e por email.', botao: 'Prorrogar' });
 }
 /* «Enviar a cópia»: o servidor faz a cópia dos dados e deixa-a no pedido da
    pessoa (KAN-523). Daqui nunca se abre.

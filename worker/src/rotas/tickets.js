@@ -5,7 +5,7 @@ import { rateLimit } from '../lib/limites.js';
 import { guardarCaptura, capturasDoCorpo, opsDePrender, capturasDosPedidos, capturaParaAbrir, largarCaptura } from '../lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './kanban.js';
 import { auditar } from '../lib/auditoria.js';
-import { direitoDe, criarPedidoDeDados, diaDoPrazo } from '../lib/pedidos-de-dados.js';
+import { direitoDe, criarPedidoDeDados, diaDoPrazo, dadosDoPedido, reabrirPrazo } from '../lib/pedidos-de-dados.js';
 import { copiaParaDescarregar } from '../lib/copia-dos-dados.js';
 
 // até quantos dias depois de concluído a pessoa pode dizer que um pedido não ficou resolvido
@@ -264,17 +264,32 @@ async function escreverNoPedido(env, uid, id, b) {
     }
     let feito;
     try {
-      feito = await env.DB.batch(concluido ? opsDeReabrir(env, t, texto, agora, caps.ids, msg) : opsDeResponder(env, t, texto, agora, caps.ids, msg));
+      const dados = concluido && t.kind === 'dados' ? await dadosDoPedido(env, t.id) : null;
+      feito = await env.DB.batch(concluido ? opsDeReabrir(env, t, texto, agora, caps.ids, msg, dados) : opsDeResponder(env, t, texto, agora, caps.ids, msg));
     } catch (e) {
       // o mesmo envio chegou duas vezes ao mesmo tempo, e o outro gravou primeiro
       if (await jaEsta(msg)) return feita();
       throw e;
     }
     const ultimo = feito[feito.length - 1];
-    if (ultimo && ultimo.meta && ultimo.meta.changes >= 1) return feita();
+    if (ultimo && ultimo.meta && ultimo.meta.changes >= 1) {
+      if (concluido && t.kind === 'dados') await registarPrazoNovo(env, uid, id);
+      return feita();
+    }
     t = await ler();
   }
   return t ? recusa('mudou', 'O pedido mudou enquanto escrevias. Tenta de novo.') : err(404, 'Pedido não encontrado.');
+}
+
+/* A linha da auditoria de um pedido sobre os dados que a pessoa reabriu, com a
+   data-limite nova e sem o que ela escreveu. O pedido já está reaberto: uma
+   auditoria que falhe não o desfaz.
+   Recebe: env; uid — a conta; id — o pedido.
+   Devolve: promessa de nada. */
+async function registarPrazoNovo(env, uid, id) {
+  const p = await dadosDoPedido(env, id);
+  const u = await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(uid).first();
+  if (p) await auditar(env, { discordId: uid, nome: (u && u.name) || '', papeis: ['utilizador'] }, 'dados.reabrir', id, p.direito + ' · até ' + diaDoPrazo(p.prazo_at));
 }
 
 // o que o pedido tem de continuar a ser para a escrita pegar: por concluir, ou concluído e tal como se leu
@@ -331,14 +346,16 @@ function opsDeResponder(env, t, texto, agora, capturas, msg) {
    da pessoa e o pedido outra vez por decidir. O updated_at lido entra na
    condição: se alguém mexeu no pedido entretanto, a nota já não era verdade.
    Recebe: env; t — o pedido concluído; texto; agora; capturas — os ids
-   (capturasDoCorpo); msg — o id da mensagem.
+   (capturasDoCorpo); msg — o id da mensagem; dados — a linha de
+   pedidos_de_dados num pedido sobre os dados (ganha um prazo novo), ou null.
    Devolve: as instruções do batch; a última é a do pedido. */
-function opsDeReabrir(env, t, texto, agora, capturas, msg) {
+function opsDeReabrir(env, t, texto, agora, capturas, msg, dados) {
   return [
     respostaAntigaNoFio(env, t.id),
-    linhaDoFio(env, t, 'nota', notaDeReaberto(t), 'sistema', 'Rendorium', agora, true),
+    linhaDoFio(env, t, 'nota', notaDeReaberto(t, dados), 'sistema', 'Rendorium', agora, true),
     linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, true, msg),
     ...opsDePrender(env, t.user_id, capturas, t.id, msg),
+    ...(dados ? [reabrirPrazo(env, t, agora)] : []),
     env.DB.prepare(
       `UPDATE tickets SET status = 'criado', updated_at = ?,
               accepted_at = NULL, accepted_by = NULL, accepted_by_nome = NULL, accepted_changes = NULL,
@@ -354,13 +371,16 @@ const HORA_DE_LISBOA = new Intl.DateTimeFormat('pt-PT', {
 });
 
 /* O que a nota interna de um pedido reaberto pela pessoa guarda: quando foi
-   concluído, a decisão que tinha e a resposta proposta que ficou por enviar.
-   Recebe: t — o pedido, ainda concluído (a linha de tickets).
+   concluído, a decisão que tinha e a resposta proposta que ficou por enviar. Num
+   pedido sobre os dados, também o prazo que tinha.
+   Recebe: t — o pedido, ainda concluído (a linha de tickets); dados — a linha
+   de pedidos_de_dados, ou null.
    Devolve: o texto da nota. */
-function notaDeReaberto(t) {
+function notaDeReaberto(t, dados) {
   const a = (ms) => HORA_DE_LISBOA.format(new Date(Number(ms))).replace(', ', ' às ');
-  const linhas = ['A pessoa disse que não ficou resolvido: o pedido volta a estar por decidir.',
+  const linhas = ['A pessoa disse que não ficou resolvido: o pedido ' + (dados ? 'volta a abrir, com um mês para responder.' : 'volta a estar por decidir.'),
     'Estava concluído desde ' + a(t.concluded_at != null ? t.concluded_at : t.updated_at) + '.'];
+  if (dados) linhas.push('O prazo era ' + diaDoPrazo(dados.prazo_at).split('-').reverse().join('/') + (dados.prorrogado_at != null ? ', já prorrogado.' : '.'));
   if (t.refused_at != null) linhas.push('Recusado por ' + (t.refused_by_nome || t.refused_by || 'alguém da equipa') + ' a ' + a(t.refused_at) + '.');
   if (t.accepted_at != null) {
     linhas.push('Aceite por ' + (t.accepted_by_nome || t.accepted_by || 'alguém da equipa') + ' a ' + a(t.accepted_at)
