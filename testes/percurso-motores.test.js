@@ -61,6 +61,14 @@ describe('KAN-488: o percurso nos três motores', () => {
     assert.equal(veredicto([], [erro], [], 'chromium').falhas.length, 1, 'no Chromium as frases conhecem-se, e esta não é nenhuma delas');
   });
 
+  test('a <style> vazia da fotografia só se desculpa no WebKit, e só na página da app', () => {
+    const erro = (url) => ({ ecra: 'telemovel', onde: 'vista-dashboard', url, consola: "Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy." });
+    const pagina = 'https://127.0.0.1:8788/';
+    assert.equal(veredicto([], [erro(pagina)], [], 'webkit').falhas.length, 0);
+    for (const m of ['chromium', 'firefox']) assert.equal(veredicto([], [erro(pagina)], [], m).falhas.length, 1, m);
+    assert.equal(veredicto([], [erro(pagina + 'guias/declarar-rendas')], [], 'webkit').falhas.length, 1, 'noutra página é uma folha a sério');
+  });
+
   test('um erro da app, uma cena partida e uma regra quebrada chumbam em qualquer motor', () => {
     for (const m of MOTORES) {
       const r = veredicto([{ ecra: 'telemovel', estado: 'vista-dashboard', falhas: [{ regra: 'nada transborda', detalhe: 'x' }] }], [

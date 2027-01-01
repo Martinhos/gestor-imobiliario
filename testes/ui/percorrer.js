@@ -389,7 +389,18 @@ const RUIDO_DE_FORA = [
 const GOOGLE = /^https:\/\/(?:accounts\.google\.com\/gsi\/|ssl\.gstatic\.com\/_\/gsi\/)/;
 const RUIDO_DO_MOTOR = {
   chromium: [],
-  webkit: [{ porque: 'o Google Sign-In recusa a origem local, nas palavras do WebKit', texto: /./, url: GOOGLE }],
+  webkit: [
+    { porque: 'o Google Sign-In recusa a origem local, nas palavras do WebKit', texto: /./, url: GOOGLE },
+    /* uma por fotografia, e só no WebKit: antes de cada uma, o Playwright põe e
+       tira uma <style> vazia (inPagePrepareForScreenshots, «body {}»), e a CSP da
+       app recusa-a. Uma folha da app recusada vê-se no Chromium, que corre o
+       mesmo percurso com a mesma CSP. */
+    {
+      porque: 'a <style> vazia que o Playwright põe antes de cada fotografia',
+      texto: /^Refused to apply a stylesheet because its hash, its nonce, or 'unsafe-inline' does not appear in the style-src directive of the Content Security Policy\.$/,
+      url: /^https?:\/\/(?:127\.0\.0\.1|localhost):\d+\/$/,
+    },
+  ],
   firefox: [{ porque: 'o Google Sign-In recusa a origem local, nas palavras do Firefox', texto: /./, url: GOOGLE }],
 };
 

@@ -573,10 +573,14 @@ function dentroDaPagina() {
      text-anchor, e a escala é a do viewBox), e o scrollWidth que o browser
      lhe dá é um número sem sentido — as etiquetas do eixo de um gráfico
      («133k») davam aqui um falso alarme quando o percurso passou a visitar a
-     Avaliação. */
+     Avaliação. E só o que tem caixa própria: um elemento em linha tem o
+     clientWidth a 0 em todos os motores, mas o Firefox dá-lhe no scrollWidth a
+     largura do texto (o Chromium e o WebKit dão 0), e cada <span> parecia um
+     texto a sair. */
   const rebentam = [...document.querySelectorAll('#view *')]
     .filter((e) => e.children.length === 0 && e.textContent.trim() && !e.closest('svg'))
     .filter((e) => e.scrollWidth > e.clientWidth + 4 && getComputedStyle(e).overflow === 'visible')
+    .filter((e) => getComputedStyle(e).display !== 'inline')
     .slice(0, 5).map((e) => e.textContent.trim().slice(0, 30));
   if (rebentam.length) falhar('texto dentro da sua caixa', rebentam.join(' | '));
 
