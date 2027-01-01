@@ -46,9 +46,11 @@ export function depoisDeDiasUteis(ms, dias) {
 /* De quem é a vez num pedido de ajuda. É da equipa enquanto a última palavra
    é da pessoa (o próprio pedido conta), e da pessoa depois de a equipa
    responder. Um pedido de antes do fio só tem a resposta na coluna reply.
+   A espera conta desde a primeira mensagem da pessoa ainda sem resposta: quem
+   insiste não perde o lugar na fila.
    Recebe: p — a linha da consulta: { status, created_at, updated_at, reply,
-   ultima_de ('pessoa', 'resposta' ou null), ultima_em (ms ou null),
-   prorrogado_at (quando se avisou a pessoa de que a resposta sobre os dados
+   ultima_de ('pessoa', 'resposta' ou null), ultima_em (ms ou null), espera_em
+   (sqlEsperaDesde, ou null), prorrogado_at (quando se avisou a pessoa de que a resposta sobre os dados
    dela demora mais, ou null) }; agora.
    Devolve: { vez: 'nossa', 'pessoa' ou '' num concluído; desde — o instante
    desde quando espera (null num concluído); atrasado — a primeira resposta
@@ -56,11 +58,34 @@ export function depoisDeDiasUteis(ms, dias) {
 export function vezDoPedido(p, agora) {
   if (p.status === 'concluido') return { vez: '', desde: null, atrasado: false };
   // o aviso de que demora mais não é a resposta: ela continua a ser da equipa (KAN-525)
-  if (p.prorrogado_at && p.prorrogado_at === p.ultima_em) return { vez: 'nossa', desde: p.created_at, atrasado: false };
+  if (p.prorrogado_at && p.prorrogado_at === p.ultima_em) return { vez: 'nossa', desde: p.espera_em || p.created_at, atrasado: false };
   if (p.ultima_de === 'resposta') return { vez: 'pessoa', desde: p.ultima_em, atrasado: false };
-  if (p.ultima_de === 'pessoa') return { vez: 'nossa', desde: p.ultima_em, atrasado: !p.reply && passouDoPrazo(p, agora) };
+  if (p.ultima_de === 'pessoa') return { vez: 'nossa', desde: p.espera_em || p.created_at, atrasado: !p.reply && passouDoPrazo(p, agora) };
   if (p.reply) return { vez: 'pessoa', desde: p.updated_at, atrasado: false };
   return { vez: 'nossa', desde: p.created_at, atrasado: passouDoPrazo(p, agora) };
+}
+
+/* Quando a pessoa escreveu a primeira mensagem ainda sem resposta: a primeira
+   depois da última resposta da equipa ou, num pedido que ela reabriu, a de
+   reabrir (a nota do sistema fica logo antes dela: rotas/tickets.js:
+   opsDeReabrir). O aviso de que demora mais não é uma resposta. Dá NULL num
+   pedido que nunca teve resposta nem reabriu, e a espera é a do pedido.
+   Recebe: nada; é SQL fixo, sobre t (tickets) e pd (pedidos_de_dados).
+   Devolve: a subconsulta, entre parênteses. */
+export function sqlEsperaDesde() {
+  return `(SELECT MIN(m.at) FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo = 'pessoa' AND m.rowid > (
+    SELECT MAX(c.rowid) FROM ticket_msgs c WHERE c.ticket_id = t.id
+       AND ((c.tipo = 'resposta' AND c.at IS NOT pd.prorrogado_at) OR (c.tipo = 'nota' AND c.autor = 'sistema'))))`;
+}
+
+/* A espera de um pedido só, para o detalhe dele.
+   Recebe: env; id — o pedido.
+   Devolve: promessa do instante (ms), ou null (sqlEsperaDesde). */
+export async function esperaDoPedido(env, id) {
+  const r = await env.DB.prepare(
+    `SELECT ${sqlEsperaDesde()} AS espera_em FROM tickets t LEFT JOIN pedidos_de_dados pd ON pd.ticket_id = t.id WHERE t.id = ?`
+  ).bind(id).first();
+  return r ? r.espera_em : null;
 }
 
 /* A primeira resposta já devia ter saído?

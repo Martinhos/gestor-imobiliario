@@ -31,7 +31,7 @@ describe('KAN-532: os dias úteis contam-se em Lisboa', () => {
 
 describe('KAN-532: de quem é a vez', () => {
   const agora = t('2026-12-02T10:00:00Z'), chegou = t('2026-12-01T10:00:00Z');
-  const vez = (o, em) => vezDoPedido(Object.assign({ status: 'criado', created_at: chegou, updated_at: chegou + 5, reply: null, ultima_de: null, ultima_em: null }, o), em || agora);
+  const vez = (o, em) => vezDoPedido(Object.assign({ status: 'criado', created_at: chegou, updated_at: chegou + 5, reply: null, ultima_de: null, ultima_em: null, espera_em: null }, o), em || agora);
 
   test('um pedido novo espera por nós desde que chegou', () => assert.deepEqual(vez({}), { vez: 'nossa', desde: chegou, atrasado: false }));
   test('a fronteira do prazo: a 1 dia útil ainda não passou, um milésimo depois passou', () => {
@@ -41,11 +41,11 @@ describe('KAN-532: de quem é a vez', () => {
   test('depois de respondermos, espera pela pessoa, e já não há atraso', () => {
     assert.deepEqual(vez({ reply: 'x', ultima_de: 'resposta', ultima_em: 7 }, agora + 9 * DIA), { vez: 'pessoa', desde: 7, atrasado: false });
   });
-  test('a pessoa voltou a escrever: a vez é nossa desde essa mensagem; a primeira resposta já foi dada', () => {
-    assert.deepEqual(vez({ reply: 'x', ultima_de: 'pessoa', ultima_em: 9 }, agora + 9 * DIA), { vez: 'nossa', desde: 9, atrasado: false });
+  test('a pessoa voltou a escrever: a vez é nossa desde a primeira mensagem sem resposta; a primeira resposta já foi dada', () => {
+    assert.deepEqual(vez({ reply: 'x', ultima_de: 'pessoa', ultima_em: 9, espera_em: 8 }, agora + 9 * DIA), { vez: 'nossa', desde: 8, atrasado: false });
   });
-  test('a pessoa acrescentou sem ter tido resposta: espera desde a mensagem, e o prazo conta desde o pedido', () => {
-    assert.deepEqual(vez({ ultima_de: 'pessoa', ultima_em: agora }, agora + 1), { vez: 'nossa', desde: agora, atrasado: true });
+  test('a pessoa acrescentou sem ter tido resposta: espera desde o pedido, e o prazo também', () => {
+    assert.deepEqual(vez({ ultima_de: 'pessoa', ultima_em: agora }, agora + 1), { vez: 'nossa', desde: chegou, atrasado: true });
   });
   test('uma resposta de antes do fio também passa a vez à pessoa', () => assert.deepEqual(vez({ reply: 'x' }), { vez: 'pessoa', desde: chegou + 5, atrasado: false }));
   test('um concluído não espera por ninguém', () => assert.deepEqual(vez({ status: 'concluido' }, agora + 9 * DIA), { vez: '', desde: null, atrasado: false }));

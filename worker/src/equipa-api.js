@@ -36,7 +36,7 @@ import { notificar } from './lib/push.js';
 import { capturasDosPedidos, capturaParaAbrir } from './lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './rotas/kanban.js';
 import { trocarCampos, camposPorTrocar, fraseDosCampos, primeiroNome, versaoDaApp } from './lib/respostas-tipo.js';
-import { vezDoPedido, ordenarCaixa } from './lib/caixa-pedidos.js';
+import { vezDoPedido, ordenarCaixa, sqlEsperaDesde, esperaDoPedido } from './lib/caixa-pedidos.js';
 import { dadosDoPedido, avisoDoPrazo, diaDoPrazo, prazoDoPedido, prorrogar, prazosAAcabar } from './lib/pedidos-de-dados.js';
 import { guardarCopia, largarCopia } from './lib/copia-dos-dados.js';
 import { rotasEstado } from './rotas/estado.js';
@@ -781,6 +781,7 @@ export async function rotasEquipaApi(c) {
               (SELECT m.tipo FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')
                 ORDER BY m.at DESC, m.rowid DESC LIMIT 1) AS ultima_de,
               (SELECT MAX(m.at) FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')) AS ultima_em,
+              ${sqlEsperaDesde()} AS espera_em,
               u.name AS nome, u.email AS email, pd.prazo_at, pd.prorrogado_at,
               (SELECT COUNT(*) FROM ticket_users x WHERE x.fingerprint = t.fingerprint) AS pessoas
          FROM tickets t LEFT JOIN users u ON u.id = t.user_id LEFT JOIN pedidos_de_dados pd ON pd.ticket_id = t.id
@@ -850,7 +851,7 @@ export async function rotasEquipaApi(c) {
       // de quem é a vez, para a linha da lista ao lado acompanhar
       const ultima = msgs.filter((m) => m.tipo !== 'nota').pop() || {};
       const pd = eDeDados(t) ? await dadosDoPedido(env, t.id) : null;
-      resposta.vez = vezDoPedido(Object.assign({ ultima_de: ultima.tipo || null, ultima_em: ultima.at || null, prorrogado_at: pd && pd.prorrogado_at }, t), now());
+      resposta.vez = vezDoPedido(Object.assign({ ultima_de: ultima.tipo || null, ultima_em: ultima.at || null, espera_em: await esperaDoPedido(env, t.id), prorrogado_at: pd && pd.prorrogado_at }, t), now());
     }
     if (eDeDados(t)) resposta.dados = await dadosParaAEquipa(env, eu, t);
     else if (t.category === 'user') {
