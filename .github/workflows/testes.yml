@@ -2,6 +2,10 @@ name: Testes
 
 # Corre em cada pull request e em cada push aos ramos principais. É o que
 # impede uma alteração de chegar a produção com as contas erradas.
+#
+# O mesmo corre em casa com «npm run ci» (scripts/ci-local.mjs), que lê este
+# ficheiro passo a passo: um passo novo, ou um nome mudado, chumba lá até o
+# script saber o que fazer com ele.
 on:
   pull_request:
   push:
@@ -17,8 +21,11 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  testes:
+  # Tudo o que se verifica uma vez só, e a bateria em UTC com a cobertura.
+  verificacoes:
     runs-on: ubuntu-latest
+    env:
+      TZ: UTC
     steps:
       # histórico todo: o guarda da chegada compara esta árvore com a da
       # publicação anterior, e um checkout raso não tem com o que comparar
@@ -276,3 +283,51 @@ jobs:
             exit 1
           fi
           echo "$total migrações, de 0001 a $(echo "$numeros" | tail -1), sem repetidos nem saltos"
+
+  # A bateria outra vez, no fuso de quem usa a app (KAN-487): um dia que vira à
+  # meia-noite só em Lisboa ou nos Açores passava em UTC. Sem a cobertura, o
+  # lint e o resto, que não dependem do relógio. Sem fail-fast: com um fuso
+  # vermelho quer-se saber também o que diz o outro.
+  fusos:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        fuso: [Europe/Lisbon, Atlantic/Azores]
+    env:
+      TZ: ${{ matrix.fuso }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.18.0
+
+      - name: Instalar as dependências do worker
+        run: npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+
+      - name: Gerar a documentação
+        run: node scripts/gerar-docs.js
+
+      - name: Correr a bateria noutro fuso
+        run: node --test "testes/*.test.js"
+
+  # O check obrigatório do main chama-se «testes», pelo nome do job: uma matriz
+  # neste job mudava-lhe o nome para «testes (…)» e os PR ficavam à espera para
+  # sempre. Por isso é um job à parte, que só junta os outros. O «always()» é o
+  # que o faz correr quando um deles falha: um job saltado contava como verde.
+  testes:
+    needs: [verificacoes, fusos]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirmar que os três fusos e as verificações ficaram verdes
+        env:
+          VERIFICACOES: ${{ needs.verificacoes.result }}
+          FUSOS: ${{ needs.fusos.result }}
+        run: |
+          echo "verificações e UTC: $VERIFICACOES · Lisboa e Açores: $FUSOS"
+          test "$VERIFICACOES" = success
+          test "$FUSOS" = success

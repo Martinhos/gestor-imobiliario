@@ -1297,3 +1297,9 @@ com capturas sem mensagem.
 
 O processo morre sem mensagem (código 127 no bash) quando o caminho de origem tem
 acentos. Copiar ficheiro a ficheiro (`readdirSync` e `copyFileSync`).
+
+## O Git Bash deita fora o TZ ao lançar um programa do Windows
+
+`TZ=Atlantic/Azores node …` no Git Bash corre no fuso da máquina, calado (só
+`TZ=UTC` passa). Para provar um fuso, lançar o node de dentro de um node, com
+`env: { TZ }`, e conferir `Intl.DateTimeFormat().resolvedOptions().timeZone`.

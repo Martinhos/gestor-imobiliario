@@ -743,14 +743,14 @@ function notifFraseDoAviso(d){
   return null;
 }
 
-/* « a 10/07/2026», o dia de um aviso das casas no relógio deste aparelho (o
-   dia de Lisboa em que o servidor fechou o período das quotas).
+/* « a 10/07/2026», o dia de um aviso das casas: o de Lisboa, que é o dia em
+   que o servidor fechou o período das quotas (worker/src/lib/acesso.js:diaEmLisboa),
+   seja qual for o fuso do aparelho.
    Recebe: d — o aviso ({at}: ms de época).
    Devolve: o texto, com o espaço à frente; '' sem hora. */
 function notifNoDia(d){
   const at=Number(d&&d.at);if(!(at>0))return '';
-  const t=new Date(at),dd=n=>String(n).padStart(2,'0');
-  return ' a '+dd(t.getDate())+'/'+dd(t.getMonth()+1)+'/'+t.getFullYear();
+  return ' a '+new Intl.DateTimeFormat('pt-PT',{timeZone:'Europe/Lisbon',day:'2-digit',month:'2-digit',year:'numeric'}).format(at);
 }
 /* Para quem passou a quota de quem saiu (D6, N021): para mim, e para os
    outros donos se o imóvel ainda os tem — desse dia em diante, nunca para

@@ -48,6 +48,11 @@ function toqueDaLinha(titulo) {
 const ids = () => copia(app.notifSaidas()).map((n) => n.id);
 
 describe('tocar num aviso das casas lê esse aviso', () => {
+  test('o dia do aviso é o de Lisboa, mesmo num aparelho noutro fuso', () => {
+    // 00:30 de 10/07 em Lisboa; nos Açores e em UTC ainda é dia 9
+    assert.equal(app.notifNoDia({ at: Date.UTC(2026, 6, 9, 23, 30) }), ' a 10/07/2026');
+  });
+
   test('o do ticket: tocar abre a ficha e tira-o das novas e do crachá; os outros ficam novos', () => {
     const abertas = monta();
     assert.deepEqual(ids(), ['e1', 'e2', 'e3']);

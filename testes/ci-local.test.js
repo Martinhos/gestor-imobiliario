@@ -1,11 +1,12 @@
 // O «npm run ci» (scripts/ci-local.mjs) lê o .github/workflows/testes.yml e dá o
 // veredicto dele: conhece todos os passos que lá estão, chumba o que não
 // conhece, tira de lá as versões e os limiares, e nunca conta como verde o que
-// não correu nesta máquina.
+// não correu nesta máquina. E a bateria corre em três fusos, com o check
+// «testes» (o que o main exige) a juntar os três.
 //
 // A máquina dos testes é de faz-de-conta: regista os comandos em vez de os
-// correr. Só a cópia da árvore e as dependências correm a sério, numa pasta
-// temporária.
+// correr. Só a cópia da árvore, as dependências, o fuso e o passo que junta os
+// jobs correm a sério, numa pasta temporária.
 
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,7 +15,7 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
-import { argumentosDoNode, copiarArvore, copiarDependencias, correrPlano, lerYaml, linhaDe, planear, resumoDaBateria, veredicto } from '../scripts/ci-local.mjs';
+import { argumentosDoNode, copiarArvore, copiarDependencias, correrPlano, lerYaml, linhaDe, maquina, planear, resumoDaBateria, veredicto } from '../scripts/ci-local.mjs';
 
 const YML = readFileSync(new URL('../.github/workflows/testes.yml', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
 const WF = lerYaml(YML);
@@ -230,5 +231,68 @@ describe('KAN-481: o testes.yml corrido em casa', () => {
   test('o npm run ci corre este script', () => {
     const pj = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     assert.equal(pj.scripts.ci, 'node scripts/ci-local.mjs');
+  });
+});
+
+describe('KAN-487: a bateria em três fusos', () => {
+  const FUSOS = ['Atlantic/Azores', 'Europe/Lisbon', 'UTC'];
+  // Recebe: corridos — os comandos pedidos. Devolve: os das baterias.
+  const baterias = (corridos) => corridos.filter((c) => c.args.includes('--test') && c.args.includes('testes/*.test.js'));
+
+  test('corre em UTC, Lisboa e Açores, e a cobertura só numa', () => {
+    const { corridos, resultados } = correr(YML, { opcoes: { fusos: true } });
+    assert.deepEqual(baterias(corridos).map((c) => c.env.TZ).sort(), FUSOS);
+    assert.deepEqual(baterias(corridos).filter((c) => c.args.includes('--experimental-test-coverage')).map((c) => c.env.TZ), ['UTC']);
+    // o que não depende do relógio não se repete
+    assert.equal(corridos.filter((c) => c.args.includes('scripts/gerar-docs.js')).length, 1);
+    assert.equal(resultados.filter((r) => r.estado === 'falhou').length, 0);
+  });
+
+  test('sem --fusos, os outros dois contam como não corridos', () => {
+    const { corridos, v } = correr();
+    assert.deepEqual(baterias(corridos).map((c) => c.env.TZ), ['UTC']);
+    assert.equal(v.estado, 'PARCIAL');
+    assert.match(v.porCorrer[0].nome, /Europe\/Lisbon, Atlantic\/Azores/);
+    assert.match(v.porCorrer[0].razao, /--fusos/);
+  });
+
+  test('um fuso que o node não aceitou chumba, em vez de correr no da máquina', () => {
+    const teimosa = (cmd, args) => ({ status: 0, saida: args[0] === '-p' ? 'Europe/Lisbon\n' : '# web |\n' });
+    const { resultados } = correr(YML, { troca: { executar: teimosa }, opcoes: { fusos: true } });
+    const maus = resultados.filter((r) => r.estado === 'falhou');
+    assert.deepEqual(maus.map((r) => r.fuso || 'UTC').sort(), ['Atlantic/Azores', 'UTC']);
+    assert.match(maus[0].saida, /o fuso não pegou/);
+  });
+
+  test('o node lançado por este script vê o fuso pedido', () => {
+    const amb = maquina();
+    for (const tz of FUSOS) {
+      const r = amb.executar(amb.node, ['-p', 'Intl.DateTimeFormat().resolvedOptions().timeZone'], { env: Object.assign({}, amb.env, { TZ: tz }) });
+      assert.equal(r.saida.trim(), tz);
+    }
+  });
+
+  test('o check «testes» continua a existir, com esse nome, e junta todos os outros jobs', () => {
+    const junta = WF.jobs.testes;
+    assert.ok(junta, 'o job «testes», que a regra do main exige');
+    assert.equal(junta.name, undefined, 'um name: mudava o nome do check');
+    assert.equal(junta.strategy, undefined, 'uma matriz fazia dele «testes (…)»');
+    assert.equal(junta.if, '${{ always() }}', 'sem isto, um job falhado deixava-o saltado, que conta como verde');
+    assert.deepEqual(junta.needs.slice().sort(), Object.keys(WF.jobs).filter((j) => j !== 'testes').sort());
+    const passo = junta.steps[0];
+    assert.deepEqual(Object.values(passo.env).sort(), junta.needs.map((j) => '${{ needs.' + j + '.result }}').sort());
+  });
+
+  const bash = maquina().bash;
+  test('o passo que junta só fica verde quando as verificações e os fusos ficaram', { skip: bash ? false : 'sem bash' }, () => {
+    const passo = WF.jobs.testes.steps[0];
+    // Recebe: verificacoes, fusos — o resultado de cada job. Devolve: o código de saída do passo.
+    const saida = (verificacoes, fusos) => spawnSync(bash, ['-e', '-c', passo.run], {
+      env: Object.assign({}, process.env, { VERIFICACOES: verificacoes, FUSOS: fusos }),
+    }).status;
+    assert.equal(saida('success', 'success'), 0);
+    for (const [a, b] of [['success', 'failure'], ['failure', 'success'], ['success', 'cancelled'], ['skipped', 'success'], ['success', 'skipped']]) {
+      assert.notEqual(saida(a, b), 0, a + ' · ' + b);
+    }
   });
 });

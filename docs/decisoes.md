@@ -7760,3 +7760,7 @@ O código não tem uma lista de feriados, e uma lista à mão envelhece calada. 
 ## 2027-01-01 · O CI corre-se em casa pelo próprio testes.yml (KAN-481)
 
 `npm run ci` (scripts/ci-local.mjs) lê o `.github/workflows/testes.yml` e corre passo a passo, numa cópia com o que o runner veria (ficheiros que o git conhece, LF, só dependências de produção). Não há segunda lista de comandos: versões e limiares saem do YAML, um passo desconhecido chumba, e o que não corre na máquina dá «PARCIAL», nunca «VERDE». Sai com 0 em PARCIAL, para um gate o poder exigir (`/CI LOCAL (VERDE|PARCIAL)/`); o Semgrep só fica coberto com o Docker a correr e a imagem já puxada, porque o script não descarrega nada além do eslint.
+
+## 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
+
+UTC corre no job `verificacoes`, com a cobertura; Lisboa e Açores na matriz `fusos`, sem repetir o resto. O check obrigatório chama-se pelo nome do job, por isso `testes` é um job sem matriz que precisa dos outros, corre com `always()` (um job saltado conta como verde) e só passa com todos a `success`. O deploy não muda: continua a esperar pela corrida do workflow Testes.
