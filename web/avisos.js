@@ -40,6 +40,13 @@ var AVISOS = [
           'A última renda de um contrato, confirmada por quem colabora, fica confirmada e deixa de mandar emails de atraso.',
         ],
       },
+      {
+        titulo: 'Colaboradores',
+        afeta: ['colaboradores', 'movimentos'],
+        itens: [
+          'O que adicionaste e apagas num imóvel onde colaboras desaparece também ao dono, mesmo que não possas editar a ficha.',
+        ],
+      },
     ],
   },
   {

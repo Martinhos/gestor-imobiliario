@@ -948,6 +948,18 @@ function podeExportar(houseId, kind) {
   return !!fam && !!pode(houseId, fam + '.add');
 }
 
+/* O que falta no aparelho, num imóvel partilhado, foi apagado aqui? Só se o
+   imóvel cá está e o cargo deixa gravar este tipo de registo: sem ele, a pessoa
+   deixou de ter acesso, ou o cargo encolheu, e nada se apaga. Contava a ficha
+   que ia no envio, e sem «Editar a ficha» ela nunca vai: o que essa pessoa
+   apagava ficava no servidor e voltava (KAN-597).
+   Recebe: pk — a chave lida (parseKey), de um imóvel.
+   Devolve: true quando se pode dizer ao servidor que foi apagado. */
+function podeDizerApagado(pk) {
+  return (db.properties || []).some(function (p) { return p.id === pk.houseId; })
+    && podeExportar(pk.houseId, pk.scope === 'house' ? undefined : pk.kind);
+}
+
 /* O imóvel a que uma ficha de inquilino está presa: o campo houseId, que a
    app grava na ficha (criada a partir de uma visita, ou num imóvel de
    colaboração), ou a marca _houseId que o servidor põe ao vir de um registo
@@ -1431,8 +1443,7 @@ function pushNow() {
     if (chaveCongelada(pk)) return;
     // proteção contra "Recomeçar"/restauros: não apagar em bloco os dados de
     // casas dos outros — só remoções pontuais (a casa continua presente)
-    var houseGone = pk.houseId && !('h:' + pk.houseId in map);
-    if (sharedHouses[pk.houseId] && houseGone) { delete snap[k]; return; }
+    if (sharedHouses[pk.houseId] && !podeDizerApagado(pk)) { delete snap[k]; return; }
     // e depois de repor uma cópia com sessão: o que a reposição tirou e é de
     // uma casa com outras pessoas, de outra conta ou mais recente do que a
     // cópia não sai do servidor — o estado seguinte devolve-o ao aparelho
@@ -1944,7 +1955,7 @@ function pendentesLocais(st, noServidor) {
     if (k in map || snap[k] === '__obsoleto__' || k === 'u:profile:main') return;
     var pk = parseKey(k);
     if (chaveCongelada(pk) || vivas[entidadeDe(pk)]) return;
-    if (pk.houseId && partilhadas[pk.houseId] && !(('h:' + pk.houseId) in map)) return;
+    if (pk.houseId && partilhadas[pk.houseId] && !podeDizerApagado(pk)) return;
     dels[k] = 1; n++;
   });
   return { puts: puts, dels: dels, n: n, bases: basesAntes };
