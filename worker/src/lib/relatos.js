@@ -12,6 +12,11 @@ import { mascararTokens, limparRegisto, registarErro as escreverFalha } from './
 export { mascararTokens, limparRegisto };
 export const registarErro = escreverFalha;
 
+// O tipo do aviso à equipa (lib/avisos-equipa.js:TIPOS): as cópias e as rotinas
+// que falham vão a quem opera, o resto a quem programa.
+// Recebe: categoria — a do relato. Devolve: 'operacao' ou 'erro'.
+const tipoDoAviso = (categoria) => (categoria === 'infra' ? 'operacao' : 'erro');
+
 /* Quantas pessoas distintas apanharam esta assinatura.
 
    Duzentas ocorrências de uma pessoa e duzentas de duzentas pessoas contavam
@@ -110,7 +115,7 @@ export async function recordReport(env, ctx, categoria, message, detail, userId,
         id: ex.id, kind: categoria, message: ex.subject, detail: ex.body,
         user_id: ex.user_id, n: ex.n + 1, created_at: t,
         versao: versao || ex.versao, contexto, pessoas: pessoas.total,
-      }, env));
+      }, env), undefined, { tipo: tipoDoAviso(categoria), alvo: ex.id });
       const jaAvisa = ex.n < 3 || t - ex.updated_at > 3600000 || ex.status === 'concluido' || alguemNovo;
       if (jaAvisa) avisar();
       // dado como concluído no dev e a acontecer outra vez: também voltou depois de fechado
@@ -129,7 +134,7 @@ export async function recordReport(env, ctx, categoria, message, detail, userId,
     notifyDev(env, ctx, errorEmbed({
       id, kind: categoria, message: msg, detail: detalhe, user_id: userId,
       n: 1, created_at: t, versao, contexto, pessoas: pessoas.total,
-    }, env));
+    }, env), undefined, { tipo: tipoDoAviso(categoria), alvo: id });
     await publicarErro(env, ctx, id);
   } catch (e) {
     // um relatório que falha não pode piorar o problema que estava a relatar

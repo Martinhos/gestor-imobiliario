@@ -119,14 +119,33 @@ export async function prorrogar(env, eu, p, texto, agora) {
   return !!(feito && feito.meta && feito.meta.changes >= 1);
 }
 
+/* Os pedidos por concluir que têm a data-limite perto, ou já passada.
+   Recebe: env; agora.
+   Devolve: promessa da lista [{ ticket_id, prazo_at, prazo_avisado }], da data mais próxima para a mais longe. */
+async function comPrazoPerto(env, agora) {
+  const rows = (await env.DB.prepare(
+    `SELECT p.ticket_id, p.prazo_at, p.prazo_avisado FROM pedidos_de_dados p JOIN tickets t ON t.id = p.ticket_id
+      WHERE t.status <> 'concluido' AND p.prazo_at < ? ORDER BY p.prazo_at`
+  ).bind(agora + (DIAS_DE_AVISO + 2) * DIA).all()).results || [];
+  return rows.filter((r) => avisoDoPrazo(r.prazo_at, agora).aviso);
+}
+
 /* Quantos pedidos por concluir têm a data-limite perto, ou já passada.
    Recebe: env; agora.
    Devolve: promessa do número. */
-export async function prazosAAcabar(env, agora) {
-  const rows = (await env.DB.prepare(
-    "SELECT p.prazo_at FROM pedidos_de_dados p JOIN tickets t ON t.id = p.ticket_id WHERE t.status <> 'concluido' AND p.prazo_at < ?"
-  ).bind(agora + (DIAS_DE_AVISO + 2) * DIA).all()).results || [];
-  return rows.filter((r) => avisoDoPrazo(r.prazo_at, agora).aviso).length;
+export const prazosAAcabar = async (env, agora) => (await comPrazoPerto(env, agora)).length;
+
+/* Desses, os que têm uma data-limite de que a equipa ainda não foi avisada
+   (KAN-513). Um pedido prorrogado volta a entrar quando a data nova se aproxima.
+   Recebe: env; agora; n — quantos, no máximo.
+   Devolve: promessa da lista [{ ticket_id, prazo_at }]. */
+export const prazosPorAvisar = async (env, agora, n) => (await comPrazoPerto(env, agora)).filter((r) => r.prazo_avisado !== r.prazo_at).slice(0, n);
+
+/* A equipa foi avisada desta data-limite.
+   Recebe: env; p — uma linha de prazosPorAvisar.
+   Devolve: promessa de nada. */
+export async function marcarPrazoAvisado(env, p) {
+  await env.DB.prepare('UPDATE pedidos_de_dados SET prazo_avisado = ? WHERE ticket_id = ?').bind(p.prazo_at, p.ticket_id).run();
 }
 
 /* As linhas dos pedidos que saíram com uma conta que se apaga, para a seguir ao

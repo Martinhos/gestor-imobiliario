@@ -41,6 +41,7 @@ const ICONE_DOCS = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path 
 const ICONE_MENU = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
 const ICONE_FECHAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 // a chave de acesso do fundo da barra: a cabeça redonda e os dentes (o mesmo desenho do guião)
+const ICONE_AVISOS = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4zM10 21h4"/></svg>';
 const ICONE_CHAVE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></svg>';
 // a troca para o outro back office (KAN-553): duas setas, uma para cada lado
 const ICONE_TROCAR = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14M14 4l4 4-4 4M20 16H6M10 12l-4 4 4 4"/></svg>';
@@ -909,6 +910,16 @@ abbr[title]{text-decoration:none}
 .chave-txt{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:2px}
 .chave-txt .i-sm{vertical-align:-3px}
 .membro-cartao{margin-bottom:14px}
+/* os avisos (KAN-513): o cartão deste aparelho, o campo com o botão ao lado e uma linha por tipo, com as colunas dos dois caminhos */
+.av-este{display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+.av-campo{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.av-caixa{flex:1 1 200px;min-width:0}
+.av-botoes{display:flex;gap:8px}
+.av-tipo{display:flex;align-items:center;gap:4px;min-height:52px;padding:4px 12px 4px 18px;border-top:1px solid var(--line)}
+.av-nome{flex:1;min-width:0}
+.av-col{flex:none;width:66px;display:flex;justify-content:center}
+.av-topo{min-height:0;padding-bottom:8px;border-top:0;color:var(--muted);font-size:12.5px}
+@media(max-width:899px){.av-tipo{padding-left:14px;padding-right:6px}}
 .cargos-campo{border:0;margin:0;padding:0}
 .cargos-ops{display:flex;flex-wrap:wrap;gap:8px}
 .cargo-op{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border:1px solid var(--line2);border-radius:10px;background:var(--field);color:var(--ink);font-size:14px;cursor:pointer}
@@ -1030,7 +1041,8 @@ export function paginaEquipa(eu, opcoes) {
     <div class="eq-marca">${marcaDaEquipa(ambiente)}<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">${ICONE_FECHAR}</button></div>
     <nav class="eq-nav" id="nav" aria-label="Equipa"></nav>
     <div class="eq-fundo">
-      ${htmlDoOutro}<button type="button" class="nv" data-acao="ir" data-arg="chave">${ICONE_CHAVE}<span>A tua chave de acesso</span></button>
+      ${htmlDoOutro}<button type="button" class="nv" data-acao="ir" data-arg="avisos">${ICONE_AVISOS}<span>Avisos</span></button>
+      <button type="button" class="nv" data-acao="ir" data-arg="chave">${ICONE_CHAVE}<span>A tua chave de acesso</span></button>
       <a class="nv" href="/equipa/docs">${ICONE_DOCS}<span>Documentação</span></a>
       <div class="eq-quem">
         <div class="eq-quem-txt"><p class="eq-quem-nome">${escapar(eu.nome)}</p><p class="eq-quem-papel">${escapar(papeis.join(' · ') || 'sem papel')}</p></div>
@@ -1045,7 +1057,8 @@ export function paginaEquipa(eu, opcoes) {
   <dialog class="janela" id="dialogo" aria-labelledby="janelaTit"></dialog>
 <script type="application/json" id="dados-equipa">${paraScript({ eu: dados, ESTADOS, CATS, kanban })}</script>
 <script src="/equipa/guiao.js"></script>${kanban ? '\n<script src="/equipa/kanban.js"></script>' : ''}
-<script src="/equipa/objetivos.js"></script>${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app, opcoes && opcoes.appUrl)}`;
+<script src="/equipa/objetivos.js"></script>
+<script src="/equipa/avisos.js"></script>${htmlDoQa(eu, opcoes && opcoes.qa, opcoes && opcoes.app, opcoes && opcoes.appUrl)}`;
 
   return new Response(pagina(corpo, 'Equipa', kanban, true), {
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Security-Policy': CSP_ESTRITA },
@@ -1198,6 +1211,13 @@ export const GUIAO_ENTRADA = `/* A passagem da app de teste para o back office: 
     b.disabled = sim;
     b.textContent = sim ? 'À espera…' : b.getAttribute('data-texto');
   }
+  /* Entrou: o back office abre onde o endereço diz (/equipa#pedidos/…, o de
+     um aviso tocado com a sessão acabada), ou no princípio. Mudar só o que vem
+     depois do # não recarregava a página. */
+  function abrirOBackOffice() {
+    if (/^\/equipa\/?$/.test(location.pathname) && location.hash) location.reload();
+    else location.assign('/equipa');
+  }
   function entrar(b) {
     return enviarJson('/equipa/chave/opcoes').then(function (j) { return usarChaveDoAparelho(j.opcoes); })
       .then(function (r) { return enviarJson('/equipa/chave/entrar', { resposta: r }); });
@@ -1218,12 +1238,19 @@ export const GUIAO_ENTRADA = `/* A passagem da app de teste para o back office: 
         .then(function () { esperar(b, false); });
       return;
     }
-    (acao === 'entrar' ? entrar(b) : criar()).then(function () { location.assign('/equipa'); }, function (x) {
+    (acao === 'entrar' ? entrar(b) : criar()).then(abrirOBackOffice, function (x) {
       dizer('erro', erroDaChave(x));
       esperar(b, false);
     });
   });
 })();
+/* Um aviso tocado com esta página aberta (equipa-instalavel.js:GUIAO_DO_TRABALHADOR, KAN-513): o sítio fica no endereço, para depois de entrar. */
+if ('serviceWorker' in navigator && navigator.serviceWorker.addEventListener) {
+  navigator.serviceWorker.addEventListener('message', function (e) {
+    var h = /^\/equipa(#.*)$/.exec(String((e.data && e.data.abrir) || ''));
+    if (h && /^\/equipa\/?$/.test(location.pathname)) location.hash = h[1];
+  });
+}
 `;
 
 // As duas quebras de linha (U+2028 e U+2029) que o JSON deixa passar dentro de

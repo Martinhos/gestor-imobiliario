@@ -121,7 +121,7 @@ describe('KAN-484: a função que limpa', () => {
 });
 
 describe('KAN-484: o que os relatos e os limites deixam nos registos', () => {
-  const semBase = { DB: { prepare: () => ({ bind: () => ({ first: async () => null, run: async () => ({}) }), first: async () => null }) } };
+  const semBase = { DB: { prepare: () => ({ bind: () => ({ first: async () => null, run: async () => ({}) }), first: async () => null, all: async () => ({ results: [] }) }) } };
   const ctx = { waitUntil() {} };
 
   test('um erro do servidor leva a mensagem e o contexto limpos, e não diz de quem foi', async () => {
@@ -189,6 +189,7 @@ const VISTOS = new Set([
   "'FCM: envio falhou (' + " + SO_O_NOME + " + ')'",
   "'FCM: envio falhou (' + (r ? 'HTTP ' + r.status + codigoDoErro(j) : 'sem resposta') + ')'",
   "'FCM: a Google recusou a conta de serviço (HTTP ' + r.status + codigoDoErro(j) + ')'",
+  "'Web Push: o serviço recusou o envio (HTTP ' + Number(r.status) + ')'",
   "'mcp ' + m + ' ' + (ferramenta || '-') + ' ' + estado + ' ' + cliente",
 ]);
 const soTexto = (args) => /^(?:'(?:[^'\\]|\\.)*'[\s+,]*)+$/.test(args);

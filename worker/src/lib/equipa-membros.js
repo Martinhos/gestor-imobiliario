@@ -265,13 +265,19 @@ export async function chaveUsada(env, id, contador) {
     .bind(Number(contador) || 0, Date.now(), id).run();
 }
 
-/* Remove uma chave de um membro.
+/* Remove uma chave de um membro, e os avisos dos aparelhos que entraram com
+   ela (KAN-513): sem nenhuma chave, os de todos.
    Recebe: env; membroId; chaveId.
    Devolve: promessa de true quando havia essa chave desse membro. */
 export async function removerChave(env, membroId, chaveId) {
   const r = await env.DB.prepare('DELETE FROM equipa_chaves WHERE id = ? AND membro_id = ?')
     .bind(String(chaveId || ''), String(membroId || '')).run();
-  return !!(r.meta && r.meta.changes === 1);
+  if (!(r.meta && r.meta.changes === 1)) return false;
+  await env.DB.prepare(
+    `DELETE FROM equipa_aparelhos WHERE membro_id = ?1
+        AND (chave_id = ?2 OR NOT EXISTS (SELECT 1 FROM equipa_chaves WHERE membro_id = ?1))`
+  ).bind(String(membroId), String(chaveId)).run();
+  return true;
 }
 
 /* Muda os cargos de um membro. O último master não perde o cargo: tirar o
@@ -294,7 +300,7 @@ export async function mudarCargos(env, id, papeis) {
   return (await membroAtivo(env, id)) ? 'ultimo-master' : 'nao-existe';
 }
 
-/* Remove um membro: marca a linha e apaga as chaves e os convites dele. As
+/* Remove um membro: marca a linha e apaga as chaves, os convites e os avisos dele. As
    sessões caem no pedido seguinte (o getEquipa relê o membro). O último
    master não se remove, com a contagem na mesma instrução (mudarCargos).
    Recebe: env; id — o membro; porQuem — o id de equipa de quem remove.
@@ -311,6 +317,9 @@ export async function removerMembro(env, id, porQuem) {
   await env.DB.batch([
     env.DB.prepare('DELETE FROM equipa_chaves WHERE membro_id = ?').bind(id),
     env.DB.prepare('DELETE FROM equipa_convites WHERE membro_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM equipa_aparelhos WHERE membro_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM equipa_avisos WHERE membro_id = ?').bind(id),
+    env.DB.prepare('DELETE FROM equipa_avisos_email WHERE membro_id = ?').bind(id),
   ]);
   return 'ok';
 }

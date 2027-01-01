@@ -194,6 +194,8 @@ var ICONES = {
   grafico: '<path d="M4 19h16M5 15l4-4 3 3 6-7"/>',
   // a equipa: duas pessoas, uma à frente da outra
   equipa: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0M16 4.6a3.2 3.2 0 0 1 0 6.3M18 14.4a6 6 0 0 1 3 5.6"/>',
+  // os avisos: o sino
+  avisos: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.6 2H4.4zM10 21h4"/>',
   // a chave de acesso: a cabeça redonda e os dentes
   chave: '<circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/>',
 };
@@ -374,6 +376,8 @@ var SECCOES = [
   { id: 'equipa', nome: 'Equipa', icone: 'equipa', se: !!eu.master },
   // as tuas chaves de acesso: de todos; abre-se no fundo da barra (equipa-vista.js), fora dos grupos
   { id: 'chave', nome: 'A tua chave de acesso', icone: 'chave', se: true },
+  // os avisos de cada um (KAN-513, o /equipa/avisos.js): de todos, no mesmo sítio da barra
+  { id: 'avisos', nome: 'Avisos', icone: 'avisos', se: true },
 ];
 /* Os grupos da barra lateral e da gaveta, como os da app
    (web/app/navegacao.js:NAV_GROUPS): ao cimo, sem título, o Kanban (só no
@@ -645,8 +649,8 @@ function ir(s, resto) {
   if (!sec) { sec = SECCOES.filter(function (x) { return x.se; })[0] || null; resto = ''; }
   if (!sec) return;
   s = sec.id;
-  // a Operação, a Equipa e a tua chave não têm nada depois da barra: um resto lá não fica no endereço
-  resto = resto == null || s === 'operacao' || s === 'equipa' || s === 'chave' ? '' : String(resto);
+  // a Operação, a Equipa, a tua chave e os avisos não têm nada depois da barra: um resto lá não fica no endereço
+  resto = resto == null || s === 'operacao' || s === 'equipa' || s === 'chave' || s === 'avisos' ? '' : String(resto);
   fecharGaveta();
   nav(s);
   marcarEndereco(s, resto);
@@ -661,6 +665,7 @@ function ir(s, resto) {
   else if (s === 'rasto') verRastoEntrada(resto);
   else if (s === 'equipa') verEquipa();
   else if (s === 'chave') verChave();
+  else if (s === 'avisos') abrirAvisos();
 }
 /* O Kanban: o quadro é do /equipa/kanban.js (verKanban), que carrega depois
    do guião. Sem ele — o ficheiro não chegou — diz-se isso, com o Recarregar,
@@ -682,6 +687,15 @@ function abrirObjetivos(resto) {
   if (typeof verObjetivos === 'function') { verObjetivos(resto || ''); return; }
   el('conteudo').innerHTML = cabecalho('Objetivos', 'Os teus objetivos e os roadmaps para lá chegar.') +
     vazioHtml('Os objetivos não carregaram.', 'Falta o /equipa/objetivos.js nesta página. Recarrega; se continuar, avisa quem programa.',
+      '<button type="button" class="btn sm"' + comAcao('recarregar') + '>Recarregar</button>');
+}
+/* Os Avisos: a secção é do /equipa/avisos.js (verAvisos), que carrega depois
+   do guião. Sem ele, diz-se isso, com o Recarregar, como nos Objetivos.
+   Devolve: nada — abre a vista, ou pinta o vazio. */
+function abrirAvisos() {
+  if (typeof verAvisos === 'function') { verAvisos(); return; }
+  el('conteudo').innerHTML = cabecalho('Avisos', '') +
+    vazioHtml('Os avisos não carregaram.', 'Falta o /equipa/avisos.js nesta página. Recarrega; se continuar, avisa quem programa.',
       '<button type="button" class="btn sm"' + comAcao('recarregar') + '>Recarregar</button>');
 }
 // conta os que estão por tratar numa lista que não está à vista, para o crachá da barra

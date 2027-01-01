@@ -16,6 +16,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 import worker from '../worker/src/index.js';
 import { paginaEquipa, paginaEntrada } from '../worker/src/equipa-vista.js';
 import { GUIAO } from '../worker/src/equipa-guiao.js';
+import { GUIAO_DO_TRABALHADOR } from '../worker/src/equipa-instalavel.js';
 import { ambiente } from './lib/api.js';
 import { MASTER } from './lib/equipa.js';
 
@@ -74,7 +75,7 @@ describe('o manifest do back office', () => {
       for (const c of ['/equipa', '/equipa/', '/equipa/docs']) assert.ok(c.startsWith(m.scope), c + ' dentro do alcance');
       assert.equal(m.theme_color, '#161A23', 'a grafite do back office, a do theme-color das páginas');
       assert.equal(m.background_color, '#161A23');
-      assert.equal(m.serviceworker, undefined, 'sem service worker: nada fica em cache no aparelho');
+      assert.equal(m.serviceworker, undefined, 'o manifest não pede service worker: o dos avisos só se regista quando a pessoa os liga');
       const any = m.icons.filter((i) => i.purpose === 'any').map((i) => i.sizes);
       assert.ok(any.includes('192x192') && any.includes('512x512'), 'os dois tamanhos para instalar');
       assert.ok(m.icons.some((i) => i.purpose === 'maskable'), 'um maskable para o Android');
@@ -152,7 +153,8 @@ describe('as páginas do back office apontam para o manifest', () => {
     }
   });
 
-  test('o back office não regista service worker nenhum (nada de cache de dados da equipa no aparelho)', () => {
+  test('o único service worker é o dos avisos, e não guarda nem interceta nada (nada de cache de dados da equipa no aparelho)', () => {
     assert.doesNotMatch(GUIAO, /serviceWorker/);
+    assert.doesNotMatch(GUIAO_DO_TRABALHADOR, /['"]fetch['"]|caches|indexedDB|importScripts/);
   });
 });

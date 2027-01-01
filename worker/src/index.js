@@ -274,6 +274,13 @@ export default {
         } catch (e) {
           await registarOp(env, 'cartoes', false, String((e && e.message) || e));
         }
+        /* Os avisos da equipa (lib/avisos-equipa.js:rotinaDosAvisos, KAN-513,
+           que nunca lança): os emails que se juntaram e os prazos dos pedidos
+           sobre os dados pessoais. Só deixa linha quando fez alguma coisa ou
+           falhou. */
+        const { rotinaDosAvisos } = await import('./lib/avisos-equipa.js');
+        const av = await rotinaDosAvisos(env, event.scheduledTime || Date.now());
+        if (av.feitos || !av.ok) await registarOp(env, 'avisos-equipa', av.ok, av.detalhe);
         return;
       }
       let copiaOk = false;

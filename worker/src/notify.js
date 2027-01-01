@@ -1,8 +1,12 @@
 // Avisos para o Discord: um canal para quem programa (pedidos e erros) e
 // outro para quem opera (consumo da infraestrutura). Sem webhook configurado,
 // tudo isto não faz nada — a app funciona à mesma.
+// Ao lado vão os avisos nativos da equipa, no telemóvel e por email
+// (lib/avisos-equipa.js, KAN-513): os dois saem ao mesmo tempo, e a falha de um
+// não cala o outro. O Discord sai no KAN-516.
 
 import { enderecoDaEquipa } from './lib/endereco-unico.js';
+import { avisarEquipa, haQuemReceba } from './lib/avisos-equipa.js';
 
 /* A ligação do aviso ao pedido no back office, para o título do embed abrir
    logo o pedido ou o erro de que fala (KAN-219: o erro estava em Erros e o
@@ -147,33 +151,46 @@ function avisar(env, ctx, embed, components, canal, webhook, reserva) {
   return p;
 }
 
+// O Discord e a equipa ao mesmo tempo. O avisarEquipa nunca lança.
+// Recebe: env; ctx (pode vir nulo); discord — a promessa do aviso no Discord;
+// aviso (opcional) — { tipo, alvo } de lib/avisos-equipa.js:avisarEquipa; sem ele, só o Discord.
+// Devolve: Promise do que o Discord disser, depois de os dois acabarem.
+function comAEquipa(env, ctx, discord, aviso) {
+  if (!aviso) return discord;
+  const equipa = avisarEquipa(env, ctx, aviso);
+  return Promise.all([discord, equipa]).then(([chegou]) => chegou);
+}
+
 // Erros da app e do servidor, infraestrutura, segurança: quem constrói.
 // Recebe: env — o ambiente do worker; ctx — o contexto do pedido (pode vir nulo);
-// embed — o embed do Discord (objeto); components (opcional) — os botões.
-// Devolve: Promise de true/false — se o aviso chegou.
-export function notifyDev(env, ctx, embed, components) {
-  return avisar(env, ctx, embed, components, env.DISCORD_DEV_CHANNEL, env.DISCORD_DEV_WEBHOOK);
+// embed — o embed do Discord (objeto); components (opcional) — os botões; aviso
+// (opcional) — o mesmo aviso para a equipa ({ tipo, alvo }).
+// Devolve: Promise de true/false — se o aviso chegou ao Discord.
+export function notifyDev(env, ctx, embed, components, aviso) {
+  return comAEquipa(env, ctx, avisar(env, ctx, embed, components, env.DISCORD_DEV_CHANNEL, env.DISCORD_DEV_WEBHOOK), aviso);
 }
 
 // Pedidos contados por pessoas: quem fala com quem usa. Sem canal de suporte
 // configurado, vão para onde iam antes.
 // Recebe: env — o ambiente do worker; ctx — o contexto do pedido (pode vir nulo);
-// embed — o embed do Discord (objeto); components (opcional) — os botões.
-// Devolve: Promise de true/false — se o aviso chegou, ao suporte ou a quem programa.
-export function notifySuporte(env, ctx, embed, components) {
-  return avisar(env, ctx, embed, components,
+// embed — o embed do Discord (objeto); components (opcional) — os botões; aviso
+// (opcional) — o mesmo aviso para a equipa ({ tipo, alvo }).
+// Devolve: Promise de true/false — se o aviso chegou ao Discord, ao suporte ou a quem programa.
+export function notifySuporte(env, ctx, embed, components, aviso) {
+  return comAEquipa(env, ctx, avisar(env, ctx, embed, components,
     env.DISCORD_SUPORTE_CHANNEL, env.DISCORD_SUPORTE_WEBHOOK,
-    () => avisar(env, null, embed, components, env.DISCORD_DEV_CHANNEL, env.DISCORD_DEV_WEBHOOK));
+    () => avisar(env, null, embed, components, env.DISCORD_DEV_CHANNEL, env.DISCORD_DEV_WEBHOOK)), aviso);
 }
 
 // As sugestões das pessoas: quem as decide é quem opera (KAN-505). Sem canal
 // de administração configurado, vão para onde iam antes.
 // Recebe: env — o ambiente do worker; ctx — o contexto do pedido (pode vir nulo);
-// embed — o embed do Discord (objeto); components (opcional) — os botões.
-// Devolve: Promise de true/false — se o aviso chegou.
-export function notifyAdmin(env, ctx, embed, components) {
-  return avisar(env, ctx, embed, components, env.DISCORD_ADMIN_CHANNEL, env.DISCORD_ADMIN_WEBHOOK,
-    () => notifySuporte(env, null, embed, components));
+// embed — o embed do Discord (objeto); components (opcional) — os botões; aviso
+// (opcional) — o mesmo aviso para a equipa ({ tipo, alvo }).
+// Devolve: Promise de true/false — se o aviso chegou ao Discord.
+export function notifyAdmin(env, ctx, embed, components, aviso) {
+  return comAEquipa(env, ctx, avisar(env, ctx, embed, components, env.DISCORD_ADMIN_CHANNEL, env.DISCORD_ADMIN_WEBHOOK,
+    () => notifySuporte(env, null, embed, components)), aviso);
 }
 
 /* O que vai para o Discord é só o aviso (KAN-458, decisão do Martinho de
@@ -416,7 +433,7 @@ export async function usageFields(env) {
 export const LIMIAR_AVISO = 0.8;
 
 // A vigia em si (a razão de ser está no comentário acima): compara o consumo com os
-// tectos, avisa o canal de administração quando um passa o limiar — com @here a partir
+// tectos, avisa o canal de administração e a equipa quando um passa o limiar — com @here a partir
 // de 95% — e devolve quantos limites motivaram aviso, para o cron poder registar.
 // Recebe: env — o ambiente do worker (canal e webhook de administração, credenciais
 // da Cloudflare); ctx — o contexto do cron, para o waitUntil (pode vir nulo);
@@ -427,7 +444,7 @@ export const LIMIAR_AVISO = 0.8;
 // aviso e quais; motivo explica porque não houve avisos quando faltou canal ou dados.
 export async function watchLimits(env, ctx, usoPronto) {
   const canal = env.DISCORD_ADMIN_CHANNEL, url = env.DISCORD_ADMIN_WEBHOOK;
-  if (!canal && !url) return { avisados: 0, motivo: 'sem canal de administração' };
+  if (!canal && !url && !(await haQuemReceba(env, 'consumo'))) return { avisados: 0, motivo: 'sem canal de administração' };
 
   const uso = usoPronto !== undefined ? usoPronto : await cloudflareUsage(env);
   if (!uso) return { avisados: 0, motivo: 'sem dados de consumo' };
@@ -467,21 +484,32 @@ export async function watchLimits(env, ctx, usoPronto) {
     }
     return post(url, payload);
   })();
-  if (ctx && ctx.waitUntil) ctx.waitUntil(enviar); else await enviar;
+  const equipa = avisarEquipa(env, ctx, { tipo: 'consumo', alvo: apertados.length });
+  if (ctx && ctx.waitUntil) ctx.waitUntil(enviar); else await Promise.all([enviar, equipa]);
   return { avisados: apertados.length, limites: apertados.map((a) => a.nome) };
 }
 
 // O resumo diário: manda os campos de usageFields para o canal de administração, com a
-// cor a acompanhar o pior sinal encontrado (🔴 acima de 90%, ⚠️ acima de 70%). Devolve
-// true/false conforme chegou, ou null quando não há canal nem webhook configurados.
+// cor a acompanhar o pior sinal encontrado (🔴 acima de 90%, ⚠️ acima de 70%), e avisa a
+// equipa de que ele está na Operação. Devolve true/false conforme chegou por um dos
+// caminhos, ou null quando não há canal, webhook nem ninguém da equipa que o receba.
 // Recebe: env — o ambiente do worker (canal e webhook de administração); ctx — o
 // contexto do cron (aceite mas não usado: aqui espera-se com await).
-// Devolve: Promise de true/false conforme chegou, ou null sem canal nem webhook.
+// Devolve: Promise de true/false conforme chegou, ou null sem ninguém a quem o mandar.
 export async function dailyReport(env, ctx) {
   const url = env.DISCORD_ADMIN_WEBHOOK;
   const canal = env.DISCORD_ADMIN_CHANNEL;
-  if (!url && !canal) return null;   // nada configurado não é uma falha
+  const temEquipa = await haQuemReceba(env, 'resumo');
+  if (!url && !canal && !temEquipa) return null;   // nada configurado não é uma falha
+  const naEquipa = temEquipa ? avisarEquipa(env, null, { tipo: 'resumo' }) : Promise.resolve(0);
+  const noDiscord = url || canal ? await resumoNoDiscord(env, canal, url) : false;
+  return (await naEquipa) > 0 || noDiscord;   // diz se chegou: o batimento depende disto
+}
 
+// O resumo diário no canal de administração do Discord.
+// Recebe: env — o ambiente do worker; canal — o id do canal do bot; url — o webhook.
+// Devolve: Promise de true/false conforme chegou.
+async function resumoNoDiscord(env, canal, url) {
   const fields = await usageFields(env);
   let cor = 0x2f7d5b;
   fields.forEach((f) => {
@@ -500,7 +528,7 @@ export async function dailyReport(env, ctx) {
     const { postAsBot } = await import('./lib/bot.js');
     if (await postAsBot(env, canal, payload)) return true;
   }
-  return post(url, payload);   // diz se chegou: o batimento depende disto
+  return post(url, payload);
 }
 
 // API de análise da Cloudflare (GraphQL), uma pergunta por conjunto de dados.

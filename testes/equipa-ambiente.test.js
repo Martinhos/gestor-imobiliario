@@ -113,8 +113,8 @@ describe('a página do back office diz o ambiente (worker inteiro)', () => {
     assert.ok(l, 'a ligação no fundo da barra');
     assert.equal(l[1], 'https://equipa.rendorium.com/equipa');
     assert.equal(l[2], 'Abrir o back office de produção');
-    assert.match(html, /<div class="eq-fundo">\s*<a class="nv eq-outro"[\s\S]*?<\/a>\s*<button type="button" class="nv" data-acao="ir" data-arg="chave">/,
-      'por cima da tua chave de acesso');
+    assert.match(html, /<div class="eq-fundo">\s*<a class="nv eq-outro"[\s\S]*?<\/a>\s*<button type="button" class="nv" data-acao="ir" data-arg="avisos">[\s\S]*?<\/button>\s*<button type="button" class="nv" data-acao="ir" data-arg="chave">/,
+      'por cima dos avisos e da tua chave de acesso');
   });
 
   test('no dev, quem só é dev: o selo, sem ligação (não entra na produção)', async () => {

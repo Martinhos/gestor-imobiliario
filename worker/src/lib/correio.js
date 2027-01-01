@@ -458,6 +458,60 @@ export async function emailRecuperarEquipa(env, para, ligacao) {
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
+/* Um aviso da equipa por email (KAN-513): o título, uma frase e o botão que
+   abre o back office no sítio certo. O texto vem feito de
+   lib/avisos-equipa.js, que só lhe põe o tipo e o número do pedido.
+   Recebe: a — { titulo, texto, ligacao (o URL completo) }.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaAvisoDaEquipa(a) {
+  const rodape = 'Recebes este email porque o ligaste em «Avisos», no back office. É lá que escolhes o que recebes.';
+  return {
+    assunto: a.titulo,
+    texto: textoDoEmail([a.titulo, a.texto, 'Abrir no back office: ' + a.ligacao, rodape]),
+    html: molde({
+      assunto: a.titulo,
+      titulo: a.titulo,
+      blocos: [paragrafo(escaparHtml(a.texto), 'num'), botao(a.ligacao, 'Abrir no back office')],
+      rodape,
+    }),
+  };
+}
+
+// Um aviso da equipa (a cartaAvisoDaEquipa), enviado do no-reply.
+// Recebe: env — o ambiente do worker; para — o email confirmado do membro; a — o aviso.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailAvisoDaEquipa(env, para, a) {
+  const c = cartaAvisoDaEquipa(a);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
+/* O código que confirma o email dos avisos da equipa (KAN-513).
+   Recebe: codigo — os 6 algarismos.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaCodigoDosAvisos(codigo) {
+  const titulo = 'Confirma o email dos avisos';
+  const pedido = 'Escreve este código em «Avisos», no back office. Vale 10 minutos.';
+  const ignora = 'Se não pediste isto, ignora este email: sem o código, este endereço não recebe avisos.';
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, pedido, codigo, ignora]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [paragrafo(escaparHtml(pedido)), paragrafo('<strong>' + escaparHtml(codigo) + '</strong>', 'num')],
+      rodape: ignora,
+    }),
+  };
+}
+
+// O código do email dos avisos (a cartaCodigoDosAvisos), enviado do no-reply.
+// Recebe: env — o ambiente do worker; para — o endereço por confirmar; codigo — os 6 algarismos.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailCodigoDosAvisos(env, para, codigo) {
+  const c = cartaCodigoDosAvisos(codigo);
+  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
 /* O email «Confirma o teu email», no molde do repor: o botão com a ligação,
    a ligação por extenso por baixo para quem a tiver de copiar, a validade
    (7 dias, a mesma janela em que a conta funciona sem confirmar) e, à parte, o

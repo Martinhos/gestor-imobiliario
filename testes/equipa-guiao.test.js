@@ -120,8 +120,8 @@ describe('o back office na linguagem nova', () => {
     assert.match(html, /<button type="button" class="eq-fecha" aria-label="Fechar o menu" data-acao="fecharGaveta">/);
     assert.match(html, /<div class="eq-veu" aria-hidden="true" data-acao="fecharGaveta"><\/div>/);
     // o fundo pegado: a Documentação e quem está, com o Sair
-    assert.match(html, /<div class="eq-fundo">\s*<button type="button" class="nv" data-acao="ir" data-arg="chave">[\s\S]*?<span>A tua chave de acesso<\/span><\/button>\s*<a class="nv" href="\/equipa\/docs">/,
-      'a tua chave de acesso (KAN-514), por cima da Documentação');
+    assert.match(html, /<div class="eq-fundo">\s*<button type="button" class="nv" data-acao="ir" data-arg="avisos">[\s\S]*?<span>Avisos<\/span><\/button>\s*<button type="button" class="nv" data-acao="ir" data-arg="chave">[\s\S]*?<span>A tua chave de acesso<\/span><\/button>\s*<a class="nv" href="\/equipa\/docs">/,
+      'os avisos (KAN-513) e a tua chave de acesso (KAN-514), por cima da Documentação');
     assert.match(html, /<button type="button" class="eq-sair" data-acao="sair">Sair<\/button>/);
     assert.match(html, /<nav class="eq-barra" id="tabbar" aria-label="Atalhos da equipa"><\/nav>/, 'e a barra de baixo do telemóvel');
     assert.match(html, /<dialog class="janela" id="dialogo" aria-labelledby="janelaTit">/);

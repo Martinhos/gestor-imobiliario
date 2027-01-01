@@ -87,6 +87,9 @@ export const LIMITES = {
   'eqrecd:': { o: 'emails de recuperação do master num dia', quem: 'nenhum' },
   // as chaves que alguém da equipa adiciona com sessão: 'eqchave:equipa:' e o id do membro (ou o do Discord, no arranque)
   'eqchave:': { o: 'chaves de acesso adicionadas', quem: 'conta' },
+  // os avisos da equipa (rotas/avisos-equipa.js, KAN-513): 'equipa:' e o id do membro
+  'eqaviso:': { o: 'avisos de teste da equipa pedidos', quem: 'conta' },
+  'eqcodigo:': { o: 'códigos do email dos avisos da equipa pedidos', quem: 'conta' },
 };
 
 /* O ticket que um limite atingido abre: a mensagem, estável por limite e por
@@ -165,13 +168,13 @@ export const ESPERA_DO_AVISO_MS = 2000;
    por esperar morre com a resposta: por isso espera-se, mas nunca mais do que
    ESPERA_DO_AVISO_MS — um Discord lento não segura o 429. Nunca lança.
    Recebe: env — o ambiente do worker (canal ou webhook de quem programa);
-   embed — o de limiteEmbed.
+   embed — o de limiteEmbed; id — o do ticket, para o aviso à equipa.
    Devolve: promessa de nada — o aviso seguiu, falhou ou demorou de mais. */
-async function avisarDoLimite(env, embed) {
+async function avisarDoLimite(env, embed, id) {
   let relogio;
   try {
     await Promise.race([
-      Promise.resolve(notifyDev(env, null, embed)).catch(() => false),
+      Promise.resolve(notifyDev(env, null, embed, undefined, { tipo: 'seguranca', alvo: id })).catch(() => false),
       new Promise((pronto) => { relogio = setTimeout(pronto, ESPERA_DO_AVISO_MS); }),
     ]);
   } catch (e) { /* um aviso que falha não muda o 429 */ }
@@ -188,7 +191,7 @@ async function avisarDoLimite(env, embed) {
    se decidir de novo: o que se decidiu da outra vez já foi feito, ou era um
    falso alarme. Sem conta, o dono é a conta do sistema (CONTA_SISTEMA de
    lib/relatos.js, criada aqui se ainda não existir, como lá). Abrir e
-   reabrir avisam quem programa no Discord (avisarDoLimite); somar a um
+   reabrir avisam quem programa no Discord e a equipa (avisarDoLimite); somar a um
    aberto não avisa — o ticket já está na fila. Nunca lança.
    Recebe: env — o ambiente do worker (D1 em env.DB); key — a chave; limit,
    windowSec — o limite e a janela; t — o instante da recusa (ms); fim —
@@ -237,7 +240,7 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
   } catch (e) { /* um relato que falha não muda o 429 */ }
   if (aviso) {
     // ao Discord só o que o limite conta, se era de uma conta e o número (KAN-458): a conta e o IP ficam no ticket
-    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { o: rotuloDoLimite(key), user_id: r.userId, created_at: t }), env));
+    await avisarDoLimite(env, limiteEmbed(Object.assign(aviso, { o: rotuloDoLimite(key), user_id: r.userId, created_at: t }), env), aviso.id);
   }
 }
 

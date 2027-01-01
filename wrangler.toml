@@ -155,6 +155,8 @@ EQUIPA_HOST = "equipa.rendorium.com"
 #   EQUIPA_RECUPERACAO_EMAIL · o endereço fixo para onde vai a ligação de
 #                              recuperação do master do back office
 #                              (worker/src/equipa-chaves.js); no dev, o _DEV
+#   VAPID_CHAVES           · o par que assina os avisos da equipa no telemóvel
+#                              (scripts/gerar-vapid.mjs); no dev, o _DEV
 #
 # A entrada da equipa com chave de acesso (KAN-514) usa a biblioteca
 # @simplewebauthn/server, que só precisa do WebCrypto dos Workers: não há

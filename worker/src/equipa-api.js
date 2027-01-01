@@ -731,6 +731,11 @@ export async function rotasEquipaApi(c) {
     const { rotasIncidenteDaEquipa } = await import('./equipa-incidente.js');
     return rotasIncidenteDaEquipa(c);
   }
+  // os avisos de cada pessoa da equipa, no telemóvel e por email (KAN-513)
+  if (path === '/api/equipa/avisos' || path.startsWith('/api/equipa/avisos/')) {
+    const { rotasAvisos } = await import('./rotas/avisos-equipa.js');
+    return (await rotasAvisos(c)) || err(404, 'Rota desconhecida.');
+  }
   const cats = categoriasDe(eu);
   if (!cats.length) return err(403, 'O teu papel não vê pedidos.');
 

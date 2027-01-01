@@ -49,6 +49,8 @@ const RECURSOS = {
   // os objetivos e os roadmaps (equipa-objetivos.js): como o kanban, só pedidos fora de produção
   '/equipa/objetivos.css': { tipo: CSS, texto: async () => (await import('./equipa-objetivos.js')).CSS_OBJETIVOS },
   '/equipa/objetivos.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-objetivos.js')).GUIAO_OBJETIVOS },
+  // os avisos da equipa (equipa-avisos.js, KAN-513), nos dois ambientes
+  '/equipa/avisos.js': { tipo: JS, sessao: true, texto: async () => (await import('./equipa-avisos.js')).GUIAO_AVISOS },
   '/equipa/docs.css': { tipo: CSS, sessao: true, texto: async () => (await import('./docs-vista.js')).CSS_DOCS },
   '/equipa/docs.js': { tipo: JS, sessao: true, texto: async () => (await import('./docs-vista.js')).GUIAO_DOCS },
 };

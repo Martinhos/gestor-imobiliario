@@ -146,6 +146,7 @@ export const FONTES_FIXAS = [
 export const ROTAS_SO_DO_BACK_OFFICE = {
   'kanban.js': 'o kanban da equipa, em /api/equipa/kanban (equipa-api.js)',
   'objetivos.js': 'os objetivos da equipa, em /api/equipa/objetivos (equipa-api.js)',
+  'avisos-equipa.js': 'os avisos da equipa, em /api/equipa/avisos (equipa-api.js), e o deploy que falhou, com a assinatura dele (equipa.js)',
 };
 
 /* As condições que não são uma rota: um prefixo que só diz «este ficheiro»,
@@ -1448,7 +1449,7 @@ MATRIZ.push({
 export function caminhosDaEquipa() {
   const fich = ['worker/src/index.js', 'worker/src/equipa.js', 'worker/src/equipa-api.js', 'worker/src/equipa-chaves.js',
     'worker/src/rotas/kanban.js',
-    'worker/src/rotas/objetivos.js', 'worker/src/rotas/qa.js', 'worker/src/rotas/modelos.js'];
+    'worker/src/rotas/objetivos.js', 'worker/src/rotas/avisos-equipa.js', 'worker/src/rotas/qa.js', 'worker/src/rotas/modelos.js'];
   const out = new Set();
   for (const f of fich) {
     for (const mm of lerFonte(f).matchAll(/'(\/api\/equipa[^'?]*)/g)) {

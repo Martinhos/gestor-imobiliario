@@ -7,6 +7,7 @@ import { respostaDoAnexo } from './kanban.js';
 import { auditar } from '../lib/auditoria.js';
 import { direitoDe, criarPedidoDeDados, diaDoPrazo, dadosDoPedido, reabrirPrazo } from '../lib/pedidos-de-dados.js';
 import { copiaParaDescarregar } from '../lib/copia-dos-dados.js';
+import { avisarEquipa } from '../lib/avisos-equipa.js';
 
 // até quantos dias depois de concluído a pessoa pode dizer que um pedido não ficou resolvido
 export const DIAS_PARA_REABRIR = 30;
@@ -61,8 +62,9 @@ export async function rotasTickets(c) {
     }
     const { ticketButtons } = await import('../discord.js');
     // uma ajuda é trabalho de suporte e uma sugestão é do admin (KAN-505); ao
-    // Discord vai só o número e a ligação ao back office (KAN-458)
-    (kind === 'sugestao' ? notifyAdmin : notifySuporte)(env, ctx, ticketEmbed(row, env), ticketButtons(id));
+    // Discord e à equipa vai só o número e a ligação ao back office (KAN-458, KAN-513)
+    (kind === 'sugestao' ? notifyAdmin : notifySuporte)(env, ctx, ticketEmbed(row, env), ticketButtons(id),
+      { tipo: kind === 'sugestao' ? 'sugestao' : 'pedido', alvo: id });
     // quem escreveu fica logo com o número na caixa de correio — o mesmo
     // que o suporte vai citar quando responder
     if (me.email) {
@@ -116,7 +118,7 @@ export async function rotasTickets(c) {
     if (!(await rateLimit(env, 'tkm:' + me.id, 10, 3600))) {
       return err(429, 'Já enviaste várias mensagens seguidas. Espera um pouco.');
     }
-    return escreverNoPedido(env, me.id, seg[2], await body(request));
+    return escreverNoPedido(env, ctx, me.id, seg[2], await body(request));
   }
 }
 
@@ -135,7 +137,7 @@ function idDoEnvio(v) {
 /* Um pedido sobre os dados pessoais: uma cópia, corrigir, apagar ou opor-se
    (lib/pedidos-de-dados.js:DIREITOS). Conta para o mesmo travão dos outros
    pedidos. Não avisa o Discord: a equipa vê-o no back office, com a
-   data-limite.
+   data-limite, e recebe o aviso dela (lib/avisos-equipa.js).
    Recebe: c — o contexto do pedido; o corpo é { direito, texto, context }.
    Devolve: promessa da Response: 201 com { ok, id }; 400 sem um direito da
    lista ou sem a explicação que ele pede; 409 com um igual por concluir. */
@@ -150,6 +152,8 @@ async function pedirDados({ env, request, ctx, me }) {
   if (!row) return json({ error: 'Já tens um pedido igual por concluir. Abre-o e acrescenta lá o que falta.', erro: 'ja-ha' }, 409);
   // o pedido já está feito: uma auditoria que falhe não o desfaz. Só o direito e o prazo, sem o que a pessoa escreveu
   await auditar(env, { discordId: me.id, nome: me.name || '', papeis: ['utilizador'] }, 'dados.pedir', row.id, b.direito + ' · até ' + diaDoPrazo(row.prazo));
+  const aviso = avisarEquipa(env, ctx, { tipo: 'dados', alvo: row.id });
+  if (!(ctx && ctx.waitUntil)) await aviso;
   if (me.email) {
     const { emailPedidoRecebido } = await import('../lib/correio.js');
     const envio = emailPedidoRecebido(env, me.email, row.id, row.subject);
@@ -234,7 +238,7 @@ function fimDoDiaEmLisboa(ms, dias) {
    Devolve: promessa da Response: 201 com { ok, tickets, marca }; 404 num
    pedido que não é desta conta (ou que é um erro); 400 sem texto ou com texto
    a mais; 409 com { error, erro: 'concluido', 'prazo', 'mudou' ou 'capturas' }. */
-async function escreverNoPedido(env, uid, id, b) {
+async function escreverNoPedido(env, ctx, uid, id, b) {
   const texto = String((b && b.texto) || '').trim();
   const ler = () => env.DB.prepare(
     "SELECT * FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'"
@@ -274,6 +278,8 @@ async function escreverNoPedido(env, uid, id, b) {
     const ultimo = feito[feito.length - 1];
     if (ultimo && ultimo.meta && ultimo.meta.changes >= 1) {
       if (concluido && t.kind === 'dados') await registarPrazoNovo(env, uid, id);
+      const aviso = avisarEquipa(env, ctx, { tipo: 'mensagem', alvo: id, kind: t.kind });
+      if (!(ctx && ctx.waitUntil)) await aviso;
       return feita();
     }
     t = await ler();

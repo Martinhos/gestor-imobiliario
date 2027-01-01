@@ -460,7 +460,7 @@ const eMaster = (eu) => ((eu.papeis || [eu.papel]).indexOf('master') > -1);
    Discord, o membro ligado a essa pessoa (depois do arranque).
    Recebe: env; eu — a sessão de equipa.
    Devolve: promessa da linha, ou de null. */
-async function membroDaSessao(env, eu) {
+export async function membroDaSessao(env, eu) {
   if (eu.origem === 'chave') return membroAtivo(env, eu.membroId);
   return membroDoDiscord(env, eu.discordId);
 }

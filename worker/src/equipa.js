@@ -40,6 +40,7 @@ import { papeisDe, papeisDoAmbiente, entraNoAmbiente, recusaDoAmbiente, nomeDoPa
 import { cargosDoMembro } from './lib/bot.js';
 import { caminhoDaEquipa, hostDaEquipa, origemDaApp, origemDaEquipa } from './lib/endereco-unico.js';
 import { estadoDaSessao, cargosDaLinha, idDeEquipa, seguirABase } from './lib/equipa-membros.js';
+import { largarAparelhosDaSessao } from './lib/avisos-equipa.js';
 
 const BILHETE_TTL = 300;          // 5 minutos para usar a ligação
 const SESSAO_TTL = 8 * 3600;      // 8 horas de sessão, um dia de trabalho
@@ -338,6 +339,8 @@ async function largarSessao(env, token, s, papeis, razao) {
   verificadas.delete(token);
   await env.SESSIONS.delete('equipa:' + token);
   await auditar(env, { discordId: s.discordId, nome: s.nome, papeis }, 'equipa.sair', null, razao);
+  // o aparelho que esta sessão ligou deixa de receber os avisos da equipa (KAN-513)
+  await largarAparelhosDaSessao(env, token);
   // as vistas só de leitura que esta pessoa tinha abertas fecham com a sessão (leitura.js, KAN-527)
   const { fecharVistasDeQuem } = await import('./lib/sessao-leitura.js');
   await fecharVistasDeQuem(env, s.discordId, 'a sessão de equipa de quem a abriu terminou: ' + razao);
@@ -639,6 +642,12 @@ export async function rotasEquipa(c) {
     if (r) return r;
   }
 
+  // o deploy que falhou, dito pelo GitHub: sem sessão, com a assinatura dele (KAN-513)
+  if (path === '/api/equipa/deploy-falhou') {
+    const { rotaDoDeploy } = await import('./rotas/avisos-equipa.js');
+    return rotaDoDeploy(c);
+  }
+
   /* Abrir a ligação mostra uma página com um botão; não entra logo.
 
      Abrir era o que entrava, e isso fazia de um GET uma coisa destrutiva.
@@ -733,6 +742,8 @@ export async function rotasEquipa(c) {
     const e = await getEquipa(env, request);
     if (e) {
       await env.SESSIONS.delete('equipa:' + e.token);
+      // quem sai deixa de receber os avisos da equipa neste aparelho (KAN-513)
+      await largarAparelhosDaSessao(env, e.token);
       // as vistas só de leitura abertas por quem sai fecham também (leitura.js, KAN-527)
       const { fecharVistasDeQuem } = await import('./lib/sessao-leitura.js');
       await fecharVistasDeQuem(env, e.discordId, 'quem a abriu saiu do back office');

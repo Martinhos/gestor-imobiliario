@@ -634,6 +634,10 @@ jobs:
           # endereço não entra nele; o do dev manda no dev, como no DISCORD_MASTER
           EQUIPA_RECUPERACAO_EMAIL: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL }}
           EQUIPA_RECUPERACAO_EMAIL_DEV: ${{ secrets.EQUIPA_RECUPERACAO_EMAIL_DEV }}
+          # o par de chaves dos avisos da equipa no telemóvel (worker/src/lib/web-push.js,
+          # KAN-513): cada ambiente o seu, feito com o scripts/gerar-vapid.mjs
+          VAPID_CHAVES: ${{ secrets.VAPID_CHAVES }}
+          VAPID_CHAVES_DEV: ${{ secrets.VAPID_CHAVES_DEV }}
           CF_EMAIL_TOKEN: ${{ secrets.CF_EMAIL_TOKEN }}
           DESTINO_CORREIO_TESTE: ${{ secrets.DESTINO_CORREIO_TESTE }}
           CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
@@ -715,6 +719,13 @@ jobs:
             put PASS_PEPPER "$PASS_PEPPER"
           else
             put PASS_PEPPER ""
+          fi
+          # Os avisos da equipa: no dev, só com o par do dev. Com o de
+          # produção, o worker de dev podia escrever aos aparelhos dela.
+          if [ -n "$IS_PROD" ]; then
+            put VAPID_CHAVES "$VAPID_CHAVES"
+          else
+            put VAPID_CHAVES ""
           fi
 
       # O deploy por versões (KAN-475, scripts/taxa-de-erro.mjs). A versão nova
@@ -910,3 +921,13 @@ jobs:
               body: JSON.stringify(corpo),
             }).then((r) => console.log("aviso enviado: " + r.status));
           '
+
+      # O mesmo, à equipa no telemóvel (KAN-513): é o back office que o manda a
+      # quem o ligou. Ao lado do Discord até ele sair, e um não depende do outro.
+      - name: Avisar a equipa no telemóvel se isto falhou
+        if: failure()
+        continue-on-error: true
+        env:
+          TESTE_CHAVE: ${{ secrets.TESTE_CHAVE }}
+          EQUIPA: ${{ env.IS_PROD && 'equipa.rendorium.com' || 'equipa-dev.rendorium.com' }}
+        run: node scripts/avisar-deploy.mjs "$EQUIPA" "$GITHUB_RUN_NUMBER"

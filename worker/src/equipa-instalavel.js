@@ -9,9 +9,11 @@
    Vivem debaixo do /equipa/: no host da app, a porta da equipa manda esse
    caminho para o host da equipa (equipa.js:portaDaEquipa), por isso só o host
    da equipa os serve. Servem-se sem sessão: quem ainda não entrou instala a
-   partir da página de entrada. Não há service worker: o Chrome de hoje
-   instala sem ele, e o back office não guarda nada no aparelho — não funciona
-   sem rede, e uma cache das páginas levava dados da equipa.
+   partir da página de entrada. O Chrome de hoje instala sem service worker, e
+   o único que há é o dos avisos (GUIAO_DO_TRABALHADOR, KAN-513), que só se
+   regista quando a pessoa os liga: não tem fetch nem cache. O back office não
+   guarda nada no aparelho — não funciona sem rede, e uma cache das páginas
+   levava dados da equipa.
 
    O alcance (scope) e o início são o /equipa, sem a barra: é para onde vão a
    entrada (equipa.js, depois do POST /equipa/entrar), o «Voltar ao back
@@ -52,15 +54,53 @@ export function manifestDaEquipa(env) {
   };
 }
 
-/* Os caminhos que este módulo serve: o manifest e um por ícone. */
-export const CAMINHOS_INSTALAVEIS = [CAMINHO_DO_MANIFEST, ...ICONES.map((i) => '/equipa/' + i.nome)];
+// Onde está o service worker dos avisos (equipa-avisos.js regista-o): o alcance dele é o /equipa/, e não toca no sw.js da app.
+export const CAMINHO_DO_TRABALHADOR = '/equipa/avisos-sw.js';
 
-/* Serve o manifest ou um ícone do back office, se o caminho for de um. Sem
+/* O service worker dos avisos da equipa (KAN-513). Mostra o aviso que o
+   servidor mandou e, ao tocar-lhe, abre o sítio certo: na janela do back
+   office que já está aberta, que o recebe por mensagem (a página é o /equipa,
+   fora do alcance dele, e o browser não o deixa navegá-la), ou numa nova.
+   Com a sessão acabada, a página aberta é a de entrada, que guarda o sítio.
+   Só abre caminhos do /equipa. Não guarda nem interceta nenhum pedido. */
+export const GUIAO_DO_TRABALHADOR = String.raw`/* Os avisos da equipa do Rendorium. */
+self.addEventListener('install', function () { self.skipWaiting(); });
+
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = (e.data && e.data.json()) || {}; } catch (x) { /* um aviso sem corpo mostra-se na mesma */ }
+  var marca = String(d.marca || '').slice(0, 64);
+  e.waitUntil(self.registration.showNotification(String(d.titulo || 'Rendorium Equipa').slice(0, 120), {
+    body: String(d.texto || '').slice(0, 200), lang: 'pt-PT', icon: '/equipa/icone-192.png',
+    tag: marca, renotify: marca !== '', data: { caminho: String(d.caminho || '') },
+  }));
+});
+
+/* O caminho de um aviso, só se é do back office.
+   Recebe: v — o que veio no aviso.
+   Devolve: '/equipa', com o resto depois do #. */
+function caminhoDoAviso(v) { return /^\/equipa(#[^\s]*)?$/.test(v) ? v : '/equipa'; }
+
+self.addEventListener('notificationclick', function (e) {
+  var caminho = caminhoDoAviso(String((e.notification.data && e.notification.data.caminho) || ''));
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (janelas) {
+    var j = janelas.filter(function (x) { return /^\/equipa\/?$/.test(new URL(x.url).pathname); })[0];
+    if (!j) return self.clients.openWindow(caminho);
+    return j.focus().then(function (f) { (f || j).postMessage({ abrir: caminho }); }, function () { return self.clients.openWindow(caminho); });
+  }));
+});
+`;
+
+/* Os caminhos que este módulo serve: o manifest, o service worker dos avisos e um por ícone. */
+export const CAMINHOS_INSTALAVEIS = [CAMINHO_DO_MANIFEST, CAMINHO_DO_TRABALHADOR, ...ICONES.map((i) => '/equipa/' + i.nome)];
+
+/* Serve o manifest, o service worker ou um ícone do back office, se o caminho for de um. Sem
    sessão, e revalidados sempre (um ícone novo chega logo a quem instala).
    Recebe: env — o ambiente do worker; caminho — o pathname do pedido;
    metodo — o método HTTP.
-   Devolve: promessa de uma Response — o manifest (application/manifest+json)
-   ou o PNG do ambiente, 405 para outro método que não GET ou HEAD —, ou de
+   Devolve: promessa de uma Response — o manifest (application/manifest+json),
+   o service worker (text/javascript) ou o PNG do ambiente, 405 para outro método que não GET ou HEAD —, ou de
    null quando o caminho não é deste módulo. */
 export async function recursoInstalavel(env, caminho, metodo) {
   if (CAMINHOS_INSTALAVEIS.indexOf(caminho) < 0) return null;
@@ -74,6 +114,9 @@ export async function recursoInstalavel(env, caminho, metodo) {
   if (caminho === CAMINHO_DO_MANIFEST) {
     corpo = JSON.stringify(manifestDaEquipa(env), null, 2) + '\n';
     tipo = 'application/manifest+json; charset=utf-8';
+  } else if (caminho === CAMINHO_DO_TRABALHADOR) {
+    corpo = GUIAO_DO_TRABALHADOR;
+    tipo = 'text/javascript; charset=utf-8';
   } else {
     const { PNG: BYTES } = await import('./equipa-icones/png.js');
     const b64 = BYTES[env && env.ENV_NAME ? 'dev' : 'producao'][caminho.slice('/equipa/'.length)];
