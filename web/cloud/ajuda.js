@@ -551,7 +551,7 @@ function capturasDaJanela(L, qual) {
   L.aoFechar = function (origem) {
     if (c.aEnviar) return;
     // quem fecha por decisão larga o texto; uma sessão que acaba, ou uma janela em que não se mexeu, não
-    if (CW.user && (!origem || porGuardar(L))) rascunhoGuardar(qual, null);
+    if (CW.user && !c.ficaOTexto && (!origem || porGuardar(L))) { rascunhoGuardar(qual, null); if (origem) rascunhoGuardar('dados', null); }
     capturasLargar(c);
   };
   return c;
@@ -562,7 +562,7 @@ function capturasDaJanela(L, qual) {
    o confirmar: se a sessão acabar a meio, a janela volta a abrir com ele. É
    por conta, como as listas de tarefas por guardar (app/tarefas.js:tfRascChave):
    'gi_aj_rascunhos:<conta>' → { 'novo' | 'erro:<id do erro>' | 'pedido:<id>':
-   { id, oQue, kind, assunto, texto, capturas, t } }. As capturas não ficam, só
+   { id, oQue, kind, assunto, texto, capturas, t }, 'dados': { direito, texto, t } }. As capturas não ficam, só
    quantas eram. Sai com o «não, apagar os dados daqui» (nucleo.js:apagarDadosDoAparelho). */
 var AJ_RASCUNHOS = 'gi_aj_rascunhos:', AJ_RASCUNHO_DIAS = 30;
 
@@ -1173,7 +1173,22 @@ CW.dadosEscolher = function (k) {
 /* Fecha a janela e abre a página das Definições onde se faz já o que se ia pedir.
    Recebe: p — a página ('dados', 'cloud' ou 'comunicacoes').
    Devolve: nada. */
-CW.dadosIr = function (p) { closeModal(); abrirDefinicoes(p); };
+CW.dadosIr = function (p) { ficaPorEnviar(CW._tkDireito, val('tk_dt').trim()); closeModal(); abrirDefinicoes(p); };
+
+/* A janela vai fechar por «Os meus dados»: o que estiver escrito no outro
+   formulário fica por enviar, e volta quando ela se abrir (rascunhoDoPedido).
+   As capturas não ficam, só quantas eram, como no envio (enviarComCapturas).
+   Recebe: direito, texto — os de «Os meus dados», também por enviar ('' depois
+   de enviado).
+   Devolve: nada. */
+function ficaPorEnviar(direito, texto) {
+  var c = CW._tkCapturas && CW._tkCapturas.estado, s = val('tk_s').trim(), b = val('tk_b').trim();
+  rascunhoGuardar('dados', texto ? { direito: direito, texto: texto, t: Date.now() } : null);
+  if (!c) return;
+  c.ficaOTexto = true;
+  // com o id do envio que já havia: se ele chegou e a resposta se perdeu, repeti-lo não o grava outra vez
+  rascunhoGuardar(c.qual, s || b ? { id: c.envio ? c.envio.id : uid(), oQue: c.envio ? c.envio.oQue : '', kind: CW._tkTipo, assunto: s, texto: b, capturas: c.itens.length, t: Date.now() } : null);
+}
 
 /* Envia o pedido sobre os dados pessoais (rotas/tickets.js:pedirDados). O que
    falta diz-se junto do campo; o erro do servidor fica escrito na janela.
@@ -1185,14 +1200,21 @@ CW.dadosEnviar = function () {
   var texto = val('tk_dt').trim();
   if (d.falta && !texto) return falhaCampo('tk_dt', d.falta);
   b.disabled = true;
+  ficaPorEnviar(k, texto);
   api('POST', '/api/tickets/dados', { direito: k, texto: texto, context: 'v' + (typeof VERSAO !== 'undefined' ? VERSAO : '?') + ' · ' + (navigator.userAgent || '').slice(0, 120) })
     .then(function () {
+      rascunhoGuardar('dados', null);
       fecharEnviada(L);
       CW.tickets = null;
       loadTickets();
       toast('Enviado. Podes acompanhar aqui em Ajuda e sugestões.');
     })
-    .catch(function (err) { b.disabled = false; e.textContent = err.message || 'Não foi possível enviar.'; });
+    .catch(function (err) {
+      if (L && L.capturas) L.capturas.ficaOTexto = false;
+      b.disabled = false; e.textContent = err.message || 'Não foi possível enviar.';
+      // a janela fechou a meio: o erro escrito nela já ninguém o vê
+      if (L && modalStack.indexOf(L) < 0) toast(err.message || 'Não foi possível enviar.');
+    });
 };
 
 /* Abre a janela «Novo pedido» (o canvas M-NovoPedido): o tipo num
@@ -1223,7 +1245,7 @@ CW.newTicket = function (kind, de) {
   var opcao = function (k, rotulo) {
     return '<button type="button" role="radio" aria-checked="' + (k === kind) + '" data-tk="' + k + '" data-toca="rascunho" data-click="CW.ticketTipo(\'' + k + '\')">' + rotulo + '</button>';
   };
-  // o aviso do texto por enviar vai com o formulário dele: «Os meus dados» não tem rascunho
+  // o aviso do texto por enviar vai com o formulário dele: «Os meus dados» tem o seu (ticketTipo)
   var body = '<div class="form tk-form">' + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
     '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + (erro ? '' : opcao('dados', 'Os meus dados')) + '</div>' +
     '<div id="tk_dados" class="tk-dados" hidden></div><div id="tk_geral" class="tk-dados">' + avisoDoRascunho(r) +
@@ -1260,7 +1282,11 @@ CW.ticketTipo = function (kind) {
   var dados = kind === 'dados', escolhido = dados ? 'dados' : kind === 'sugestao' ? 'sugestao' : 'problema';
   var geral = document.getElementById('tk_geral'), outro = document.getElementById('tk_dados'), enviar = document.getElementById('tk_enviar');
   if (geral) geral.hidden = dados;
-  if (outro) { outro.hidden = !dados; if (dados && !outro.innerHTML) outro.innerHTML = blocoDosDados(); }
+  if (outro) { outro.hidden = !dados; if (dados && !outro.innerHTML) {
+    var rd = rascunhoDoPedido('dados');
+    outro.innerHTML = avisoDoRascunho(rd) + blocoDosDados();
+    if (rd && AJ_DADOS[rd.direito]) { CW.dadosEscolher(rd.direito); document.getElementById('tk_dt').value = rd.texto; }
+  } }
   if (enviar) enviar.setAttribute('data-click', dados ? 'CW.dadosEnviar()' : 'CW.sendTicket()');
   // o tipo que o sendTicket envia continua a ser um dos dois dele
   if (!dados) CW._tkTipo = escolhido;

@@ -229,6 +229,18 @@ function sqlSemMensagemNova(ver) {
     + ' AND nova.rowid > COALESCE((SELECT vista.rowid FROM ticket_msgs vista WHERE vista.id = ?), 0))';
 }
 
+/* Se um pedido sobre os dados pessoais já tem resposta: a última palavra da
+   conversa é da equipa, e não é o aviso de que o prazo se prorrogou.
+   Recebe: env; id — o pedido.
+   Devolve: promessa de true ou false. */
+async function jaRespondido(env, id) {
+  const m = await env.DB.prepare(
+    `SELECT m.tipo, m.at, p.prorrogado_at FROM ticket_msgs m LEFT JOIN pedidos_de_dados p ON p.ticket_id = m.ticket_id
+      WHERE m.ticket_id = ? AND m.tipo IN ('resposta', 'pessoa') ORDER BY m.rowid DESC LIMIT 1`
+  ).bind(id).first();
+  return !!m && m.tipo === 'resposta' && m.at !== m.prorrogado_at;
+}
+
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
 // Recebe: s — o texto (qualquer valor; null e undefined contam como vazio); n — o máximo de caracteres.
 // Devolve: string com n caracteres no máximo, a acabar em '…' quando houve corte.
@@ -1050,6 +1062,10 @@ export async function rotasEquipaApi(c) {
     const u = await env.DB.prepare('SELECT * FROM users WHERE id = ? AND deleted_at IS NULL').bind(r.t.user_id).first();
     if (!u) return err(409, 'Essa conta já foi apagada.');
     if (String((b && b.valor) || '').trim().toLowerCase() !== String(u.email).toLowerCase()) return err(400, 'Para apagar, escreve o email exato da conta.');
+    // não se desfaz: só com a conversa toda lida, como responder e concluir (KAN-534)
+    if (!(await env.DB.prepare(`SELECT 1 AS n FROM tickets WHERE id = ?${sqlSemMensagemNova(true)}`).bind(r.t.id, String((b && b.ultima) || '')).first())) {
+      return json({ error: 'A pessoa escreveu entretanto. Lê a mensagem nova antes de apagar a conta.', erro: 'mensagem-nova' }, 409);
+    }
     if (!(await auditar(env, eu, 'conta.apagar', u.id, 'pedido ' + r.t.id + ' · ' + motivo))) return err(500, 'A auditoria não está a escrever: sem rasto não se mexe em contas.');
     try {
       await ACOES_DE_CONTA.apagar(env, u, b.valor);
@@ -1250,7 +1266,7 @@ export async function rotasEquipaApi(c) {
       const estado = acao === 'fechar' ? 'concluido' : acao === 'reabrir' ? 'criado' : 'resolucao';
       if (acao === 'responder' && !texto) return err(400, 'Escreve a resposta.');
       // a lei pede uma resposta: um pedido sobre os dados não se conclui em silêncio
-      if (acao === 'fechar' && eDeDados(t) && !texto && !t.reply) return err(400, 'Escreve a resposta: um pedido sobre os dados pessoais não se conclui sem uma.');
+      if (acao === 'fechar' && eDeDados(t) && !texto && !(await jaRespondido(env, id))) return err(400, 'Escreve a resposta: um pedido sobre os dados pessoais não se conclui sem uma.');
       // um ticket de segurança sem decisão só sai pelo Recusar, que pede a justificação
       if (acao === 'fechar' && t.category === 'seguranca' && t.accepted_at == null && t.status !== 'concluido') {
         return err(400, 'Um ticket de segurança por decidir não se conclui assim: aceita-o, ou recusa-o com a justificação.');

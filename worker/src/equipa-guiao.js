@@ -1315,10 +1315,14 @@ function enviarCopia(id) {
    Recebe: id — o pedido.
    Devolve: nada — abre a janela. */
 function apagarContaDoPedido(id) {
-  var a = ACOES_CONTA.apagar;
+  var a = ACOES_CONTA.apagar, lida = ultimaLida;
   formulario('Apagar a conta', [a.campo, CAMPO_MOTIVO], function (v) {
-    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/apagar-conta', { valor: v.valor, motivo: v.motivo })
-      .then(function () { avisar('Conta apagada.'); verLista('pessoas', 'abertos'); });
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/apagar-conta', { valor: v.valor, motivo: v.motivo, ultima: lida })
+      .then(function () { avisar('Conta apagada.'); verLista('pessoas', 'abertos'); }, function (e) {
+        // a pessoa escreveu entretanto: por trás da janela fica a conversa nova
+        if (e.codigo === 'mensagem-nova') verPedido(id);
+        throw e;
+      });
   }, { texto: 'Apaga a conta de quem escreveu este pedido: casas, registos, partilhas, pedidos, tudo. Não se desfaz. Para confirmar, escreve o email exato da conta.', botao: a.botao, perigo: true });
 }
 
