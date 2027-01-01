@@ -138,8 +138,11 @@ Antes de publicar uma:
 - **A razão cabe no ponto 11 dos Termos?** Se não cabe, a mudança não se pode
   impor pelo uso.
 - **O texto anterior continua à mão.** Ainda vale 30 dias para quem já tem conta,
-  e o que se publica é o novo: os dois documentos têm de trazer a ligação para a
-  versão anterior (o testes/termos-pelo-uso.test.js falha sem ela).
+  e o que se publica é o novo. No web/legal.js, junta a versão que estava ao
+  princípio da lista TROCAS, com os pares [texto novo, texto antigo] do que
+  mudou, e a ANTERIOR passa a ser ela: lê-se em /termos/AAAA-MM-DD e
+  /privacidade/AAAA-MM-DD sem mais código. O testes/legal-privacidade-datas.test.js
+  confere pelo REGISTO que o texto guardado é o que se publicou.
 - **Nunca se escreve `terms_version` pelo uso.** Essa coluna é o toque em
   «Aceitar»; o uso vai em `termos_usados`, e a hora em `termos_usados_em`. Por
   isso um portão novo do género `terms_version >= X`, com X depois da
@@ -1237,3 +1240,11 @@ Um workflow que não dispara não dá check nenhum, e a ruleset fica à espera d
 para sempre (uma corrida à mão no mesmo commit não conta para o PR). Um check que
 o main exija não leva `paths` no pull_request: o job corre sempre e um passo
 decide se há trabalho, como no interface.yml.
+
+## Uma linha do audit_log acaba ao fim de 2 anos
+
+O cron diário apaga-as (lib/auditoria.js:podarRegisto, KAN-542). Uma leitura nova
+que decida alguma coisa por uma linha antiga tem de guardar o efeito no lote dessa
+poda, como o house_gestos e o users.email_da_equipa, ou de aceitar que ele acaba.
+E uma ação nova cujo detalhe só leve ids entra em DETALHE_SEM_TEXTO: sem isso, o
+detalhe sai quando a conta se apaga.

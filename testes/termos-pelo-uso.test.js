@@ -16,6 +16,7 @@ import { TERMOS_PASSAGEM, DIAS_DE_AVISO, temDeAceitar, termosDaPessoa, guardarNo
 import { avisarTermos } from '../worker/src/lib/avisos-termos.js';
 import { cartaTermos } from '../worker/src/lib/correio.js';
 import { purgeAccount } from '../worker/src/lib/acesso.js';
+import worker from '../worker/src/index.js';
 
 const DIA = 86400000;
 const NOVA = '2027-06-01';
@@ -87,6 +88,21 @@ describe('KAN-582: que versão vale para cada pessoa', () => {
     if (TERMS_VERSION === TERMOS_PASSAGEM) return;
     for (const d of [globalThis.LEGAL.termos, globalThis.LEGAL.privacidade]) {
       assert.match(d, /<a href="[^"]+">[^<]*versão anterior/i, 'lê «Uma versão nova dos Termos» no docs/armadilhas.md');
+    }
+  });
+
+  test('e essa ligação abre o texto dessa versão, que diz que já não é a de agora e não se indexa', async () => {
+    const abrir = (c) => worker.fetch(new Request('https://rendorium.com' + c), {}, { waitUntil() {} });
+    for (const q of ['termos', 'privacidade']) {
+      const [, liga, versao] = /<a href="(\/[a-z]+\/(\d{4}-\d{2}-\d{2}))">versão anterior/.exec(globalThis.LEGAL[q]);
+      assert.ok(versao < TERMS_VERSION, versao);
+      const r = await abrir(liga), html = await r.text();
+      assert.equal(r.status, 200);
+      assert.ok(html.includes('data-campo="' + q + '">' + globalThis.LEGAL.versoes[versao][q] + '</div>'), 'o texto inteiro desse dia');
+      assert.match(html, new RegExp('Esta é uma versão anterior\\. <a href="/' + q + '">Ver a versão de agora</a>'));
+      assert.match(html, /<meta name="robots" content="noindex,nofollow">/);
+      assert.doesNotMatch(html, /rel="canonical"/);
+      assert.equal((await abrir('/' + q + '/2020-01-01')).status, 404, 'uma data que não está guardada');
     }
   });
 });

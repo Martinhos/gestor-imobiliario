@@ -29,7 +29,7 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2027-01-01';
+  var VERSION = '2027-01-02';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -41,7 +41,10 @@
      app, em dd/mm/aaaa (a regra vem de formato.js:dPT, que aqui não se pode
      chamar: este ficheiro é lido também pela página /termos e /privacidade do
      worker, worker/src/legal-vista.js, sem a app carregada). */
-  var DATA = VERSION.slice(8, 10) + '/' + VERSION.slice(5, 7) + '/' + VERSION.slice(0, 4);
+  var emPT = function (iso) { return iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4); };
+  var DATA = emPT(VERSION);
+  // a versão que esta substituiu, que ainda vale 30 dias para quem já tinha conta: lê-se na página dela (VERSOES, em baixo)
+  var ANTERIOR = '2027-01-01';
   /* A última vez que o texto mudou sem ser uma versão nova, à parte para
      a Política (ALTERADA) e para os Termos (ALTERADA_TERMOS).
      Na Política, a VERSION fica (o que se trata, a finalidade, o fundamento, a conservação,
@@ -62,14 +65,16 @@
 
   /* O começo de um documento: a data em que entrou em vigor e, se o texto
      mudou depois sem ser uma versão nova, a última alteração e o que mudou.
-     Recebe: alterada — o dia da última alteração (AAAA-MM-DD); oQueMudou — a
-     frase desse dia.
+     A seguir, a ligação para a versão anterior (docs/armadilhas.md, «Uma
+     versão nova dos Termos»).
+     Recebe: doc — 'termos' ou 'privacidade'; alterada — o dia da última
+     alteração (AAAA-MM-DD); oQueMudou — a frase desse dia.
      Devolve: o HTML (texto), a acabar num espaço. */
-  var topo = function (alterada, oQueMudou) {
+  var topo = function (doc, alterada, oQueMudou) {
     var ha = alterada > VERSION;
-    return '<b>Em vigor desde ' + DATA + '.' +
-      (ha ? ' Última alteração: ' + alterada.slice(8, 10) + '/' + alterada.slice(5, 7) + '/' + alterada.slice(0, 4) + '.' : '') + '</b> ' +
-      (ha ? oQueMudou + ' ' : '');
+    return '<b>Em vigor desde ' + DATA + '.' + (ha ? ' Última alteração: ' + emPT(alterada) + '.' : '') + '</b> ' +
+      (ha ? oQueMudou + ' ' : '') +
+      'Podes ler a <a href="/' + doc + '/' + ANTERIOR + '">versão anterior</a>, de ' + emPT(ANTERIOR) + '. ';
   };
 
   /* O que mudou em cada versão, em listas curtas, da mais velha para a mais
@@ -109,6 +114,11 @@
       'O sino mostra, durante 90 dias, o que as outras pessoas mudaram nos imóveis e nos grupos que partilham contigo. ' +
       'Elas também veem o que tu mudaste neles.',
     ] },
+    { versao: '2027-01-02', linhas: [
+      'O registo de quem fez o quê na app (por exemplo, quem mudou as quotas de um imóvel, ou o que a nossa equipa fez na tua ' +
+      'conta) passa a apagar-se ao fim de 2 anos. Antes não tinha prazo.',
+      'Quando apagas a conta, o teu nome e o teu email saem logo desse registo.',
+    ] },
   ];
 
   /* As linhas do que mudou depois da versão que a pessoa aceitou, das mais
@@ -138,7 +148,7 @@
   /* ---------------------- TERMOS E CONDIÇÕES ---------------------- */
 
   var TERMOS =
-    p(topo(ALTERADA_TERMOS, O_QUE_MUDOU_TERMOS) + 'Estes termos regulam a utilização do Rendorium ' +
+    p(topo('termos', ALTERADA_TERMOS, O_QUE_MUDOU_TERMOS) + 'Estes termos regulam a utilização do Rendorium ' +
       '(«a aplicação»), um serviço acessível em app.rendorium.com.') +
 
     h('1. Quem opera o serviço') +
@@ -279,8 +289,36 @@
 
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 
+  /* O registo das ações (a audit_log, KAN-542), ponto a ponto: o que leva, para
+     quê, quem o vê, quanto tempo fica e a oposição. À parte porque são também o
+     que se tira para dar a versão de 01/01/2027 (VERSOES). Cada frase tem de ser
+     verdade sobre worker/src/lib/auditoria.js (podarRegisto e tirarNomeDoRegisto). */
+  var REGISTO = {
+    dados: '<b>Registo das ações:</b> quem fez o quê na aplicação, e quando. Leva o nome e o identificador da conta de quem ' +
+      'fez, a ação, e a conta, o imóvel, o grupo ou o pedido de ajuda em que foi feita. Entram as quotas, as saídas de ' +
+      'imóveis, as ligações, as partilhas, os grupos, os cargos e as transferências, e o que a nossa equipa faz nas contas e nos ' +
+      'pedidos de ajuda. Algumas ações levam também um pormenor: as quotas propostas, o nome do grupo ou do cargo, o ' +
+      'email da conta, o que a equipa procurou, o motivo que escreveu ou o começo da resposta que deu.',
+    fim: '<b>Guardar o registo das ações</b> (ponto 3), para a segurança do serviço e para podermos provar quem fez o quê — o ' +
+      'nosso interesse legítimo (artigo 6.º, n.º 1, alínea f), do RGPD). Serve também para te mostrar as atualizações do ' +
+      'sino e para decidir quem vê o teu perfil (ponto 5) — execução do contrato.',
+    quem: 'o registo das ações (ponto 3), que só quem gere o serviço consulta; ',
+    sino: 'Algumas vêm do registo das ações, que fica guardado mais tempo, como diz a seguir.',
+    prazo: 'O registo das ações fica <b>2 anos</b>: cada linha apaga-se quando passam 2 anos da ação. Os pedidos da equipa ' +
+      'para ver a tua conta e a lista de quem a viu têm um prazo mais curto, que está mais abaixo. Nas cópias de segurança, o ' +
+      'registo segue a regra geral acima.',
+    apagar: 'Quando apagas a conta, saem logo do registo das ações o teu nome, o teu email e os textos que te podiam ' +
+      'identificar: os nomes dos grupos e dos cargos que escreveste, os motivos e as respostas da equipa, e o que ela ' +
+      'procurou pelo teu nome ou email. Fica o que foi feito e quando, com o identificador da conta, até passarem os 2 anos.',
+    depois: 'Depois dos 2 anos guardamos duas coisas de que a aplicação precisa. Uma é quando cada pessoa propôs ou aprovou ' +
+      'as quotas de um imóvel, ou saiu dele, pela última vez, para decidir quem vê o teu perfil: fica enquanto existirem a ' +
+      'conta e o imóvel. A outra é a nota de que foi a nossa equipa a mudar o email de uma conta que ainda não o tinha ' +
+      'confirmado: fica enquanto a conta existir.',
+    oposicao: 'o registo das ações, ',
+  };
+
   var PRIVACIDADE =
-    p(topo(ALTERADA, O_QUE_MUDOU) +
+    p(topo('privacidade', ALTERADA, O_QUE_MUDOU) +
       'Esta política explica que dados pessoais tratamos, porquê, ' +
       'durante quanto tempo e que direitos tens.') +
 
@@ -323,6 +361,7 @@
       'à sessão em que a app o registou, quando o registou e, se for o caso, quando um aviso não chegou.',
       '<b>Atualizações do sino:</b> quem mudou ou apagou o quê nos imóveis e nos grupos que partilhas, e quando, sem os ' +
       'valores, e os avisos sobre a tua conta, também quando não queres as notificações no telemóvel.',
+      REGISTO.dados,
       '<b>Emails de novidades:</b> se os queres receber ou não, quando o escolheste, que versão da app foi no último e ' +
       'quando, e o código da tua ligação «Deixar de receber».',
       '<b>Versões destes documentos:</b> que versão aceitaste e quando, quando te avisámos de uma versão nova, na app ' +
@@ -359,6 +398,7 @@
       'porquê, na ligação de cada email ou nas <b>Definições</b>.',
       '<b>Mostrar-te no sino o que mudou</b> nos imóveis e nos grupos que partilhas e os avisos sobre a tua conta — ' +
       'execução do contrato.',
+      REGISTO.fim,
       '<b>Guardar que versão destes documentos vale para ti</b> e como te avisámos dela — o nosso interesse legítimo em ' +
       'poder provar o que ficou acordado entre nós (artigo 6.º, n.º 1, alínea f), do RGPD).',
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
@@ -424,7 +464,7 @@
       'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
       'escreveste e os erros que a app nos comunicou; as ligações a outras pessoas (o nome e o email delas) e as ' +
       'propostas de quotas por responder; quantos imóveis e registos tens, quando mexeste neles pela última vez e ' +
-      'a versão da app que usas; os serviços que tens ligados; e os limites de tentativas que atingiste. O que ' +
+      'a versão da app que usas; os serviços que tens ligados; ' + REGISTO.quem + 'e os limites de tentativas que atingiste. O que ' +
       'tens dentro da app — os imóveis, os contratos, os movimentos, os documentos e o teu perfil — só o vê se a ' +
       'autorizares num pedido teu (ponto 4), e só enquanto a autorização vale. Entram apenas pessoas da equipa de suporte ou que ' +
       'gerem o serviço, vinculadas a sigilo, e só para ler: não podem mudar nem apagar nada, nem ver a tua ' +
@@ -471,9 +511,10 @@
       'A foto de perfil apaga-se logo que a trocas, que a removes ou que apagas a conta. As cópias de segurança não ' +
       'levam a imagem.',
       'As atualizações do sino mostram-se durante <b>90 dias</b>. Quando apagas a conta, as tuas deixam de se ver, e nas ' +
-      'dos outros o teu nome passa a «Conta apagada». Algumas vêm do registo das ações na aplicação (as quotas, os grupos, ' +
-      'os cargos e o que a equipa fez na tua conta), que fica guardado depois disso, para a segurança e para sabermos quem ' +
-      'mudou o quê.',
+      'dos outros o teu nome passa a «Conta apagada». ' + REGISTO.sino,
+      REGISTO.prazo,
+      REGISTO.apagar,
+      REGISTO.depois,
       'A escolha sobre os emails de novidades e o registo da última versão destes documentos que aceitaste, de que te ' +
       'avisámos e que passou a valer pelo uso ficam enquanto a conta existir, e saem com ela.',
       'O rasto de utilização apaga-se ao fim de <b>90 dias</b>, logo que o recusares e logo que apagares a ' +
@@ -509,7 +550,7 @@
       'Deixamos logo de os mandar. Os avisos sobre a tua conta, a segurança e estes documentos continuam a chegar.') +
     p('<b>Direito de oposição.</b> Podes opor-te a qualquer momento, por motivos relacionados com a tua situação ' +
       'particular, ao resto do que fazemos com base no interesse legítimo (ponto 4): a segurança e a prevenção de abusos, a ' +
-      'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu, o registo de quem ' +
+      'vista dos dados que outra pessoa partilhou contigo quando respondemos a um pedido teu, ' + REGISTO.oposicao + 'o registo de quem ' +
       'viu a tua conta e o das versões destes documentos. À foto da tua conta Google opões-te ao removê-la em <b>O meu perfil</b>, sem dizeres porquê. ' +
       'Para o resto, escreve para ' + EMAIL + ', e deixamos de o fazer, a não ser que haja razões imperiosas e ' +
       'legítimas que prevaleçam sobre os teus interesses, direitos e liberdades, ou que seja preciso para ' +
@@ -638,6 +679,41 @@
       'quando o texto muda sem mudar nada disso, por exemplo para explicar melhor o que já fazemos, e vem com a ' +
       'data e o que mudou.');
 
+  /* ---------------------- AS VERSÕES DE ANTES ---------------------- */
+
+  /* As versões que já não são a de agora e continuam à mão, em
+     /termos/AAAA-MM-DD e /privacidade/AAAA-MM-DD (worker/src/legal-vista.js:
+     paginaLegal): a anterior ainda vale 30 dias para quem já tinha conta. Da
+     mais nova para a mais velha, e cada uma só diz o que trocar no texto da
+     versão a seguir à dela para dar o seu: pares [o texto da seguinte, o texto
+     desta]. Quando a VERSION sobe, junta-se aqui no princípio a que estava, com
+     os pares do que mudou, e a ANTERIOR passa a ser ela. O
+     testes/legal-privacidade-datas.test.js confere, pelo resumo registado no
+     dia, que cada uma dá o texto que se publicou, letra por letra. */
+  var li = function (t) { return '<li>' + t + '</li>'; };
+  var TROCAS = [
+    { versao: '2027-01-01',
+      termos: [[topo('termos', ALTERADA_TERMOS, O_QUE_MUDOU_TERMOS), '<b>Em vigor desde 01/01/2027.</b> ']],
+      privacidade: [
+        [topo('privacidade', ALTERADA, O_QUE_MUDOU), '<b>Em vigor desde 01/01/2027.</b> '],
+        [li(REGISTO.dados), ''],
+        [li(REGISTO.fim), ''],
+        [REGISTO.quem, ''],
+        [REGISTO.sino, 'Algumas vêm do registo das ações na aplicação (as quotas, os grupos, os cargos e o que a equipa fez na ' +
+          'tua conta), que fica guardado depois disso, para a segurança e para sabermos quem mudou o quê.'],
+        [li(REGISTO.prazo) + li(REGISTO.apagar) + li(REGISTO.depois), ''],
+        [REGISTO.oposicao, ''],
+      ] },
+  ];
+  var trocar = function (texto, pares) {
+    return pares.reduce(function (t, par) { return t.split(par[0]).join(par[1]); }, texto);
+  };
+  // versão (AAAA-MM-DD) → { termos, privacidade }, o HTML de cada documento nesse dia
+  var VERSOES = {};
+  TROCAS.reduce(function (seguinte, v) {
+    return (VERSOES[v.versao] = { termos: trocar(seguinte.termos, v.termos), privacidade: trocar(seguinte.privacidade, v.privacidade) });
+  }, { termos: TERMOS, privacidade: PRIVACIDADE });
+
   return { version: VERSION, termos: TERMOS, privacidade: PRIVACIDADE, email: EMAIL, operador: OPERADOR,
-    mudancas: MUDA, muda: mudaDesde(), mudaDesde: mudaDesde };
+    mudancas: MUDA, muda: mudaDesde(), mudaDesde: mudaDesde, versoes: VERSOES };
 })();

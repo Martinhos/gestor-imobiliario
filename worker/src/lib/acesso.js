@@ -32,6 +32,7 @@
 import { now } from './http.js';
 import { normalizarPerms, permDoKind, podeAddKind, fraseRecusa, fundirPlaneado, planeadoTermina } from './permissoes.js';
 import { apagarRastoDaConta } from './rasto.js';
+import { tirarNomeDoRegisto } from './auditoria.js';
 import { apagarAutorizacoesDaConta } from './autorizacao-equipa.js';
 import { apagarAparelhosDaConta } from './push.js';
 import { fecharVistasDaContaComRasto } from './sessao-leitura.js';
@@ -472,6 +473,7 @@ export async function apagarCasa(env, houseId, ownerId) {
     env.DB.prepare('DELETE FROM share_requests WHERE house_id = ?').bind(houseId),
     env.DB.prepare('DELETE FROM shared_group_houses WHERE house_id = ?').bind(houseId),
     env.DB.prepare('DELETE FROM house_exits WHERE house_id = ?').bind(houseId),
+    env.DB.prepare('DELETE FROM house_gestos WHERE house_id = ?').bind(houseId),
     env.DB.prepare("UPDATE house_transfers SET status = 'cancelled', decided_at = ? WHERE house_id = ? AND status = 'pending'")
       .bind(t, houseId),
   ];
@@ -1320,6 +1322,8 @@ async function purgarConta(env, uid) {
       // ficam com eles sem o nome dela (D6: quem fica não perde o aviso de
       // que ela saiu ou apagou uma casa; a identidade sai, como na lápide)
       env.DB.prepare('DELETE FROM house_exits WHERE user_id = ?1 OR house_id IN (SELECT id FROM houses WHERE owner_id = ?1)').bind(uid),
+      // e os gestos que ficaram do registo das ações (lib/auditoria.js:podarRegisto)
+      env.DB.prepare('DELETE FROM house_gestos WHERE user_id = ?1 OR house_id IN (SELECT id FROM houses WHERE owner_id = ?1)').bind(uid),
       env.DB.prepare('DELETE FROM house_events WHERE user_id = ?1').bind(uid),
       env.DB.prepare("UPDATE house_events SET actor_name = '' WHERE actor_id = ?1").bind(uid),
       // as transferências que pediu e as que lhe pediram, decididas ou não
@@ -1358,6 +1362,9 @@ async function purgarConta(env, uid) {
       // endereço (migração 0027), e a da palavra-passe já não serve a ninguém
       env.DB.prepare('DELETE FROM email_verifications WHERE user_id = ?').bind(uid),
       env.DB.prepare('DELETE FROM password_resets WHERE user_id = ?').bind(uid),
+      // o nome e os textos dela no registo das ações, que fica (KAN-542);
+      // antes dos pedidos, de que uma das condições depende
+      ...(await tirarNomeDoRegisto(env, uid)),
       // os pedidos de ajuda, as respostas e os erros (KAN-439)
       ...apagarPedidosDaConta(env, uid),
       // lápide: a identidade some, as referências ficam legíveis
@@ -1365,7 +1372,7 @@ async function purgarConta(env, uid) {
         `UPDATE users SET name = 'Conta apagada', email = 'apagado-' || id || '@invalido.local',
            pass_hash = '', pass_salt = '', google_sub = NULL, apple_sub = NULL,
            rasto_escolha = NULL, rasto_escolha_at = NULL,
-           foto_versao = NULL, foto_origem = NULL,
+           foto_versao = NULL, foto_origem = NULL, email_da_equipa = 0,
            terms_version = NULL, terms_at = NULL, termos_avisados = NULL, termos_avisados_em = NULL,
            termos_vistos = NULL, termos_vistos_em = NULL, termos_usados = NULL, termos_usados_em = NULL,
            novidades_email = 1, novidades_escolha_em = NULL, novidades_avisadas = NULL, novidades_avisadas_em = NULL, novidades_chave = NULL, deleted_at = ?

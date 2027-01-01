@@ -119,8 +119,9 @@ async function recusaPelaVersao(c) {
      · quem ma passou numa transferência que aceitei (o from_user);
    e, nas casas de que sou dono, quem fez um gesto expresso nelas:
      · propôs ou aprovou uma divisão das quotas (os approvals da proposta
-       pendente, e as aprovadas que o audit_log guarda: quotas.propor e
-       quotas.aprovar, com quem e a casa);
+       pendente, e as aprovadas que o audit_log guarda durante 2 anos:
+       quotas.propor e quotas.aprovar, com quem e a casa; as mais velhas
+       deixam a data da última em house_gestos, lib/auditoria.js:podarRegisto);
      · entrou por um pedido que aceitou (share_requests aceite, o to_user);
      · é membro de um grupo que a tem (entrou por um pedido seu, ou criou-o);
    sempre um gesto feito depois da última vez que deixou a casa. Quem só a
@@ -174,9 +175,9 @@ async function perfisQueVejo(env, meId, casas, partes) {
 
   /* os gestos dos outros nas casas de que sou dono — só os que vêm depois da
      última vez que a pessoa deixou a casa (saiu, ou a partilha ou o grupo
-     deixaram de lha dar: o casa.sair do house_events, e o do audit_log, que
-     nunca se apaga): quem saiu e voltou por uma partilha simples não traz o
-     gesto de antes */
+     deixaram de lha dar: o casa.sair do house_events, o do audit_log, e a
+     data que ele deixa em house_gestos ao fim de 2 anos): quem saiu e voltou
+     por uma partilha simples não traz o gesto de antes */
   const minhas = casas.filter((h) => h.owner_id === meId).map((h) => h.id);
   if (!minhas.length) return ver;
   const saiu = new Map();   // casa + ' ' + pessoa → o último instante em que a deixou
@@ -191,6 +192,8 @@ async function perfisQueVejo(env, meId, casas, partes) {
   (await emBlocos(minhas,
     "SELECT alvo, quem, MAX(at) AS t FROM audit_log WHERE acao = 'casa.sair' AND alvo IN ({IN}) GROUP BY alvo, quem"))
     .forEach((x) => marcarSaida(x.alvo, x.quem, x.t));
+  const antigos = await emBlocos(minhas, 'SELECT house_id, user_id, quotas_em, saiu_em FROM house_gestos WHERE house_id IN ({IN})');
+  antigos.forEach((x) => marcarSaida(x.house_id, x.user_id, x.saiu_em));
   // Recebe: hid; u — quem fez o gesto; t — quando.
   const gesto = (hid, u, t) => { if (Number(t) > (saiu.get(hid + ' ' + u) || 0)) juntar(hid, u); };
 
@@ -203,6 +206,7 @@ async function perfisQueVejo(env, meId, casas, partes) {
   const aprovadas = await emBlocos(minhas,
     "SELECT quem, alvo, at FROM audit_log WHERE acao IN ('quotas.propor', 'quotas.aprovar') AND alvo IN ({IN})");
   aprovadas.forEach((a) => gesto(a.alvo, a.quem, a.at));
+  antigos.forEach((x) => gesto(x.house_id, x.user_id, x.quotas_em));
   const pedidos = await emBlocos(minhas,
     "SELECT house_id, to_user, decided_at FROM share_requests WHERE status = 'accepted' AND house_id IN ({IN})");
   pedidos.forEach((p) => gesto(p.house_id, p.to_user, p.decided_at));

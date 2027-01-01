@@ -59,14 +59,16 @@ describe('os documentos legais', () => {
   });
 
   /* A versão de 01/01/2027 é a última que se aceita com um toque (KAN-582), e
-     traz os emails das novidades (KAN-581) e o sino (KAN-381). O que muda vai
-     no ecrã da aceitação (L.muda), com as linhas das versões que cada pessoa
-     saltou. */
-  test('a versão é a de 01/01/2027, sem alteração depois dela; a lista do que muda vai no ecrã dos termos', () => {
+     traz os emails das novidades (KAN-581) e o sino (KAN-381). A de 02/01/2027
+     dá um prazo ao registo das ações (KAN-542) e já vai pelo uso. O que muda
+     vai no aviso e no ecrã da aceitação (L.muda), com as linhas das versões que
+     cada pessoa saltou. */
+  test('a versão é a de 02/01/2027, sem alteração depois dela; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 01\/01\/2027\.\s+Esta política explica/);
-    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 01\/01\/2027\.\s+Estes termos regulam/);
+    assert.match(texto, /^\s*Em vigor desde 02\/01\/2027\.\s+Podes ler a\s+versão anterior\s*, de 01\/01\/2027\. Esta política explica/);
+    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 02\/01\/2027\.\s+Podes ler a\s+versão anterior\s*, de 01\/01\/2027\. Estes termos regulam/);
     assert.match(L.mudaDesde('2026-12-26').join(' '), /30 dias antes[\s\S]*sem custos[\s\S]*email com as novidades[\s\S]*O sino mostra, durante 90 dias/);
+    assert.match(L.mudaDesde('2027-01-01').join(' '), /^O registo de quem fez o quê na app[\s\S]*apagar-se ao fim de 2 anos[\s\S]*Quando apagas a conta, o teu nome e o teu email saem logo desse registo\.$/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
     assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);
     // quem a vê, na Política: as três relações diretas de worker/src/lib/foto.js, e o que não se promete (numa ligação por aceitar vê-se também o email)

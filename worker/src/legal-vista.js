@@ -53,29 +53,42 @@ const DOCS = {
 /* O texto de um dos dois documentos, tal e qual o web/legal.js o traz (o
    mesmo HTML que a app mostra em Definições → Aviso legal). Só os dois nomes,
    e nunca uma propriedade qualquer do LEGAL.
-   Recebe: campo — 'termos' ou 'privacidade'.
-   Devolve: o HTML do documento; lança se o legal.js não se tiver carregado. */
-export function textoDoDocumento(campo) {
+   Recebe: campo — 'termos' ou 'privacidade'; versao (opcional) — uma das
+   versões de antes (AAAA-MM-DD); sem ela, a de agora.
+   Devolve: o HTML do documento, ou undefined se essa versão não está
+   guardada; lança se o legal.js não se tiver carregado. */
+export function textoDoDocumento(campo, versao) {
   const L = globalThis.LEGAL;
   if (!L || (campo !== 'termos' && campo !== 'privacidade') || typeof L[campo] !== 'string') {
     throw new Error('o web/legal.js não trouxe o documento ' + campo);
   }
-  return L[campo];
+  if (versao === undefined) return L[campo];
+  return L.versoes[versao] && L.versoes[versao][campo];
 }
 
 /* A página de um dos dois documentos, já com o texto escrito.
 
    Fora do domínio raiz é uma pré-visualização: leva `noindex`, não declara
    canonical, e o «início» aponta para /montra — ali a raiz é a app.
+
+   Uma versão de antes (/privacidade/2027-01-01) diz em cima que o é e leva à
+   de agora. Vai sempre com noindex: quem procura a Política quer a de agora.
    Recebe: qual — 'termos' ou 'privacidade'; op — {raiz: true} quando está a
-   ser servido em rendorium.com.
-   Devolve: uma Response HTML, ou undefined se o nome não for de nenhum deles. */
+   ser servido em rendorium.com; {versao}: uma versão de antes (AAAA-MM-DD).
+   Devolve: uma Response HTML, ou undefined se o nome não for de nenhum deles
+   ou se essa versão não está guardada (web/legal.js:VERSOES). */
 export function paginaLegal(qual, op) {
   const d = DOCS[qual];
   if (!d) return undefined;
   const raiz = !!(op && op.raiz);
+  const versao = op && op.versao;
+  const texto = textoDoDocumento(d.campo, versao);
+  if (texto === undefined) return undefined;
+  const dia = versao ? versao.split('-').reverse().join('/') : '';
+  const titulo = d.titulo + (versao ? ', versão de ' + dia : '');
+  const sub = versao ? `Esta é uma versão anterior. <a href="/${qual}">Ver a versão de agora</a>` : d.sub;
   const inicio = raiz ? '/' : '/montra';
-  const cabecaRaiz = raiz
+  const cabecaRaiz = raiz && !versao
     ? `<meta name="robots" content="index,follow">
 <link rel="canonical" href="https://rendorium.com/${qual}">`
     : '<meta name="robots" content="noindex,nofollow">';
@@ -86,7 +99,7 @@ export function paginaLegal(qual, op) {
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#F2F3F6" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B111E" media="(prefers-color-scheme: dark)">
-<title>${d.titulo} — Rendorium</title>
+<title>${titulo} — Rendorium</title>
 <meta name="description" content="${d.sub}. Rendorium, gestão de arrendamento para senhorios portugueses.">
 ${cabecaRaiz}
 <link rel="icon" href="/icon-192.png">
@@ -102,9 +115,9 @@ ${cabecaRaiz}
 </div>
 <main class="wrap">
   <h1>${d.titulo}</h1>
-  <p class="sub">${d.sub}</p>
+  <p class="sub">${sub}</p>
 
-  <div class="lg documento" id="doc" data-campo="${d.campo}">${textoDoDocumento(d.campo)}</div>
+  <div class="lg documento" id="doc" data-campo="${d.campo}">${texto}</div>
 </main>
 <footer class="wrap">
   <span class="rodape-marca">${marca()}<span>© ${new Date().getFullYear()} Rendorium</span></span>

@@ -7709,3 +7709,9 @@ dizer que só chegam pela app para Android, para estar lá tudo.
 
 A 2027-01-01, no KAN-583: «Em vez de secção, deve ser submenu». É uma linha da Conta que abre uma página, e o cartão das
 notificações vive nela, sem outra página por baixo: um submenu dentro de outro escondia-o.
+
+## 2027-01-01 · O registo das ações vive 2 anos, sem o nome de quem apaga a conta (KAN-542)
+
+O audit_log guardava tudo para sempre, e a Política não lhe dava prazo. O Martinho: «2 anos, sem o nome». As linhas ficam com o
+id, a ação e a hora. Os detalhes com texto livre saem por inteiro quando a conta se apaga, porque não há maneira segura de tirar
+só o nome de dentro de uma frase. As exceções de 1 ano (os pedidos da equipa para ver uma conta) mantêm-se.

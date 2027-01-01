@@ -293,6 +293,18 @@ export default {
       } catch (e) {
         await registarOp(env, 'autorizacoes', false, String((e && e.message) || e));
       }
+      /* o registo das ações vive 2 anos, e as contas apagadas não deixam lá o
+         nome (lib/auditoria.js:podarRegisto e limparRegistoDasApagadas, que
+         nunca lançam, KAN-542) */
+      try {
+        const { podarRegisto, limparRegistoDasApagadas } = await import('./lib/auditoria.js');
+        const p = await podarRegisto(env, event.scheduledTime || Date.now());
+        const l = await limparRegistoDasApagadas(env);
+        await registarOp(env, 'registo', p.ok && l.ok, (p.ok ? p.apagadas + ' linhas podadas' : 'a poda falhou') + ' · ' +
+          (l.ok ? l.linhas + ' limpas de contas apagadas' : 'a limpeza das contas apagadas falhou'));
+      } catch (e) {
+        await registarOp(env, 'registo', false, String((e && e.message) || e));
+      }
       /* as atualizações do sino vivem 90 dias (lib/notificacoes.js:podarNotificacoes,
          que nunca lança e tem um teto por passagem) */
       try {
@@ -455,6 +467,14 @@ export default {
     if (caminho === 'termos' || caminho === 'privacidade') {
       const { paginaLegal } = await import('./legal-vista.js');
       return harden(paginaLegal(caminho, { raiz: naRaiz }));
+    }
+    /* E as versões de antes, pela data (/privacidade/2027-01-01): a anterior
+       ainda vale 30 dias para quem já tinha conta, e o documento de agora liga
+       para ela. Uma data que não está guardada é a 404 própria. */
+    const deAntes = /^(termos|privacidade)\/(\d{4}-\d{2}-\d{2})$/.exec(caminho);
+    if (deAntes) {
+      const { paginaLegal, paginaNaoEncontrada } = await import('./legal-vista.js');
+      return harden(paginaLegal(deAntes[1], { raiz: naRaiz, versao: deAntes[2] }) || paginaNaoEncontrada({ raiz: naRaiz }));
     }
 
     /* Os guias (guia-vista.js, com o registo em guias/indice.js), pelo mesmo

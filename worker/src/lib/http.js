@@ -7,7 +7,7 @@ export const MAX_RECORD = 256 * 1024;      // 256 KB por registo guardado
 // Versão dos termos e da política publicada (a mesma do web/legal.js). Mudá-la
 // avisa toda a gente, por email e na app, e a nova vale 30 dias depois para
 // quem continua a usar a app (lib/termos.js).
-export const TERMS_VERSION = '2027-01-01';
+export const TERMS_VERSION = '2027-01-02';
 
 // Categorias de tudo o que precisa de atenção. Um pedido contado por uma
 // pessoa e um erro apanhado sozinho vivem na mesma fila.

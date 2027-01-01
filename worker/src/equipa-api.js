@@ -402,7 +402,8 @@ const ACOES_DE_CONTA = {
     }
     const { purgeAccount } = await import('./lib/acesso.js');
     await purgeAccount(env, u.id);
-    return 'conta apagada de vez (' + u.email + ')';
+    // sem o email: esta frase vai para o registo das ações depois de a conta sair (KAN-542)
+    return 'conta apagada de vez';
   },
   /* Só com password definida: uma conta criada pelo Google não tem outra
      porta, e desligar-lhe o Google era trancar a pessoa fora de vez. */

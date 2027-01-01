@@ -61,14 +61,17 @@ export async function estadoDoEmail(env, me, agora) {
 }
 
 /* Se a equipa já mudou o email desta conta (a ação «Mudar email» do back
-   office, equipa-api.js, que escreve no audit_log antes de mudar). Essa conta
+   office, equipa-api.js, que escreve no audit_log antes de mudar). A linha do
+   audit_log acaba ao fim de 2 anos, e antes de sair deixa a marca na conta
+   (users.email_da_equipa, lib/auditoria.js:podarRegisto). Essa conta
    é de alguém que a usa, com um email que pode ter sido mal escrito: quem o
    recebe não a pode apagar pelo «Não fui eu», nem com um email reenviado.
    Vai como condição de SQL para o apagar a conferir no mesmo passo em que
    gasta a ligação.
    Recebe: coluna — a coluna com o id da conta (texto nosso, nunca do pedido).
    Devolve: a condição de SQL. */
-const sqlMudadoPelaEquipa = (coluna) => "EXISTS (SELECT 1 FROM audit_log a WHERE a.alvo = " + coluna + " AND a.acao = 'conta.email')";
+const sqlMudadoPelaEquipa = (coluna) => "(EXISTS (SELECT 1 FROM audit_log a WHERE a.alvo = " + coluna + " AND a.acao = 'conta.email')" +
+  " OR EXISTS (SELECT 1 FROM users m WHERE m.id = " + coluna + " AND m.email_da_equipa = 1))";
 
 /* Cria uma ligação de confirmação do email e manda-a, como o repor da
    palavra-passe: um token aleatório, só o SHA-256 na D1
