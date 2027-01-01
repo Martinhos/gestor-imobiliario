@@ -686,7 +686,9 @@ export function planeadoComOrigem(antes, dados, b, ficha) {
    saiu por já não ter razão de ser (planeadoSemRazao), e volta a tê-la. Sem isto
    era recusado, e a app criava outro sem a divisão nem os comentários do dono.
    Pede o mesmo que criar um novo (ver a origem, e ela não ter outro), por isso
-   não abre nada: só que o que volta é o do dono, com o que ele lá tinha.
+   não abre nada: só que o que volta é o do dono, com o que ele lá tinha. Uma
+   prestação que o dono trocou por uma feita à mão não volta de um aparelho
+   atrasado (web/app/planeados.js:syncLoanRec).
    Recebe: morto — o JSON do planeado apagado (objeto, ou null); dados — o que o
    cliente mandou (objeto); id — o id dele; b — as origens da casa; ficha — a
    ficha da casa (objeto); hoje — 'AAAA-MM-DD'; perms — Set ou array de
@@ -696,6 +698,7 @@ export function podeReporPlaneado(morto, dados, id, b, ficha, hoje, perms) {
   const o = origemDoPlaneado(dados), m = origemDoPlaneado(morto);
   return !!o && !!o.id && !!m && m.perm === o.perm && m.id === o.id && !!b
     && temPerm(perms, o.perm) && origemViva(dados, b, ficha) && !planeadoRepetido(null, dados, id, b)
+    && !(o.perm === 'loan.view' && [...b.recs.values()].some((r) => !r.auto && r.tx && String(r.tx.loanId || '') === o.id))
     && !planeadoSemRazao(Object.assign({}, morto, { next: dados.next, desde: dados.desde }), id, b, ficha, hoje);
 }
 

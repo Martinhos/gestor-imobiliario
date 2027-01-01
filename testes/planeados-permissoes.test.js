@@ -10,10 +10,8 @@
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import vm from 'node:vm';
-import { carregarTudo } from './arnes.js';
 import { ambiente, conta, casa, registo, cargo, darCargo, comproprietario, sync, pedir } from './lib/api.js';
-import { handleApi } from '../worker/src/api.js';
+import { aparelho as aparelhoDe, ler, enviar } from './lib/aparelho.js';
 import { podeApagarPlaneado, podeCriarPlaneado, planeadoAceite, planeadoSemRazao, planeadoRepetido, arrumarOrigens } from '../worker/src/lib/permissoes.js';
 import { emAtraso, atrasosPorPessoa } from '../worker/src/lib/avisos-atraso.js';
 
@@ -41,35 +39,11 @@ recRefaco=function(){return true};
 recTalvezRenda=function(){return false};
 `;
 
-/* A app de uma conta, com o estado do servidor lido.
+/* A app de uma conta, com o estado do servidor lido (lib/aparelho.js).
    Recebe: env — o ambiente do worker; quem — a conta; antiga (opcional) —
    true para a derivação das apps já instaladas; hoje (opcional) — o dia.
-   Devolve: a app; em __ops, as operações que mandou. */
-async function aparelho(env, quem, antiga, hoje = HOJE) {
-  const app = carregarTudo({ hoje });
-  if (antiga) vm.runInContext(DERIVACAO_ANTIGA, app.__ctx);
-  app.__ops = [];
-  app.fetch = (url, o) => {
-    if (url === '/api/sync') app.__ops.push(...JSON.parse(o.body).ops);
-    return handleApi(new Request('https://app.exemplo.pt' + url, { method: (o && o.method) || 'GET', headers: o && o.headers, body: o && o.body }), env, { waitUntil() {} });
-  };
-  for (const n of ['toast', 'avisoComAjuda', 'setSyncBadge', 'render', 'buildNav', 'subirPendentes', 'closeAllModals']) app[n] = () => {};
-  app.CW.user = { id: quem.id, name: quem.name, email: quem.email, token: quem.token };
-  await ler(app);
-  return app;
-}
-
-/* Lê o estado do servidor, sem deixar um envio agendado.
-   Recebe: app. Devolve: promessa de nada. */
-async function ler(app) { await app.pullNow(true); app.clearTimeout(app.pushTimer); }
-
-/* Envia o que houver, sem esperar pelo temporizador.
-   Recebe: app. Devolve: promessa das operações que este envio mandou. */
-async function enviar(app) {
-  const n = app.__ops.length;
-  app.clearTimeout(app.pushTimer); await app.pushNow(); app.clearTimeout(app.pushTimer);
-  return app.__ops.slice(n);
-}
+   Devolve: promessa da app; em __ops, as operações que mandou. */
+const aparelho = (env, quem, antiga, hoje = HOJE) => aparelhoDe(env, quem, { hoje, script: antiga ? DERIVACAO_ANTIGA : '' });
 
 /* O que a app faz ao abrir, com o estado já lido (arranque.js:derivarDoArranque).
    Recebe: app. Devolve: promessa das operações enviadas. */
@@ -652,6 +626,16 @@ describe('KAN-588: o planeado que sai e volta, e o que o servidor não conhece',
     ]) {
       const { res, r } = await morto(perms, x, antes);
       assert.deepEqual([res.status, r.apagado], [403, true], nome);
+    }
+  });
+  test('uma prestação que o dono trocou por uma feita à mão não volta de um aparelho atrasado', async () => {
+    for (const aMao of [true, false]) {
+      const { env, ana, bruno } = await montar(['rec.add', 'loan.view']);
+      const b = await aparelho(env, bruno);
+      if (aMao) await registo(env, 'H1', 'rec', 'M1', { id: 'M1', name: 'Prestação', every: 'month', next: '2027-01-08', tx: { kind: 'loan', propertyId: 'H1', loanId: 'L1', amount: 310 } }, ana);
+      await env.DB.prepare("UPDATE records SET deleted = 1 WHERE id = 'R2'").run();
+      b.db.recurring.find((r) => r.id === 'R2').next = '2027-02-08'; b.save(); await enviar(b);
+      assert.equal((await naBase(env, 'R2')).apagado, aMao);
     }
   });
   test('um planeado com o contrato de outra casa, ou com o contrato escondido num pagamento, não entra', async () => {
