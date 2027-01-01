@@ -118,6 +118,8 @@
       'O registo de quem fez o quê na app (por exemplo, quem mudou as quotas de um imóvel, ou o que a nossa equipa fez na tua ' +
       'conta) passa a apagar-se ao fim de 2 anos. Antes não tinha prazo.',
       'Quando apagas a conta, o teu nome e o teu email saem logo desse registo.',
+      'A sessão em cada aparelho renova-se enquanto usas a app: só acaba depois de 30 dias sem a abrires. Antes acabava 30 dias ' +
+      'depois de entrares.',
     ] },
   ];
 
@@ -288,6 +290,10 @@
       'do prestador, ou seja, o tribunal da zona onde vive quem opera o serviço.');
 
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
+
+  // quanto dura a sessão (worker/src/auth.js:SESSION_TTL e renovarSessao, KAN-590)
+  var SESSAO = ' Dura 30 dias e renova-se enquanto usas a app: a sessão só acaba depois de 30 dias sem a abrires, ou quando a ' +
+    'terminas. O registo dela nos nossos servidores acaba ao mesmo tempo.';
 
   /* O registo das ações (a audit_log, KAN-542), ponto a ponto: o que leva, para
      quê, quem o vê, quanto tempo fica e a oposição. À parte porque são também o
@@ -526,7 +532,7 @@
       'segurança, seguem a regra geral acima.',
       'O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse ' +
       'telemóvel. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas ' +
-      'a sessão, quando ela acaba (ao fim de 30 dias), quando terminas as sessões nos outros aparelhos ou mudas a ' +
+      'a sessão, quando ela acaba (ao fim de 30 dias sem abrires a app), quando terminas as sessões nos outros aparelhos ou mudas a ' +
       'palavra-passe, quando a Google nos diz que já não vale (por exemplo, porque desinstalaste a app) e quando ' +
       'apagas a conta. Quando os desligas ou terminas a sessão, a app pede também à Google que o apague. Se não o ' +
       'puder pedir (por exemplo, porque desinstalaste a app), a Google apaga-o ao fim de 270 dias sem uso. Em ' +
@@ -594,7 +600,7 @@
     h('11. Cookies e armazenamento local') +
     ul([
       '<b>Cookie de sessão</b> — estritamente necessário para te manter com sessão iniciada. Não precisa ' +
-      'de consentimento.',
+      'de consentimento.' + SESSAO,
       '<b>Armazenamento local do navegador</b> — guarda os teus dados para a app funcionar offline, mais ' +
       'preferências como o tema e a página onde estavas. Fica no teu aparelho.',
       '<b>Na app para Android</b>, só se quiseres as notificações no telemóvel: o identificador dos avisos (ponto 3) ' +
@@ -703,6 +709,8 @@
           'tua conta), que fica guardado depois disso, para a segurança e para sabermos quem mudou o quê.'],
         [li(REGISTO.prazo) + li(REGISTO.apagar) + li(REGISTO.depois), ''],
         [REGISTO.oposicao, ''],
+        [SESSAO, ''],
+        ['quando ela acaba (ao fim de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
       ] },
   ];
   var trocar = function (texto, pares) {

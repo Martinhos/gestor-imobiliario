@@ -275,6 +275,12 @@ aparelhos com a versão anterior ainda mandam Bearer: o servidor tenta o
 Bearer e, se já não servir, o cookie, e sair fecha as duas sessões. Não
 «simplificar» para só um dos dois enquanto houver aparelhos antigos.
 
+Desde 2027-01-01 (KAN-590) a sessão renova-se com o uso, uma vez por semana e só
+no `GET /api/state` (worker/src/auth.js:renovarSessao). Não a renovar em mais
+nenhum pedido: um que chegasse ao mesmo tempo que o sair voltava a escrever a
+sessão que ele acabou de apagar. E quem guardar à parte quando a sessão acaba
+(como o `push_aparelhos.sessao_ate`) tem de a acompanhar na renovação.
+
 ## O selo do estado não pode ser barato
 O `GET /api/state` leva um ETag e responde 304 sem corpo a um
 `If-None-Match` igual (worker/src/rotas/estado.js). Duas coisas mordem. A
