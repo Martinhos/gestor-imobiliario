@@ -131,6 +131,8 @@
       'A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.',
       'Para tratar os pedidos de ajuda usamos o Claude, um assistente de inteligência artificial da Anthropic, que lê o texto do ' +
       'pedido sem o teu nome nem o teu email.',
+      'Se aceitámos um pedido teu, o texto dele fica no quadro de tarefas da equipa, sem o teu nome nem o teu email, mesmo depois de ' +
+      'apagares a conta.',
     ] },
   ];
 
@@ -352,6 +354,9 @@
     // worker/src/lib/esvaziar-apagados.js (KAN-595)
     apagados: ['O que apagas na aplicação, como um imóvel, um contrato, um movimento, uma pessoa, um cargo ou um grupo, deixa logo de se ' +
       'ver. O conteúdo sai da base de dados ao fim de <b>30 dias</b>, e as cópias de segurança podem guardá-lo até 12 meses.', ''],
+    // worker/src/lib/kanban.js:cartaoDoPedido (KAN-594)
+    quadro: [' Se aceitámos um pedido teu, o texto dele fica no quadro de tarefas da equipa, sem o teu nome nem o teu email, mesmo ' +
+      'depois de apagares a conta.', ''],
     // worker/src/lib/medidas.js, desligado enquanto o wrangler.toml não tiver o MEDIDAS
     contagens: ['Podemos guardar só contagens,', 'Guardamos só contagens,'],
   };
@@ -568,7 +573,7 @@
       'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
       'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a «Conta apagada» e o ' +
       'email e a palavra-passe são apagados, para as referências nos dados de outros utilizadores continuarem ' +
-      'legíveis.' + ACERTOS.apagada[0] + ' Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
+      'legíveis.' + ACERTOS.apagada[0] + ACERTOS.quadro[0] + ' Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
       'conta, porque podem ter acontecido também a outras pessoas.',
       'As cópias de segurança da base de dados guardam o que lá estava no dia em que foram feitas: as diárias ' +
       'ficam <b>14 dias</b> e a do dia 1 de cada mês fica <b>12 meses</b>. Depois de apagares a conta, os teus dados ' +
@@ -783,7 +788,7 @@
         [li(PEDIDOS.prazo), ''],
         [p(PEDIDOS.direitos), ''],
         ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
-        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens, ACERTOS.visitas,
+        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens, ACERTOS.visitas, ACERTOS.quadro,
         [p(ACERTOS.claude[0]), ''],
         [li(ACERTOS.aparelho[0]), ''],
         [li(ACERTOS.erro[0]), ''],

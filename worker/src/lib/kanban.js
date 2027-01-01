@@ -28,7 +28,10 @@
    (KAN_ADIADO: resolvido, fica no dev) — e quem leva a Produção
    (KAN_PRODUCAO, o id 'concluido' de sempre) é o promove, depois do deploy.
 
-   Nada aqui importa nada: é usado pelo worker e pelo Node dos scripts. */
+   Só importa o tapar.js, que não importa nada: é usado pelo worker e pelo
+   Node dos scripts. */
+
+import { tapar } from './tapar.js';
 
 // As chaves dos cartões: KAN-N, como no Jira de onde vieram.
 export const PREFIXO = 'KAN-';
@@ -389,16 +392,19 @@ export function cartaoDoTicketQa(q) {
 /* O cartão que um pedido aceite cria: uma História, com o pedido na
    descrição e, quando a aceitação as trouxe, as alterações (que mandam mais
    do que o pedido). A etiqueta diz quem o aceitou: sugestao (o admin) ou
-   suporte (KAN-505).
-   Recebe: t — a linha de tickets (id, kind, subject, body, accepted_changes).
+   suporte (KAN-505). Os contactos escritos no texto vão tapados, e quem chama
+   já tirou o nome e o email de quem o escreveu (tapar.js:semAutor): o cartão
+   fica depois de a conta se apagar (KAN-594, e é o que a Política diz no
+   ponto 7).
+   Recebe: t — a linha de tickets (id, kind, subject, body e accepted_changes), já sem o autor.
    Devolve: {tipo, titulo, descricao, prioridade, etiquetas}. */
 export function cartaoDoPedido(t) {
   const curto = String(t.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
-  const mudancas = t.accepted_changes ? '\n\nAlterações ao pedido (mandam mais do que o pedido):\n' + String(t.accepted_changes).trim() : '';
+  const mudancas = t.accepted_changes ? '\n\nAlterações ao pedido (mandam mais do que o pedido):\n' + tapar(t.accepted_changes).trim() : '';
   return {
     tipo: 'historia',
-    titulo: tituloDe(t.subject || t.body),
-    descricao: String(t.body || '').trim() + mudancas + '\n\nPedido #' + curto + '.',
+    titulo: tituloDe(tapar(t.subject || t.body)),
+    descricao: tapar(t.body || '').trim() + mudancas + '\n\nPedido #' + curto + '.',
     prioridade: 3,
     etiquetas: [t.kind === 'sugestao' ? 'sugestao' : 'suporte'],
   };

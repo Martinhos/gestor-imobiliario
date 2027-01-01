@@ -23,6 +23,7 @@ import { ESTADOS_A_PEDIR, errosDeProducao, erroDeProducao, pedirEstado, publicar
 import { auditar, registarOp } from './lib/auditoria.js';
 import { registarErro } from './lib/relatos.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
+import { SQL_DO_AUTOR, semAutor } from './lib/tapar.js';
 import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
 import { origemDaApp } from './lib/endereco-unico.js';
 import {
@@ -622,7 +623,10 @@ async function kanbanDoPedido(env, eu, acao, t) {
     if (acao === 'aceitar') {
       // só os pedidos das pessoas: um ticket de segurança aceite não é uma tarefa do kanban
       if (t.category !== 'user') return;
-      ev = { estado: 'aceite', novo: Object.assign({ uuid: crypto.randomUUID() }, cartaoDoPedido(t)) };
+      // o nome e o email de quem o escreveu leem-se só para os tapar no texto (KAN-594)
+      const quem = await env.DB.prepare(`SELECT ${SQL_DO_AUTOR} FROM users u WHERE u.id = ?`).bind(t.user_id).first();
+      const texto = semAutor(Object.assign({}, t, quem));
+      ev = { estado: 'aceite', novo: Object.assign({ uuid: crypto.randomUUID() }, cartaoDoPedido(texto)) };
     } else {
       const estado = estadoDoPedido(t);
       if (!estado) return;

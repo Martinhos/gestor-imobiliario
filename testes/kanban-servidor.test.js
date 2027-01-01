@@ -1176,7 +1176,7 @@ describe('a descrição de um pedido só a quem vê os pedidos', () => {
       assert.equal('descricaoOculta' in r.cartao, false, eu.nome);
       assert.equal(r.origem.resumo, 'Exportar em PDF');
       const linha = r.historico.find((h) => h.campo === 'descricao');
-      assert.match(linha.antes, /O meu NIF é 123456789 e quero exportar\.[\s\S]*Só os movimentos\./);
+      assert.match(linha.antes, /O meu NIF é \[telefone ou NIF\] e quero exportar\.[\s\S]*Só os movimentos\./);
       assert.equal(linha.depois, 'O NIF 123456789 pede o PDF.');
       assert.equal('descricaoOculta' in (await quadro(env, eu)).cartoes.find((c) => c.chave === pedido), false);
     }

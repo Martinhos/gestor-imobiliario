@@ -1862,12 +1862,13 @@ export function sqlImportar(novos, uuid, agora) {
 /* ------------------------- o sincronizar -------------------------------- */
 
 /* O SELECT dos pedidos de pessoas aceites, com o que a regra lê (estadoDoPedido
-   e cartaoDoPedido), pela ordem da aceitação. Só lê.
+   e cartaoDoPedido) e quem o escreveu, que o ler tapa no texto e tira (KAN-594),
+   pela ordem da aceitação. Só lê.
    Recebe: nada.
    Devolve: o SQL (texto). */
 export function sqlPedidosAceites() {
-  return 'SELECT id, category, kind, status, subject, body, accepted_at, refused_at, accepted_changes, draft_reply'
-    + " FROM tickets WHERE category = 'user' AND accepted_at IS NOT NULL ORDER BY accepted_at, id";
+  return 'SELECT t.id, t.category, t.kind, t.status, t.accepted_at, t.refused_at, t.draft_reply, t.subject, t.body, t.accepted_changes, ' + SQL_DO_AUTOR
+    + " FROM tickets t LEFT JOIN users u ON u.id = t.user_id WHERE t.category = 'user' AND t.accepted_at IS NOT NULL ORDER BY t.accepted_at, t.id";
 }
 
 /* O SELECT dos cartões que vieram de pedidos (também os removidos: esses não
