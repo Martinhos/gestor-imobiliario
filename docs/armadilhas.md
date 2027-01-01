@@ -1355,3 +1355,27 @@ resolve-o sozinho e trata-o como seguro. E o `wrangler dev` recarrega os ficheir
   `RUIDO_DO_MOTOR` do `testes/ui/percorrer.js`, que leva o ruído de cada motor com a razão e o endereço.
 - Uma cena que abre um menu dentro de uma janela espera que a janela pare. No WebKit o corpo ainda rolava depois de o
   menu se medir.
+
+## Um planeado automático depois do fim
+
+Um planeado de renda ou de prestação com o `next` depois do `end` já acabou (`web/app/planeados.js:recJaAcabou`).
+Fica assim até a app de quem o refaz o tirar. Quem lê o `next` tem de o saltar.
+
+Quem refaz os planeados automáticos é quem recebe tudo o que a conta deles pede (`web/app/planeados.js:recRefaco`).
+Um campo novo de que essa conta passe a precisar entra lá, ou um cargo que não o recebe volta a estragar a renda do dono.
+
+## Um «del» recusado com 422 repete-se para sempre
+
+O `/api/sync` responde 422 ou 403. Um «del» recusado com 422 volta em cada envio, sem fim; com 403 ou 404 o cliente
+larga-o (`web/cloud/nucleo.js:pushNow`). Uma recusa definitiva de um «del» responde 403.
+
+## O cargo por saber parece o do dono
+
+Sem os cargos lidos (a app a abrir sem rede), `cargoDe` responde «dono». Antes de decidir por ele num imóvel de outra
+pessoa, ver `web/app/planeados.js:recCargoPorSaber`.
+
+## Uma prova com dados à sorte diz a semente
+
+Os testes de propriedades (`testes/lib/geradores.js`) imprimem a semente do caso que falhou:
+`SEMENTE=2:1 node --test testes/propriedades-fusao.test.js` corre só esse. `SEMENTE_BASE=nova` dá casos novos e
+`CASOS=3000` corre mais.

@@ -322,6 +322,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
 - 2027-01-01 · A referência dos ecrãs é um commit, e não imagens no repositório (KAN-490)
 - 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
+- 2027-01-01 · O planeado de quem colabora julga-se pelo que está na base (KAN-588)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7799,3 +7800,10 @@ Guardar as capturas engordava o histórico para sempre, dava conflitos binários
 ## 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
 
 Uma variável lida pelo worker era um caminho que a produção também tinha. A entrada `testes/ui/servidor-dia-fixo.mjs` embrulha o worker, e só os testes a passam ao wrangler. Um teste confere que o `wrangler.toml`, o `deploy.yml` e o worker não a conhecem.
+
+## 2027-01-01 · O planeado de quem colabora julga-se pelo que está na base (KAN-588)
+
+Um cargo que não recebia o contrato inteiro refazia a renda planeada com o que tinha, e apagava-a ou recuava-a a toda a gente. Dois caminhos ficaram de fora: deixar só o dono refazer os planeados (com o dono ausente, a renda do mês seguinte não se pedia) e confiar no cargo no servidor (uma app antiga com o cargo certo continuava a estragar).
+
+- **No aparelho**, refaz quem recebe tudo o que a conta pede. Os outros só passam à frente os meses que já têm renda.
+- **No servidor**, apagar, o fim, o valor e o recuo da data comparam-se com o contrato, a hipoteca e as rendas da base (`worker/src/lib/escritas.js:lerOrigens`, uma consulta por pedido). Um segundo automático vivo da mesma origem recusa-se.
