@@ -116,12 +116,13 @@
     ] },
     { versao: '2027-01-02', linhas: [
       'O registo de quem fez o quê na app (por exemplo, quem mudou as quotas de um imóvel, ou o que a nossa equipa fez na tua ' +
-      'conta) passa a apagar-se ao fim de 2 anos. Antes não tinha prazo.',
+      'conta) passa a apagar-se ao fim de 2 anos. Antes não tinha prazo. Podes opor-te a ele: escreve para ' + EMAIL + '.',
       'Quando apagas a conta, o teu nome e o teu email saem logo desse registo.',
       'A sessão em cada aparelho renova-se enquanto usas a app: só acaba depois de 30 dias sem a abrires. Antes acabava 30 dias ' +
       'depois de entrares.',
       'Podes juntar capturas de ecrã aos pedidos de ajuda e continuar a conversa num pedido. Ficam guardadas com o pedido ' +
-      'enquanto a tua conta existir.',
+      'enquanto a tua conta existir, e a nossa equipa vê-as para te responder.',
+      'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
     ] },
   ];
 
@@ -296,15 +297,16 @@
   // quanto dura a sessão (worker/src/auth.js:SESSION_TTL, renovarSessao e destroySession, KAN-590)
   var SESSAO = ' A sessão renova-se enquanto usas a app, e acaba depois de 30 dias sem a abrires (no máximo, 31) ou quando a ' +
     'terminas. Nos nossos servidores, o registo da sessão (o identificador da tua conta, quando entraste e quando se renovou) ' +
-    'apaga-se no mesmo prazo que ela. Quando terminas a sessão, fica durante 33 dias, no máximo, só um código que a distingue das outras, sem ligação à tua ' +
-    'conta, para ela não voltar a servir. Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a ' +
+    'apaga-se, no máximo, 31 dias depois da última vez que se renovou. Quando terminas a sessão, fica durante 33 dias, no máximo, só um código que a distingue das outras, sem ligação à tua ' +
+    'conta, para ela não voltar a servir (nas cópias de segurança, segue a regra do ponto 7). Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a ' +
     'conta, a sessão deixa logo de servir.';
 
   // os pedidos de ajuda, com a conversa e as capturas de ecrã (rotas/tickets.js, lib/anexos-pedidos.js, KAN-534 e KAN-533)
   var PEDIDOS = {
     dados: '<b>Pedidos de ajuda:</b> o que escreves no pedido e nas mensagens que juntas depois, as nossas respostas, a versão ' +
       'da app e o browser que usavas e, se as adicionares, até 3 capturas de ecrã em cada mensagem. Uma captura mostra o que ' +
-      'estava no teu ecrã, que pode incluir nomes e montantes: podes recortá-la antes de a enviar.',
+      'estava no teu ecrã, que pode incluir nomes e montantes: podes recortá-la antes de a enviar. Se pedires ajuda a partir ' +
+      'de um erro, vai também o ecrã e a janela onde estavas e o aviso que apareceu, sem nomes nem números.',
     quem: 'escreveste, com as mensagens e as capturas de ecrã que juntaste, e os erros que a app nos comunicou;',
     prazo: 'Os pedidos de ajuda ficam, com as mensagens, as nossas respostas e as capturas de ecrã, enquanto a conta existir, e ' +
       'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois.',
