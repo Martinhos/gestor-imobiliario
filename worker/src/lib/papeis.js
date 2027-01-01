@@ -67,6 +67,17 @@ export const CATS_DO_PAPEL = {
   suporte: ['user'],
 };
 
+/* Os pedidos sobre os dados pessoais (KAN-525, lib/pedidos-de-dados.js) são
+   pedidos de pessoas, mas também os vê quem opera o serviço, que não vê os
+   outros (decisão do Martinho): ver é lê-los e responder-lhes; tratar é
+   enviar a cópia dos dados e apagar a conta. */
+export const DADOS_PESSOAIS = { ver: ['master', 'admin', 'suporte'], tratar: ['master', 'admin'] };
+
+// Se algum dos papéis faz isto aos pedidos sobre os dados pessoais.
+// Recebe: pap — um papel (string) ou lista de papéis; o — 'ver' ou 'tratar'.
+// Devolve: true ou false.
+export const podeNosDados = (pap, o) => comoLista(pap).some((p) => DADOS_PESSOAIS[o].indexOf(p) > -1);
+
 // Um papel ou vários: daqui para baixo aceita-se qualquer um dos dois.
 // Recebe: p — um papel (string), uma lista de papéis, ou nada.
 // Devolve: sempre uma lista de papéis, sem entradas vazias.

@@ -14,10 +14,19 @@ const PARTES_DE_LISBOA = new Intl.DateTimeFormat('en-GB', {
    que a mudança da hora os encurte.
    Recebe: ms — o instante.
    Devolve: os milissegundos dessa hora de parede. */
-function emLisboa(ms) {
+export function emLisboa(ms) {
   const p = {};
   for (const x of PARTES_DE_LISBOA.formatToParts(new Date(ms))) p[x.type] = Number(x.value);
   return Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second);
+}
+
+/* De uma hora de parede em Lisboa para o instante, com a diferença que Lisboa
+   tem nesse dia.
+   Recebe: t — os milissegundos da hora de parede (emLisboa).
+   Devolve: o instante, em ms. */
+export function deLisboa(t) {
+  const perto = t - (emLisboa(t) - t);
+  return t - (emLisboa(perto) - perto);
 }
 
 /* O instante em que passam tantos dias úteis, em Lisboa. Os sábados e os
@@ -31,21 +40,23 @@ export function depoisDeDiasUteis(ms, dias) {
   let t = emLisboa(ms);
   while (fimDeSemana(t)) t = Math.floor(t / DIA) * DIA + DIA;
   for (let i = 0; i < dias; i++) do t += DIA; while (fimDeSemana(t));
-  // de volta ao instante, com a diferença que Lisboa tem nesse dia
-  const perto = t - (emLisboa(t) - t);
-  return t - (emLisboa(perto) - perto);
+  return deLisboa(t);
 }
 
 /* De quem é a vez num pedido de ajuda. É da equipa enquanto a última palavra
    é da pessoa (o próprio pedido conta), e da pessoa depois de a equipa
    responder. Um pedido de antes do fio só tem a resposta na coluna reply.
    Recebe: p — a linha da consulta: { status, created_at, updated_at, reply,
-   ultima_de ('pessoa', 'resposta' ou null), ultima_em (ms ou null) }; agora.
+   ultima_de ('pessoa', 'resposta' ou null), ultima_em (ms ou null),
+   prorrogado_at (quando se avisou a pessoa de que a resposta sobre os dados
+   dela demora mais, ou null) }; agora.
    Devolve: { vez: 'nossa', 'pessoa' ou '' num concluído; desde — o instante
    desde quando espera (null num concluído); atrasado — a primeira resposta
    passou do prazo }. */
 export function vezDoPedido(p, agora) {
   if (p.status === 'concluido') return { vez: '', desde: null, atrasado: false };
+  // o aviso de que demora mais não é a resposta: ela continua a ser da equipa (KAN-525)
+  if (p.prorrogado_at && p.prorrogado_at === p.ultima_em) return { vez: 'nossa', desde: p.created_at, atrasado: false };
   if (p.ultima_de === 'resposta') return { vez: 'pessoa', desde: p.ultima_em, atrasado: false };
   if (p.ultima_de === 'pessoa') return { vez: 'nossa', desde: p.ultima_em, atrasado: !p.reply && passouDoPrazo(p, agora) };
   if (p.reply) return { vez: 'pessoa', desde: p.updated_at, atrasado: false };

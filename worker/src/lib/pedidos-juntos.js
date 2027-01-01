@@ -70,11 +70,11 @@ export async function grupoDoPedido(env, t) {
 /* O que alguém escreveu em «Juntar a…» é que pedido?
    Recebe: env; comeco — o id, inteiro ou os primeiros algarismos, em
    minúsculas (equipa-api.js:idProcurado).
-   Devolve: promessa da linha { id, category, status, junto_a }, de null sem
+   Devolve: promessa da linha { id, category, kind, status, junto_a }, de null sem
    nenhum, ou de { varios: true } quando mais do que um começa assim. */
 export async function pedidoPeloComeco(env, comeco) {
   const rows = (await env.DB.prepare(
-    "SELECT id, category, status, junto_a FROM tickets WHERE category = 'user' AND id LIKE ? LIMIT 2"
+    "SELECT id, category, kind, status, junto_a FROM tickets WHERE category = 'user' AND id LIKE ? LIMIT 2"
   ).bind(comeco + '%').all()).results || [];
   return rows.length > 1 ? { varios: true } : rows[0] || null;
 }

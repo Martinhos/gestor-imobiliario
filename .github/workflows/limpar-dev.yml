@@ -106,7 +106,7 @@ jobs:
                    house_events house_exits house_gestos house_transfers notificacoes sessoes_fechadas \
                    rasto_eventos rasto_visitantes rasto_ids avisos_atraso calendario_ligacoes \
                    vistas_equipa autorizacoes_equipa push_aparelhos \
-                   pedido_capturas ticket_msgs ticket_users tickets reports user_services password_resets email_verifications google_app_entradas files rate_limits \
+                   copias_de_dados pedidos_de_dados pedido_capturas ticket_msgs ticket_users tickets reports user_services password_resets email_verifications google_app_entradas files rate_limits \
                    houses users; do
             echo "DELETE FROM $t"
             executa "DELETE FROM $t"

@@ -4,6 +4,8 @@ import { json, err, body, now, badId } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { guardarCaptura, capturasDoCorpo, opsDePrender, capturasDosPedidos, capturaParaAbrir, largarCaptura } from '../lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './kanban.js';
+import { auditar } from '../lib/auditoria.js';
+import { direitoDe, criarPedidoDeDados, diaDoPrazo } from '../lib/pedidos-de-dados.js';
 
 // até quantos dias depois de concluído a pessoa pode dizer que um pedido não ficou resolvido
 export const DIAS_PARA_REABRIR = 30;
@@ -74,6 +76,11 @@ export async function rotasTickets(c) {
     return json(await pedidosDaPessoa(env, me.id));
   }
 
+  // ---- um pedido sobre os dados pessoais (KAN-525) ----
+  if (path === '/api/tickets/dados' && method === 'POST') {
+    return pedirDados(c);
+  }
+
   // ---- as capturas de ecrã: enviar, abrir e largar antes de enviar o texto ----
   if (path === '/api/tickets/capturas' && method === 'PUT') {
     if (!(await rateLimit(env, 'tkc:' + me.id, 40, 3600))) {
@@ -111,9 +118,36 @@ function idDoEnvio(v) {
   return typeof v === 'string' && ID_DO_ENVIO.test(v) ? v : '';
 }
 
+/* Um pedido sobre os dados pessoais: uma cópia, corrigir, apagar ou opor-se
+   (lib/pedidos-de-dados.js:DIREITOS). Conta para o mesmo travão dos outros
+   pedidos. Não avisa o Discord: a equipa vê-o no back office, com a
+   data-limite.
+   Recebe: c — o contexto do pedido; o corpo é { direito, texto, context }.
+   Devolve: promessa da Response: 201 com { ok, id }; 400 sem um direito da
+   lista ou sem a explicação que ele pede; 409 com um igual por concluir. */
+async function pedirDados({ env, request, ctx, me }) {
+  if (!(await rateLimit(env, 'tk:' + me.id, 10, 3600))) return err(429, 'Já enviaste vários pedidos seguidos. Espera um pouco.');
+  const b = await body(request), d = direitoDe(b && b.direito);
+  const texto = String((b && b.texto) || '').trim();
+  if (!d) return err(400, 'Escolhe o que queres pedir.');
+  if (d.obrigatorio && !texto) return err(400, d.obrigatorio);
+  if (texto.length > MAX_TEXTO) return err(400, 'O texto tem de ter até ' + MAX_TEXTO + ' caracteres.');
+  const row = await criarPedidoDeDados(env, me.id, b.direito, texto, String(b.context || '').slice(0, 900), now());
+  if (!row) return json({ error: 'Já tens um pedido igual por concluir. Abre-o e acrescenta lá o que falta.', erro: 'ja-ha' }, 409);
+  // o pedido já está feito: uma auditoria que falhe não o desfaz. Só o direito e o prazo, sem o que a pessoa escreveu
+  await auditar(env, { discordId: me.id, nome: me.name || '', papeis: ['utilizador'] }, 'dados.pedir', row.id, b.direito + ' · até ' + diaDoPrazo(row.prazo));
+  if (me.email) {
+    const { emailPedidoRecebido } = await import('../lib/correio.js');
+    const envio = emailPedidoRecebido(env, me.email, row.id, row.subject);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
+  }
+  return json({ ok: true, id: row.id }, 201);
+}
+
 /* Os pedidos de uma conta, como a app os lê: os 50 mais recentes, cada um com
    o estado que a pessoa vê, a conversa e até quando o pode reabrir. Só os que
-   a pessoa contou, não os erros que a app registou por ela.
+   a pessoa contou, não os erros que a app registou por ela. Um pedido sobre os
+   dados pessoais traz dados: { direito, prazo ('AAAA-MM-DD'), prorrogado }.
    Recebe: env; uid — a conta.
    Devolve: promessa de { tickets, marca } (marcaDeLinhas). */
 async function pedidosDaPessoa(env, uid) {
@@ -124,11 +158,20 @@ async function pedidosDaPessoa(env, uid) {
         ORDER BY created_at DESC LIMIT 50`
     ).bind(uid).all()
   ).results;
-  const lista = (rows || []).map(({ accepted_at: _a, refused_at: _r, concluded_at: _c, ...r }) => Object.assign(r, {
+  const dados = (rows || []).some((r) => r.kind === 'dados') ? await dadosDaConta(env, uid) : {};
+  const lista = (rows || []).map(({ accepted_at: _a, refused_at: _r, concluded_at: _c, ...r }) => Object.assign(r, dados[r.id] && { dados: dados[r.id] }, {
     reabrirAte: reabrirAte({ status: r.status, concluded_at: _c, updated_at: r.updated_at }),
     status: estadoParaAPessoa({ status: r.status, accepted_at: _a, refused_at: _r }),
   }));
   return { tickets: await comAsRespostas(env, lista), marca: marcaDeLinhas(rows) };
+}
+
+/* O que os pedidos sobre os dados pessoais de uma conta têm a mais.
+   Recebe: env; uid — a conta.
+   Devolve: promessa de { <id do pedido>: { direito, prazo, prorrogado } }. */
+async function dadosDaConta(env, uid) {
+  const rows = (await env.DB.prepare('SELECT * FROM pedidos_de_dados WHERE user_id = ?').bind(uid).all()).results || [];
+  return Object.fromEntries(rows.map((p) => [p.ticket_id, { direito: p.direito, prazo: diaDoPrazo(p.prazo_at), prorrogado: p.prorrogado_at != null }]));
 }
 
 /* Até quando a pessoa pode dizer que um pedido concluído não ficou resolvido:

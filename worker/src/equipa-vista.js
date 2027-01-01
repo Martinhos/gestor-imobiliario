@@ -23,7 +23,7 @@
    dentro da página (paginas-recursos.js). Os dados da sessão vão num
    <script type="application/json">, que não corre: o guião lê-o. */
 
-import { catsDe, ambienteDaEquipa, outroBackOffice } from './lib/papeis.js';
+import { catsDe, ambienteDaEquipa, outroBackOffice, podeNosDados } from './lib/papeis.js';
 import { CSP_ESTRITA } from './lib/http.js';
 import { autorDaEquipa } from './rotas/qa.js';
 import { CAMINHO_DO_MANIFEST, NOME_EQUIPA } from './equipa-instalavel.js';
@@ -591,6 +591,8 @@ button.lado-erro{min-height:44px;justify-content:center}
 .pd-decisao p{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
 .pd-decisao-tit{font-weight:600}
 .pd-decisao-botoes{display:flex;gap:8px}
+.pd-decisao-botoes .btn{flex:0 0 auto}
+.pd-faixa{display:flex;width:100%;min-height:44px;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--danger);border-radius:12px;background:var(--card);color:var(--danger);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .pd-conta{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
 .pd-conta p{margin:0}
 .pd-conta .badge{margin-left:6px}
@@ -997,6 +999,8 @@ export function paginaEquipa(eu, opcoes) {
     papeis,
     cats,
     master: papeis.indexOf('master') > -1,
+    // vê os pedidos sobre os dados pessoais (KAN-525)
+    dados: podeNosDados(papeis, 'ver'),
   };
   // o kanban da equipa só existe fora de produção (o ENV_NAME do dev em opcoes.qa)
   const kanban = !!(opcoes && opcoes.qa);

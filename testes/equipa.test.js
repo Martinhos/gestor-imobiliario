@@ -312,7 +312,8 @@ describe('o que a ferramenta não faz', () => {
 
   test('filtra sempre pelas categorias do papel', () => {
     assert.match(api, /category IN \(/, 'a lista filtra');
-    assert.match(api, /cats\.indexOf\(t\.category\) < 0/, 'e o detalhe também');
+    // o detalhe passa pelo vePedido, que junta às categorias quem vê os pedidos sobre os dados (KAN-525)
+    assert.match(api, /podeNosDados\(eu\.papeis \|\| eu\.papel, 'ver'\) : cats\.indexOf\(t\.category\) > -1/, 'e o detalhe também');
   });
 
   test('deixa registo de quem respondeu — agora na auditoria a sério', () => {

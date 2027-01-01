@@ -115,7 +115,8 @@ describe('as secções por papel', () => {
     [MASTER, ['pedidos', 'pessoas', 'erros', 'operacao', 'rasto', 'equipa'], ['atendimento', 'plataforma']],
     [SUPORTE, ['pedidos', 'pessoas'], ['atendimento']],
     [DEV, ['erros'], ['plataforma']],
-    [ADMIN, ['erros', 'operacao', 'rasto'], ['plataforma']],
+    // o admin abre os Pedidos pelos que são sobre os dados pessoais, e só vê esses (KAN-525)
+    [ADMIN, ['pedidos', 'erros', 'operacao', 'rasto'], ['atendimento', 'plataforma']],
   ];
   for (const [eu, itens, grupos] of ESPERADO) {
     test(eu.papel + ': só o que os papéis abrem, e um grupo vazio sai com o título', async () => {
@@ -211,7 +212,7 @@ describe('a barra de baixo', () => {
     [MASTER, ['kanban', 'pedidos', '+', 'erros', 'pessoas'], ['pedidos', 'erros', 'pessoas', 'operacao']],
     [SUPORTE, ['kanban', 'pedidos', '+', 'pessoas'], ['pedidos', 'pessoas']],
     [DEV, ['kanban', '+', 'erros'], ['erros']],
-    [ADMIN, ['kanban', 'erros', '+', 'operacao', 'rasto'], ['erros', 'operacao', 'rasto']],
+    [ADMIN, ['kanban', 'pedidos', '+', 'erros', 'operacao'], ['pedidos', 'erros', 'operacao', 'rasto']],
   ];
   for (const [eu, noDev, naProducao] of ESPERADO) {
     test(eu.papel + ': no dev com o + a meio, na produção sem ele; o que o papel não abre dá o lugar ao seguinte', async () => {

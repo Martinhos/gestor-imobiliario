@@ -319,6 +319,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · O CI corre-se em casa pelo próprio testes.yml (KAN-481)
 - 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
 - 2027-01-01 · Os registos do servidor voltaram (KAN-484)
+- 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
 - 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
 - 2027-01-01 · A referência dos ecrãs é um commit, e não imagens no repositório (KAN-490)
 - 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
@@ -7807,3 +7808,7 @@ Um cargo que não recebia o contrato inteiro refazia a renda planeada com o que 
 
 - **No aparelho**, refaz quem recebe tudo o que a conta pede. Os outros só passam à frente os meses que já têm renda.
 - **No servidor**, apagar, o fim, o valor e o recuo da data comparam-se com o contrato, a hipoteca e as rendas da base (`worker/src/lib/escritas.js:lerOrigens`, uma consulta por pedido). Um segundo automático vivo da mesma origem recusa-se.
+
+## 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
+
+A lei obriga a responder no prazo, mesmo que a resposta seja que não. Por isso não há «Recusar», e não se conclui sem uma resposta escrita. O suporte vê e responde; enviar a cópia e apagar a conta são só do master e do admin (decisão do Martinho).

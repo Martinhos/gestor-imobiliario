@@ -334,10 +334,13 @@ function estadoVisto(p) {
    2026-12-17: tomar, aceitar ou recusar, pedir ou não para ver a conta, e só
    então concluir): o que o servidor deixa fazer (equipa-api.js:foraDeOrdem).
    Recebe: p — o pedido.
-   Devolve: 'concluido', 'tomar', 'decidir' ou 'aceite'. */
+   Devolve: 'concluido', 'tomar', 'decidir', 'aceite', ou 'responder' num
+   pedido sobre os dados pessoais já tomado. */
 function passoDoPedido(p) {
   if (p.status === 'concluido') return 'concluido';
   if (!p.assignee) return 'tomar';
+  // um pedido sobre os dados pessoais não se aceita nem se recusa (KAN-525)
+  if (p.kind === 'dados') return 'responder';
   if (!p.accepted_at) return 'decidir';
   return 'aceite';
 }
@@ -360,7 +363,7 @@ var veRastoDoPedido = veRastoTodos || (eu.papeis || []).indexOf('suporte') > -1;
    barra lateral aparecem ao cimo, pelos GRUPOS_NAV. */
 var SECCOES = [
   { id: 'kanban', nome: 'Kanban', icone: 'kanban', se: !!DADOS.kanban },
-  { id: 'pedidos', nome: 'Pedidos', icone: 'pedidos', conta: 'pessoas', se: eu.cats.indexOf('user') > -1 },
+  { id: 'pedidos', nome: 'Pedidos', icone: 'pedidos', conta: 'pessoas', se: eu.cats.indexOf('user') > -1 || !!eu.dados },
   { id: 'erros', nome: 'Erros', icone: 'erros', conta: 'erros', se: eu.cats.some(function (c) { return c !== 'user'; }) },
   { id: 'pessoas', nome: 'Pessoas', icone: 'procurar', se: eu.cats.indexOf('user') > -1 },
   { id: 'operacao', nome: 'Operação', icone: 'operacao', se: eu.cats.indexOf('infra') > -1 },
@@ -705,7 +708,9 @@ var LISTAS = {
   },
 };
 // os tipos de pedido que a app manda, por extenso
-var KINDS = { problema: 'Problema', sugestao: 'Sugestão' };
+var KINDS = { problema: 'Problema', sugestao: 'Sugestão', dados: 'Dados pessoais' };
+// o que a pessoa pede num pedido sobre os dados pessoais (lib/pedidos-de-dados.js:DIREITOS)
+var DIREITOS = { copia: 'Quer uma cópia dos dados', corrigir: 'Quer corrigir dados', apagar: 'Quer apagar os dados', opor: 'Opõe-se a um tratamento' };
 // as categorias técnicas, entre as quais um erro pode mudar (a de pessoas não se cruza)
 var TECNICAS = ['client', 'server', 'infra', 'seguranca'];
 
@@ -716,7 +721,8 @@ var TECNICAS = ['client', 'server', 'infra', 'seguranca'];
    também o filtro de quem os tomou (KAN-532).
    Recebe: tipo — 'pessoas' ou 'erros' (string); e — o estado do filtro
    ('abertos' ou '' para todos); q (opcional) — o texto da procura; dono
-   (opcional) — 'meus' ou 'sem-dono'.
+   (opcional) — 'meus', 'sem-dono' ou 'dados' (os que são sobre os dados
+   pessoais).
    Devolve: a promessa da lista pintada (resolve também quando falha: o erro
    já ficou no ecrã) — o ir abre o pedido do endereço depois dela. */
 function verLista(tipo, e, q, dono) {
@@ -732,13 +738,13 @@ function verLista(tipo, e, q, dono) {
   return pedir(url).then(function (d) {
     var pedidos = d.pedidos || [];
     if (e === 'abertos' && !q && !dono) { contagens[tipo] = pedidos.length; pintarNav(); }
-    listaAtual = { tipo: tipo, e: e, q: q, dono: dono, pedidos: pedidos };
+    listaAtual = { tipo: tipo, e: e, q: q, dono: dono, pedidos: pedidos, aAcabar: d.dadosAAcabar || 0 };
     pintarPedidos('', '');
   }).catch(falha);
 }
 
 /* O filtro de quem tomou os pedidos que a lista tem ligado.
-   Devolve: 'meus', 'sem-dono' ou ''. */
+   Devolve: 'meus', 'sem-dono', 'dados' ou ''. */
 function donoAtual() { return (listaAtual && listaAtual.tipo === 'pessoas' && listaAtual.dono) || ''; }
 
 /* A pessoa escreveu num pedido por concluir depois da última resposta da
@@ -754,6 +760,17 @@ function haQuantoEspera(desde) {
   var min = Math.floor((Date.now() - desde) / 60000), h = Math.floor(min / 60), d = Math.floor(h / 24);
   var n = d || h || min, nome = d ? 'dia' : h ? 'hora' : 'minuto';
   return n < 1 ? 'agora' : 'espera há ' + n + ' ' + nome + (n === 1 ? '' : 's');
+}
+
+/* A data-limite de um pedido sobre os dados pessoais, por extenso (KAN-525).
+   Recebe: prazo — 'AAAA-MM-DD'; a — { aviso, dias }, como vem do servidor
+   (lib/pedidos-de-dados.js:avisoDoPrazo).
+   Devolve: o HTML: «responder até 01/02/2027», com o que falta, a vermelho, na
+   última semana e depois dela. */
+function prazoDosDados(prazo, a) {
+  var n = Math.abs(a.dias), dias = n + (n === 1 ? ' dia' : ' dias');
+  var falta = a.aviso === 'passou' ? 'o prazo passou há ' + dias : n === 0 ? 'o prazo acaba hoje' : (n === 1 ? 'falta ' : 'faltam ') + dias;
+  return 'responder até ' + esc(prazo.split('-').reverse().join('/')) + (a.aviso ? ' · <b class="rq-atraso">' + falta + '</b>' : '');
 }
 
 /* Uma linha da lista: o estado, o tipo, quando, o assunto e quem escreveu. Num
@@ -773,6 +790,7 @@ function linhaPedido(p, ativo) {
     (p.versao ? ' · versão ' + esc(p.versao) : '') +
     (p.category === 'seguranca' ? (p.refused_at ? ' · recusado' : p.status === 'concluido' ? '' : p.accepted_at ? ' · aceite' : ' · por decidir')
       : tecnico || p.status === 'concluido' && !p.refused_at ? ''
+      : p.prazo ? ' · ' + prazoDosDados(p.prazo, p.prazoAviso)
       : p.refused_at ? ' · recusado' : p.proposta ? ' · resposta por enviar' : p.accepted_at ? ' · aceite' : ' · por decidir') +
     (p.atrasado ? ' · <b class="rq-atraso">sem resposta há mais de 1 dia útil</b>' : '') +
     (mensagemPorLer(p) ? ' · <b class="rq-nova">mensagem nova da pessoa</b>' : '') +
@@ -791,7 +809,7 @@ function linhasDaLista(l, ativo) {
   return [['nossa', 'À espera de nós'], ['pessoa', 'À espera da pessoa'], ['', 'Concluídos']].map(function (g) {
     var ps = l.pedidos.filter(function (p) { return (p.vez || '') === g[0]; });
     // o pedido a que se acabou de responder muda de grupo, e vai para o fim dele
-    if (g[0]) ps.sort(function (a, b) { return a.desde - b.desde; });
+    if (g[0]) ps.sort(function (a, b) { return l.dono === 'dados' ? a.prazo_at - b.prazo_at : a.desde - b.desde; });
     return ps.length ? '<h2 class="rq-grupo">' + g[1] + ' <span class="n">' + ps.length + '</span></h2>' + linhas(ps) : '';
   }).join('');
 }
@@ -814,11 +832,15 @@ function pintarPedidos(detalhe, ativo) {
     '<div class="chips">' +
     chip('Por tratar' + (n != null ? ' <span class="n">' + esc(n) + '</span>' : ''), l.e === 'abertos', comAcao('verLista', [l.tipo, 'abertos'])) +
     chip('Todos', l.e === '', comAcao('verLista', [l.tipo, ''])) + '</div>' +
-    (l.tipo === 'pessoas' ? '<div class="chips">' + dono('Meus', 'meus') + dono('Sem dono', 'sem-dono') + '</div>' : '') + '</div>';
+    (l.tipo === 'pessoas' ? '<div class="chips">' + dono('Meus', 'meus') + dono('Sem dono', 'sem-dono') +
+      (eu.dados ? dono('Dados pessoais', 'dados') : '') + '</div>' : '') +
+    // o aviso da última semana, em qualquer filtro (KAN-525)
+    (l.aAcabar && l.dono !== 'dados' ? '<button type="button" class="pd-faixa"' + comAcao('filtrarDono', [l.tipo, 'dados']) + '>' +
+      (l.aAcabar === 1 ? '1 pedido sobre dados pessoais tem' : l.aAcabar + ' pedidos sobre dados pessoais têm') + ' o prazo a acabar ou já passado</button>' : '') + '</div>';
   var linhas = l.pedidos.length
     ? linhasDaLista(l, ativo)
     : '<div class="pd-vazio">' + vazioHtml(
-        l.q ? 'Nada para “' + esc(l.q) + '”.' : l.dono === 'meus' ? 'Não tomaste nenhum destes pedidos.' : l.dono ? 'Todos estes pedidos já têm dono.' : l.e === 'abertos' ? 'Nada por tratar.' : 'Ainda não há nada aqui.',
+        l.q ? 'Nada para “' + esc(l.q) + '”.' : l.dono === 'meus' ? 'Não tomaste nenhum destes pedidos.' : l.dono === 'dados' ? 'Nenhum pedido sobre dados pessoais.' : l.dono ? 'Todos estes pedidos já têm dono.' : l.e === 'abertos' ? 'Nada por tratar.' : 'Ainda não há nada aqui.',
         l.q ? 'Experimenta outra palavra, ou procura em Todos.' : l.dono ? 'Toca outra vez no filtro para ver os outros.' : cfg.vazio) + '</div>';
   el('conteudo').innerHTML = cabecalho(cfg.titulo, cfg.sub) +
     '<div class="pd' + (detalhe ? ' com-det' : '') + '">' +
@@ -863,6 +885,7 @@ function verPedido(id, texto) {
           if (d.grupo) x.juntos = d.grupo.juntos.filter(function (j) { return j.direto; }).length;
           x.accepted_at = p.accepted_at; x.refused_at = p.refused_at; x.proposta = p.draft_reply != null;
           x.ultima_de = ((d.msgs || []).filter(function (m) { return m.tipo !== 'nota'; }).pop() || {}).tipo;
+          if (d.dados) { x.prazo = d.dados.prazo; x.prazoAviso = d.dados; }
           if (d.vez) { x.vez = d.vez.vez; x.desde = d.vez.desde; x.atrasado = d.vez.atrasado; }
         }
       });
@@ -1131,7 +1154,8 @@ function detalhePedido(d, tipo, comLista) {
      responde-se, pede-se ou não para ver a conta, e conclui-se. O bloco diz o
      estado e o próximo passo. Decidido, fica quem decidiu e quando. */
   var decisao = '', passo = tecnico ? '' : passoDoPedido(p);
-  if (!tecnico) {
+  if (d.dados) decisao = blocoDosDados(p, d.dados, passo);
+  else if (!tecnico) {
     var quemAceitou = esc(p.accepted_by_nome || p.accepted_by || 'alguém da equipa');
     if (p.refused_at) decisao = '<p class="sub n pd-decidido">Recusado por ' + esc(p.refused_by_nome || p.refused_by || 'alguém da equipa') + ' · ' + data(p.refused_at) + '</p>';
     else if (passo === 'concluido' && p.accepted_at) {
@@ -1197,7 +1221,7 @@ function detalhePedido(d, tipo, comLista) {
     (!tecnico && (passo === 'tomar' || passo === 'concluido') ? ''
       : '<button type="button" class="btn so-resposta"' + comAcao('agir', [p.id, 'responder']) + '>Responder</button>') +
     // um ticket de segurança por decidir só se conclui pelo Recusar (com a justificação)
-    ((p.category === 'seguranca' && !p.accepted_at) || (!tecnico && passo !== 'aceite') ? ''
+    ((p.category === 'seguranca' && !p.accepted_at) || (!tecnico && passo !== 'aceite' && passo !== 'responder') ? ''
       : '<button type="button" class="btn primary so-resposta"' + comAcao('agir', [p.id, 'fechar']) + '>Responder e concluir</button>') +
     // os pedidos juntos a este recebem a mesma resposta de uma vez (KAN-531)
     (!tecnico && passo === 'aceite' && porConcluirDoGrupo(d.grupo).length
@@ -1221,7 +1245,7 @@ function detalhePedido(d, tipo, comLista) {
   } else if (q) {
     lado = '<p class="lbl">Quem escreveu</p><p class="sub">A conta já não existe (' + esc(q.id) + ').</p>';
   }
-  if (!tecnico) lado += blocoDosErros(d.erros) + blocoDosJuntos(p, d.grupo);
+  if (!tecnico && !d.dados) lado += blocoDosErros(d.erros) + blocoDosJuntos(p, d.grupo);
   if ((d.outros || []).length) {
     lado += '<p class="lbl pd-lbl-sep">Outros pedidos</p>' + d.outros.map(function (o) {
       return '<button type="button" class="lado-linha"' + comAcao('verPedido', [o.id]) + '><span class="sub">' +
@@ -1232,6 +1256,55 @@ function detalhePedido(d, tipo, comLista) {
   return '<section class="card pd-det" aria-label="Pedido aberto">' + cab +
     '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + (tecnico ? '' : blocoContaDoPedido(p, d.conta, q)) + resposta + '</div>' +
     (lado ? '<aside class="pd-lado">' + lado + '</aside>' : '') + '</div></section>';
+}
+
+/* O bloco de um pedido sobre os dados pessoais (KAN-525), no lugar da decisão:
+   o que a pessoa pede, até quando se responde, e o que se pode fazer.
+   Recebe: p — o pedido; s — o d.dados do servidor
+   (equipa-api.js:dadosParaAEquipa); passo — o passoDoPedido.
+   Devolve: string HTML. */
+function blocoDosDados(p, s, passo) {
+  var botao = function (acao, rotulo, classe) { return '<button type="button" class="btn ' + classe + '"' + comAcao(acao, [p.id]) + '>' + rotulo + '</button>'; };
+  var botoes = '', proximo = '';
+  if (passo === 'tomar') {
+    proximo = 'Próximo passo: tomar o pedido. Não se aceita nem se recusa: a lei dá um mês para responder.';
+    botoes = '<button type="button" class="btn primary"' + comAcao('agir', [p.id, 'atribuir']) + '>Tomar para mim</button>';
+  } else if (passo === 'responder') {
+    proximo = 'Próximo passo: tratar do que a pessoa pede, responder-lhe e concluir.';
+    if (s.direito === 'apagar') {
+      proximo += s.tratar ? ' Ao apagares a conta, este pedido sai com ela, e a pessoa recebe um email a dizê-lo.' : ' Apagar a conta é só do master e do admin: deixa-lhes uma nota interna.';
+      if (s.tratar) botoes += botao('apagarContaDoPedido', 'Apagar a conta', 'texto-perigo');
+    }
+    if (s.podeProrrogar) botoes += botao('prorrogarPedido', 'Preciso de mais tempo', '');
+  }
+  return '<div class="pd-decisao"><p><span class="pd-decisao-tit">' + esc(DIREITOS[s.direito] || 'Dados pessoais') + '</span>' +
+    (passo === 'concluido' ? '<span class="sub n">O prazo era ' + esc(s.prazo.split('-').reverse().join('/')) + '.</span>'
+      : '<span class="sub n">' + maiuscula(prazoDosDados(s.prazo, s)) + (s.prorrogado ? ' · já prorrogado, a pessoa foi avisada' : '') + '</span>') +
+    (proximo ? '<span class="sub">' + proximo + '</span>' : '') + '</p>' +
+    (botoes ? '<div class="pd-decisao-botoes">' + botoes + '</div>' : '') + '</div>';
+}
+/* «Preciso de mais tempo»: mais dois meses, uma vez, com o motivo que a pessoa
+   recebe na app e por email.
+   Recebe: id — o pedido.
+   Devolve: nada — abre a janela. */
+function prorrogarPedido(id) {
+  formulario('Preciso de mais tempo', [
+    { nome: 'motivo', rotulo: 'Porque precisas de mais tempo', tipo: 'area', min: 10, max: 1000, nota: 'mínimo 10 · a pessoa lê-o', exemplo: 'Ex: o pedido abrange anos de registos, que temos de juntar à mão.' },
+  ], function (v) {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/prorrogar', { motivo: v.motivo })
+      .then(function () { avisar('Prazo prorrogado. A pessoa foi avisada.'); verPedido(id); });
+  }, { texto: 'O prazo passa a três meses a contar do dia do pedido. Só se faz uma vez, e só num pedido complexo. A pessoa recebe a data nova e o motivo na app e por email.', botao: 'Prorrogar' });
+}
+/* «Apagar a conta», num pedido para apagar os dados: a mesma janela da ficha,
+   com o email exato e o motivo. O pedido sai com a conta: volta-se à lista.
+   Recebe: id — o pedido.
+   Devolve: nada — abre a janela. */
+function apagarContaDoPedido(id) {
+  var a = ACOES_CONTA.apagar;
+  formulario('Apagar a conta', [a.campo, CAMPO_MOTIVO], function (v) {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/apagar-conta', { valor: v.valor, motivo: v.motivo })
+      .then(function () { avisar('Conta apagada.'); verLista('pessoas', 'abertos'); });
+  }, { texto: 'Apaga a conta de quem escreveu este pedido: casas, registos, partilhas, pedidos, tudo. Não se desfaz. Para confirmar, escreve o email exato da conta.', botao: a.botao, perigo: true });
 }
 
 // o menu dos modelos (as respostas-tipo), ao lado dos modos; vazio sem modelos
@@ -3220,7 +3293,7 @@ var ACOES_RASTO = {
   'CW.guiaAbrir': 'Abrir o «Como se faz»', 'CW.guiaFechar': 'Fechar o «Como se faz»', 'CW.guiaAnterior': 'Anterior',
   'CW.guiaSeguinte': 'Seguinte', 'CW.passosFora': 'Dispensar os primeiros passos', 'CW.novToggle': 'Abrir ou fechar uma novidade',
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
-  'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
+  'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.dadosEscolher': 'Escolher o que pedir sobre os dados', 'CW.dadosEnviar': 'Enviar (os meus dados)', 'CW.dadosIr': 'Ir fazer já, num pedido sobre os dados', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
   'CW.pedidoResponder': 'Responder, ou Não ficou resolvido', 'CW.pedidoEnviarMensagem': 'Enviar (mensagem num pedido)',
   'CW.capturaEscolher': 'Adicionar captura', 'CW.capturasEscolhidas': 'Escolher as capturas de um pedido', 'CW.capturaRemover': 'Remover uma captura', 'CW.capturaVer': 'Ver uma captura de um pedido',
@@ -4191,6 +4264,8 @@ var ACOES = {
   // o estado e a procura mantêm o filtro de quem tomou, e ele mantém o estado
   verLista: function (d) { verLista(d.arg, d.arg2, '', donoAtual()); },
   filtrarDono: function (d) { verLista(d.arg, estado, '', d.arg2); },
+  prorrogarPedido: function (d) { prorrogarPedido(d.arg); },
+  apagarContaDoPedido: function (d) { apagarContaDoPedido(d.arg); },
   procurarLista: function (d, alvo) { verLista(d.arg, estado, alvo.value, donoAtual()); },
   verPedido: function (d) { verPedido(d.arg); },
   agir: function (d) { agir(d.arg, d.arg2); },

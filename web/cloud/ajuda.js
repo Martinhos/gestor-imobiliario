@@ -81,7 +81,7 @@ function ultimoDiaDoPedido(ms) {
 function cabecaDoPedidoAjuda(x, resto) {
   var st = TK_STATUS[x.status] || TK_STATUS.criado;
   return '<span class="aj-pedido-cab"><span class="badge' + (st.cor ? ' ' + st.cor : '') + '">' + st.label + '</span>' +
-    '<span class="small num">' + (x.kind === 'sugestao' ? 'Sugestão' : 'Problema') + ' · ' + diaDoPedidoAjuda(x.created_at) + '</span>' +
+    '<span class="small num">' + (x.kind === 'dados' ? 'Os meus dados' : x.kind === 'sugestao' ? 'Sugestão' : 'Problema') + ' · ' + diaDoPedidoAjuda(x.created_at) + '</span>' +
     (resto || '') + '</span>';
 }
 
@@ -144,6 +144,7 @@ function corpoDoPedidoAjuda(x) {
         }).join('')
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
     '</div>' +
+    (x.dados && x.status !== 'concluido' ? '<p class="hint aj-ler-sem">Respondemos-te até ' + dPT(x.dados.prazo) + '.</p>' : '') +
     (x.status !== 'concluido' || !x.reabrirAte ? ''
       : pedidoReabre(x) ? '<p class="hint aj-ler-sem">Se não ficou resolvido, podes dizê-lo aqui até ' + ultimoDiaDoPedido(x.reabrirAte) + '.</p>'
       : '<p class="hint aj-ler-sem">Este pedido foi concluído há mais de 30 dias. Se voltou a acontecer, abre um pedido novo.</p>') +
@@ -486,7 +487,7 @@ CW.pedidoAbrir = function (id) {
     get editar() {
       var x = achar();
       if (!x) return null;
-      if (x.status === 'concluido' && !pedidoReabre(x)) return { rotulo: 'Novo pedido', act: 'CW.newTicket(\'' + (x.kind === 'sugestao' ? 'sugestao' : 'problema') + '\')' };
+      if (x.status === 'concluido' && !pedidoReabre(x)) return { rotulo: 'Novo pedido', act: 'CW.newTicket(\'' + (x.kind === 'sugestao' || x.kind === 'dados' ? x.kind : 'problema') + '\')' };
       return { rotulo: x.status === 'concluido' ? 'Não ficou resolvido' : 'Responder', act: 'CW.pedidoResponder(\'' + jsq(x.id) + '\')' };
     },
   });
@@ -1083,9 +1084,11 @@ function apresentacoesNaAjuda() {
 /* Os textos do pedido que mudam com o tipo: o exemplo do assunto, o rótulo e
    o exemplo da caixa, e a nota por baixo dela. Os exemplos vêm sem o «Ex: »,
    que se escreve à frente de cada placeholder (a regra dos formulários).
-   Recebe: kind — 'problema' ou 'sugestao'.
+   Recebe: kind — 'problema', 'sugestao' ou 'dados' (só tem o rótulo: o
+   formulário dele é o blocoDosDados).
    Devolve: {assunto, rotulo, exemplo, nota} (texto). */
 function textosDoPedido(kind) {
+  if (kind === 'dados') return { rotulo: 'O que pediste' };
   return kind === 'sugestao'
     ? { assunto: 'Poder marcar rendas em atraso', rotulo: 'A tua ideia',
         exemplo: 'Marcar uma renda como em atraso, para a ver na Visão geral até a receber.',
@@ -1094,6 +1097,82 @@ function textosDoPedido(kind) {
         exemplo: 'Abri as Projeções no telemóvel e o gráfico ficou em branco. Esperava ver as rendas dos próximos anos.',
         nota: 'O que estavas a fazer, o que esperavas e o que aconteceu.' };
 }
+
+/* O que se pode pedir sobre os dados pessoais (KAN-525): o nome e a explicação
+   de cada escolha, o que a app já faz sozinha (com o caminho, e a página das
+   Definições onde está; '' não tem uma só), e a caixa do texto. */
+var AJ_DADOS = {
+  copia: { nome: 'Uma cópia', sub: 'do que temos sobre ti',
+    ja: 'Podes guardar já uma cópia dos imóveis, dos contratos, das pessoas e dos movimentos, sem esperar por nós, em <b>Definições → Importar e cópias</b>.',
+    pagina: 'dados', ir: 'Ir para Importar e cópias', rotulo: 'Queres acrescentar alguma coisa?' },
+  corrigir: { nome: 'Corrigir', sub: 'dados errados',
+    ja: 'O nome, o NIF e os contactos mudam-se já em <b>Definições → O meu perfil</b>, e cada registo na ficha dele. O email da conta só o muda a equipa: pede-o aqui.',
+    pagina: '', rotulo: 'O que está errado e como deve ficar', exemplo: 'O meu email mudou para nome@exemplo.pt.', falta: 'Escreve o que está errado e como deve ficar.' },
+  apagar: { nome: 'Apagar', sub: 'os meus dados',
+    ja: 'Podes apagar já a conta, com todos os dados, em <b>Definições → Segurança → Apagar a conta</b>. Não há volta atrás.',
+    pagina: 'cloud', ir: 'Ir para Segurança', rotulo: 'Queres acrescentar alguma coisa?' },
+  opor: { nome: 'Opor-me', sub: 'a um tratamento',
+    ja: 'Os emails e as notificações desligam-se já em <b>Definições → Comunicações</b>.',
+    pagina: 'comunicacoes', ir: 'Ir para Comunicações', rotulo: 'A que te opões, e porquê', exemplo: 'Não quero que guardem o registo de quem viu a minha conta.', falta: 'Escreve a que te opões.' },
+};
+
+/* O formulário dos «Os meus dados», dentro da janela «Novo pedido»: as quatro
+   escolhas e, depois de escolher, o que já se faz sem esperar e a caixa.
+   Devolve: o HTML (texto). */
+function blocoDosDados() {
+  return '<div><div class="flabel" id="tk_d_rot">O que queres pedir <span class="req">*</span></div>' +
+    '<div class="seg c2" role="radiogroup" aria-labelledby="tk_d_rot" id="tk_d">' + Object.keys(AJ_DADOS).map(function (k) {
+      return '<button type="button" class="opt" role="radio" aria-checked="false" data-d="' + k + '" data-toca="rascunho" data-click="CW.dadosEscolher(\'' + k + '\')"><b>' + AJ_DADOS[k].nome + '</b><small>' + AJ_DADOS[k].sub + '</small></button>';
+    }).join('') + '</div></div>' +
+    '<div id="tk_d_ja" role="status"></div>' +
+    '<div class="tk-campo" id="tk_d_campo" hidden><label><span class="rotulo-txt" id="tk_d_txt"></span><textarea id="tk_dt" class="tk-desc" maxlength="4000"></textarea></label></div>' +
+    '<p class="hint aj-ler-sem">Respondemos no prazo de um mês, aqui e por email. Se precisarmos de mais tempo, dizemos-te porquê.</p>';
+}
+
+/* Escolhe o que se pede sobre os dados: mostra o que a app já faz sozinha e
+   a caixa do texto, obrigatória só quando sem ela não há o que responder.
+   Recebe: k — uma chave de AJ_DADOS.
+   Devolve: nada — mexe na janela aberta. */
+CW.dadosEscolher = function (k) {
+  var d = AJ_DADOS[k], corpo = modalBodyEl();
+  if (!d || !corpo) return;
+  CW._tkDireito = k;
+  [].slice.call(corpo.querySelectorAll('#tk_d [role="radio"]')).forEach(function (o) {
+    var on = o.getAttribute('data-d') === k;
+    o.setAttribute('aria-checked', on ? 'true' : 'false'); o.classList.toggle('on', on);
+  });
+  document.getElementById('tk_d_ja').innerHTML = '<div class="tk-junto">' + ic('info', 18) + '<div><p>' + d.ja + '</p>' +
+    (d.pagina ? '<button type="button" class="btn sm" data-toca="ecra" data-click="CW.dadosIr(\'' + d.pagina + '\')">' + d.ir + '</button>' : '') + '</div></div>';
+  document.getElementById('tk_d_txt').innerHTML = d.rotulo + (d.falta ? ' <span class="req">*</span>' : '');
+  document.getElementById('tk_dt').placeholder = d.exemplo ? 'Ex: ' + d.exemplo : 'Opcional';
+  document.getElementById('tk_d_campo').hidden = false;
+  document.getElementById('tk_e').textContent = '';
+};
+
+/* Fecha a janela e abre a página das Definições onde se faz já o que se ia pedir.
+   Recebe: p — a página ('dados', 'cloud' ou 'comunicacoes').
+   Devolve: nada. */
+CW.dadosIr = function (p) { closeModal(); abrirDefinicoes(p); };
+
+/* Envia o pedido sobre os dados pessoais (rotas/tickets.js:pedirDados). O que
+   falta diz-se junto do campo; o erro do servidor fica escrito na janela.
+   Devolve: nada — com o pedido feito, fecha a janela e relê a lista. */
+CW.dadosEnviar = function () {
+  var k = CW._tkDireito, d = AJ_DADOS[k], e = document.getElementById('tk_e'), b = document.getElementById('tk_enviar'), L = modalTop();
+  e.textContent = '';
+  if (!d) { e.textContent = 'Escolhe o que queres pedir.'; return; }
+  var texto = val('tk_dt').trim();
+  if (d.falta && !texto) return falhaCampo('tk_dt', d.falta);
+  b.disabled = true;
+  api('POST', '/api/tickets/dados', { direito: k, texto: texto, context: 'v' + (typeof VERSAO !== 'undefined' ? VERSAO : '?') + ' · ' + (navigator.userAgent || '').slice(0, 120) })
+    .then(function () {
+      fecharEnviada(L);
+      CW.tickets = null;
+      loadTickets();
+      toast('Enviado. Podes acompanhar aqui em Ajuda e sugestões.');
+    })
+    .catch(function (err) { b.disabled = false; e.textContent = err.message || 'Não foi possível enviar.'; });
+};
 
 /* Abre a janela «Novo pedido» (o canvas M-NovoPedido): o tipo num
    segmentado (Problema / Sugestão, que troca os textos sem apagar o que já
@@ -1112,6 +1191,8 @@ function textosDoPedido(kind) {
    (CW._ajErro).
    Devolve: nada — abre o modal. */
 CW.newTicket = function (kind, de) {
+  var soDados = kind === 'dados';
+  CW._tkDireito = '';
   var erro = CW._tkErro = de === 'erro' ? CW._ajErro : null;
   var qual = erro ? 'erro:' + erro.id : 'novo', r = rascunhoDoPedido(qual);
   kind = (r ? r.kind : kind) === 'sugestao' ? 'sugestao' : 'problema';
@@ -1121,8 +1202,10 @@ CW.newTicket = function (kind, de) {
   var opcao = function (k, rotulo) {
     return '<button type="button" role="radio" aria-checked="' + (k === kind) + '" data-tk="' + k + '" data-toca="rascunho" data-click="CW.ticketTipo(\'' + k + '\')">' + rotulo + '</button>';
   };
-  var body = '<div class="form tk-form">' + avisoDoRascunho(r) + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
-    '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + '</div>' +
+  // o aviso do texto por enviar vai com o formulário dele: «Os meus dados» não tem rascunho
+  var body = '<div class="form tk-form">' + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
+    '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + (erro ? '' : opcao('dados', 'Os meus dados')) + '</div>' +
+    '<div id="tk_dados" class="tk-dados" hidden></div><div id="tk_geral" class="tk-dados">' + avisoDoRascunho(r) +
     '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"' + (ja.assunto ? ' value="' + esc(ja.assunto) + '"' : '') + '></label>' +
       '<span class="small num tk-conta" id="tk_s_n" aria-hidden="true">' + ja.assunto.length + ' / 140</span></div>' +
     '<div class="tk-campo"><label><span class="rotulo-txt" id="tk_b_rot">' + tx.rotulo + '</span> <span class="req">*</span><textarea id="tk_b" class="tk-desc" maxlength="4000" ' +
@@ -1133,10 +1216,10 @@ CW.newTicket = function (kind, de) {
     '<div class="tk-junto">' + ic('info', 18) + '<p>' + (erro
       ? 'Com o pedido vão a versão da app, o browser que usas e o erro: o aviso, o ecrã onde estavas e o código, sem nomes nem valores. Não vão os teus imóveis nem os outros registos da app. '
       : 'Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. ') + 'O que escreves e as capturas ficam no suporte do Rendorium: a equipa recebe só um aviso com o número do pedido. A resposta chega ' + (erro ? 'por email e a Definições → Ajuda e sugestões' : 'aqui e por email') + '.</p></div>' +
-    '<div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
+    '</div><div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
   var L = openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
-    '<button class="btn primary" data-toca="dados" data-click="CW.sendTicket()">Enviar</button>');
+    '<button class="btn primary" id="tk_enviar" data-toca="dados" data-click="CW.sendTicket()">Enviar</button>');
   CW._tkCapturas = { L: L, estado: capturasDaJanela(L, qual) };
   ['tk_s', 'tk_b'].forEach(function (id) {
     var campo = document.getElementById(id), conta = document.getElementById(id + '_n');
@@ -1144,14 +1227,22 @@ CW.newTicket = function (kind, de) {
     campo.addEventListener('input', function () { conta.textContent = String(campo.value || '').length + ' / ' + (id === 'tk_s' ? 140 : 4000); });
   });
   if (erro) { ajDizPedidoAberto(); if (CW.tickets === null) loadTickets(); }
+  else if (soDados) CW.ticketTipo('dados');
 };
 
 /* Troca o tipo do pedido aberto (o segmentado da janela): muda o rótulo,
-   os exemplos e a nota no sítio, sem tocar no que já está escrito.
-   Recebe: kind — 'problema' ou 'sugestao'.
+   os exemplos e a nota no sítio, sem tocar no que já está escrito. «Os meus
+   dados» tem o formulário dele (blocoDosDados), e o «Enviar» passa a ser o dele.
+   Recebe: kind — 'problema', 'sugestao' ou 'dados'.
    Devolve: nada — mexe nos textos da janela aberta. */
 CW.ticketTipo = function (kind) {
-  CW._tkTipo = kind === 'sugestao' ? 'sugestao' : 'problema';
+  var dados = kind === 'dados', escolhido = dados ? 'dados' : kind === 'sugestao' ? 'sugestao' : 'problema';
+  var geral = document.getElementById('tk_geral'), outro = document.getElementById('tk_dados'), enviar = document.getElementById('tk_enviar');
+  if (geral) geral.hidden = dados;
+  if (outro) { outro.hidden = !dados; if (dados && !outro.innerHTML) outro.innerHTML = blocoDosDados(); }
+  if (enviar) enviar.setAttribute('data-click', dados ? 'CW.dadosEnviar()' : 'CW.sendTicket()');
+  // o tipo que o sendTicket envia continua a ser um dos dois dele
+  if (!dados) CW._tkTipo = escolhido;
   var tx = textosDoPedido(CW._tkTipo);
   var s = document.getElementById('tk_s'), b = document.getElementById('tk_b');
   var rot = document.getElementById('tk_b_rot'), nota = document.getElementById('tk_nota');
@@ -1161,7 +1252,7 @@ CW.ticketTipo = function (kind) {
   if (nota) nota.textContent = tx.nota;
   var corpo = modalBodyEl();
   if (corpo) [].slice.call(corpo.querySelectorAll('.tk-tipo [role="radio"]')).forEach(function (o) {
-    o.setAttribute('aria-checked', o.getAttribute('data-tk') === CW._tkTipo ? 'true' : 'false');
+    o.setAttribute('aria-checked', o.getAttribute('data-tk') === escolhido ? 'true' : 'false');
   });
 };
 

@@ -809,6 +809,30 @@ export async function emailPedidoVerConta(env, para, id, assunto, motivo) {
   return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
+/* A conta foi apagada pela equipa, a pedido da pessoa (KAN-525): é a resposta
+   ao pedido, que saiu com a conta. Não leva o número nem o que ela escreveu.
+   Recebe: nada.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaContaApagada() {
+  const titulo = 'Apagámos a tua conta';
+  const oQue = 'Como pediste, apagámos a tua conta no Rendorium e os dados que lá tinhas. Já não podes entrar com ela, e isto não se desfaz.';
+  const copias = 'As cópias de segurança da base de dados ainda os têm, até 12 meses. Não se usam no dia a dia, e saem quando sai a última.';
+  const engano = 'Se não foste tu a pedir, responde a este email.';
+  return {
+    assunto: titulo,
+    texto: textoDoEmail([titulo, oQue, copias, engano, RODAPE_PEDIDO]),
+    html: molde({ assunto: titulo, titulo, blocos: [paragrafo(escaparHtml(oQue)), paragrafo(escaparHtml(copias)), paragrafo(escaparHtml(engano))], rodape: RODAPE_PEDIDO }),
+  };
+}
+
+// A cartaContaApagada, enviada do support@.
+// Recebe: env — o ambiente do worker; para — o email que a conta tinha.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailContaApagada(env, para) {
+  const c = cartaContaApagada();
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
 /* --------------------- os avisos dos planeados em atraso ------------------ */
 
 // O espaço fino dos milhares e do «€», o mesmo da app (web/app/formato.js:SP).

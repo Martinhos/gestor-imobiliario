@@ -1022,6 +1022,12 @@ MATRIZ.push(
     porque: 'só quem escreveu o pedido o continua: o pedido de outra conta não se encontra',
   },
   {
+    rota: 'POST /api/tickets/dados',
+    onde: ["rotas/tickets.js › rotasTickets › path === '/api/tickets/dados' && method === 'POST'"],
+    tipo: 'conta', objeto: 'nenhum: o pedido sobre os dados fica na conta de quem o faz',
+    pedido: () => ['POST', '/api/tickets/dados', { direito: 'copia' }], estranho: 201,
+  },
+  {
     rota: 'PUT /api/tickets/capturas',
     onde: ["rotas/tickets.js › rotasTickets › path === '/api/tickets/capturas' && method === 'PUT'"],
     tipo: 'conta', objeto: 'nenhum: a captura nasce da conta que pede',

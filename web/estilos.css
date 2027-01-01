@@ -4707,6 +4707,11 @@ button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
    nome do campo). */
 .tk-campo{position:relative;display:grid;gap:6px}
 .tk-conta{position:absolute;top:1px;right:0;font-variant-numeric:tabular-nums}
+.tk-dados{display:grid;gap:inherit}
+.tk-dados[hidden],.tk-campo[hidden]{display:none}
+/* três nomes, e o último é comprido: cada um ocupa o que precisa (KAN-525) */
+.segm.tk-tipo>button{flex:1 1 auto}
+.tk-junto .btn{margin-top:10px}
 .tk-junto{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:13.5px}
 .tk-junto svg{flex:0 0 auto;margin-top:1px}
 .tk-junto p{margin:0}

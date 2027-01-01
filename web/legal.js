@@ -122,6 +122,8 @@
       'depois de entrares.',
       'Podes juntar capturas de ecrã aos pedidos de ajuda e continuar a conversa num pedido. Ficam guardadas com o pedido ' +
       'enquanto a tua conta existir, e a nossa equipa vê-as para te responder.',
+      'Podes pedir uma cópia, a correção ou o apagamento dos teus dados, ou opor-te a um tratamento, num pedido «Os meus dados», na ' +
+      'Ajuda. Respondemos no prazo de um mês.',
       'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
     ] },
   ];
@@ -307,7 +309,8 @@
       'da app e o browser que usavas e, se as adicionares, até 3 capturas de ecrã em cada mensagem. Uma captura mostra o que ' +
       'estava no teu ecrã, que pode incluir nomes e montantes: podes recortá-la antes de a enviar. Antes de ' +
       'a guardarmos, tiramos-lhe a localização e os outros dados que a câmara lá deixa. Se pedires ajuda a partir ' +
-      'de um erro, vai também o ecrã e a janela onde estavas e o aviso que apareceu, sem nomes nem números.',
+      'de um erro, vai também o ecrã e a janela onde estavas e o aviso que apareceu, sem nomes nem números. Num pedido sobre ' +
+      'os teus dados pessoais, guardamos também o direito que escolheste e a data-limite da resposta.',
     quem: 'escreveste, com as mensagens e as capturas de ecrã que juntaste, e os erros que a app nos comunicou;',
     prazo: 'Os pedidos de ajuda ficam, com as mensagens, as nossas respostas e as capturas de ecrã, enquanto a conta existir, e ' +
       'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois.',
@@ -591,6 +594,9 @@
       'trocas ou removes. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Definições → Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
+    p('Para tudo o resto, envia um pedido «Os meus dados» em <b>Definições → Ajuda e sugestões</b>, ou escreve para ' + EMAIL + '. ' +
+      'Respondemos no prazo de um mês. Se o pedido for complexo, podemos precisar de mais dois meses: nesse caso dizemos-te porquê ' +
+      'antes de o primeiro mês acabar.') +
     p('<b>Não queres os emails de novidades?</b> Podes opor-te a qualquer momento, sem custos e sem dizeres porquê. Toca ' +
       'em «Deixar de receber» em qualquer um desses emails e confirma na página que se abre, desliga-os nas ' +
       '<b>Definições</b> ou escreve para ' + EMAIL + '. ' +

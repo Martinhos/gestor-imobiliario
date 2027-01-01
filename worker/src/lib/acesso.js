@@ -37,6 +37,7 @@ import { apagarAutorizacoesDaConta } from './autorizacao-equipa.js';
 import { apagarAparelhosDaConta } from './push.js';
 import { fecharVistasDaContaComRasto } from './sessao-leitura.js';
 import { apagarCapturasDoR2, apagarCapturasDaConta } from './anexos-pedidos.js';
+import { apagarPedidosDeDados } from './pedidos-de-dados.js';
 
 /* A condição que tira de uma consulta por grupo quem saiu da casa: com gh a
    linha de shared_group_houses e m a de shared_group_members. É a mesma em
@@ -1182,6 +1183,7 @@ export function apagarPedidosDaConta(env, uid) {
     // os pedidos de outras pessoas juntos a um dos que saem voltam a estar separados (KAN-531)
     env.DB.prepare('UPDATE tickets SET junto_a = NULL WHERE junto_a IN (SELECT id FROM tickets WHERE ' + dela + ')').bind(uid),
     env.DB.prepare('DELETE FROM tickets WHERE ' + dela).bind(uid),
+    apagarPedidosDeDados(env, uid),
     env.DB.prepare(
       `INSERT OR IGNORE INTO users (id, email, name, pass_hash, pass_salt, created_at, deleted_at)
        VALUES ('SISTEMA', 'sistema@invalido', 'Sem utilizador', '', '', 0, 1)`

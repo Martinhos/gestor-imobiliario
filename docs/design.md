@@ -9560,6 +9560,13 @@ com ele e diz «Este é o texto que ficou por enviar.»; quem fecha por decisão
 larga-o. Cada envio leva um id dado pela app, para um segundo toque depois de uma
 resposta perdida não gravar duas vezes.
 
+«Novo pedido» tem três tipos: Problema, Sugestão e «Os meus dados» (KAN-525). O
+terceiro troca o formulário por quatro escolhas (uma cópia, corrigir, apagar,
+opor-me). Cada uma diz primeiro o que a app já faz sozinha, com o caminho e,
+quando há uma página só, um botão que leva lá. A caixa do texto é obrigatória em
+«Corrigir» e «Opor-me», e opcional nas outras. O pedido diz «Respondemos-te
+até…», com o dia.
+
 A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
 por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de
 ajuda de uma pessoa por concluir, de uma conta nem apagada nem suspensa
@@ -10257,6 +10264,9 @@ Quem não vê os erros lê a mensagem sem ligação.
 
 Uma resposta-tipo leva campos entre parênteses retos (KAN-520): [nome], [pedido], [versao] e [eu]. Um campo por trocar
 fica à vista, lê-se por baixo da caixa, e o servidor não deixa enviar.
+
+Um pedido sobre os dados pessoais (KAN-525) não tem «Aceitar» nem «Recusar». Tem a data-limite, que fica a vermelho a 7
+dias ou menos, e uma faixa por cima da lista que leva ao filtro «Dados pessoais».
 
 ## O servidor MCP e a página /assistentes
 
