@@ -1179,6 +1179,8 @@ export function apagarPedidosDaConta(env, uid) {
   const dela = "user_id = ?1 AND category IN ('user', 'seguranca') AND " + real;
   return [
     env.DB.prepare('DELETE FROM ticket_msgs WHERE ticket_id IN (SELECT id FROM tickets WHERE ' + dela + ')').bind(uid),
+    // os pedidos de outras pessoas juntos a um dos que saem voltam a estar separados (KAN-531)
+    env.DB.prepare('UPDATE tickets SET junto_a = NULL WHERE junto_a IN (SELECT id FROM tickets WHERE ' + dela + ')').bind(uid),
     env.DB.prepare('DELETE FROM tickets WHERE ' + dela).bind(uid),
     env.DB.prepare(
       `INSERT OR IGNORE INTO users (id, email, name, pass_hash, pass_salt, created_at, deleted_at)

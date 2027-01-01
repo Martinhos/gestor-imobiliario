@@ -775,6 +775,8 @@ function linhaPedido(p, ativo) {
       : p.refused_at ? ' · recusado' : p.proposta ? ' · resposta por enviar' : p.accepted_at ? ' · aceite' : ' · por decidir') +
     (p.atrasado ? ' · <b class="rq-atraso">sem resposta há mais de 1 dia útil</b>' : '') +
     (mensagemPorLer(p) ? ' · <b class="rq-nova">mensagem nova da pessoa</b>' : '') +
+    (p.junto_a ? ' · junto a #' + esc(curto(p.junto_a)) : p.juntos ? ' · com mais ' + p.juntos + (p.juntos === 1 ? ' junto' : ' juntos') : '') +
+    (p.cartao ? ' · KAN-' + esc(p.cartao) : '') +
     (p.assignee_nome ? ' · tomado por ' + esc(p.assignee_nome) : ' · #' + esc(curto(p.id))) + '</span></button>';
 }
 
@@ -846,6 +848,7 @@ function verPedido(id, texto) {
     var d = rs[0], p = d.pedido;
     var tipo = p.category === 'user' ? 'pessoas' : 'erros';
     ultimaLida = ultimaDaPessoa(d.msgs);
+    grupoAberto = d.grupo || null;
     nav(tipo === 'pessoas' ? 'pedidos' : 'erros');
     // o endereço diz o pedido aberto: recarregar ou partilhar a ligação volta a ele
     marcarEndereco(seccao, p.id);
@@ -854,6 +857,8 @@ function verPedido(id, texto) {
       listaAtual.pedidos.forEach(function (x) {
         if (x.id === p.id) {
           x.status = p.status; x.assignee_nome = p.assignee_nome; x.updated_at = p.updated_at;
+          x.junto_a = p.junto_a; x.cartao = p.cartao;
+          if (d.grupo) x.juntos = d.grupo.juntos.filter(function (j) { return j.direto; }).length;
           x.accepted_at = p.accepted_at; x.refused_at = p.refused_at; x.proposta = p.draft_reply != null;
           x.ultima_de = ((d.msgs || []).filter(function (m) { return m.tipo !== 'nota'; }).pop() || {}).tipo;
           if (d.vez) { x.vez = d.vez.vez; x.desde = d.vez.desde; x.atrasado = d.vez.atrasado; }
@@ -879,6 +884,120 @@ var ultimaLida = '';
    Devolve: o id, ou '' sem nenhuma. */
 function ultimaDaPessoa(msgs) {
   return ((msgs || []).filter(function (x) { return x.tipo === 'pessoa'; }).pop() || {}).id || '';
+}
+
+// os pedidos juntos ao que está aberto, como vieram do servidor (lib/pedidos-juntos.js:grupoDoPedido)
+var grupoAberto = null;
+/* Os outros pedidos do grupo aberto que ainda estão por concluir: são os que
+   o «Enviar a todos» alcança.
+   Recebe: g — o grupo (pode faltar).
+   Devolve: a lista. */
+function porConcluirDoGrupo(g) {
+  return ((g && g.juntos) || []).filter(function (j) { return j.status !== 'concluido'; });
+}
+
+/* O bloco «O mesmo problema» ao lado do pedido (KAN-531): a que pedido ou
+   cartão está junto, os que estão juntos a ele, e o «Juntar a…».
+   Recebe: p — o pedido; g — o grupo dele (pode faltar).
+   Devolve: o HTML, ou '' num pedido sem nada junto e já concluído. */
+function blocoDosJuntos(p, g) {
+  if (!g) return '';
+  var h = '', aberto = p.status !== 'concluido';
+  if (g.principal) {
+    h += '<button type="button" class="lado-linha"' + comAcao('verPedido', [g.principal.id]) + '><span class="sub">Junto a #' + esc(curto(g.principal.id)) +
+      ' · </span><span class="lado-tit">' + esc(g.principal.subject) + '</span></button>';
+  }
+  // o principal já não existe (a conta foi apagada): diz-se, e separa-se
+  else if (p.junto_a) h += '<p class="sub">O pedido principal já não existe.</p>';
+  if (p.junto_a) h += '<button type="button" class="btn sm"' + comAcao('separarPedido', [p.id, 'pedido', p.id]) + '>Separar do principal</button>';
+  if (g.cartao) {
+    h += '<p class="sub">Ligado ao cartão KAN-' + esc(g.cartao) + '.</p>' +
+      '<button type="button" class="btn sm"' + comAcao('separarPedido', [p.id, 'cartao', p.id]) + '>Separar do cartão</button>';
+  }
+  h += g.juntos.map(function (j) {
+    return '<div class="junto"><button type="button" class="lado-linha"' + comAcao('verPedido', [j.id]) + '><span class="sub">' + esc(ESTADOS[j.status] || j.status) +
+      ' · #' + esc(curto(j.id)) + ' · ' + esc(j.nome || 'Conta que já não existe') + '</span><span class="lado-tit">' + esc(j.subject) + '</span>' +
+      (j.nova ? '<b class="rq-nova">mensagem nova da pessoa</b>' : '') +
+      '<span class="sub junto-txt">' + esc(j.trecho) + '</span></button>' +
+      (j.direto ? '<button type="button" class="btn sm" aria-label="Separar ' + esc(j.subject) + '"' + comAcao('separarPedido', [j.id, 'pedido', p.id]) + '>Separar</button>' : '') + '</div>';
+  }).join('');
+  // um principal com pedidos juntos já não se junta a outro: só se liga a um cartão
+  var principal = g.juntos.some(function (j) { return j.direto; });
+  if (aberto && !p.junto_a && !g.cartao) {
+    h += '<button type="button" class="btn sm"' + comAcao('juntarPedido', [p.id, principal ? 'cartao' : '']) + '>' + (principal ? 'Ligar a um cartão…' : 'Juntar a…') + '</button>';
+  }
+  return h ? '<p class="lbl pd-lbl-sep">O mesmo problema</p>' + h : '';
+}
+
+/* A janela «Juntar a…»: o número de outro pedido, ou o de um cartão. Os pedidos
+   por concluir que a lista tem à vista escolhem-se com um toque.
+   Recebe: id — o pedido que se junta; so — 'cartao' para pedir só um cartão.
+   Devolve: nada — abre a janela; ao confirmar, junta e reabre o pedido. */
+function juntarPedido(id, so) {
+  var cartao = so === 'cartao', outros = cartao ? [] : ((listaAtual && listaAtual.tipo === 'pessoas' && listaAtual.pedidos) || []).filter(function (x) {
+    return x.category === 'user' && x.id !== id && x.status !== 'concluido' && !x.junto_a;
+  });
+  formulario(cartao ? 'Ligar a um cartão' : 'Juntar o pedido', [{
+    nome: 'a', rotulo: cartao ? 'Cartão' : 'Juntar a', max: 40, exemplo: cartao ? 'Ex: KAN-12' : 'Ex: #1A2B3C4D ou KAN-12',
+    ajuda: cartao ? 'O número do cartão do kanban que resolve o problema.' : 'O número do pedido principal, ou o do cartão do kanban que resolve o problema.',
+  }], function (v) {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/juntar', { a: v.a })
+      .then(function () { avisar('Pedido junto.'); verPedido(id, textoDaCaixa()); });
+  }, {
+    texto: 'Serve para responder a todos de uma vez. Cada pessoa continua a ver só o pedido dela.',
+    extra: outros.length ? '<p class="lbl">Pedidos por concluir</p><div class="junto-escolha">' + outros.map(function (x) {
+        return '<button type="button" class="menu-op"' + comAcao('escolherPrincipal', [curto(x.id)]) + '><span class="sub">#' + esc(curto(x.id)) + ' · ' +
+          esc(x.nome || x.email || '') + '</span><span class="lado-tit">' + esc(x.subject) + '</span></button>';
+      }).join('') + '</div>' : '',
+    botao: cartao ? 'Ligar' : 'Juntar',
+  });
+}
+// Escreve no campo da janela o pedido que se tocou. Recebe: numero — os 8 primeiros algarismos do id. Devolve: nada.
+function escolherPrincipal(numero) {
+  var c = el('campo-a');
+  if (c) { c.value = '#' + numero; marcarErro('campo-a', ''); }
+}
+// O que está escrito na caixa de responder, para não se perder quando o pedido se volta a pintar. Devolve: o texto.
+function textoDaCaixa() { return el('resposta') ? String(el('resposta').value || '') : ''; }
+
+/* Separa um pedido do principal ou do cartão: fica como estava antes de se
+   juntar. Não pede confirmação, porque volta a juntar-se do mesmo modo.
+   Recebe: id — o pedido que se separa; de — 'pedido' ou 'cartao'; volta — o
+   pedido que fica aberto.
+   Devolve: nada — grava e reabre o pedido. */
+function separarPedido(id, de, volta) {
+  enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/separar', { de: de })
+    .then(function () { avisar('Pedido separado.'); verPedido(volta, textoDaCaixa()); })
+    .catch(function (e) { avisar(e.message, 'erro'); });
+}
+
+/* «Enviar a todos»: mostra quem recebe e, confirmado, responde a este pedido e
+   aos juntos por concluir, e conclui-os. O servidor deixa por enviar os que a
+   pessoa mudou entretanto, e o aviso diz quantos.
+   Recebe: id — o pedido aberto.
+   Devolve: nada — abre a janela de confirmação. */
+function enviarATodos(id) {
+  var t = textoDaCaixa().trim(), lida = ultimaLida, juntos = porConcluirDoGrupo(grupoAberto);
+  if (!t) { marcarErro('resposta', 'Escreve a resposta primeiro.'); el('resposta').focus(); return; }
+  formulario('Enviar a todos', [], function () {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/enviar-a-todos', {
+      texto: t, ultima: lida, vistos: juntos.map(function (j) { return { id: j.id, ultima: j.ultima }; }),
+    }).then(function (r) {
+      var n = (r.porEnviar || []).length, feitos = r.enviados === 1 ? 'Respondido e concluído 1 pedido.' : 'Respondidos e concluídos ' + r.enviados + ' pedidos.';
+      if (!n) avisar(feitos);
+      else avisar(feitos + (n === 1 ? ' Ficou 1 por enviar: a pessoa escreveu entretanto, ou o pedido mudou.' : ' Ficaram ' + n + ' por enviar: as pessoas escreveram entretanto, ou os pedidos mudaram.'), 'erro');
+      verPedido(id);
+    }, function (e) {
+      if (e.codigo === 'mensagem-nova') verPedido(id, t);
+      throw e;
+    });
+  }, {
+    texto: 'Cada pessoa recebe esta resposta no pedido dela e por email, e os ' + (juntos.length + 1) + ' pedidos ficam concluídos. O texto é o mesmo para todos: confirma que não fala de ninguém em particular.',
+    extra: '<ul class="junto-lista"><li>Este pedido</li>' + juntos.map(function (j) {
+        return '<li>' + esc(j.nome || 'Conta que já não existe') + ' · ' + esc(j.subject) + (j.nova ? ' · <b class="rq-nova">mensagem nova da pessoa</b>' : '') + '</li>';
+      }).join('') + '</ul><p class="ms-texto junto-resposta">' + esc(t) + '</p>',
+    botao: 'Enviar a ' + (juntos.length + 1),
+  });
 }
 
 /* As capturas de ecrã de um pedido ou de uma mensagem da pessoa (KAN-533):
@@ -1021,6 +1140,9 @@ function detalhePedido(d, tipo, comLista) {
     // um ticket de segurança por decidir só se conclui pelo Recusar (com a justificação)
     ((p.category === 'seguranca' && !p.accepted_at) || (!tecnico && passo !== 'aceite') ? ''
       : '<button type="button" class="btn primary so-resposta"' + comAcao('agir', [p.id, 'fechar']) + '>Responder e concluir</button>') +
+    // os pedidos juntos a este recebem a mesma resposta de uma vez (KAN-531)
+    (!tecnico && passo === 'aceite' && porConcluirDoGrupo(d.grupo).length
+      ? '<button type="button" class="btn so-resposta"' + comAcao('enviarATodos', [p.id]) + '>Enviar a todos (' + (porConcluirDoGrupo(d.grupo).length + 1) + ')</button>' : '') +
     '<button type="button" class="btn primary so-nota"' + comAcao('agir', [p.id, 'nota']) + '>Guardar nota interna</button>' +
     '</div></div>' +
     (p.status === 'concluido' ? '<div><button type="button" class="btn sm"' + comAcao('agir', [p.id, 'reabrir']) + '>Reabrir o pedido</button></div>' : '');
@@ -1039,6 +1161,7 @@ function detalhePedido(d, tipo, comLista) {
   } else if (q) {
     lado = '<p class="lbl">Quem escreveu</p><p class="sub">A conta já não existe (' + esc(q.id) + ').</p>';
   }
+  if (!tecnico) lado += blocoDosJuntos(p, d.grupo);
   if ((d.outros || []).length) {
     lado += '<p class="lbl pd-lbl-sep">Outros pedidos</p>' + d.outros.map(function (o) {
       return '<button type="button" class="lado-linha"' + comAcao('verPedido', [o.id]) + '><span class="sub">' +
@@ -1243,7 +1366,8 @@ function linhaPessoa(u) {
    para opcional), exemplo (o placeholder «Ex: …»), ajuda, min, max, nota };
    aoConfirmar — função que recebe { nome: valor } e pode devolver uma
    promessa: enquanto corre, o botão espera; se rejeitar, o erro fica na
-   janela, aberta; opcoes (opcional) — { texto (HTML seguro), botao, perigo,
+   janela, aberta; opcoes (opcional) — { texto (HTML seguro), extra (os blocos de HTML seguro
+   a seguir ao texto), botao, perigo,
    cancelar (o nome do botão de fechar, «Cancelar» por omissão) }. Um campo
    com tipo 'cargos' são caixas a marcar (opcoes, marcados), e o valor é a
    lista dos marcados.
@@ -1254,7 +1378,7 @@ function formulario(titulo, campos, aoConfirmar, opcoes) {
   formAberto = { campos: campos, aoConfirmar: aoConfirmar, botao: o.botao || 'Confirmar', ocupado: false };
   d.innerHTML = '<div class="janela-corpo">' +
     '<h2 id="janelaTit">' + esc(titulo) + '</h2>' +
-    (o.texto ? '<p class="janela-txt">' + o.texto + '</p>' : '') +
+    (o.texto ? '<p class="janela-txt">' + o.texto + '</p>' : '') + (o.extra || '') +
     campos.map(campoHtml).join('') +
     '<p class="erro-txt" id="janelaErro" role="alert"></p>' +
     '<div class="janela-botoes"><button type="button" class="btn"' + comAcao('fecharDialogo') + '>' + esc(o.cancelar || 'Cancelar') + '</button>' +
@@ -3973,6 +4097,10 @@ var ACOES = {
   aceitarSeguranca: function (d) { aceitarSeguranca(d.arg); },
   recusarSeguranca: function (d) { recusarSeguranca(d.arg); },
   usarModelo: function (d) { usarModelo(d.arg); },
+  juntarPedido: function (d) { juntarPedido(d.arg, d.arg2); },
+  escolherPrincipal: function (d) { escolherPrincipal(d.arg); },
+  separarPedido: function (d) { separarPedido(d.arg, d.arg2, d.arg3); },
+  enviarATodos: function (d) { enviarATodos(d.arg); },
   guardarModelo: function () { guardarModelo(); },
   verPessoas: function () { verPessoas(ultimaProcura); },
   procurarPessoas: function () { verPessoas(el('q').value); },

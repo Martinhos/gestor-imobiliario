@@ -34,6 +34,7 @@ import { notificar } from './lib/push.js';
 import { capturasDosPedidos, capturaParaAbrir } from './lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './rotas/kanban.js';
 import { vezDoPedido, ordenarCaixa } from './lib/caixa-pedidos.js';
+import { MAX_JUNTOS, numeroDoCartao, grupoDoPedido, pedidoPeloComeco, juntarAoPedido, juntarAoCartao, separar, enviarATodos } from './lib/pedidos-juntos.js';
 
 /* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
    tempo (o travão autzp:, lib/limites.js): três pedidos em 24 horas. Cada
@@ -41,6 +42,8 @@ import { vezDoPedido, ordenarCaixa } from './lib/caixa-pedidos.js';
    pedido, e isto impede bombardeá-la de pedido em pedido. */
 const PEDIDOS_DE_CONTA = 3;
 const JANELA_PEDIDOS_DE_CONTA_S = 24 * 3600;
+// quanto se espera entre dois emails do «Enviar a todos»
+const PAUSA_ENTRE_EMAILS_MS = 600;
 
 /* O papel com que alguém da equipa abre a vista só de leitura de uma conta
    (KAN-527): master quando o tem, senão suporte; nenhum dos dois, null. Só
@@ -462,6 +465,29 @@ async function avisarDono(env, ctx, t, texto) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
 }
 
+/* O email da resposta a cada pessoa de um grupo, no «Enviar a todos» (KAN-531):
+   um por pedido, só para o dono dele, e um de cada vez, com uma pausa entre
+   eles (o Resend recusa os que chegam todos juntos). Uma conta apagada não
+   recebe nada.
+   Recebe: env; ctx — o contexto de execução; envios — [{ id, texto }], os
+   pedidos a que a resposta chegou.
+   Devolve: promessa de nada — os envios ficam a correr ou feitos. */
+async function avisarDonos(env, ctx, envios) {
+  const donos = (await env.DB.prepare(
+    `SELECT t.id, t.subject, u.email FROM tickets t JOIN users u ON u.id = t.user_id AND u.deleted_at IS NULL
+      WHERE t.category = 'user' AND t.id IN (SELECT value FROM json_each(?))`
+  ).bind(JSON.stringify(envios.map((e) => e.id))).all()).results || [];
+  const { emailRespostaPedido } = await import('./lib/correio.js');
+  const todos = (async () => {
+    for (let i = 0; i < donos.length; i++) {
+      if (i) await new Promise((r) => setTimeout(r, PAUSA_ENTRE_EMAILS_MS));
+      const d = donos[i];
+      if (d.email) await emailRespostaPedido(env, d.email, d.subject, envios.find((e) => e.id === d.id).texto, d.id);
+    }
+  })();
+  if (ctx && ctx.waitUntil) ctx.waitUntil(todos); else await todos;
+}
+
 /* O cartão de um pedido no kanban da equipa acompanha o pedido: nasce quando
    alguém aceita um pedido de uma pessoa (em A fazer, com quem aceitou como
    relator) e move-se quando a equipa responde, fecha ou reabre — o estado
@@ -491,6 +517,21 @@ async function kanbanDoPedido(env, eu, acao, t) {
     await sincronizarKanban(env, Object.assign({ tipo: 'pedido', id: t.id, agora: now(), autor }, ev));
   } catch (e) {
     registarErro('kanban: o cartão do pedido não acompanhou', e);
+  }
+}
+
+/* Concluir ou recusar um pedido acaba com a autorização dele (o gatilho
+   autorizacao_fim_do_pedido, migração 0043) e fecha já as vistas abertas com a
+   hora do fecho, com a saída na auditoria (KAN-528).
+   Recebe: env; novo — o pedido depois da ação (a linha de tickets); por
+   concluir, não faz nada.
+   Devolve: promessa de nada (nunca lança). */
+async function fecharVistasDoConcluido(env, novo) {
+  if (!novo || novo.status !== 'concluido') return;
+  try {
+    await auditarSaidas(env, await fecharVistasDoPedido(env, novo.id, novo.updated_at), 'o pedido foi concluído', novo.updated_at);
+  } catch (e) {
+    registarErro('vista: as vistas do pedido não fecharam', e);
   }
 }
 
@@ -609,7 +650,8 @@ export async function rotasEquipaApi(c) {
       `SELECT t.id, t.kind, t.subject, t.status, t.category, t.user_id, t.n, t.versao,
               t.created_at, t.updated_at, t.reply, t.assignee, t.assignee_nome,
               t.accepted_at, t.accepted_by_nome, t.refused_at, t.refused_by_nome,
-              (t.draft_reply IS NOT NULL) AS proposta,
+              (t.draft_reply IS NOT NULL) AS proposta, t.junto_a, t.cartao,
+              (SELECT COUNT(*) FROM tickets j WHERE j.junto_a = t.id) AS juntos,
               (SELECT m.tipo FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')
                 ORDER BY m.at DESC, m.rowid DESC LIMIT 1) AS ultima_de,
               (SELECT MAX(m.at) FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')) AS ultima_em,
@@ -643,6 +685,8 @@ export async function rotasEquipaApi(c) {
       // de quem é a vez, para a linha da lista ao lado acompanhar
       const ultima = msgs.filter((m) => m.tipo !== 'nota').pop() || {};
       resposta.vez = vezDoPedido(Object.assign({ ultima_de: ultima.tipo || null, ultima_em: ultima.at || null }, t), now());
+      // os pedidos do mesmo problema, e o principal ou o cartão a que está junto (KAN-531)
+      resposta.grupo = await grupoDoPedido(env, t);
     }
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
@@ -703,6 +747,100 @@ export async function rotasEquipaApi(c) {
     }
     await avisarPedidoDeConta(env, ctx, t, motivo);
     return json({ conta: await contaDoPedido(env, eu, t, quem) }, 201);
+  }
+
+  /* ---- juntar um pedido a outro ou a um cartão, e separá-lo (KAN-531) ----
+     É triagem, como as notas: não pede que o pedido esteja tomado, e não muda
+     mais nada nele. A auditoria primeiro, só com ids. */
+  const mJuntar = /^\/api\/equipa\/pedidos\/([^/]+)\/(juntar|separar)$/.exec(path);
+  if (mJuntar && method === 'POST') {
+    const id = decodeURIComponent(mJuntar[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+    if (!t) return err(404, 'Pedido não encontrado.');
+    if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
+    if (t.category !== 'user') return err(400, 'Só se juntam os pedidos das pessoas: os erros iguais já vêm agrupados.');
+    const b = await body(request);
+    const semRasto = 'A auditoria não está a escrever: sem rasto não se mexe no pedido.';
+    if (mJuntar[2] === 'separar') {
+      const de = b && b.de === 'cartao' ? 'cartao' : 'pedido';
+      const estava = de === 'cartao' ? t.cartao : t.junto_a;
+      if (estava == null) return err(409, 'Este pedido já está separado.');
+      if (!(await auditar(env, eu, 'pedido.separar', id, de === 'cartao' ? chaveDe(estava) : 'do pedido ' + estava))) return err(500, semRasto);
+      if (!(await separar(env, id, de))) return err(409, 'Este pedido já está separado.');
+    } else {
+      const a = String((b && b.a) || '').trim();
+      const numero = numeroDoCartao(a), comeco = idProcurado(a);
+      // um número de 8 algarismos é o começo de um pedido; menos do que isso é um cartão
+      if (!numero && !comeco) return err(400, 'Escreve o número do pedido, como #1A2B3C4D, ou o do cartão, como KAN-12.');
+      if (t.status === 'concluido') return err(409, 'Este pedido está concluído: reabre-o antes de o juntar.');
+      if (t.junto_a) return err(409, 'Este pedido já está junto a outro. Separa-o primeiro.');
+      if (numero) {
+        // no dev o kanban está à mão: um número que não existe é um engano. Na produção não há kanban
+        if (env.ENV_NAME && !(await env.DB.prepare('SELECT 1 AS n FROM kanban_cartoes WHERE numero = ? AND removed_at IS NULL').bind(numero).first())) {
+          return err(404, 'Não há nenhum cartão ' + chaveDe(numero) + ' no kanban.');
+        }
+        if (!(await auditar(env, eu, 'pedido.juntar', id, 'ao cartão ' + chaveDe(numero)))) return err(500, semRasto);
+        if (!(await juntarAoCartao(env, id, numero))) return err(409, 'O pedido mudou entretanto, ou o cartão já tem ' + MAX_JUNTOS + ' pedidos.');
+      } else {
+        const p = await pedidoPeloComeco(env, comeco);
+        if (!p) return err(404, 'Não há nenhum pedido com esse número.');
+        if (p.varios) return err(409, 'Há mais do que um pedido a começar assim. Escreve mais algarismos do número.');
+        if (p.id === id) return err(400, 'É este mesmo pedido. Escreve o número do outro.');
+        if (t.cartao != null) return err(409, 'Este pedido está ligado a um cartão. Separa-o primeiro, ou junta o outro a este.');
+        if (p.status === 'concluido') return err(409, 'Esse pedido já está concluído: junta a um por concluir.');
+        if (p.junto_a) return err(409, 'Esse pedido já está junto a outro. Junta ao principal: #' + String(p.junto_a).slice(0, 8).toUpperCase() + '.');
+        if (!(await auditar(env, eu, 'pedido.juntar', id, 'ao pedido ' + p.id))) return err(500, semRasto);
+        if (!(await juntarAoPedido(env, id, p.id))) {
+          return err(409, 'Não se juntou: este pedido tem outros juntos a ele, o principal já tem ' + MAX_JUNTOS + ', ou um dos dois mudou entretanto.');
+        }
+      }
+    }
+    return json({ ok: true });
+  }
+
+  /* ---- a mesma resposta a todos os pedidos de um grupo (KAN-531) ----
+     Segue o caminho do pedido de onde se envia (foraDeOrdem, como o concluir),
+     e só chega aos que o back office mostrou a quem envia (vistos), cada um
+     com a última mensagem lida. Os que mudaram entretanto ficam por enviar, e
+     a resposta diz quantos. */
+  const mTodos = /^\/api\/equipa\/pedidos\/([^/]+)\/enviar-a-todos$/.exec(path);
+  if (mTodos && method === 'POST') {
+    const id = decodeURIComponent(mTodos[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+    if (!t) return err(404, 'Pedido não encontrado.');
+    if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
+    if (t.category !== 'user') return err(400, 'Só se responde a todos nos pedidos das pessoas.');
+    const fora = foraDeOrdem(t, eu, 'fechar');
+    if (fora) return err(fora.status, fora.erro);
+    const b = await body(request);
+    const texto = String((b && b.texto) || '').trim().slice(0, 2000);
+    if (!texto) return err(400, 'Escreve a resposta.');
+    const vistos = new Map((Array.isArray(b.vistos) ? b.vistos : []).filter((v) => v && typeof v.id === 'string').map((v) => [v.id, String(v.ultima || '')]));
+    const abertos = (await grupoDoPedido(env, t)).juntos.filter((p) => p.status !== 'concluido');
+    if (!abertos.length) return err(409, 'Não há outros pedidos por concluir juntos a este.');
+    if (abertos.length + 1 > MAX_JUNTOS) return err(409, 'São ' + (abertos.length + 1) + ' pedidos, e de uma vez vão até ' + MAX_JUNTOS + '. Separa alguns primeiro.');
+    const envios = [{ id, ultima: String((b && b.ultima) || ''), texto }]
+      .concat(abertos.filter((p) => vistos.has(p.id)).map((p) => ({ id: p.id, ultima: vistos.get(p.id), texto })));
+    if (envios.length < 2) return err(409, 'Os pedidos juntos mudaram entretanto: abre o pedido de novo.');
+    if (!(await auditar(env, eu, 'pedido.enviar-a-todos', id, envios.length + ' pedidos · ' + cortar(texto, 120)))) {
+      return err(500, 'A auditoria não está a escrever: sem rasto não se envia nada.');
+    }
+    const foram = await enviarATodos(env, eu, t, envios);
+    if (!foram.length) {
+      const t2 = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
+      const f2 = foraDeOrdem(t2, eu, 'fechar');
+      return f2 ? err(f2.status, f2.erro)
+        : json({ error: 'A pessoa escreveu entretanto. Lê a mensagem nova antes de continuar: o teu texto fica na caixa.', erro: 'mensagem-nova' }, 409);
+    }
+    await avisarDonos(env, ctx, envios.filter((e) => foram.indexOf(e.id) > -1));
+    for (const um of foram) {
+      const novo = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(um).first();
+      await fecharVistasDoConcluido(env, novo);
+      await kanbanDoPedido(env, eu, 'fechar', novo);
+    }
+    return json({ enviados: foram.length, porEnviar: abertos.filter((p) => foram.indexOf(p.id) < 0).map((p) => ({ id: p.id, subject: p.subject })) });
   }
 
   /* ---- agir sobre um pedido ---- */
@@ -927,16 +1065,7 @@ export async function rotasEquipaApi(c) {
     }
 
     const novo = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
-    /* concluir ou recusar o pedido acaba com a autorização dele (o gatilho
-       autorizacao_fim_do_pedido, migração 0043) e fecha já as vistas abertas
-       com a hora do fecho, com a saída na auditoria (KAN-528) */
-    if (novo && novo.status === 'concluido' && t.status !== 'concluido') {
-      try {
-        await auditarSaidas(env, await fecharVistasDoPedido(env, id, novo.updated_at), 'o pedido foi concluído', novo.updated_at);
-      } catch (e) {
-        registarErro('vista: as vistas do pedido não fecharam', e);
-      }
-    }
+    if (t.status !== 'concluido') await fecharVistasDoConcluido(env, novo);
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
     return json({ pedido: novo, msgs: await fioDoPedido(env, id) });

@@ -573,6 +573,15 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .pd-lbl-sep{padding-top:10px}
 .lado-linha{display:block;width:100%;border:0;background:transparent;padding:6px 0;color:var(--ink);text-align:left;font-size:13.5px;cursor:pointer}
 @media(hover:hover) and (pointer:fine){.lado-linha:hover .lado-tit{text-decoration:underline}}
+/* os pedidos do mesmo problema (KAN-531), e a escolha do principal na janela */
+.junto{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
+.junto .lado-linha{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:44px;overflow-wrap:anywhere}
+.junto .btn{flex:none}
+.junto-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.junto-escolha{max-height:240px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px}
+.junto-escolha .menu-op{display:flex;flex-direction:column;gap:2px;min-height:44px;overflow-wrap:anywhere}
+.junto-lista{margin:0;padding-left:20px;display:grid;gap:4px;overflow-wrap:anywhere}
+.junto-resposta{max-height:180px;overflow:auto;padding:12px;border-radius:12px;background:var(--chip)}
 .pd-contexto{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;overflow-wrap:anywhere}
 .pd-cat{display:flex;flex-direction:column;gap:8px}
 /* a decisão sobre um pedido de uma pessoa (aceitar ou recusar), e a resposta proposta */

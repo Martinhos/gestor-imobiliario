@@ -10249,6 +10249,9 @@ Lisboa sem a primeira resposta, o tempo fica a vermelho e a linha di-lo por
 palavras. «Meus» e «Sem dono» ligam-se e desligam-se por cima de «Por tratar» e
 de «Todos». As listas dos erros não têm grupos nem filtro de dono.
 
+Pedidos iguais juntam-se em «O mesmo problema» (KAN-531). O principal mostra os que lhe estão juntos, e «Enviar a todos»
+confirma quem recebe antes de enviar. Juntar não mexe no que a pessoa vê.
+
 ## O servidor MCP e a página /assistentes
 
 ### O que o servidor responde

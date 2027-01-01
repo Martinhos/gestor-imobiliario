@@ -59,6 +59,8 @@ import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { passosDaProposta, propostaDaVersao } from '../worker/src/lib/pedidos-juntos.js';
+import { sqlEmTexto } from '../worker/src/lib/kanban.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WRANGLER = path.join(RAIZ, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
@@ -1283,6 +1285,30 @@ function cmdPropor(o, d) {
     throw new ErroTicket('A resposta proposta não ficou no pedido ' + o.id + ' (está ' + (n ? estadoLegivel(n.status) : 'desaparecido') + '): alguém lhe mexeu entretanto? Vê o listar.');
   }
   return 'Resposta proposta escrita no pedido ' + o.id + ' ' + ondeFica(a) + ', que fica em resolução. A pessoa só a recebe quando alguém da equipa a enviar no back office (como está ou alterada); é esse envio que fecha o pedido.';
+}
+
+/* A mesma resposta proposta em todos os pedidos ligados a cada cartão que
+   chegou à produção (KAN-531): os que lhe deram origem, os ligados ao número
+   dele e os juntos a uns e a outros. Chama-a o scripts/promover.mjs fechar.
+   Nada sai para as pessoas: a equipa lê e envia no back office. Sem texto
+   escrito para o cartão, vai o de lib/pedidos-juntos.js:propostaDaVersao, e
+   esse não troca uma proposta que já lá esteja.
+   Recebe: alvo — 'prod' ou 'local'; cartoes — [{ numero, origem (o id do
+   pedido que lhe deu origem, ou ''), texto (opcional) }]; versao — o número da
+   versão que chegou; deps (opcional) — as dependências, para os testes.
+   Devolve: [{ numero, pedidos }], só dos cartões que têm pedidos por concluir. */
+export function proporAosLigados(alvo, cartoes, versao, deps) {
+  const d = dependencias(deps), a = alvoDe(alvo);
+  const ligados = executar(d, a, ["SELECT id, cartao FROM tickets WHERE category = 'user' AND status <> 'concluido' AND refused_at IS NULL"])[0];
+  const com = cartoes.filter((c) => ligados.some((l) => Number(l.cartao) === c.numero || l.id === c.origem));
+  if (!com.length) return [];
+  // cada cartão com o seu instante: é por ele que se contam os que ficaram com a proposta
+  const agora = d.agora(), passos = com.flatMap((c, i) => passosDaProposta({
+    cartao: c.numero, origem: c.origem, texto: c.texto || propostaDaVersao(versao), agora: agora + i, porCima: !!c.texto,
+  }));
+  executar(d, a, passos.map((p) => sqlEmTexto({ sql: p.sql, params: p.params.map((v) => (typeof v === 'string' ? v.replace(/\u0000/g, '') : v)) })));
+  const n = executar(d, a, ['SELECT draft_at, COUNT(*) AS n FROM tickets WHERE draft_at BETWEEN ' + agora + ' AND ' + (agora + com.length) + ' GROUP BY draft_at'])[0];
+  return com.map((c, i) => ({ numero: c.numero, pedidos: Number((n.find((l) => Number(l.draft_at) === agora + i) || {}).n || 0) }));
 }
 
 /* concluir: um erro fica concluído, com a nota (e o commit) no fio.

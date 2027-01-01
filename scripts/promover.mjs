@@ -8,7 +8,7 @@
 //
 //   node scripts/promover.mjs plano [--json] [--local]
 //   node scripts/promover.mjs ramo [--levar <sha>[,<sha>…]] [--deixar <sha>[,<sha>…]] [--nome promover/AAAA-MM-DD] [--pasta <dir>] [--local]
-//   node scripts/promover.mjs fechar [--seco] [--local]
+//   node scripts/promover.mjs fechar [--seco] [--respostas <ficheiro.json>] [--local]
 //
 // plano só lê: faz o git fetch, lê o quadro do dev (scripts/kanban.mjs:
 // lerQuadro; com --local, a base isolada) e os commits do origin/dev que não
@@ -51,7 +51,10 @@
 // responder —, por antepassado ou por cópia (ticket.mjs:naEtiqueta), todos
 // numa só escrita (kanban.mjs:moverEmLote, desde 2026-12-17: um a um, 95
 // cartões levavam mais de 20 minutos). Um cartão em Staging sem commits vai
-// também (não havia código a levar). --seco só diz o que faria.
+// também (não havia código a levar). --seco só diz o que faria. Cada pedido de
+// ajuda ligado a um cartão que foi fica com a resposta proposta (KAN-531), com
+// o número da versão: o --respostas dá o texto de cada cartão ({"KAN-12":
+// "…"}), e sem ele vai um geral. Nada sai para as pessoas: a equipa lê e envia.
 //
 // Os limites: só lê o kanban (o fechar move cartões no kanban do dev, que é
 // onde ele vive, e nunca na produção: o kanban.mjs recusa-a); no git só faz
@@ -60,14 +63,14 @@
 // Com PROMOVER_VERBOSO=1, cada chamada ao git e ao node é escrita no stderr.
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdirSync, readdirSync, realpathSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { lerQuadro, moverEmLote, ErroKanban } from './kanban.mjs';
 import { numeroDaChave } from '../worker/src/lib/kanban.js';
-import { naEtiqueta, ErroTicket } from './ticket.mjs';
+import { naEtiqueta, proporAosLigados, ErroTicket } from './ticket.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -90,7 +93,7 @@ export const USO = [
   'Uso:',
   '  node scripts/promover.mjs plano [--json] [--local]',
   '  node scripts/promover.mjs ramo [--levar <sha>[,<sha>…]] [--deixar <sha>[,<sha>…]] [--nome promover/AAAA-MM-DD] [--pasta <dir>] [--local]',
-  '  node scripts/promover.mjs fechar [--seco] [--local]',
+  '  node scripts/promover.mjs fechar [--seco] [--respostas <ficheiro.json>] [--local]',
   '',
   'O quadro é o do dev (gestor-imobiliario-dev); --local lê a base isolada (KANBAN_PERSIST muda a pasta).',
   'Nunca faz push nem abre o PR: o promove faz-se com o Martinho (a skill promove).',
@@ -135,7 +138,7 @@ export function hojeEmLisboa(agora = new Date()) {
 const OPCOES = {
   plano: { sinais: ['--json', '--local'], valores: [] },
   ramo: { sinais: ['--local'], valores: ['--levar', '--deixar', '--nome', '--pasta'] },
-  fechar: { sinais: ['--seco', '--local'], valores: [] },
+  fechar: { sinais: ['--seco', '--local'], valores: ['--respostas'] },
 };
 
 /* Uma lista de shas dada numa opção («abc1234,def5678»): cada um com 7 a 40
@@ -195,6 +198,7 @@ export function lerArgumentos(argv) {
     r.nome = dados['--nome'].trim();
     if (!/^promover\/[A-Za-z0-9._-]{1,60}$/.test(r.nome) || /\.\.|\.lock$|^promover\/[.-]/.test(r.nome)) falha('O --nome tem de ser promover/<algo> (letras, algarismos, pontos, hífenes), como promover/2026-11-24.');
   }
+  if (dados['--respostas'] != null) r.respostas = dados['--respostas'].trim();
   if (dados['--pasta'] != null) {
     r.pasta = dados['--pasta'].trim();
     if (!r.pasta) falha('O --pasta precisa de uma pasta.');
@@ -427,7 +431,8 @@ function corre(programa, args, cwd, env) {
    a raiz (um repositório temporário), o quadro e o mover.
    Recebe: deps — { raiz, git (args, cwd) → {status, stdout, stderr}, node
    (args, cwd), quadro (local) → {colunas, cartoes}, moverLote (chaves,
-   coluna, local) → {movidos, falhados: [{chave, razao}]}, hoje () →
+   coluna, local) → {movidos, falhados: [{chave, razao}]}, propor (cartoes,
+   versao, local) → [{numero, pedidos}], hoje () →
    'AAAA-MM-DD', tmp () → pasta }.
    Devolve: as dependências completas. */
 function dependencias(deps = {}) {
@@ -437,6 +442,8 @@ function dependencias(deps = {}) {
     git: deps.git || ((args, cwd) => corre('git', args, cwd || raiz)),
     node: deps.node || ((args, cwd) => corre(process.execPath, args, cwd || raiz)),
     quadro: deps.quadro || ((local) => lerQuadro(local)),
+    // com um quadro de mentira (os testes), nunca se escreve na base verdadeira
+    propor: deps.propor || (deps.moverLote ? () => [] : (cartoes, versao, local) => proporAosLigados(local ? 'local' : 'prod', cartoes, versao)),
     moverLote: deps.moverLote || ((chaves, coluna, local) => moverEmLote(chaves, coluna, local)),
     hoje: deps.hoje || (() => hojeEmLisboa()),
     tmp: deps.tmp || (() => path.join(os.tmpdir(), 'rendorium-promover')),
@@ -696,13 +703,28 @@ function emProducao(d, etiqueta) {
   };
 }
 
+/* As respostas escritas para os cartões, do ficheiro do --respostas. Lê-se
+   antes de mexer em nada: um ficheiro torto não deixa o fechar a meio.
+   Recebe: ficheiro — o caminho, ou nada.
+   Devolve: { 'KAN-N': texto }; lança ErroPromover (código 2) se não servir. */
+function respostasDe(ficheiro) {
+  if (!ficheiro) return {};
+  let r;
+  try { r = JSON.parse(readFileSync(ficheiro, 'utf8')); } catch (e) { throw new ErroPromover('Não li o ficheiro do --respostas: ' + e.message, 2); }
+  const maus = Object.keys(r || {}).filter((k) => !/^KAN-\d+$/.test(k) || typeof r[k] !== 'string' || !r[k].trim() || r[k].length > 2000);
+  if (!r || typeof r !== 'object' || Array.isArray(r) || maus.length) throw new ErroPromover('O --respostas é {"KAN-12": "o texto"}, com 2000 caracteres no máximo' + (maus.length ? '. Não servem: ' + maus.join(', ') : '') + '.', 2);
+  return r;
+}
+
 /* fechar: leva a Produção os cartões de Staging cujos commits estão todos na
    etiqueta publicado (por antepassado ou por cópia), e os de Staging sem
    commits. Os outros ficam, e diz-se o que lhes falta. Um subticket
-   (KAN-N-X, KAN-162) julga-se pelos commits do pai e vai antes dele.
+   (KAN-N-X, KAN-162) julga-se pelos commits do pai e vai antes dele. Os
+   pedidos de ajuda ligados aos que foram ficam com a resposta proposta.
    Recebe: o — as opções lidas; d — as dependências.
    Devolve: { texto, codigo } (1 se algum mover falhou). */
 function cmdFechar(o, d) {
+  const respostas = respostasDe(o.respostas);
   gitOk(d, ['fetch', 'origin', '--tags', '--force', '--prune', '--quiet'], null, 'buscar o origin e as etiquetas (git fetch)');
   const etiqueta = shaDe(d, 'refs/tags/publicado');
   if (!etiqueta) throw new ErroPromover('A etiqueta publicado não existe: a produção ainda não foi marcada por nenhum deploy. Não mexi em nenhum cartão.');
@@ -742,8 +764,18 @@ function cmdFechar(o, d) {
   }
   ficam.forEach(({ k, falta }) => L.push('  ' + k.chave + ' fica em ' + nomeDaColuna(STAGING) + ': ainda não estão em produção ' + falta.map((c) => curto(c.sha) + ' «' + c.assunto + '»').join(', ') + '.'));
   if (o.seco) L.push('(--seco: não mexi em nenhum cartão.)');
-  const pedidos = vao.filter(({ k }) => k.origem && k.origem.tipo === 'pedido');
-  if (pedidos.length && !o.seco) L.push('Os pedidos destes cartões fecham-se pela skill ticket (ticket.mjs propor --prod): ' + pedidos.map(({ k }) => k.chave).join(', ') + '.');
+  // a resposta proposta nos pedidos de ajuda ligados aos cartões que mudaram (KAN-531); os subtickets não têm pedidos
+  const foram = o.seco ? [] : vao.filter(({ k }) => k.sub == null && L.some((l) => l.startsWith('  ' + k.chave + ' → ')));
+  if (foram.length) {
+    try {
+      const v = versaoDe(d, etiqueta);
+      const feitos = d.propor(foram.map(({ k }) => ({ numero: Number(k.numero), origem: (k.origem && k.origem.tipo === 'pedido' && k.origem.id) || '', texto: respostas[k.chave] })), v ? v.versao : '', o.local);
+      feitos.forEach((f) => L.push('  KAN-' + f.numero + ': resposta proposta em ' + conta(f.pedidos, 'pedido', 'pedidos') + (f.pedidos ? '. Alguém da equipa lê e envia no back office («Enviar a todos»).' : ': já tinham outra proposta, que ficou.')));
+    } catch (e) {
+      falhou++;
+      L.push('As respostas propostas NÃO ficaram: ' + e.message + ' Os cartões já estão em ' + nomeDaColuna(PRODUCAO) + ': escreve-as com ticket.mjs propor --prod.');
+    }
+  }
   return { texto: L.join('\n'), codigo: falhou ? 1 : 0 };
 }
 

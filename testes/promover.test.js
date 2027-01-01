@@ -295,6 +295,17 @@ describe('o promover num repositório de brincar', () => {
     assert.ok(f.movidos.every((m) => m[1] === 'concluido' && m[2] === false));
     assert.match(f.out, new RegExp('KAN-1 fica em Staging: ainda não estão em produção ' + c7(s.d4) + ' «Mistura»'), 'o d4 ficou no dev e também é do KAN-1');
     assert.match(f.out, /KAN-30 → Produção — sem commits no dev\./);
+    // os pedidos de ajuda ligados aos que foram ficam com a resposta proposta, com a versão da etiqueta (KAN-531)
+    const ficheiro = path.join(r.base, 'respostas.json'), dados = [];
+    writeFileSync(ficheiro, JSON.stringify({ 'KAN-4': 'Já está.' }));
+    const propor = (cartoes, versao) => { dados.push({ cartoes, versao }); return [{ numero: 4, pedidos: 2 }]; };
+    assert.match(corre(r, ['fechar', '--respostas', ficheiro], q, { propor }).out, /KAN-4: resposta proposta em 2 pedidos/);
+    assert.equal(dados[0].versao, 4);
+    assert.deepEqual(dados[0].cartoes.find((k) => k.numero === 4), { numero: 4, origem: '', texto: 'Já está.' });
+    assert.ok(!dados[0].cartoes.some((k) => k.numero === 1), 'o que fica em Staging não propõe nada');
+    writeFileSync(ficheiro, '{"KAN-4": ""}');
+    const torto = corre(r, ['fechar', '--respostas', ficheiro], q, { propor });
+    assert.equal(torto.codigo, 2); assert.deepEqual(torto.movidos, [], 'um ficheiro torto não deixa o fechar a meio');
     // o histórico da etiqueta lê-se uma vez para todos: um commit que já lá está não pede nenhum git próprio
     const pedidos = [];
     const contado = corre(r, ['fechar', '--seco'], q, { git: (args, cwd) => { pedidos.push(args); return spawnSync('git', args, { cwd: cwd || r.work, encoding: 'utf8' }); } });
