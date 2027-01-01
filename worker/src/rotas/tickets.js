@@ -162,17 +162,27 @@ async function escreverNoPedido(env, uid, id, b) {
   return t ? recusa('mudou', 'O pedido mudou enquanto escrevias. Tenta de novo.') : err(404, 'Pedido não encontrado.');
 }
 
+// o que o pedido tem de continuar a ser para a escrita pegar: por concluir, ou concluído e tal como se leu
+const PEDIDO_ABERTO = "status <> 'concluido'";
+const PEDIDO_COMO_SE_LEU = "status = 'concluido' AND updated_at = ?";
+
+/* A condição das escritas de um pedido, sempre um dos dois textos fixos de cima.
+   Recebe: reabrir — true quando o pedido está concluído e volta a abrir.
+   Devolve: o SQL; o de reabrir leva um ? (o updated_at lido). */
+function sqlPedidoContinua(reabrir) {
+  return reabrir ? PEDIDO_COMO_SE_LEU : PEDIDO_ABERTO;
+}
+
 /* Uma linha do fio, só se o pedido continua como se leu.
    Recebe: env; t — o pedido lido; tipo — 'pessoa', 'nota' ou 'resposta';
-   texto; autor; nome; at — a hora; sqlSe — a condição sobre o pedido (SQL fixo
-   deste ficheiro), com um ? para cada valor; vals — esses valores; id
+   texto; autor; nome; at — a hora; reabrir — ver sqlPedidoContinua; id
    (opcional) — o da linha, quando o resto do lote precisa dele.
    Devolve: a instrução, para o batch. */
-function linhaDoFio(env, t, tipo, texto, autor, nome, at, sqlSe, vals, id) {
+function linhaDoFio(env, t, tipo, texto, autor, nome, at, reabrir, id) {
   return env.DB.prepare(
     `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, '', ?
-      WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND ${sqlSe})`
-  ).bind(id || crypto.randomUUID(), t.id, tipo, texto, autor, nome, at, t.id, ...vals);
+      WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND ${sqlPedidoContinua(reabrir)})`
+  ).bind(id || crypto.randomUUID(), t.id, tipo, texto, autor, nome, at, t.id, ...(reabrir ? [t.updated_at] : []));
 }
 
 /* A última resposta de um pedido de antes do fio (só a coluna reply), posta
@@ -193,12 +203,12 @@ function respostaAntigaNoFio(env, id) {
    Recebe: env; t — o pedido; texto; agora; capturas — os ids (capturasDoCorpo).
    Devolve: as instruções do batch; a última é a do pedido. */
 function opsDeResponder(env, t, texto, agora, capturas) {
-  const sqlAberto = "status <> 'concluido'", msg = crypto.randomUUID();
+  const msg = crypto.randomUUID();
   return [
     respostaAntigaNoFio(env, t.id),
-    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, sqlAberto, [], msg),
+    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, false, msg),
     ...opsDePrender(env, t.user_id, capturas, t.id, msg),
-    env.DB.prepare(`UPDATE tickets SET updated_at = ? WHERE id = ? AND ${sqlAberto}`).bind(agora, t.id),
+    env.DB.prepare(`UPDATE tickets SET updated_at = ? WHERE id = ? AND ${PEDIDO_ABERTO}`).bind(agora, t.id),
   ];
 }
 
@@ -209,18 +219,18 @@ function opsDeResponder(env, t, texto, agora, capturas) {
    (capturasDoCorpo).
    Devolve: as instruções do batch; a última é a do pedido. */
 function opsDeReabrir(env, t, texto, agora, capturas) {
-  const sqlComoSeLeu = "status = 'concluido' AND updated_at = ?", msg = crypto.randomUUID();
+  const msg = crypto.randomUUID();
   return [
     respostaAntigaNoFio(env, t.id),
-    linhaDoFio(env, t, 'nota', notaDeReaberto(t), 'sistema', 'Rendorium', agora, sqlComoSeLeu, [t.updated_at]),
-    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, sqlComoSeLeu, [t.updated_at], msg),
+    linhaDoFio(env, t, 'nota', notaDeReaberto(t), 'sistema', 'Rendorium', agora, true),
+    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, true, msg),
     ...opsDePrender(env, t.user_id, capturas, t.id, msg),
     env.DB.prepare(
       `UPDATE tickets SET status = 'criado', updated_at = ?,
               accepted_at = NULL, accepted_by = NULL, accepted_by_nome = NULL, accepted_changes = NULL,
               refused_at = NULL, refused_by = NULL, refused_by_nome = NULL,
               draft_reply = NULL, draft_at = NULL
-        WHERE id = ? AND ${sqlComoSeLeu}`
+        WHERE id = ? AND ${PEDIDO_COMO_SE_LEU}`
     ).bind(agora, t.id, t.updated_at),
   ];
 }
