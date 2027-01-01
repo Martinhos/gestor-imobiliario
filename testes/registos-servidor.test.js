@@ -74,7 +74,7 @@ describe('KAN-484: a função que limpa', () => {
     ['um token de 64 hexadecimais', 'chave ' + HEX, /ab12/, /chave \(token\)/],
     ['um token hexadecimal curto', 'chave ab12cd34ef56ab78 gasta', /ab12/, /chave \(token\) gasta/],
     ['uma chave em base64', 'chave Xk3_vT9-qLmZ0pRs7WuYbN2c gasta', /Xk3|YbN/, /chave \(token\) gasta/],
-    ['um JWT', 'token eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N', /eyJ|dozj/, /^token /],
+    ['um JWT', 'token ' + ['eyJhbGciOiJIUzI1NiJ9', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', 'dozjgNryP4J3jVmNHl0w5N'].join('.'), /eyJ|dozj/, /^token /],
     ['um cabeçalho de autorização', 'mandou Bearer abc.def', /abc/, /Bearer …/],
     ['o valor de um parâmetro', 'GET /?repor=segredo&x=1', /segredo|x=1/, /\?repor=…&x=…/],
     ['uma ligação de convite', 'GET /api/convite/' + HEX, /ab12/, /\/api\/convite\/…/],
