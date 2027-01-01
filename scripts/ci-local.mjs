@@ -543,7 +543,8 @@ function acharBash() {
 
 /* Copia uma pasta ficheiro a ficheiro. O fs.cpSync do Node 22 rebenta no
    Windows quando o caminho de origem tem acentos.
-   Recebe: de, para — as pastas. */
+   Recebe: de, para — as pastas.
+   Devolve: nada. */
 function copiarPasta(de, para) {
   mkdirSync(para, { recursive: true });
   for (const e of readdirSync(de, { withFileTypes: true })) {
