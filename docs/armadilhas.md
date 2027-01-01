@@ -1260,3 +1260,9 @@ detalhe sai quando a conta se apaga.
 O YEAR (web/app/formato.js) é um let que o acertarAno muda. Não o copies para uma
 variável de topo nem para um valor por omissão calculado ao carregar: fica no ano
 velho numa app aberta na passagem do ano.
+
+## O UID de um planeado no calendário do telemóvel não é o dia dele
+
+Nos de dia 29 a 31 leva a data encadeada que tinha antes do KAN-587, para o evento
+que já está no telemóvel mudar de dia em vez de se duplicar. Trocá-lo pelo dia
+certo duplica os eventos de quem já subscreve.

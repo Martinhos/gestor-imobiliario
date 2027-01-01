@@ -89,7 +89,7 @@ describe('o planeado', () => {
   test('mensal: uma ocorrência por mês na janela, do próximo vencimento em diante, com o dia preso ao fim do mês', () => {
     const ev = eventosDoPlaneado(rec({ next: '2026-12-31' }), op());
     assert.deepEqual(ev.slice(0, 3).map((e) => e.dia), ['2026-12-31', '2027-01-31', '2027-02-28']);
-    assert.equal(ev[ev.length - 1].dia, '2027-11-28', 'até ao fim da janela (o dia preso desde fevereiro, como a app)');
+    assert.equal(ev[ev.length - 1].dia, '2027-11-30', 'até ao fim da janela (o 31, ou o último dia do mês, como a app)');
     assert.ok(ev.every((e) => e.hora === '' && e.resumo === 'Renda a receber · T2 Lisboa'));
     assert.equal(new Set(ev.map((e) => e.uid)).size, ev.length, 'um UID por ocorrência');
     assert.equal(ev[0].uid, 'planeado-R1-2026-12-31');

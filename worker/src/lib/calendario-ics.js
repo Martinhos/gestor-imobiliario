@@ -341,14 +341,30 @@ function contratoEmVigor(c, mes) {
   return !fim || mes <= fim;
 }
 
+// A k-ésima ocorrência de um planeado a contar do próximo vencimento, a mesma
+// conta da app (web/app/planeados.js:recDataN): a semana são 7 dias; o mês, o
+// trimestre e o ano contam meses, com o dia do r.next preso ao último do mês.
+// Recebe: r — o JSON do planeado ({next, every}); k — quantas à frente (≥ 0).
+// Devolve: 'AAAA-MM-DD'.
+export function ocorrencia(r, k) {
+  if (r.every === 'week') return somarDias(r.next, 7 * k);
+  const [a, m, d] = r.next.split('-').map(Number);
+  const alvo = m - 1 + k * (r.every === 'year' ? 12 : r.every === 'quarter' ? 3 : 1);
+  const ultimo = new Date(Date.UTC(a, alvo + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(a, alvo, Math.min(d, ultimo))).toISOString().slice(0, 10);
+}
+
 // As ocorrências de um planeado na janela, como eventos. Começa no próximo
-// vencimento (r.next) e anda pelo passo dele (permissoes.js:proximaData, a
-// aritmética do nextDate da app) até ao fim do planeado (r.end), ao dia da
-// venda do imóvel e ao fim da janela; os silenciados não vão, nem as
-// ocorrências de um encargo que um contrato em vigor põe a cargo do
-// inquilino (planeados.js:recSuspensaPeloInquilino). Uma vez só («once») dá
-// uma. O resumo é o tipo (tipoDoPlaneado) e o imóvel, com o quarto do
+// vencimento (r.next) e anda pelo passo dele (ocorrencia) até ao fim do
+// planeado (r.end), ao dia da venda do imóvel e ao fim da janela; os
+// silenciados não vão, nem as ocorrências de um encargo que um contrato em
+// vigor põe a cargo do inquilino (planeados.js:recSuspensaPeloInquilino).
+// Uma vez só («once») dá uma. O resumo é o tipo (tipoDoPlaneado) e o imóvel, com o quarto do
 // contrato da renda.
+// O uid leva a data que o evento tinha antes do KAN-587, encadeada mês a mês
+// (permissoes.js:proximaData: depois de fevereiro, o 31 ficava no 28). Só
+// difere do dia nos planeados de 29 a 31, e é o que faz um evento que já está
+// no telemóvel mudar de dia em vez de aparecer outro ao lado.
 // Recebe: r — o JSON do planeado; o — {janela ({de, ate}), onde (o nome do
 // imóvel, '' sem ele), vendido ('AAAA-MM-DD' ou ''), contratos (os JSON
 // dos contratos do imóvel que a conta vê), nImi, quarto (id → nome)}.
@@ -365,15 +381,17 @@ export function eventosDoPlaneado(r, o) {
   const quarto = ct && ct.roomId && o.quartos ? nomeCurto(o.quartos[ct.roomId]) : '';
   const resumo = [tipoDoPlaneado(r, o.nImi), o.onde || '', quarto].filter(Boolean).join(' · ');
   const out = [];
-  let d = r.next, voltas = 0;
-  while (d && d <= o.janela.ate && out.length < MAX_POR_PLANEADO && voltas++ < MAX_VOLTAS) {
+  let marca = r.next;
+  for (let k = 0; k < MAX_VOLTAS && out.length < MAX_POR_PLANEADO; k++) {
+    const d = ocorrencia(r, k);
+    if (d > o.janela.ate) break;
     if (fim && d > fim) break;
     if (vendido && d > vendido) break;
     if (d >= o.janela.de && !comEncargo.some((c) => contratoEmVigor(c, d.slice(0, 7)))) {
-      out.push({ uid: 'planeado-' + String(r.id || '') + '-' + d, dia: d, hora: '', resumo });
+      out.push({ uid: 'planeado-' + String(r.id || '') + '-' + marca, dia: d, hora: '', resumo });
     }
     if (r.every === 'once') break;
-    d = proximaData(d, r.every);
+    marca = proximaData(marca, r.every);
   }
   return out;
 }

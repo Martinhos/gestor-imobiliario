@@ -6597,6 +6597,14 @@ app escondida, espera. O ano (web/app/formato.js:YEAR) acerta-se antes de cada
 desenho (acertarAno). O que a pessoa escolheu à mão (o ano da Declaração, o
 período dos Movimentos, a página) fica.
 
+### As datas de um planeado de dia 29 a 31 (KAN-587)
+
+Na Agenda e no calendário do telemóvel, as datas contam-se sempre a partir do
+próximo vencimento, com o dia dele preso ao último do mês: 31/01, 28/02, 31/03.
+Na app, web/app/planeados.js:recDataN; no servidor,
+worker/src/lib/calendario-ics.js:ocorrencia. Nunca encadear o nextDate ou o
+proximaData para listar datas.
+
 ## As datas leem-se como se escrevem em Portugal
 O ecrã dizia `2028-03-15`. Passa a dizer **15/03/2028** (formato.js:dPT), e
 os meses soltos dizem «ago 2026» (lista-movimentos.js:mesPt) — a mesma forma nas

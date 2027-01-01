@@ -88,9 +88,11 @@ function calNav(delta,desde){
 /* As ocorrências dos movimentos planeados dentro de um intervalo de dias,
    expandidas a partir do próximo vencimento de cada um com o passo dele,
    até ao fim do planeado (end), quando o tem.
-   Os silenciados ficam de fora — no calendário como no cartão. O passo de cada
-   um é dos Planeados (planeados.js:nextDate): com esse serviço desligado nesta
-   conta não há ocorrências, e a lista sai vazia.
+   Os silenciados ficam de fora — no calendário como no cartão. As datas são as
+   do planeados.js:recDataN, as mesmas que a app pede e que o calendário do
+   telemóvel leva: contam-se sempre a partir do próximo vencimento, e um de dia
+   31 volta ao 31 depois de fevereiro (KAN-587). Com os Planeados desligados
+   nesta conta não há ocorrências, e a lista sai vazia.
    Recebe: de — data ISO inicial (inclusive); ate — data ISO final (inclusive).
    Devolve: lista de {date, rec} com uma entrada por ocorrência. */
 function calPlaneados(de,ate){
@@ -98,14 +100,14 @@ function calPlaneados(de,ate){
   if(!servicoLigado('recurring'))return out;
   (db.recurring||[]).forEach(r=>{
     if(!r.next||r.muted)return;
-    let d=r.next,n=0;
     // o «Até» do planeado (r.end) também fecha a série: depois dele já não se repete;
     // e a venda do imóvel também (planeados.js:recDepoisDaVenda)
-    while(d&&d<=ate&&n<40&&!(r.end&&d>r.end)&&!recDepoisDaVenda(r,d)){
+    for(let k=0;k<40;k++){
+      const d=recDataN(r,k);
+      if(!(d<=ate)||(r.end&&d>r.end)||recDepoisDaVenda(r,d))break;
       /* uma ocorrência de um encargo que o inquilino paga não se pede (planeados.js:recSuspensaPeloInquilino, KAN-129-3) */
       if(d>=de&&!(servicoLigado('recurring')&&recSuspensaPeloInquilino(r,d)))out.push({date:d,rec:r});
       if(r.every==='once')break;
-      d=nextDate(d,r.every);n++;
     }
   });
   return out;
