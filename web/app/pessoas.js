@@ -99,7 +99,7 @@ function pesContratos(t){
    Devolve: {cls, txt} para o selo (cls '' é o cobalto), ou null. */
 function pesRenda(c){
   if(!c||!isActive(c)||!servicoLigado('recurring')||!sabemosOEstado())return null;
-  const r=ctRecOf(c);if(!r||r.muted||!r.next)return null;
+  const r=ctRecOf(c);if(!r||r.muted||!r.next||recJaAcabou(r))return null;
   if(r.next<=today())return recIsLate(r)?{cls:'red',txt:'Renda em atraso'}:{cls:'',txt:'Renda por confirmar'};
   return {cls:'in',txt:'Renda em dia'};
 }

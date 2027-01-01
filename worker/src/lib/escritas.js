@@ -36,7 +36,10 @@ import {
   acessoACasa, acessosACasas, regraDoRegisto, planeadoAGravar, apagarCasa, preserveOwnership,
   gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU, anexosAoDono,
 } from './acesso.js';
-import { fundirCasa, fundirCasaComBase, fusaoIguais, fusaoObjeto, fraseRecusa, temPerm } from './permissoes.js';
+import {
+  fundirCasa, fundirCasaComBase, fusaoIguais, fusaoObjeto, fraseRecusa, temPerm, podeApagarPlaneado, podeCriarPlaneado,
+  podeAddKind, arrumarOrigens, planeadoSemRazao, planeadoRepetido, planeadoAceite,
+} from './permissoes.js';
 import {
   servicosDesligados, kindsDesligados, userKindsDesligados, casaDesligada, servicoDoKind, FRASE_DESLIGADO,
 } from './servicos.js';
@@ -505,15 +508,56 @@ function recusaDosAnexos(a, houseId, kind, rid, dados, presos) {
   return ids.every(preso) ? null : { ok: false, status: 403, error: fraseRecusa('anexo') };
 }
 
-// A data de compra de uma casa do pedido (a ficha mais recente que ele
-// conhece, a que acabou de gravar incluída), lida uma vez por ficha.
+// A data de compra de uma casa do pedido (fichaDe).
 // Recebe: e — o contexto; houseId — o id da casa.
 // Devolve: 'AAAA-MM-DD', ou '' sem data (ou sem casa).
 function compraDe(e, houseId) {
+  return dataISO((fichaDe(e, houseId) || {}).purchaseDate);
+}
+
+// A ficha de uma casa do pedido (a mais recente que ele conhece, a que acabou
+// de gravar incluída), interpretada uma vez só.
+// Recebe: e — o contexto; houseId — o id da casa.
+// Devolve: o objeto, ou null sem casa.
+function fichaDe(e, houseId) {
   const l = e.casas.get(houseId);
-  if (!l) return '';
-  if (l._compra === undefined) l._compra = dataISO((lerJSON(l.data) || {}).purchaseDate);
-  return l._compra;
+  if (!l) return null;
+  if (l._ficha === undefined) l._ficha = lerJSON(l.data);
+  return l._ficha;
+}
+
+// É um planeado de uma casa em que quem escreve só colabora?
+// Recebe: e — o contexto; o — a operação validada.
+// Devolve: true ou false.
+function planeadoDeColaborador(e, o) {
+  const a = o.scope === 'record' && o.kind === 'rec' ? e.acessos.get(o.houseId) : null;
+  return !!(a && a.collab);
+}
+
+/* Lê da base o que decide os planeados dos colaboradores: os contratos e os
+   planeados vivos das casas deles, e os meses de cada contrato com uma receita
+   inteira (as pagas só em parte não fecham o mês). Uma consulta por pedido,
+   sejam quantas forem as operações e as casas, e nenhuma sem planeados de um
+   colaborador. Corre depois de o resto do pedido estar gravado: o contrato
+   renovado, a renda apagada e o planeado vêm muitas vezes juntos.
+   Recebe: e — o contexto; ops — as operações de planeados.
+   Devolve: promessa do Map de permissoes.js:arrumarOrigens. */
+async function lerOrigens(e, ops) {
+  const casas = [...new Set(ops.map((o) => o.houseId))];
+  const rows = (await e.env.DB.prepare(
+    `SELECT kind AS tipo, house_id, id, data FROM records
+      WHERE house_id IN (SELECT value FROM json_each(?1)) AND kind IN ('contract', 'rec') AND deleted = 0
+     UNION ALL
+     SELECT DISTINCT 'tx', house_id, json_extract(data, '$.contractId'), json_object(
+         'mes', CASE WHEN json_extract(data, '$.periodo') GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
+                     THEN json_extract(data, '$.periodo') ELSE substr(json_extract(data, '$.date'), 1, 7) END,
+         'category', json_extract(data, '$.category'), 'sub', json_extract(data, '$.sub'), 'catIrs', json_extract(data, '$.catIrs'))
+       FROM records
+      WHERE house_id IN (SELECT value FROM json_each(?1)) AND kind = 'tx' AND deleted = 0 AND json_valid(data)
+        AND json_extract(data, '$.kind') = 'income' AND COALESCE(json_extract(data, '$.contractId'), '') <> ''
+        AND COALESCE(json_extract(data, '$.parcial'), 0) = 0`
+  ).bind(JSON.stringify(casas)).all()).results;
+  return arrumarOrigens(rows, casas);
 }
 
 /* A escrita de um registo de casa ou de um dado global, decidida em memória
@@ -531,14 +575,24 @@ function compraDe(e, houseId) {
    deixa o registo como estava não grava (nem muda o autor).
    Um dado global (user_records): só da conta, sem casa; funde da mesma
    maneira — dois aparelhos da mesma conta não se esmagam.
+   O planeado que um colaborador grava ou apaga julga-se pelo que está na base
+   (lerOrigens): o que já não tem razão de ser apaga-o qualquer um
+   (permissoes.js:planeadoSemRazao), e os outros só quem vê de onde vêm
+   (permissoes.js:podeApagarPlaneado); criar um pede ver a origem
+   (permissoes.js:podeCriarPlaneado), e que ela ainda não tenha outro
+   (permissoes.js:planeadoRepetido); o fim, o valor e o recuo da data entram
+   quando batem com ela (permissoes.js:planeadoAceite). A recusa é um 403, o que
+   o cliente larga sem repetir (web/cloud/nucleo.js:pushNow; um «del» com 422
+   voltava a subir em cada ciclo).
    A escrita só pega se a linha ainda for a que se leu (o data e o deleted
    na condição do UPDATE; o INSERT de um novo não pisa um que entretanto
    apareceu): quem chama vê as linhas mudadas e repete.
    Recebe: e — o contexto; o — a operação validada; row — a linha lida, ou
-   null; presos — o Map de lerPresos.
+   null; presos — o Map de lerPresos; origens — o Map de lerOrigens (só quando
+   há planeados de um colaborador).
    Devolve: { res, dados?, estrito?, sql? } — o resultado se a escrita
    pegar, o que se grava, se quem grava é colaborador, e a instrução. */
-function gravarRegisto(e, o, row, presos) {
+function gravarRegisto(e, o, row, presos, origens) {
   const { env, me } = e;
   const user = o.scope === 'user';
   const vivo = !!row && !row.deleted;
@@ -548,14 +602,22 @@ function gravarRegisto(e, o, row, presos) {
   const tabela = user ? 'user_records' : 'records';
   const onde = user ? 'user_id = ? AND kind = ? AND id = ?' : 'house_id = ? AND kind = ? AND id = ?';
   let a = null, dados = o.data;
+  const b = (origens && origens.get(o.houseId)) || null;
+  let semRazao = false;
   if (!user) {
     a = e.acessos.get(o.houseId) || SEM_ACESSO;
-    const veredicto = regraDoRegisto(me, a, o.kind, row, o.put);
+    semRazao = !o.put && vivo && planeadoDeColaborador(e, o) && podeAddKind(a.collab.perms, 'rec')
+      && planeadoSemRazao(lerJSON(row.data), o.id, b, fichaDe(e, o.houseId), new Date(now()).toISOString().slice(0, 10));
+    const veredicto = semRazao ? null : regraDoRegisto(me, a, o.kind, row, o.put);
     if (veredicto) {
       return { res: veredicto.gone ? { ok: true, gone: true } : { ok: false, status: veredicto.status, error: veredicto.error } };
     }
   }
   if (!o.put) {
+    if (vivo && planeadoDeColaborador(e, o)) {
+      if (!semRazao && !podeApagarPlaneado(lerJSON(row.data), a.collab.perms)) return { res: { ok: false, status: 403, error: fraseRecusa('origem') } };
+      if (b) b.recs.delete(o.id);
+    }
     return {
       res: vivo ? feito(o.scope, o.kind, 'removido') : { ok: true },
       sql: env.DB.prepare(`UPDATE ${tabela} SET deleted = 1, updated_at = ? WHERE ${onde}`).bind(now(), ...chave),
@@ -564,9 +626,17 @@ function gravarRegisto(e, o, row, presos) {
   const antes = row ? lerJSON(row.data) : null;
   if (vivo) dados = fundirCasaComBase(row.data, o.data, o.base);
   if (!user) {
-    // o planeado de outrem que um colaborador confirma: só next/until/muted
-    // entram, por cima do que a fusão deu
+    // o planeado de outrem que um colaborador grava: só next/until/muted
+    // entram, por cima do que a fusão deu, e o mais que a base confirmar
+    const chega = dados;
     dados = planeadoAGravar(me, a, o.kind, row, dados);
+    if (planeadoDeColaborador(e, o)) {
+      const era = vivo ? antes : null;
+      if (!podeCriarPlaneado(era, dados, a.collab.perms)) return { res: { ok: false, status: 403, error: fraseRecusa('origem') } };
+      if (planeadoRepetido(era, dados, o.id, b)) return { res: { ok: false, status: 403, error: fraseRecusa('repetido') } };
+      if (era) dados = planeadoAceite(era, chega, dados, b, fichaDe(e, o.houseId), a.collab.perms);
+      if (b) b.recs.set(o.id, dados);
+    }
     const recusa = recusaDosAnexos(a, o.houseId, o.kind, o.id, dados, presos)
       || recusaPelaCompra(o.kind, dados, antes, compraDe(e, o.houseId));
     if (recusa) return { res: recusa };
@@ -626,9 +696,10 @@ async function linhaDecidida(e, o, d, res, anexos) {
    a uma. Num pedido sem linhas repetidas, uma volta chega.
    Recebe: e — o contexto; ops — as operações validadas, pela ordem do
    pedido; res — os resultados do pedido (preenchidos aqui); anexos — as
-   instruções do linkFiles.
+   instruções do linkFiles; origens (opcional) — o Map de lerOrigens, quando
+   são planeados de um colaborador.
    Devolve: promessa de nada. */
-async function escreverLinhas(e, ops, res, anexos) {
+async function escreverLinhas(e, ops, res, anexos, origens) {
   let pendentes = ops;
   const presos = new Map(), tentativas = new Map();
   while (pendentes.length) {
@@ -642,7 +713,7 @@ async function escreverLinhas(e, ops, res, anexos) {
     await lerPresos(e, vez, linhas, presos);
     const lote = [];
     for (const o of vez) {
-      const d = gravarRegisto(e, o, linhas.get(chaveDe(o)) || null, presos);
+      const d = gravarRegisto(e, o, linhas.get(chaveDe(o)) || null, presos, origens);
       if (d.sql) lote.push({ o, d });
       else await linhaDecidida(e, o, d, res, anexos);
     }
@@ -748,7 +819,14 @@ export async function aplicarOps(e, ops) {
   const anexos = [];
   await lerCasas(e, casas.concat(linhas.filter((o) => o.scope === 'record')).map((o) => o.houseId));
   await escreverCasas(e, casas, res, anexos);
-  await escreverLinhas(e, linhas, res, anexos);
+  // os planeados de quem colabora julgam-se pela base (lerOrigens), e por isso
+  // vão depois do resto; os que saem primeiro, para dar lugar aos que entram
+  const recs = linhas.filter((o) => planeadoDeColaborador(e, o));
+  await escreverLinhas(e, linhas.filter((o) => !planeadoDeColaborador(e, o)), res, anexos);
+  if (recs.length) {
+    if (new Set(recs.map(chaveDe)).size === recs.length) recs.sort((x, y) => Number(x.put) - Number(y.put));
+    await escreverLinhas(e, recs, res, anexos, await lerOrigens(e, recs));
+  }
   for (const o of apagar) res[o.i] = await apagarImovel(e, o.houseId);
   await prenderAnexos(e, anexos);
   /* o sino dos outros (lib/notificacoes.js): uma consulta por pedido, e só

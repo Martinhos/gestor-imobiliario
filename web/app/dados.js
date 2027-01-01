@@ -1474,7 +1474,7 @@ function scheduleReminders(){
     const at=(iso,h)=>{const d=new Date(iso+'T00:00:00');d.setHours(h,0,0,0);return d.getTime()};
     const list=[];
     (db.recurring||[]).forEach(r=>{
-      if(!r.next||r.muted)return;
+      if(!r.next||r.muted||(typeof recJaAcabou==='function'&&recJaAcabou(r)))return;
       const v=r.tx&&r.tx.amount?' ('+euro2(r.tx.amount)+')':'';
       list.push({id:'c_'+r.id+'_'+r.next,at:at(r.next,9),title:'Por confirmar: '+r.name,
         text:'«'+r.name+'»'+v+' entrou hoje para os movimentos por confirmar.'});

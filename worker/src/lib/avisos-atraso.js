@@ -108,7 +108,9 @@ export function horaDosAvisos(agora) {
 /* A regra do atraso da app (web/app/planeados.js:recIsLate, mais o «!muted»
    do recActive): por confirmar, não silenciado, e já passou o último dia da
    janela (o until, ou o next sem janela). Um next que não é uma data não
-   está em atraso — não há dia que o email possa dizer. O que a app também
+   está em atraso — não há dia que o email possa dizer —, nem um automático que
+   já passou do fim dele (web/app/planeados.js:recJaAcabou): é o que fica da
+   última renda confirmada por quem só colabora. O que a app também
    tira (recPorConfirmar: o planeado de depois da venda da casa e o encargo
    que o inquilino paga) tira-se em atrasosPorPessoa, que tem a casa e os
    contratos (depoisDaVenda, suspensoPeloInquilino).
@@ -118,6 +120,7 @@ export function emAtraso(rec, hoje) {
   if (!rec || typeof rec !== 'object' || rec.muted) return false;
   const next = typeof rec.next === 'string' ? rec.next : '';
   if (!DATA_ISO.test(next)) return false;
+  if (rec.auto && DATA_ISO.test(String(rec.end || '')) && next > rec.end) return false;
   return next <= hoje && String(rec.until || next) < hoje;
 }
 

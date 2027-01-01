@@ -474,10 +474,254 @@ export function planeadoTermina(data) {
   return !!seguinte && seguinte > data.end;
 }
 
+/* De onde vem um planeado automático: o contrato de uma renda, a hipoteca de
+   uma prestação. Um feito à mão, e os da ficha do imóvel (tx.propRec), não têm
+   origem que um cargo esconda.
+   Recebe: data — o JSON do planeado (objeto, ou null).
+   Devolve: {perm, id} — a permissão que mostra a origem e o id dela —, ou null. */
+function origemDoPlaneado(data) {
+  const t = data && data.tx;
+  if (!data || !data.auto || !t || typeof t !== 'object' || t.propRec) return null;
+  if (t.kind === 'loan' || t.loanId) return { perm: 'loan.view', id: String(t.loanId || '') };
+  return { perm: 'contract.view', id: String(t.contractId || '') };
+}
+
+/* Um colaborador pode apagar este planeado pelo que o cargo lhe mostra? Um
+   automático, só quem vê de onde ele vem; e o de uma renda, só quem vê também os
+   movimentos, que dizem se o contrato continua depois do termo
+   (web/app/planeados.js:ctRendaDepoisDoTermo). Uma app de antes da KAN-588, num
+   cargo que não mostra o contrato, tomava o planeado por órfão no arranque e
+   mandava apagá-lo: a renda sumia ao dono, com a divisão e as notas. Aos outros
+   só a base o deixa (planeadoSemRazao).
+   Recebe: data — o JSON do planeado na base (objeto); perms — Set ou array
+   de permissões.
+   Devolve: true quando pode. */
+export function podeApagarPlaneado(data, perms) {
+  const o = origemDoPlaneado(data);
+  return !o || (temPerm(perms, o.perm) && (o.perm !== 'contract.view' || temPerm(perms, 'tx.view')));
+}
+
+/* Um colaborador pode gravar este planeado com esta origem? Um automático
+   novo, ou que passa a vir de outro contrato ou de outra hipoteca, só de quem
+   a vê: a app cria-o a partir dela, e por isso nunca o faz noutro cargo. O que
+   já lá está, com a mesma origem, grava-se: confirmá-lo é avançar a data.
+   Recebe: antes — o JSON do planeado vivo na base (objeto, ou null num novo);
+   dados — o que se vai gravar (objeto); perms — Set ou array de permissões.
+   Devolve: true quando pode. */
+export function podeCriarPlaneado(antes, dados, perms) {
+  const o = origemDoPlaneado(dados), a = origemDoPlaneado(antes);
+  return !o || temPerm(perms, o.perm) || (!!a && a.perm === o.perm && a.id === o.id);
+}
+
+// A forma de uma data AAAA-MM-DD inteira.
+const DIA = /^\d{4}-\d{2}-\d{2}$/;
+
+// Uma data AAAA-MM-DD, ou nada.
+// Recebe: v — o valor. Devolve: o texto, ou ''.
+const dia = (v) => (DIA.test(String(v || '')) ? String(v) : '');
+
+// O mês que fica n meses depois de outro.
+// Recebe: mes — 'AAAA-MM'; n — quantos meses (negativo para trás).
+// Devolve: 'AAAA-MM'.
+function mesMais(mes, n) {
+  const t = Number(mes.slice(0, 4)) * 12 + Number(mes.slice(5, 7)) - 1 + n;
+  return Math.floor(t / 12) + '-' + String((t % 12) + 1).padStart(2, '0');
+}
+
+// O dia de pagamento de um contrato num mês, preso ao último dia dele.
+// Recebe: c — o contrato; mes — 'AAAA-MM'; campo — 'payDay' ou 'payDayTo'.
+// Devolve: 'AAAA-MM-DD'.
+function diaDePagar(c, mes, campo) {
+  const de = Math.max(1, Math.min(31, Number(c.payDay) || 1));
+  const d = campo === 'payDayTo' ? Math.max(de, Math.min(31, Number(c.payDayTo) || de)) : de;
+  return mes + '-' + String(Math.min(d, diasDoMes(Number(mes.slice(0, 4)), Number(mes.slice(5, 7))))).padStart(2, '0');
+}
+
+/* O que uma receita de um contrato é para a conta das rendas. As categorias são
+   de cada conta, e o servidor só conhece a marca do IRS (catIrs, que vale
+   enquanto os nomes forem os dela) e os nomes de origem: o resto fica em dúvida.
+   Recebe: t — {category, sub, catIrs} de uma receita.
+   Devolve: 'sim', 'nao' ou 'talvez'. */
+function ehRendaNaBase(t) {
+  const cat = String(t.category || '').trim(), sub = String(t.sub || '').trim(), m = t.catIrs;
+  const id = m && typeof m === 'object' && m.cat === cat && m.sub === sub ? String(m.id || '') : '';
+  if (id) return id === 'rendas/caucao' || !/^rendas(\/|$)/.test(id) ? 'nao' : 'sim';
+  if (sub === 'Caução') return 'nao';
+  return !cat || cat === 'Rendas' ? 'sim' : 'talvez';
+}
+
+/* Arruma o que se leu da base para julgar os planeados de uma casa: os
+   contratos vivos, os planeados vivos, e os meses de cada contrato com renda.
+   Recebe: linhas — as da consulta (escritas.js:lerOrigens): {tipo: 'contract',
+   'rec' ou 'tx', house_id, id, data}; num 'tx' o id é o do contrato e o data
+   tem {mes, category, sub, catIrs}; casas — os ids das casas pedidas.
+   Devolve: Map id da casa → {contratos, recs: Map id → objeto, pagos, talvez:
+   Map contrato → Set de 'AAAA-MM'}. */
+export function arrumarOrigens(linhas, casas) {
+  const out = new Map(casas.map((id) => [id, { contratos: new Map(), recs: new Map(), pagos: new Map(), talvez: new Map() }]));
+  linhas.forEach((l) => {
+    const b = out.get(l.house_id);
+    let d = null;
+    try { d = JSON.parse(l.data); } catch (e) {}
+    if (!b || !d || typeof d !== 'object') return;
+    if (l.tipo !== 'tx') { (l.tipo === 'rec' ? b.recs : b.contratos).set(l.id, d); return; }
+    const q = ehRendaNaBase(d), onde = q === 'sim' ? b.pagos : b.talvez;
+    if (q === 'nao' || !d.mes) return;
+    if (!onde.has(l.id)) onde.set(l.id, new Set());
+    onde.get(l.id).add(d.mes);
+  });
+  return out;
+}
+
+// Os meses de um contrato com uma receita que é renda, ou que o pode ser.
+// Recebe: b — as origens da casa (arrumarOrigens); cid — o id do contrato.
+// Devolve: array de 'AAAA-MM'.
+const mesesComRenda = (b, cid) => [...(b.pagos.get(cid) || []), ...(b.talvez.get(cid) || [])];
+
+// O último dia de um contrato pelo que está escrito: o termo, ou o fim de uma
+// renovação registada que vá para lá dele (web/app/irs.js:irsFimEfetivo).
+// Recebe: c — o contrato. Devolve: 'AAAA-MM-DD', ou '' sem fim.
+function termoDe(c) {
+  const rs = ((c.fisco || {}).renovacoes), fins = (Array.isArray(rs) ? rs : []).map((r) => dia(r && r.fim));
+  return dia(c.end) && [dia(c.end), ...fins].sort().pop();
+}
+
+/* O contrato continua depois do termo, pelo que está na base? Há uma receita
+   dele num mês depois do fim escrito, e ninguém o terminou (a mesma ideia de
+   web/app/planeados.js:ctRendaDepoisDoTermo).
+   Recebe: c — o contrato; cid — o id dele; b — as origens da casa.
+   Devolve: true ou false. */
+function continuaDepoisDoTermo(c, cid, b) {
+  const fim = dia(c.end);
+  if (!fim || c.active === false || dia(((c.fisco || {}).cessacao || {}).data)) return false;
+  return mesesComRenda(b, cid).some((m) => m > fim.slice(0, 7));
+}
+
+/* O primeiro mês que o planeado da renda de um contrato pode pedir: o do início
+   (depois das rendas antecipadas, ou o seguinte quando começa depois da janela
+   de pagamento), o da compra da casa e o do «Começar a partir de hoje», o que
+   vier depois. É o chão de web/app/planeados.js:syncContractRec.
+   Recebe: c — o contrato; compra — a data de compra da casa ('' sem ela);
+   desde — o chão do planeado ('' sem ele).
+   Devolve: 'AAAA-MM', ou '' sem chão. */
+function chaoDaRenda(c, compra, desde) {
+  const ini = dia(c.start), adiantadas = Number(c.advance) > 0 ? Math.round(Number(c.advance)) : 0;
+  const meses = [dia(desde).slice(0, 7)];
+  if (ini) {
+    const m = mesMais(ini.slice(0, 7), adiantadas);
+    meses.push(!adiantadas && ini > diaDePagar(c, m, 'payDayTo') ? mesMais(m, 1) : m);
+  }
+  if (dia(compra)) {
+    const m = compra.slice(0, 7);
+    meses.push(diaDePagar(c, m, 'payDay') < compra ? mesMais(m, 1) : m);
+  }
+  return meses.sort().pop();
+}
+
+/* Este planeado automático já não tem razão de ser, pelo que está na base? O
+   contrato ou a hipoteca já lá não estão, ou dizem por escrito que não o querem
+   (terminado, sem renda, hipoteca paga, automático desligado); o termo passou e
+   não há rendas de depois dele; a próxima data já passou do fim do contrato e a
+   última renda dele está registada, ou foi dispensada pelo «desde»; ou há outro igual, que vai à frente dele. É o que a
+   app do dono apagava ao abrir, e por isso qualquer cargo que grave planeados o
+   pode apagar, seja de quem for: a resposta está na base e não no que a pessoa
+   vê. Na dúvida, não.
+   Recebe: rec — o JSON do planeado na base (objeto); id — o id dele; b — as
+   origens da casa (arrumarOrigens); ficha — a ficha da casa (objeto); hoje —
+   'AAAA-MM-DD'.
+   Devolve: true ou false. */
+export function planeadoSemRazao(rec, id, b, ficha, hoje) {
+  const o = origemDoPlaneado(rec);
+  if (!o || !o.id || !b || !ficha) return false;
+  for (const [outro, r] of b.recs) {
+    const x = outro !== id && origemDoPlaneado(r);
+    if (x && x.perm === o.perm && x.id === o.id && String(r.next || '') >= String(rec.next || '')) return true;
+  }
+  if (o.perm === 'loan.view') {
+    const l = (Array.isArray(ficha.loans) ? ficha.loans : []).find((x) => x && x.id === o.id);
+    return !l || !(Number(l.outstanding) > 0) || l.autoRec === false;
+  }
+  const c = b.contratos.get(o.id);
+  if (!c) return true;
+  const acabou = dia(((c.fisco || {}).cessacao || {}).data);
+  if (c.active === false || (acabou && acabou < hoje) || !(Number(c.rent) > 0) || c.autoRec === false) return true;
+  const fim = acabou || termoDe(c);
+  if (!fim || continuaDepoisDoTermo(c, o.id, b)) return false;
+  if (fim < hoje) return true;
+  if (!(dia(rec.next) > fim)) return false;
+  const ultimo = diaDePagar(c, fim.slice(0, 7), 'payDay') <= fim ? fim.slice(0, 7) : mesMais(fim.slice(0, 7), -1);
+  const desde = dia(rec.desde).slice(0, 7), dispensa = desde && desde <= mesMais(hoje.slice(0, 7), 1) ? rec.desde : '';
+  return (b.pagos.get(o.id) || new Set()).has(ultimo) || ultimo < chaoDaRenda(c, ficha.purchaseDate, dispensa);
+}
+
+/* Já há outro planeado automático vivo desta origem? Cada contrato e cada
+   hipoteca têm um só: com dois, a app do dono fica com o que vai mais à frente e
+   larga o outro (web/app/planeados.js:ctRecRepetidos), e um inventado levava o
+   verdadeiro.
+   Recebe: antes — o JSON do planeado vivo na base (objeto, ou null num novo);
+   dados — o que se vai gravar (objeto); id — o id dele; b — as origens da casa.
+   Devolve: true quando há, e este não era já dessa origem. */
+export function planeadoRepetido(antes, dados, id, b) {
+  const o = origemDoPlaneado(dados), a = origemDoPlaneado(antes);
+  if (!o || !o.id || !b || (a && a.perm === o.perm && a.id === o.id)) return false;
+  return [...b.recs].some(([outro, r]) => {
+    const x = outro !== id && origemDoPlaneado(r);
+    return !!x && x.perm === o.perm && x.id === o.id;
+  });
+}
+
+/* O planeado automático que um colaborador grava, acertado com o que está na
+   base. Num planeado que não criou só entravam a data e o silêncio
+   (fundirPlaneado), e ao renovar o contrato ou mudar a renda o planeado do dono
+   ficava com o fim e o valor antigos; aqui entram também
+   · o fim, quando é o do contrato que está na base (ou vazio, quando ele não
+     tem fim ou continua depois do termo);
+   · o valor da renda, quando com a retenção dá a renda do contrato; e o da
+     prestação, que só a app sabe calcular, de quem pode mudar a hipoteca e vê
+     as prestações pagas: quem muda a taxa já muda o valor ao dono.
+   E a próxima renda só recua até onde a app do dono a levava: não para antes do
+   chão do contrato (chaoDaRenda), nem para um mês que já tem renda. Passar para
+   trás de um mês com renda é o Anular de uma confirmação, e só conta de quem vê
+   os movimentos: uma app antiga sem eles fazia-o a cada arranque. Um recuo que
+   não passa deixa a data de antes, e o resto grava-se.
+   Recebe: antes — o JSON do planeado na base (objeto); chega — o que o cliente
+   mandou, já fundido com a base; dados — o que se ia gravar (fundirPlaneado, ou
+   o próprio chega); b — as origens da casa; ficha — a ficha da casa (objeto);
+   perms — Set ou array de permissões.
+   Devolve: o próprio dados, ou uma cópia acertada. */
+export function planeadoAceite(antes, chega, dados, b, ficha, perms) {
+  const o = origemDoPlaneado(antes);
+  if (!o || !o.id || !b || !dados) return dados;
+  const out = Object.assign({}, dados), ct = (chega && chega.tx) || {}, tx = (dados && dados.tx) || {};
+  // o fim e o valor só contam num pedido que fala desta mesma origem
+  const q = origemDoPlaneado(chega), mesma = !!q && q.perm === o.perm && q.id === o.id;
+  const valor = (amount, retencao) => { out.tx = Object.assign({}, tx, { amount }, retencao === undefined ? {} : { retencao }); };
+  if (o.perm === 'loan.view') {
+    if (mesma && Number(ct.amount) > 0 && ct.amount !== tx.amount && ['loan.view', 'house.edit', 'tx.view'].every((p) => temPerm(perms, p))) valor(ct.amount);
+    return out;
+  }
+  const c = b.contratos.get(o.id);
+  if (c && mesma) {
+    const fim = String(chega.end || '');
+    const fins = [dia(c.end), dia(((c.fisco || {}).cessacao || {}).data)].filter(Boolean);
+    if (fim !== String(dados.end || '') && (fim ? fins.includes(fim) : !fins.length || continuaDepoisDoTermo(c, o.id, b))) out.end = fim;
+    const ret = Number(ct.retencao) || 0, renda = Number(c.rent) || 0;
+    if (renda > 0 && ct.amount !== tx.amount && Math.abs((Number(ct.amount) || 0) + ret - renda) < 0.006 && (!ret || Number(tx.retencao) > 0)) valor(ct.amount, tx.retencao === undefined && !ret ? undefined : ret);
+  }
+  const de = dia(antes.next).slice(0, 7), para = dia(dados.next).slice(0, 7);
+  if (!de || !para || para >= de) return out;
+  const com = mesesComRenda(b, o.id);
+  const passa = c && para >= chaoDaRenda(c, ficha && ficha.purchaseDate, dados.desde) && !com.includes(para)
+    && (temPerm(perms, 'tx.view') || !com.some((m) => m > para && m < de));
+  return passa ? out : Object.assign(out, { next: antes.next, until: antes.until || '' });
+}
+
 // A frase que explica a um colaborador por que a escrita não passou — o
 // cliente mostra-a tal e qual num toast e tira o registo da base local.
 // Recebe: motivo — 'add' (falta o .add do kind), 'proprio' (não criou o
-// registo), 'casa' (sem house.edit), 'kind' (kind sem cargo que o cubra),
+// registo), 'origem' (apagar ou criar um planeado que vem de um contrato ou de
+// uma hipoteca que não vê por inteiro), 'repetido' (um segundo planeado
+// automático do mesmo contrato ou da mesma hipoteca), 'casa' (sem house.edit), 'kind' (kind sem cargo que o cubra),
 // 'anexo' (junta anexos sem file.add) ou 'acesso'; kind (opcional) — o kind
 // do registo, para a frase de 'add'.
 // Devolve: a frase em português.
@@ -486,6 +730,8 @@ export function fraseRecusa(motivo, kind) {
     return 'Sem permissão para adicionar ' + (NOME_DO_KIND[kind] || 'registos deste tipo') + ' neste imóvel.';
   }
   if (motivo === 'proprio') return 'Só podes alterar ou apagar o que tu criaste neste imóvel.';
+  if (motivo === 'origem') return 'O teu cargo não mostra tudo sobre o contrato ou a hipoteca deste planeado: só o dono o adiciona ou apaga.';
+  if (motivo === 'repetido') return 'Este contrato ou esta hipoteca já tem um planeado automático neste imóvel.';
   if (motivo === 'anexo') return 'Sem permissão para adicionar fotos e documentos neste imóvel.';
   if (motivo === 'casa') return 'Sem permissão para editar a ficha deste imóvel.';
   if (motivo === 'kind') return 'Sem permissão para alterar este tipo de registo neste imóvel.';

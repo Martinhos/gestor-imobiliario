@@ -773,7 +773,7 @@ function txSugereMesDaRenda(){
   const c=contract(t.contractId);
   if(!c||!servicoLigado('recurring'))return;
   const r=ctRecOf(c);
-  if(!r||r.muted||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.next||'')))return;
+  if(!r||r.muted||recJaAcabou(r)||!/^\d{4}-\d{2}-\d{2}$/.test(String(r.next||'')))return;
   if(rendaJaLancada(c,r.next))return;
   if(r.next<=today()){t.periodo=r.next.slice(0,7);t._aP=t.periodo;return}
   const d=/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))?t.date:today();
