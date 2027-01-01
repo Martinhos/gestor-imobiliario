@@ -80,4 +80,22 @@ describe('KAN-520: no pedido', () => {
     const vistos = [{ id: b, ultima: '' }], r = await rota(env, a, 'enviar-a-todos', { texto: 'Olá, [nome].', ultima: '', vistos });
     assert.deepEqual([r.status, r.campos], [400, ['[nome]']]);
   });
+
+  test('um nome entre parênteses retos não é um campo por trocar, e não trava o envio aos outros', async () => {
+    const env = comVersao(158), A = await conta(env, 'Ana'), B = await conta(env, '[Ze]'), a = await novo(env, A, 'um'), b = await novo(env, B, 'dois');
+    await rota(env, b, 'juntar', { a }); await aceite(env, a);
+    const r = await rota(env, a, 'enviar-a-todos', { texto: 'Olá, [nome].', ultima: '', vistos: [{ id: b, ultima: '' }] });
+    assert.deepEqual([r.status, r.enviados], [200, 2]);
+    assert.deepEqual(await fio(env, b), ['Olá, [Ze].']);
+  });
+
+  test('um texto que só passa dos 2000 caracteres com os campos trocados recusa-se, em vez de chegar cortado', async () => {
+    const env = comVersao(158), A = await conta(env, 'Ana'), B = await conta(env, 'Maria Madalena'), a = await novo(env, A, 'um'), b = await novo(env, B, 'dois');
+    await env.DB.prepare('UPDATE users SET name = ? WHERE id = ?').bind('M'.repeat(60), B.id).run();
+    await rota(env, b, 'juntar', { a }); await aceite(env, a);
+    const r = await rota(env, a, 'enviar-a-todos', { texto: '[nome] ' + 'x'.repeat(1985), ultima: '', vistos: [{ id: b, ultima: '' }] });
+    assert.equal(r.status, 400, JSON.stringify(r));
+    assert.match(r.error, /2000 caracteres/);
+    assert.deepEqual([await fio(env, a), await fio(env, b)], [[], []]);
+  });
 });

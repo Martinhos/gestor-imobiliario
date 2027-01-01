@@ -945,12 +945,13 @@ export async function rotasEquipaApi(c) {
     /* cada pessoa com os valores dela: os campos trocam-se aqui, e não no ecrã,
        para o nome e o número de um pedido não chegarem aos outros (KAN-520) */
     const versao = await versaoDaApp(env, url), donoDeste = await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(t.user_id).first();
-    const para = (p, nome, ultima) => ({ id: p.id, ultima, texto: trocarCampos(texto, camposDoPedido(eu, p, nome, versao)).slice(0, 2000) });
+    const para = (p, nome, ultima) => ({ id: p.id, ultima, texto: trocarCampos(texto, camposDoPedido(eu, p, nome, versao)) });
     const envios = [para(t, (donoDeste && donoDeste.name) || '', String((b && b.ultima) || ''))]
       .concat(abertos.filter((p) => vistos.has(p.id)).map((p) => para(p, p.nomeDaConta, vistos.get(p.id))));
     if (envios.length < 2) return err(409, 'Os pedidos juntos mudaram entretanto: abre o pedido de novo.');
-    const faltam = [...new Set(envios.flatMap((e) => camposPorTrocar(e.texto)))];
+    const faltam = [...new Set(envios.flatMap((e) => camposPorTrocar(e.texto)))].filter((c) => texto.includes(c));
     if (faltam.length) return json({ error: fraseDosCampos(faltam), erro: 'campos-por-trocar', campos: faltam }, 400);
+    if (envios.some((e) => e.texto.length > 2000)) return err(400, 'Com os campos trocados, a resposta passa dos 2000 caracteres. Encurta-a.');
     if (!(await auditar(env, eu, 'pedido.enviar-a-todos', id, envios.length + ' pedidos · ' + cortar(texto, 120)))) {
       return err(500, 'A auditoria não está a escrever: sem rasto não se envia nada.');
     }
