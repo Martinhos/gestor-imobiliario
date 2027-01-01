@@ -27,6 +27,22 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 159,
+    data: '2027-01-01',
+    titulo: 'Os pedidos de ajuda não se perdem nem se repetem',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte'],
+        itens: [
+          'Se a ligação falhar ao enviar e tocares outra vez, a mensagem chega uma vez só.',
+          'Se a sessão acabar a meio do envio, o texto está lá quando voltares a abrir a janela.',
+          'As capturas vão sem o lugar onde foram tiradas nem o modelo do telemóvel, e a app pergunta antes de deitar fora as que não enviaste.',
+        ],
+      },
+    ],
+  },
+  {
     v: 158,
     data: '2027-01-01',
     titulo: 'As rendas planeadas com quem colabora contigo',

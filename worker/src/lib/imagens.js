@@ -48,6 +48,134 @@ export function tipoDaImagem(b) {
   return null;
 }
 
+/* Uma imagem só com o que é preciso para a desenhar, e as medidas que o
+   cabeçalho diz. Saem os metadados, que numa fotografia trazem o lugar, a hora
+   e o aparelho, e tudo o que venha depois do fim da imagem. Ficam o perfil de
+   cor e, num JPEG, a orientação: sem ela a fotografia aparecia deitada.
+   Recebe: b — os bytes (Uint8Array); tipo — o do tipoDaImagem.
+   Devolve: {bytes, largura, altura}, ou null quando a imagem está partida ou
+   não diz as medidas. */
+export function imagemSemMetadados(b, tipo) {
+  const r = (tipo === 'image/png' ? partesDoPng : tipo === 'image/jpeg' ? partesDoJpeg : partesDoWebp)(b);
+  if (!r || !(r.largura > 0) || !(r.altura > 0)) return null;
+  const bytes = new Uint8Array(r.partes.reduce((n, p) => n + p.length, 0));
+  let i = 0;
+  for (const p of r.partes) { bytes.set(p, i); i += p.length; }
+  if (tipo === 'image/webp') new DataView(bytes.buffer).setUint32(4, bytes.length - 8, true);
+  return { bytes, largura: r.largura, altura: r.altura };
+}
+
+// Os blocos de um PNG que o desenham; os outros (texto, EXIF, hora, privados) saem.
+const BLOCOS_DO_PNG = new Set(['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'bKGD', 'pHYs', 'gAMA', 'cHRM', 'sRGB', 'sBIT', 'iCCP', 'cICP', 'mDCV', 'cLLI']);
+// Os de um WebP.
+const BLOCOS_DO_WEBP = new Set(['VP8 ', 'VP8L', 'VP8X', 'ALPH', 'ANIM', 'ANMF', 'ICCP']);
+
+/* Recebe: b — os bytes; i — onde começa; n — quantos.
+   Devolve: esses bytes como texto, um carácter por byte. */
+function letras(b, i, n) { return String.fromCharCode.apply(null, b.subarray(i, i + n)); }
+
+/* Os blocos de um PNG que ficam: o IHDR primeiro, com as medidas, e até ao IEND.
+   Recebe: b — os bytes.
+   Devolve: {partes, largura, altura}, ou null se não chega ao fim. */
+function partesDoPng(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), partes = [b.subarray(0, 8)];
+  if (b.length < 33 || letras(b, 12, 4) !== 'IHDR') return null;
+  for (let i = 8; i + 12 <= b.length;) {
+    const nome = letras(b, i + 4, 4), fim = i + 12 + v.getUint32(i);
+    if (fim > b.length) return null;
+    if (BLOCOS_DO_PNG.has(nome)) partes.push(b.subarray(i, fim));
+    if (nome === 'IEND') return { partes, largura: v.getUint32(16), altura: v.getUint32(20) };
+    i = fim;
+  }
+  return null;
+}
+
+/* Os segmentos de um JPEG que ficam: todos menos os comentários e os APPn, de
+   que só passam o JFIF, o perfil de cor e o da Adobe (que diz como ler as
+   cores). Do EXIF fica só a orientação. Acaba no fim da imagem: as
+   fotografias de alguns telemóveis trazem a seguir outra imagem ou um vídeo.
+   Recebe: b — os bytes.
+   Devolve: {partes, largura, altura} (as maiores que diga), ou null se não chega ao fim. */
+function partesDoJpeg(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), partes = [b.subarray(0, 2)];
+  let largura = 0, altura = 0;
+  for (let i = 2; i + 2 <= b.length;) {
+    if (b[i] !== 0xff) return null;
+    const m = b[i + 1];
+    if (m === 0xff) { i++; continue; }   // enchimento entre segmentos
+    if (m === 0xd9) { partes.push(b.subarray(i, i + 2)); return { partes, largura, altura }; }
+    if (i + 4 > b.length) return null;
+    let fim = i + 2 + v.getUint16(i + 2);
+    if (fim < i + 4 || fim > b.length) return null;
+    const app = m >= 0xe0 && m <= 0xef;
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc && fim >= i + 9) {
+      altura = Math.max(altura, v.getUint16(i + 5)); largura = Math.max(largura, v.getUint16(i + 7));
+    }
+    if (m === 0xda) {
+      // os dados da imagem vão até ao marcador seguinte (FF 00 e FF D0 a D7 são deles). Byte a byte, e não
+      // com um indexOf por cada FF: numa imagem feita só de FF 00 isso levava dez vezes mais
+      for (; fim < b.length; fim++) {
+        if (b[fim] !== 0xff) continue;
+        const x = b[fim + 1];
+        if (x !== 0 && !(x >= 0xd0 && x <= 0xd7)) break;
+        fim++;
+      }
+    }
+    const cor = (m === 0xe0 && letras(b, i + 4, 5) === 'JFIF\0') || (m === 0xe2 && letras(b, i + 4, 12) === 'ICC_PROFILE\0') || (m === 0xee && letras(b, i + 4, 5) === 'Adobe');
+    if (m !== 0xfe && (!app || cor)) partes.push(b.subarray(i, fim));
+    const o = m === 0xe1 ? orientacaoDoExif(b.subarray(i + 4, fim)) : 0;
+    if (o) partes.push(exifSoComOrientacao(o));
+    i = fim;
+  }
+  return null;
+}
+
+/* A orientação de uma fotografia, do primeiro diretório do EXIF.
+   Recebe: s — o que vai dentro do segmento APP1.
+   Devolve: de 2 a 8, ou 0 quando está direita, não a diz ou não é EXIF. */
+function orientacaoDoExif(s) {
+  if (s.length < 14 || letras(s, 0, 6) !== 'Exif\0\0') return 0;
+  const t = new DataView(s.buffer, s.byteOffset + 6, s.byteLength - 6), le = t.getUint16(0) === 0x4949;
+  const ifd = t.getUint32(4, le);
+  if (ifd + 2 > t.byteLength) return 0;
+  for (let k = 0, n = t.getUint16(ifd, le), p = ifd + 2; k < n && p + 12 <= t.byteLength; k++, p += 12) {
+    if (t.getUint16(p, le) === 0x0112) { const o = t.getUint16(p + 8, le); return o >= 2 && o <= 8 ? o : 0; }
+  }
+  return 0;
+}
+
+/* Um segmento EXIF que só diz a orientação.
+   Recebe: o — de 2 a 8.
+   Devolve: os bytes do segmento APP1. */
+function exifSoComOrientacao(o) {
+  return Uint8Array.from([0xff, 0xe1, 0, 34, 0x45, 0x78, 0x69, 0x66, 0, 0, 0x4d, 0x4d, 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, o, 0, 0, 0, 0, 0, 0]);
+}
+
+/* Os blocos de um WebP que ficam; no VP8X apagam-se as marcas de que há EXIF e XMP.
+   Recebe: b — os bytes.
+   Devolve: {partes, largura, altura} (as maiores que os blocos digam), ou null se está partido. */
+function partesDoWebp(b) {
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), partes = [b.slice(0, 12)];
+  const ate = 8 + v.getUint32(4, true);
+  let largura = 0, altura = 0;
+  const mede = (l, a) => { largura = Math.max(largura, l); altura = Math.max(altura, a); };
+  if (ate > b.length) return null;
+  for (let i = 12; i + 8 <= ate;) {
+    const nome = letras(b, i, 4), n = v.getUint32(i + 4, true), d = i + 8, fim = d + n + (n % 2);
+    if (fim > ate) return null;
+    const p = b.slice(i, fim);
+    if (nome === 'VP8X' && n >= 10) {
+      mede((v.getUint32(d + 4, true) & 0xffffff) + 1, (v.getUint32(d + 6, true) >>> 8) + 1);
+      p[8] &= ~0x0c;
+    }
+    if (nome === 'VP8 ' && n >= 10) mede(v.getUint16(d + 6, true) & 0x3fff, v.getUint16(d + 8, true) & 0x3fff);
+    if (nome === 'VP8L' && n >= 5) { const x = v.getUint32(d + 1, true); mede((x & 0x3fff) + 1, ((x >>> 14) & 0x3fff) + 1); }
+    if (BLOCOS_DO_WEBP.has(nome)) partes.push(p);
+    i = fim;
+  }
+  return partes.length > 1 ? { partes, largura, altura } : null;
+}
+
 // Os documentos do Office de agora, que se reconhecem pela peça principal dentro do ZIP.
 const DOCX = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

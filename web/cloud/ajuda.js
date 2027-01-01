@@ -499,6 +499,8 @@ CW.pedidoAbrir = function (id) {
 
 // quantas capturas leva cada mensagem, e o tamanho máximo de uma (lib/anexos-pedidos.js volta a conferir)
 var AJ_MAX_CAPTURAS = 3, AJ_MAX_CAPTURA = 10 * 1024 * 1024;
+// o lado e os píxeis que um canvas aguenta em todos os telemóveis (o iPhone para nos 16,7 milhões)
+var AJ_CAPTURA_LADO = 16384, AJ_CAPTURA_PIXEIS = 16000000;
 var AJ_TIPOS_CAPTURA = ['image/png', 'image/jpeg', 'image/webp'];
 CW._capUrls = {};      // id da captura → o endereço dela neste aparelho (blob:)
 CW._capPedidas = {};   // id → a promessa de a ir buscar
@@ -665,13 +667,49 @@ CW.capturaRemover = function (i) {
   capturasPintar(L);
 };
 
+/* As capturas que este aparelho já abriu eram da conta que saiu.
+   Devolve: nada. */
+CW.arrumarCapturas = function () {
+  Object.keys(CW._capUrls).forEach(function (id) { try { URL.revokeObjectURL(CW._capUrls[id]); } catch (e) {} });
+  CW._capUrls = {}; CW._capPedidas = {}; CW._capFalhou = {};
+};
+
+/* Desenha uma captura outra vez, direita: sobe o desenho e não o ficheiro, e
+   o lugar, a hora e o aparelho que a câmara lá escreveu não saem daqui. Fica
+   com as medidas que tinha, para o texto de um ecrã se ler, e só encolhe se
+   não couber num canvas. Um PNG continua sem perdas, a não ser que assim
+   passe do tamanho máximo. Onde o browser não a desenha, sobe como está, e o
+   servidor tira os metadados (lib/imagens.js:imagemSemMetadados).
+   Recebe: f — a imagem escolhida.
+   Devolve: promessa do Blob a enviar; nunca rejeita. */
+function capturaRedesenhada(f) {
+  if (typeof createImageBitmap !== 'function') return Promise.resolve(f);
+  return createImageBitmap(f).then(function (bm) {
+    var k = Math.min(1, AJ_CAPTURA_LADO / Math.max(bm.width, bm.height), Math.sqrt(AJ_CAPTURA_PIXEIS / (bm.width * bm.height)));
+    var c = document.createElement('canvas'), x;
+    c.width = Math.max(1, Math.floor(bm.width * k)); c.height = Math.max(1, Math.floor(bm.height * k));
+    x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(bm, 0, 0, c.width, c.height);
+    try { bm.close(); } catch (e) {}
+    var emJpeg = function () {
+      x.globalCompositeOperation = 'destination-over';
+      x.fillStyle = '#fff';   // o que era transparente não fica preto no JPEG
+      x.fillRect(0, 0, c.width, c.height);
+      return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.92); });
+    };
+    return f.type !== 'image/png' ? emJpeg() : new Promise(function (ok) { c.toBlob(ok, 'image/png'); })
+      .then(function (b) { return b && b.size <= AJ_MAX_CAPTURA ? b : emJpeg(); });
+  }).then(function (b) { return b || f; }, function () { return f; });
+}
+
 /* Envia as capturas que ainda não subiram, uma de cada vez.
    Recebe: c — o estado (capturasDaJanela).
    Devolve: promessa da lista dos ids, pela ordem da janela. */
 function capturasSubir(c) {
   return c.itens.reduce(function (antes, x) {
     return antes.then(function () {
-      return x.id ? null : api('PUT', '/api/tickets/capturas', x.blob).then(function (r) { x.id = r.id; });
+      return x.id ? null : capturaRedesenhada(x.blob).then(function (b) { return api('PUT', '/api/tickets/capturas', b); }).then(function (r) { x.id = r.id; });
     });
   }, Promise.resolve()).then(function () { return c.itens.map(function (x) { return x.id; }); });
 }
@@ -743,18 +781,20 @@ function capturaPorDentro(id) {
 function pedirCaptura(id) {
   if (CW._capUrls[id]) return Promise.resolve(CW._capUrls[id]);
   if (CW._capPedidas[id]) return CW._capPedidas[id];
+  var urls = CW._capUrls, falhas = CW._capFalhou, pedidas = CW._capPedidas;   // os desta sessão: outra conta tem os dela
   var pintar = function () {
     [].slice.call(document.querySelectorAll('[data-cap="' + id + '"]')).forEach(function (b) { b.innerHTML = capturaPorDentro(id); });
   };
   return (CW._capPedidas[id] = fetch('/api/tickets/capturas/' + encodeURIComponent(id), { headers: cabecalhosDaSessao(), credentials: 'same-origin' })
     .then(function (r) { if (!r.ok) throw new Error('captura ' + r.status); return r.blob(); })
     .then(function (b) {
+      if (urls !== CW._capUrls) throw new Error('a sessão mudou');
       delete CW._capPedidas[id]; delete CW._capFalhou[id];
       CW._capUrls[id] = URL.createObjectURL(b);
       pintar();
       return CW._capUrls[id];
     })
-    .catch(function (e) { delete CW._capPedidas[id]; CW._capFalhou[id] = true; pintar(); throw e; }));
+    .catch(function (e) { delete pedidas[id]; falhas[id] = true; pintar(); throw e; }));
 }
 
 /* Abre uma captura inteira, por cima da ficha do pedido.

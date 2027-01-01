@@ -749,6 +749,7 @@ function encerrarSessao(o) {
   CW._rasto = [];
   CW.state = estadoVazio(); CW.cargos = {}; CW.pessoas = {}; CW._pulled = 0;
   if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();   // as fotos de perfil eram desta conta
+  if (typeof CW.arrumarCapturas === 'function') CW.arrumarCapturas();   // e as capturas dos pedidos dela
   seloAplicado = ''; resumoAplicado = '';
   // sem sessão a nuvem não diz nada; a próxima entrada volta a começar «A ligar»
   semLigacao = false; porLigar = true; porAceitar = 0;

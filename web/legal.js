@@ -305,7 +305,8 @@
   var PEDIDOS = {
     dados: '<b>Pedidos de ajuda:</b> o que escreves no pedido e nas mensagens que juntas depois, as nossas respostas, a versão ' +
       'da app e o browser que usavas e, se as adicionares, até 3 capturas de ecrã em cada mensagem. Uma captura mostra o que ' +
-      'estava no teu ecrã, que pode incluir nomes e montantes: podes recortá-la antes de a enviar. Se pedires ajuda a partir ' +
+      'estava no teu ecrã, que pode incluir nomes e montantes: podes recortá-la antes de a enviar. Antes de ' +
+      'a guardarmos, tiramos-lhe a localização e os outros dados que a câmara lá deixa. Se pedires ajuda a partir ' +
       'de um erro, vai também o ecrã e a janela onde estavas e o aviso que apareceu, sem nomes nem números.',
     quem: 'escreveste, com as mensagens e as capturas de ecrã que juntaste, e os erros que a app nos comunicou;',
     prazo: 'Os pedidos de ajuda ficam, com as mensagens, as nossas respostas e as capturas de ecrã, enquanto a conta existir, e ' +

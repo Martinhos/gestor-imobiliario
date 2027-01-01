@@ -1094,11 +1094,12 @@ function janelaDestapada(el){
   if(_tapadasRO&&s)try{_tapadasRO.unobserve(s)}catch(e){}
 }
 /* A janela tem alterações por guardar? Só conta o que veio de um dedo ou de
-   um teclado (tocado) e que ainda difere do que ela tinha ao abrir (snap).
+   um teclado (tocado) e que ainda difere do que ela tinha ao abrir (snap), ou
+   as capturas de ecrã escolhidas e por enviar (cloud/ajuda.js:capturasDaJanela).
    Recebe: L — a camada.
    Devolve: true se fechá-la deita trabalho fora. */
 function porGuardar(L){
-  return !!(L&&L.tocado&&L.snap!=null&&L.el&&modalSnap(L.el)!==L.snap);
+  return !!(L&&L.tocado&&((L.capturas&&L.capturas.itens.length)||(L.snap!=null&&L.el&&modalSnap(L.el)!==L.snap)));
 }
 /* As etiquetas que se tiram de todo o HTML que entra numa janela, por mais
    nenhuma razão senão defesa em profundidade: uma ação declarada chega às

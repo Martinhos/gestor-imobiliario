@@ -9549,7 +9549,16 @@ texto fica, e o segundo «Enviar» reabre.
 Uma mensagem leva até 3 capturas de ecrã, PNG, JPEG ou WebP, de até 10 MB. Vê-se
 a miniatura e «Remover» antes de enviar, com o aviso de que uma captura pode
 mostrar nomes e montantes. Sobem antes do texto: se alguma falha, nada sai da
-janela, e a vez seguinte não repete as que chegaram.
+janela, e a vez seguinte não repete as que chegaram. A app desenha cada imagem
+outra vez antes de a enviar, com as medidas que tinha, e o servidor tira-lhe os
+metadados (lib/imagens.js:imagemSemMetadados): numa fotografia dizem onde foi
+tirada. Com capturas por enviar, o X pergunta antes de fechar.
+
+O texto fica no aparelho, por conta, desde o toque em «Enviar» até o servidor o
+confirmar, e no máximo 30 dias. Se a sessão acabar a meio, a janela volta a abrir
+com ele e diz «Este é o texto que ficou por enviar.»; quem fecha por decisão
+larga-o. Cada envio leva um id dado pela app, para um segundo toque depois de uma
+resposta perdida não gravar duas vezes.
 
 A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
 por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de

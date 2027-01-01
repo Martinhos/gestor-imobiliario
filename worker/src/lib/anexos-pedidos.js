@@ -8,19 +8,23 @@
    diz onde o ficheiro está, e a poda da noite apaga os dois. */
 
 import { json, err, badId, now } from './http.js';
-import { lerAte, tipoDaImagem } from './imagens.js';
+import { lerAte, tipoDaImagem, imagemSemMetadados } from './imagens.js';
 import { registarErro } from './relatos.js';
 
 // quantas capturas leva um pedido, e cada mensagem dele
 export const MAX_CAPTURAS = 3;
 // o tamanho máximo de uma captura, em bytes
 export const MAX_CAPTURA = 10 * 1024 * 1024;
+// o lado maior e os píxeis de uma captura: um ficheiro pequeno pode dizer-se enorme e encher a memória de quem o abre
+const MAX_LADO = 16384, MAX_PIXEIS = 50000000;
 // o que as capturas de uma conta podem ocupar ao todo, em bytes
 export const TETO_DAS_CAPTURAS = 200 * 1024 * 1024;
 // quanto tempo uma captura espera pelo pedido ou pela mensagem que a leva
 const SOLTA_MS = 24 * 3600 * 1000;
 // quantas saem em cada passagem da poda (o delete do R2 leva até mil chaves)
 const PODA_DE_CADA_VEZ = 500;
+// o que fica no lugar do pedido numa captura que a poda vai levar: já não está solta, e não se prende a nada
+const MARCA_DA_PODA = 'poda';
 
 /* O princípio das chaves de R2 das capturas de uma conta. O '/' não cabe no
    id de um anexo (files.js:isFileId), e a varredura dos anexos não lhes toca.
@@ -30,18 +34,26 @@ export const prefixoDasCapturas = (uid) => 'pedidos/' + uid + '/';
 
 /* PUT /api/tickets/capturas: uma captura, com os bytes no corpo, ainda solta.
    O tipo lê-se dos próprios bytes (lib/imagens.js:tipoDaImagem), nunca do que
-   o pedido diz.
+   o pedido diz, e guarda-se sem os metadados, que numa fotografia dizem onde
+   foi tirada (lib/imagens.js:imagemSemMetadados).
    Recebe: env; request — o pedido; uid — a conta com sessão.
    Devolve: promessa da Response: 201 {id}; 400 vazia, 413 grande de mais ou
-   sem espaço na conta, 415 quando não é uma imagem das aceites. */
+   sem espaço na conta, 415 quando não é uma imagem das aceites ou não se
+   consegue ler. */
 export async function guardarCaptura(env, request, uid) {
   const grande = () => err(413, 'A captura é grande de mais: cada uma pode ter até 10 MB.');
   if (Number(request.headers.get('Content-Length') || 0) > MAX_CAPTURA) return grande();
-  const corpo = await lerAte(request, MAX_CAPTURA);
-  if (!corpo) return grande();
-  if (!corpo.byteLength) return err(400, 'A captura chegou vazia.');
-  const tipo = tipoDaImagem(corpo);
+  const veio = await lerAte(request, MAX_CAPTURA);
+  if (!veio) return grande();
+  if (!veio.byteLength) return err(400, 'A captura chegou vazia.');
+  const tipo = tipoDaImagem(veio);
   if (!tipo) return err(415, 'Só entram imagens PNG, JPEG ou WebP.');
+  const imagem = imagemSemMetadados(veio, tipo);
+  if (!imagem) return err(415, 'Não foi possível ler esta imagem. Experimenta outra captura.');
+  if (Math.max(imagem.largura, imagem.altura) > MAX_LADO || imagem.largura * imagem.altura > MAX_PIXEIS) {
+    return err(413, 'A captura tem medidas grandes de mais. Recorta-a e envia outra vez.');
+  }
+  const corpo = imagem.bytes;
   const id = crypto.randomUUID(), chave = prefixoDasCapturas(uid) + id;
   const linha = await env.DB.prepare(
     `INSERT INTO pedido_capturas (id, user_id, chave, tipo, tamanho, created_at)
@@ -51,12 +63,8 @@ export async function guardarCaptura(env, request, uid) {
   if (!linha.meta || !(linha.meta.changes >= 1)) {
     return err(413, 'As capturas dos teus pedidos já ocupam o espaço todo. Envia a mensagem sem captura.');
   }
-  try {
-    await env.FILES.put(chave, corpo, { httpMetadata: { contentType: tipo } });
-  } catch (e) {
-    try { await env.DB.prepare('DELETE FROM pedido_capturas WHERE id = ?').bind(id).run(); } catch (e2) { /* a poda da noite leva-a */ }
-    throw e;
-  }
+  // se isto falhar, a linha fica solta: o R2 pode ter guardado o ficheiro na mesma, e a poda leva os dois
+  await env.FILES.put(chave, corpo, { httpMetadata: { contentType: tipo } });
   // a linha saiu entretanto (a conta apagou-se a meio): o ficheiro sai também
   const ainda = await env.DB.prepare('SELECT 1 AS n FROM pedido_capturas WHERE id = ?').bind(id).first();
   if (!ainda) {
@@ -164,19 +172,23 @@ export const apagarCapturasDaConta = (env, uid) => env.DB.prepare('DELETE FROM p
 
 /* A poda da noite (index.js:scheduled): as capturas que ficaram soltas mais
    de SOLTA_MS, as de um pedido que já não existe e as de uma conta apagada.
-   O ficheiro sai antes da linha: se o R2 falhar, a linha fica para a noite
-   seguinte. Nunca lança.
+   Marcam-se primeiro, com as condições na própria escrita: uma que se prenda
+   a uma mensagem nesse instante ou já não cumpre a condição, ou já não está
+   solta para o envio (capturasDoCorpo). O ficheiro sai antes da linha: se o
+   R2 falhar, a linha fica marcada para a noite seguinte. Nunca lança.
    Recebe: env; agora — o instante, em ms.
    Devolve: promessa de {ok, apagadas}. */
 export async function podarCapturas(env, agora) {
   try {
-    const rows = (await env.DB.prepare(
-      `SELECT id, chave FROM pedido_capturas
+    await env.DB.prepare(
+      `UPDATE pedido_capturas SET ticket_id = ? WHERE id IN (SELECT id FROM pedido_capturas
         WHERE (ticket_id IS NULL AND created_at < ?)
            OR (ticket_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM tickets t WHERE t.id = pedido_capturas.ticket_id))
            OR NOT EXISTS (SELECT 1 FROM users u WHERE u.id = pedido_capturas.user_id AND u.deleted_at IS NULL)
-        LIMIT ?`
-    ).bind(agora - SOLTA_MS, PODA_DE_CADA_VEZ).all()).results || [];
+        LIMIT ?)`
+    ).bind(MARCA_DA_PODA, agora - SOLTA_MS, PODA_DE_CADA_VEZ).run();
+    const rows = (await env.DB.prepare('SELECT id, chave FROM pedido_capturas WHERE ticket_id = ? LIMIT ?')
+      .bind(MARCA_DA_PODA, PODA_DE_CADA_VEZ).all()).results || [];
     if (!rows.length) return { ok: true, apagadas: 0 };
     await env.FILES.delete(rows.map((r) => r.chave));
     await env.DB.prepare('DELETE FROM pedido_capturas WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(rows.map((r) => r.id))).run();

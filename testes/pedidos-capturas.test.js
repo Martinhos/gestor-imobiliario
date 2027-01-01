@@ -20,9 +20,22 @@ const app = carregarTudo();
 afterEach(() => repor(app));
 
 const HORA = 3600000;
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
-const JPEG = Uint8Array.from([0xff, 0xd8, 0xff, 0xe0, 9]);
-const WEBP = Uint8Array.from([0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50, 7]);
+const DIA = 24 * HORA;
+// os bytes de um texto, um por carácter (texto): lista de números
+const txt = (t) => [...t].map((c) => c.charCodeAt(0));
+// um número em n bytes, do maior para o menor (v, n): lista de números
+const be = (v, n) => Array.from({ length: n }, (_, i) => Math.floor(v / 256 ** (n - 1 - i)) % 256);
+// um bloco de PNG (nome, dados), sem a soma certa, que ninguém confere aqui: lista de números
+const bloco = (nome, dados) => [...be(dados.length, 4), ...txt(nome), ...dados, 0, 0, 0, 0];
+// um PNG que se diz de largura por altura (l, a), com mais blocos entre o cabeçalho e a imagem, e bytes depois do fim
+const png = (l, a, mais = [], fim = []) => Uint8Array.from([0x89, ...txt('PNG\r\n'), 0x1a, 0x0a, ...bloco('IHDR', [...be(l, 4), ...be(a, 4), 8, 6, 0, 0, 0]), ...mais, ...bloco('IDAT', [1, 2, 3]), ...bloco('IEND', []), ...fim]);
+// um segmento de JPEG (marcador, dados): lista de números
+const seg = (m, dados) => [0xff, m, ...be(dados.length + 2, 2), ...dados];
+// um JPEG de 2 por 1 (l, a), com mais segmentos antes da imagem, e bytes depois do fim; os dados têm um FF 00 e um FF D0
+const jpeg = (mais = [], fim = [], l = 2, a = 1) => Uint8Array.from([0xff, 0xd8, ...seg(0xe0, txt('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')), ...mais, ...seg(0xc0, [8, ...be(a, 2), ...be(l, 2), 1, 1, 17, 0]), ...seg(0xda, [1, 1, 0, 0, 63, 0]), 5, 0xff, 0, 6, 0xff, 0xd0, 7, 0xff, 0xd9, ...fim]);
+// um WebP sem perdas de 1 por 1, com mais blocos antes e depois da imagem (antes, depois)
+const webp = (antes = [], depois = []) => { const d = [...txt('WEBP'), ...antes, ...txt('VP8L'), 5, 0, 0, 0, 0x2f, 0, 0, 0, 0, 0, ...depois]; return Uint8Array.from([...txt('RIFF'), ...be(d.length, 4).reverse(), ...d]); };
+const PNG = png(1, 1), JPEG = jpeg(), WEBP = webp();
 
 // envia uma captura (env, quem, bytes, tipo que o pedido diz): promessa de {status, ...o JSON}
 const enviar = async (env, quem, bytes, tipo) => { const r = await bater(env, quem, 'PUT', '/api/tickets/capturas', bytes || PNG, { 'Content-Type': tipo || 'image/png' }); return { status: r.status, ...r.j }; };
@@ -59,8 +72,10 @@ describe('KAN-533: enviar uma captura', () => {
 
   test('10 MB passam, e mais um byte não', async () => {
     const env = ambiente(), A = await conta(env, 'Ana');
-    const b = new Uint8Array(MAX_CAPTURA + 1); b.set(PNG);
-    assert.equal((await enviar(env, A, b.subarray(0, MAX_CAPTURA))).status, 201);
+    // um PNG com exatamente n bytes, cheio de imagem
+    const de = (n) => { const b = new Uint8Array(n), d = n - 33 - 12 - 12; b.set(PNG.subarray(0, 33)); b.set([...be(d, 4), ...txt('IDAT')], 33); b.set(bloco('IEND', []), n - 12); return b; };
+    const b = de(MAX_CAPTURA + 1);
+    assert.equal((await enviar(env, A, de(MAX_CAPTURA))).status, 201);
     assert.equal((await enviar(env, A, b)).status, 413);
     const semTamanho = new Request('https://app.x.pt/api/tickets/capturas', { method: 'PUT', body: b });
     assert.equal(semTamanho.headers.get('Content-Length'), null);
@@ -82,13 +97,52 @@ describe('KAN-533: enviar uma captura', () => {
     assert.equal((await enviar(env, A)).status, 429);
   });
 
-  test('o ficheiro não chega ao armazém: a linha não fica', async () => {
-    const env = ambiente(), A = await conta(env, 'Ana'), put = env.FILES.put;
-    env.FILES.put = async () => { throw new Error('R2 em baixo'); };
-    const r = await Promise.resolve(enviar(env, A)).catch(() => ({ status: 500 }));
-    env.FILES.put = put;
-    assert.equal(r.status, 500);
-    assert.deepEqual(await ha(env), [0, 0]);
+  test('o armazém dá erro, com ou sem o ficheiro guardado: a linha fica solta, e a poda leva os dois', async () => {
+    for (const guarda of [false, true]) {
+      const env = ambiente(), A = await conta(env, 'Ana'), put = env.FILES.put.bind(env.FILES);
+      env.FILES.put = async (...a) => { if (guarda) await put(...a); throw new Error('R2 em baixo'); };
+      const r = await Promise.resolve(enviar(env, A)).catch(() => ({ status: 500 }));
+      assert.equal(r.status, 500);
+      assert.deepEqual(await ha(env), [1, guarda ? 1 : 0]);
+      assert.equal((await podarCapturas(env, Date.now() + DIA + 1000)).apagadas, 1);
+      assert.deepEqual(await ha(env), [0, 0]);
+    }
+  });
+
+  test('o lugar, o aparelho e o que vem depois da imagem não se guardam; a cor e a orientação ficam', async () => {
+    const env = ambiente(), A = await conta(env, 'Ana'), LUGAR = txt('GPS 38.7 -9.1');
+    // um EXIF com a orientação 6 e o lugar, nas duas ordens de bytes
+    const exif = (le) => { const n = (v, k) => le ? be(v, k).reverse() : be(v, k); return [...txt('Exif\0\0' + (le ? 'II' : 'MM')), ...n(42, 2), ...n(8, 4), ...n(1, 2), ...n(0x112, 2), ...n(3, 2), ...n(1, 4), ...n(6, 2), 0, 0, 0, 0, 0, 0, ...LUGAR]; };
+    const SO_ORIENTACAO = seg(0xe1, [...txt('Exif\0\0MM'), 0, 42, 0, 0, 0, 8, 0, 1, 1, 0x12, 0, 3, 0, 0, 0, 1, 0, 6, 0, 0, 0, 0, 0, 0]);
+    const COR = seg(0xe2, txt('ICC_PROFILE\0\x01\x01perfil')), ADOBE = seg(0xee, txt('Adobe\0d\0\0\0\0\0'));
+    const pedaco = (nome, d) => [...txt(nome), ...be(d.length, 4).reverse(), ...d, ...(d.length % 2 ? [0] : [])];
+    const vp8x = (marcas) => pedaco('VP8X', [marcas, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    const casos = [
+      [jpeg([...seg(0xe1, exif(true)), ...COR, ...seg(0xe1, txt('http://ns.adobe.com/xap/1.0/\0GPS')), ...seg(0xed, LUGAR), ...seg(0xe2, txt('MPF\0GPS')), ...seg(0xfe, LUGAR), ...ADOBE], LUGAR), jpeg([...SO_ORIENTACAO, ...COR, ...ADOBE])],
+      [jpeg(seg(0xe1, exif(false))), jpeg(SO_ORIENTACAO)],
+      [png(1, 1, [...bloco('tEXt', LUGAR), ...bloco('iCCP', [1]), ...bloco('eXIf', LUGAR), ...bloco('iTXt', LUGAR), ...bloco('tIME', [1])], LUGAR), png(1, 1, bloco('iCCP', [1]))],
+      [webp(vp8x(0x2c), [...pedaco('EXIF', LUGAR), ...pedaco('XMP ', LUGAR)]), webp(vp8x(0x20))],
+    ];
+    for (const [veio, fica] of casos) {
+      const r = await enviar(env, A, veio);
+      assert.equal(r.status, 201, JSON.stringify(r));
+      assert.deepEqual([...new Uint8Array(await (await abrir(env, A, r.id)).arrayBuffer())], [...fica]);
+      assert.equal((await env.DB.prepare('SELECT tamanho FROM pedido_capturas WHERE id = ?').bind(r.id).first()).tamanho, fica.length);
+    }
+  });
+
+  test('uma imagem pequena que se diz enorme não entra, nem uma partida ou sem medidas', async () => {
+    const env = ambiente(), A = await conta(env, 'Ana');
+    for (const b of [png(60000, 60000), png(16385, 1), png(10000, 5001), jpeg([], [], 1, 60000)]) {
+      const r = await enviar(env, A, b);
+      assert.equal(r.status, 413);
+      assert.match(r.error, /medidas grandes de mais/);
+    }
+    for (const b of [png(0, 5), PNG.subarray(0, PNG.length - 1), PNG.subarray(0, 20), JPEG.subarray(0, 30), JPEG.subarray(0, JPEG.length - 2), WEBP.subarray(0, 20), jpeg([], [], 0, 1)]) {
+      assert.equal((await enviar(env, A, b)).status, 415, b.length + ' bytes');
+    }
+    for (const b of [png(16384, 3000), png(10000, 5000)]) assert.equal((await enviar(env, A, b)).status, 201);
+    assert.deepEqual(await ha(env), [2, 2]);
   });
 
   test('a conta sai enquanto o ficheiro sobe: o ficheiro não fica', async () => {
@@ -225,6 +279,32 @@ describe('KAN-533: nenhuma captura fica para trás', () => {
     assert.deepEqual(await ha(env), [2, 2]);
   });
 
+  test('uma captura que se envia enquanto a poda corre não se perde', async () => {
+    const env = ambiente(), A = await conta(env, 'Ana'), p = (await criar(env, A)).id;
+    const velhas = async () => { const c = (await enviar(env, A)).id; await env.DB.prepare('UPDATE pedido_capturas SET created_at = 1 WHERE id = ?').bind(c).run(); return c; };
+    const conversa = async () => (await resp(pedir(env, A, '/api/tickets'))).tickets[0].mensagens;
+    // antes de a poda a marcar: fica com a mensagem
+    const c = await velhas(), preparar = env.DB.prepare.bind(env.DB);
+    let r;
+    env.DB.prepare = (sql) => {
+      const s = preparar(sql);
+      if (!/^UPDATE pedido_capturas SET ticket_id = \? WHERE id IN \(SELECT/.test(sql)) return s;
+      env.DB.prepare = preparar;
+      return { bind: (...v) => ({ run: async () => { r = await responder(env, A, p, [c]); return s.bind(...v).run(); } }) };
+    };
+    assert.equal((await podarCapturas(env, Date.now())).apagadas, 0);
+    assert.equal(r.status, 201);
+    assert.deepEqual((await conversa())[0].capturas, [c]);
+    assert.equal((await abrir(env, A, c)).status, 200);
+    // depois: o envio para e di-lo, e a app envia-a outra vez
+    const d = await velhas(), apaga = env.FILES.delete.bind(env.FILES);
+    env.FILES.delete = async (k) => { r = await responder(env, A, p, [d]); return apaga(k); };
+    assert.equal((await podarCapturas(env, Date.now())).apagadas, 1);
+    assert.deepEqual([r.status, r.erro], [409, 'capturas']);
+    assert.equal((await conversa()).length, 1);
+    assert.deepEqual(await ha(env), [1, 1]);
+  });
+
   test('a conta apaga-se: as capturas dela saem da base e do armazém, e as das outras ficam', async () => {
     const env = ambiente(), A = await conta(env, 'Ana'), B = await conta(env, 'Bruno');
     await criar(env, A, [(await enviar(env, A)).id]);
@@ -359,6 +439,55 @@ describe('KAN-533: na app', () => {
     await passar(); await passar(); await passar();
     assert.deepEqual(j.avisos, ['Falhou.']);
     assert.equal(j.pedidos[j.pedidos.length - 1], 'DELETE /api/tickets/capturas/c1');
+  });
+
+  test('o que sobe é a imagem desenhada outra vez, com as medidas que tinha; só encolhe a que não cabe', async () => {
+    const telas = [];
+    const j = janela((m, rota, corpo) => m === 'PUT' ? { id: corpo.nome } : { tickets: [], marca: '' });
+    const criarEl = app.document.createElement.bind(app.document);
+    app.document.createElement = (t) => t !== 'canvas' ? criarEl(t) : telas[telas.push({
+      getContext: () => ({ drawImage() {}, fillRect() {} }),
+      toBlob(ok, tipo) { ok({ nome: tipo + ' ' + this.width + 'x' + this.height, size: tipo === 'image/png' && this.width === 999 ? 11 * 1024 * 1024 : 10 }); },
+    }) - 1];
+    app.createImageBitmap = async (f) => { if (!f.l) throw new Error('não se lê'); return { width: f.l, height: f.a, close() {} }; };
+    try {
+      for (const fs of [[imagem('a', { l: 1080, a: 2340 }), imagem('b', { l: 999, a: 10 }), imagem('c', { type: 'image/webp', l: 1080, a: 30000 })], [imagem('d', { l: 5000, a: 5000 }), imagem('partida')]]) {
+        app.modalStack.length = 0; app.CW.tickets = [{ id: 'p1', status: 'criado' }]; app.CW.pedidoResponder('p1');
+        j.escolher(fs); app.CW.pedidoEnviarMensagem(); await passar();
+      }
+    } finally { delete app.createImageBitmap; app.document.createElement = criarEl; }
+    const subiram = j.corpos.filter((c) => c && c.nome).map((c) => c.nome);
+    assert.deepEqual(subiram.slice(0, 2), ['image/png 1080x2340', 'image/jpeg 999x10']);
+    const [, l, a] = subiram[2].match(/^image\/jpeg (\d+)x(\d+)$/).map(Number);
+    assert.ok(l * a <= 16000000 && a <= 16384 && Math.abs(a / l - 30000 / 1080) < 0.1, subiram[2]);
+    assert.equal(subiram[3], 'image/png 4000x4000');
+    assert.equal(subiram[4], 'partida', 'a que o browser não desenha sobe como está');
+  });
+
+  test('só com capturas escolhidas, a janela tem o que perder; removidas, deixa de ter', () => {
+    const j = janela(() => ({}));
+    j.L.snap = app.modalSnap(j.L.el);
+    assert.equal(app.porGuardar(j.L), false);
+    j.escolher([imagem('a')]);
+    assert.equal(app.porGuardar(j.L), true);
+    app.CW.capturaRemover(0);
+    assert.equal(app.porGuardar(j.L), false);
+  });
+
+  test('ao sair da conta, as capturas abertas largam-se, e uma que ainda vinha não entra na conta seguinte', async () => {
+    const largadas = [];
+    let chegar;
+    janela(() => ({}));
+    app.showAuth = () => {}; app.buildNav = () => {};
+    app.CW.user = { id: 'U1', email: 'a@x.pt' };
+    app.URL.revokeObjectURL = (u) => largadas.push(u);
+    app.CW._capUrls.c1 = 'blob:c1';
+    app.fetch = () => new Promise((ok) => { chegar = ok; });
+    const vinha = app.pedirCaptura('c2').catch((e) => e.message);
+    app.encerrarSessao({});
+    chegar({ ok: true, blob: async () => ({ nome: 'c2' }) });
+    assert.equal(await vinha, 'a sessão mudou');
+    assert.deepEqual([largadas, Object.keys(app.CW._capUrls), Object.keys(app.CW._capFalhou)], [['blob:c1'], [], []]);
   });
 
   test('na ficha, cada mensagem mostra as suas e abre a imagem; a que não chega diz-se', async () => {
