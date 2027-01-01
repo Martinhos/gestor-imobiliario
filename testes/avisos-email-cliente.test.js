@@ -98,15 +98,12 @@ function linhaEspiada() {
 const assentar = () => new Promise((r) => setImmediate(r));
 
 describe('a linha das Definições', () => {
-  test('só aparece com sessão, a primeira da secção Comunicações (KAN-583)', () => {
-    assert.doesNotMatch(app.raizDasDefinicoes(), /id="aveDefinicoes"/, 'sem sessão, não aparece');
+  test('só aparece com sessão, a primeira da página Comunicações (KAN-583), e não na raiz', () => {
+    assert.doesNotMatch(app.vComunicacoes(), /id="aveDefinicoes"/, 'sem sessão, não aparece');
     comSessao();
     vm.runInContext('aveEmail=true;aveEmailDe="u1"', app.__ctx);
-    const raiz = app.raizDasDefinicoes();
-    assert.match(raiz, /id="aveDefinicoes"/);
-    const [conta, comunicacoes] = raiz.split('</section>');
-    assert.match(conta, /def-sec-tit">Conta<[\s\S]*>Segurança</);
-    assert.match(comunicacoes, /def-sec-tit">Comunicações<\/h2><div class="card def-lista"><button type="button" class="linha def-linha ave-def" id="aveDefinicoes"/);
+    assert.match(app.vComunicacoes(), /^<div class="card def-lista"><button type="button" class="linha def-linha ave-def" id="aveDefinicoes"/);
+    assert.doesNotMatch(app.raizDasDefinicoes(), /id="aveDefinicoes"/);
   });
 
   test('é um interruptor com o estado em palavras, e ligado na cor da frente', () => {
@@ -140,17 +137,17 @@ describe('a linha das Definições', () => {
   test('com o serviço dos Planeados desligado, não aparece', () => {
     comSessao();
     vm.runInContext('aveEmail=true;aveEmailDe="u1";definirServicosDesligados(["recurring"])', app.__ctx);
-    assert.doesNotMatch(app.raizDasDefinicoes(), /id="aveDefinicoes"/);
+    assert.doesNotMatch(app.vComunicacoes(), /id="aveDefinicoes"/);
   });
 });
 
 describe('ler a escolha', () => {
-  test('pinta-se a raiz das Definições com sessão: pede-a uma vez e mostra-a', async () => {
+  test('pinta-se a página Comunicações com sessão: pede-a uma vez e mostra-a', async () => {
     comSessao();
     const todos = apiFalsa({ 'GET /api/conta/avisos': { email: false }, 'GET /api/conta/novidades': { ligado: true } });
     // a linha de baixo, «Novidades por email», pede a dela (testes/novidades-email-cliente.test.js)
     const pedidos = () => todos.filter((p) => p[1] !== '/api/conta/novidades');
-    app.tab = 'settings'; app.setPage = '';
+    app.tab = 'settings'; app.setPage = 'comunicacoes';
     app.render();
     app.render();
     assert.deepEqual(pedidos().map((p) => p[0] + ' ' + p[1]), ['GET /api/conta/avisos'], 'um pedido só, mesmo com dois render');
@@ -162,12 +159,14 @@ describe('ler a escolha', () => {
     assert.equal(pedidos().length, 1, 'sabida, não se pede outra vez');
   });
 
-  test('sem sessão, ou fora da raiz das Definições, não pede', () => {
+  test('sem sessão, ou fora da página Comunicações, não pede', () => {
     const pedidos = apiFalsa({ 'GET /api/conta/avisos': { email: true } });
-    app.tab = 'settings'; app.setPage = '';
+    app.tab = 'settings'; app.setPage = 'comunicacoes';
     app.render();
     comSessao();
     app.tab = 'settings'; app.setPage = 'tema';
+    app.render();
+    app.setPage = '';
     app.render();
     app.tab = 'transactions'; app.setPage = '';
     app.render();
@@ -178,7 +177,7 @@ describe('ler a escolha', () => {
     comSessao();
     let falha = true;
     const pedidos = apiFalsa({ 'GET /api/conta/avisos': () => (falha ? Promise.reject(new Error('sem rede')) : { email: true }) });
-    app.tab = 'settings'; app.setPage = '';
+    app.tab = 'settings'; app.setPage = 'comunicacoes';
     app.render();
     await assentar();
     const h = app.aveLinhaDasDefinicoes();
@@ -210,7 +209,7 @@ describe('ler a escolha', () => {
   test('a conta que muda esquece a escolha da de antes e pede a dela', async () => {
     comSessao('u1');
     const pedidos = apiFalsa({ 'GET /api/conta/avisos': { email: true } });
-    app.tab = 'settings'; app.setPage = '';
+    app.tab = 'settings'; app.setPage = 'comunicacoes';
     app.render();
     await assentar();
     assert.equal(app.aveSabido(), true);
@@ -283,7 +282,7 @@ describe('mudar a escolha', () => {
     comSessao();
     apiFalsa({ 'POST /api/conta/avisos': (d) => ({ email: d.email }) });
     avisos();
-    app.tab = 'settings'; app.setPage = '';
+    app.tab = 'settings'; app.setPage = 'comunicacoes';
     vm.runInContext('aveEmail=true;aveEmailDe="u1"', app.__ctx);
     const conta = linhaEspiada();
     await app.aveMudarNasDefinicoes();
@@ -309,7 +308,7 @@ describe('as ligações do email', () => {
     assert.deepEqual(d(undefined), { destino: '', resto: '' });
   });
 
-  test('/?avisos com sessão abre a raiz das Definições com a linha à vista e em foco, e a chave sai do endereço', () => {
+  test('/?avisos com sessão abre a página Comunicações com a linha à vista e em foco, e a chave sai do endereço', () => {
     comSessao();
     sessao();
     apiFalsa({ 'GET /api/conta/avisos': { email: true } });
@@ -321,14 +320,14 @@ describe('as ligações do email', () => {
     const conta = linhaEspiada();
     assert.equal(app.aveTentarDestino(), 'avisos');
     assert.equal(app.tab, 'settings');
-    assert.equal(app.setPage, '', 'a raiz, e não a subpágina');
+    assert.equal(app.setPage, 'comunicacoes', 'e não a página onde se estava');
     assert.match(elementos(app).view.innerHTML, /id="aveDefinicoes"/);
     assert.equal(conta.rolou, 1);
     assert.equal(conta.foco, 1);
     assert.equal(app.aveTentarDestino(), '', 'cumpre-se uma vez');
   });
 
-  test('/?avisos: os renders que vêm a seguir (o estado, a escolha lida) devolvem o foco à linha, e só durante a janela e na raiz', () => {
+  test('/?avisos: os renders que vêm a seguir (o estado, a escolha lida) devolvem o foco à linha, e só durante a janela e nessa página', () => {
     comSessao();
     sessao();
     apiFalsa({ 'GET /api/conta/avisos': { email: true } });
@@ -345,12 +344,12 @@ describe('as ligações do email', () => {
     app.render();
     assert.equal(conta.foco, antes, 'fora da janela, o render não mexe no foco');
     assert.equal(app.aveFocoAte, 0);
-    // fora da raiz também larga
+    // noutra página também larga
     app.aveTentarDestino();
     app.aveFocoAte = Date.now() + 5000;
     app.setPage = 'tema';
     app.render();
-    assert.equal(app.aveFocoAte, 0, 'numa subpágina deixa de segurar');
+    assert.equal(app.aveFocoAte, 0, 'noutra página deixa de segurar');
     app.setPage = '';
   });
 
@@ -402,7 +401,7 @@ describe('as ligações do email', () => {
     apiFalsa({ 'GET /api/conta/avisos': { email: true } });
     app.finishLogin({ id: 'u1', name: 'Maria', email: 'maria@rendorium.test' });
     assert.equal(app.tab, 'settings');
-    assert.equal(app.setPage, '');
+    assert.equal(app.setPage, 'comunicacoes');
     assert.equal(guardado.gi_ave_destino, undefined, 'cumprido, esquece-se');
   });
 

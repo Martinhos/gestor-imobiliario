@@ -96,7 +96,7 @@ describe('a janela «Notificações»', () => {
     assert.equal(L.t, 'Notificações');
     assert.match(L.b, /como um pedido da equipa para a ver/, 'o que chega');
     assert.match(L.b, /data-click="CW\.readDoc\(event,'privacidade'\)">Política de Privacidade<\/a>/, 'quem entrega, e onde: na Política');
-    assert.match(L.b, /Desligas quando quiseres em Definições → Notificações/, 'onde se desliga');
+    assert.match(L.b, /Desligas quando quiseres em Definições → Comunicações/, 'onde se desliga');
     assert.doesNotMatch(L.b + L.f, /!/, 'sem pontos de exclamação');
     const botoes = [...L.f.matchAll(/<button type="button" class="([^"]+)" data-toca="dados" data-click="avtResponder\('(sim|nao)'\)">([^<]+)<\/button>/g)];
     assert.deepEqual(botoes.map((m) => [m[2], m[3]]), [['nao', 'Agora não'], ['sim', 'Ativar']]);
@@ -136,7 +136,7 @@ describe('a janela «Notificações»', () => {
     assert.equal(app.modalStack.length, 0, 'a janela fechou');
     assert.ok(!chamadas.includes('ligar'), 'nunca o ligar');
     assert.equal(chamadas.filter((c) => c === 'desligar').length, 1);
-    assert.deepEqual(lista, ['As notificações ficam desligadas. Ativas quando quiseres em Definições → Notificações.']);
+    assert.deepEqual(lista, ['As notificações ficam desligadas. Ativas quando quiseres em Definições → Comunicações.']);
     assert.equal(p.perguntado, true);
     // num carregamento novo da página, com a mesma APK, não pergunta
     vm.runInContext('avtPerguntou=false;', app.__ctx);
@@ -171,28 +171,25 @@ describe('a janela «Notificações»', () => {
 });
 
 describe('as «Notificações» nas Definições (KAN-583)', () => {
-  /* A página «Notificações», como as Definições a pintam.
+  /* A página «Comunicações», onde o cartão vive.
      Devolve: o HTML (texto). */
-  function pagina() { app.setPage = 'notificacoes'; return app.vSettings(); }
-  /* A linha da secção «Comunicações» que o push.js registou.
-     Devolve: a linha, ou undefined quando não se mostra. */
-  const linha = () => vm.runInContext('linhasDaSeccao("comunicacoes")', app.__ctx).find((l) => l.page === 'notificacoes');
-
-  test('a linha existe com sessão, na app ou fora dela, e diz o estado', () => {
+  function pagina() { app.tab = 'settings'; app.setPage = 'comunicacoes'; return app.vSettings(); }
+  test('o cartão existe com sessão, na app ou fora dela, e diz o estado', () => {
     app.CW.user = { id: 'u1', name: 'Maria Costa', email: 'maria@rendorium.test' };
     const { ponte: p } = ponte('desligados');
-    for (const [estado, frase] of [['desligados', /^Desligadas/], ['a-ligar', /^A ligar/], ['ligados', /^Ligadas/], ['falhou', /^Não deu/],
-      ['sem-permissao', /^Ativaste/], ['indisponivel', /ainda não as tem$/]]) {
+    for (const [estado, frase] of [['desligados', />Desligadas/], ['a-ligar', />A ligar/], ['ligados', />Ligadas/], ['falhou', />Não deu/],
+      ['sem-permissao', />Ativaste/], ['indisponivel', /ainda não as tem</]]) {
       p.estado = estado;
-      assert.match(linha().sub(), frase, estado);
+      assert.match(pagina(), frase, estado);
     }
     app.Android = undefined;
-    assert.equal(linha().sub(), 'Só na app para Android');
+    assert.match(pagina(), />Só na app para Android</);
     app.CW.user = null;
-    assert.equal(linha(), undefined, 'sem sessão não aparece');
+    assert.doesNotMatch(pagina(), /id="avtEstado"/, 'sem sessão não aparece');
   });
 
   test('o estado em palavras e o botão certo, sem nada em linha', () => {
+    comSessaoEEcraLivre();
     const { ponte: p } = ponte('desligados');
     let h = pagina();
     assert.match(h, /Desligadas: este telemóvel não recebe notificações/);
@@ -220,21 +217,20 @@ describe('as «Notificações» nas Definições (KAN-583)', () => {
     assert.deepEqual(chamadas.filter((c) => c === 'ligar' || c === 'desligar'), ['desligar', 'ligar']);
   });
 
-  test('a app avisa a mudança: com a raiz das Definições ou a página à vista, repinta', () => {
+  test('a app avisa a mudança: com a página Comunicações à vista, repinta', () => {
     ponte('ligados', true);
     let pintou = 0;
     app.render = () => { pintou++; };
-    app.tab = 'settings'; app.setPage = '';
+    app.tab = 'settings'; app.setPage = 'comunicacoes';
     app.__avisosTelemovel('desligados');
     assert.equal(pintou, 1);
-    app.setPage = 'notificacoes';
+    app.setPage = '';
     app.__avisosTelemovel('ligados');
-    assert.equal(pintou, 2, 'e com a página delas');
     app.setPage = 'tema';
     app.__avisosTelemovel('ligados');
     app.tab = 'dashboard'; app.setPage = '';
     app.__avisosTelemovel('ligados');
-    assert.equal(pintou, 2, 'noutra página, ou fora das Definições, não repinta');
+    assert.equal(pintou, 1, 'na raiz, noutra página, ou fora das Definições, não repinta');
   });
 
   test('a ponte só dá o estado: uma resposta estranha é «indisponivel», e nada da página fala de FID', () => {

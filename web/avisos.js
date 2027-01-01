@@ -39,6 +39,13 @@ var AVISOS = [
           'Traz também o auto de restituição da casa. Se a entrega for depois de assinarem o acordo, sai numa página à parte, para assinar nesse dia.',
         ],
       },
+      {
+        titulo: 'Definições',
+        afeta: ['conta'],
+        itens: [
+          '«Comunicações» passou a ser uma página só dela, na Conta, com os emails e as notificações.',
+        ],
+      },
     ],
   },
   {
@@ -50,8 +57,8 @@ var AVISOS = [
         titulo: 'Definições',
         afeta: ['conta'],
         itens: [
-          'As Definições têm uma secção nova, «Comunicações», com os avisos por email, as novidades por email e as notificações do telemóvel.',
-          'Criar conta deixou de perguntar pelas novidades por email: começam ligadas, e desligas quando quiseres nessa secção.',
+          'As Definições têm uma página nova, «Comunicações», com os avisos por email, as novidades por email e as notificações do telemóvel.',
+          'Criar conta deixou de perguntar pelas novidades por email: começam ligadas, e desligas quando quiseres nessa página.',
         ],
       },
     ],
@@ -65,7 +72,7 @@ var AVISOS = [
         titulo: 'Emails',
         afeta: ['conta'],
         itens: [
-          'Quando sai uma versão nova, recebes um email com o que mudou. Desligas em Definições → Novidades por email, ou na ligação de cada email, sem iniciar sessão.',
+          'Quando sai uma versão nova, recebes um email com o que mudou. Desligas em Definições → Comunicações, ou na ligação de cada email, sem iniciar sessão.',
         ],
       },
       {

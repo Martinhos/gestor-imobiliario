@@ -711,12 +711,12 @@ function nveMudarNasDefinicoes() {
   return feito;
 }
 
-/* Repinta a raiz das Definições, se é lá que se está, e devolve o foco à
+/* Repinta a página «Comunicações», se é lá que se está, e devolve o foco à
    linha quando o tinha: o render refaz o botão.
    Recebe: focar (opcional) — true para lhe dar o foco na mesma.
    Devolve: nada. */
 function nveRepintar(focar) {
-  if (tab !== 'settings' || setPage) return;
+  if (tab !== 'settings' || setPage !== 'comunicacoes') return;
   var a = document.activeElement, tinha = !!focar || !!(a && a.id === 'nveDefinicoes');
   render();
   var b = tinha ? document.getElementById('nveDefinicoes') : null;
@@ -726,16 +726,16 @@ function nveRepintar(focar) {
 linhaDefinicoes({ sec: 'comunicacoes', ordem: 20, label: nveTextos.rotulo, linha: nveLinhaDasDefinicoes,
   se: function () { return !!(CW.user && CW.user.id); } });
 
-/* O fim da secção «Comunicações» (KAN-583): os emails que não se desligam,
-   porque sem eles a conta não funciona ou a pessoa não sabia do que lhe diz
-   respeito (worker/src/lib/correio.js).
+/* Por baixo dos emails da página «Comunicações» (KAN-583): os que não se
+   desligam, porque sem eles a conta não funciona ou a pessoa não sabia do que
+   lhe diz respeito (worker/src/lib/correio.js).
    Recebe: nada.
    Devolve: o HTML (texto) da nota. */
 function notaDosEmails() {
   return '<p class="hint def-emails">Os emails de que a conta precisa chegam sempre: confirmar o email, repor a palavra-passe, ' +
     'as mudanças dos Termos e as respostas aos teus pedidos de ajuda.</p>';
 }
-linhaDefinicoes({ sec: 'comunicacoes', ordem: 90, html: notaDosEmails,
+linhaDefinicoes({ sec: 'comunicacoes', ordem: 25, html: notaDosEmails,
   se: function () { return !!(CW.user && CW.user.id); } });
 
 // A versão verifica-se sempre, com sessão ou sem ela: quem está preso no

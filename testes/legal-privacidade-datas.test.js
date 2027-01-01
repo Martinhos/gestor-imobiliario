@@ -29,6 +29,7 @@ const REGISTO = {
     { data: '2026-12-26', corpo: '1daec92d4e3299a8' },
     { data: '2026-12-27', corpo: '651269d286e3bdd8' },
     { data: '2026-12-31', corpo: 'ccefee6c21c6c0a0' },
+    { data: '2027-01-01', corpo: '9a0cdc98df665c9f' },
   ],
   termos: [
     { data: '2026-12-19', corpo: '4286e34abaa6eb25' },

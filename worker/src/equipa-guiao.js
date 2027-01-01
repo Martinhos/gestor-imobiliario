@@ -2748,7 +2748,7 @@ var SUBPAGINAS_RASTO = {
   groups: 'Grupos', filtros: 'Filtros comuns', dados: 'Importar e cópias', novidades: 'Novidades', cloud: 'Segurança',
   legal: 'Aviso legal', ajuda: 'Ajuda e sugestões', faq: 'Perguntas frequentes', termos: 'Termos e Condições',
   privacidade: 'Política de Privacidade', calendario: 'Calendário do telemóvel',
-  notificacoes: 'Notificações',
+  comunicacoes: 'Comunicações',
 };
 // as páginas da montra, dos documentos e dos guias, pelo caminho; cada guia pelo nome curto do caminho dele
 // (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)

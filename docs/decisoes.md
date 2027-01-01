@@ -7616,5 +7616,8 @@ esses caminhos, para haver um sítio só. O que se perde é a recusa no momento 
 (artigo 13.º-A, n.º 3) para os emails de quem vende a clientes seus. Estes emails não vendem nada, mas a garantia ficou mais
 fraca, e é um ponto a ver com o advogado antes de ir à produção. Ficam a Política, a linha em «O que muda» e a saída em cada email.
 
-As «Notificações» são uma linha que abre uma página, e não um interruptor: o sim ao Android precisa da explicação ao lado do
-botão. No browser a linha também aparece, a dizer que só chegam pela app para Android, para a secção estar completa.
+As «Notificações» não são um interruptor: o sim ao Android precisa da explicação ao lado do botão. No browser também aparecem, a
+dizer que só chegam pela app para Android, para estar lá tudo.
+
+A 2027-01-01, no KAN-583: «Em vez de secção, deve ser submenu». É uma linha da Conta que abre uma página, e o cartão das
+notificações vive nela, sem outra página por baixo: um submenu dentro de outro escondia-o.
