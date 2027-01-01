@@ -27,6 +27,28 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 161,
+    data: '2027-01-01',
+    titulo: 'Quando já se sabe de um problema, a app diz-to',
+    seccoes: [
+      {
+        titulo: 'A app',
+        afeta: ['app', 'suporte'],
+        itens: [
+          'Quando já se sabe de um problema, uma faixa no topo da app diz-te o que se passa e que já está a ser tratado.',
+        ],
+      },
+      {
+        titulo: 'Os teus dados',
+        afeta: ['conta', 'suporte'],
+        itens: [
+          'O que apagas na app sai também da nossa base de dados ao fim de 30 dias.',
+          'Quando reabres um pedido sobre os teus dados, a resposta passa a ter um mês a contar desse dia.',
+        ],
+      },
+    ],
+  },
+  {
     v: 160,
     data: '2027-01-01',
     titulo: 'Pedir os teus dados, na Ajuda',

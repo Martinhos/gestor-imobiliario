@@ -1398,3 +1398,19 @@ Um workflow novo que só tenha esses dois não corre nenhuma vez enquanto não f
 ## O ON CONFLICT depois de um INSERT … SELECT … FROM json_each(?)
 
 Precisa de um `WHERE 1` antes: sem ele, o SQLite lê o `ON` como o de um JOIN e recusa a instrução (`worker/src/lib/cartoes-da-equipa.js:passarCartoes`).
+
+## Esvaziar uma casa apagada não muda o updated_at dela
+
+O `varrerAnexos` conta os 30 dias dos anexos pelo `updated_at` da casa, e mudá-lo adiava-os. O `rev` também fica (`worker/src/lib/esvaziar-apagados.js:esvaziarApagados`).
+
+## O nome de uma pessoa não se tapa em SQL
+
+O `REPLACE` do SQLite distingue maiúsculas, e o SQL vai na linha de comandos, que no Windows tem um teto de 32 KB. Tapa-se em JS, no processo que lê (`worker/src/lib/tapar.js:semAutor`).
+
+## O service worker da equipa não controla a página /equipa
+
+O alcance dele é `/equipa/`, e a página é `/equipa`, sem barra. O `navigator.serviceWorker.ready` nunca resolve lá: espera-se pelo `activated` do registo, e ao tocar num aviso procura-se a janela com `includeUncontrolled`.
+
+## O endereço de uma subscrição de push vem do browser
+
+É um endereço para onde o servidor escreve. Aceita-se só dos serviços conhecidos (`worker/src/lib/web-push.js:enderecoDePush`), por https e sem seguir redirecionamentos.

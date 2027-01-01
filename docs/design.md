@@ -2370,6 +2370,19 @@ cena do percurso por estado da faixa (sem ligação e a tentar) e uma regra
 que guarda o sítio dela: abaixo do cabeçalho, dentro do ecrã, sem tapar o
 «?», o sino nem os filtros (testes/ui/invariantes.js).
 
+### A faixa de incidente
+
+Quando a equipa já sabe de um problema, a app di-lo numa faixa no topo (KAN-526, web/cloud/incidente.js): o texto da equipa a negro e, a seguir, «Já se sabe e está a ser tratado.» A cor é a do aviso (`--warn-soft`, com o contorno e o ícone em `--warn`), e o estado lê-se pelo contorno, que sobrevive ao escuro forçado do Samsung.
+
+- **Onde.** No fluxo da página, por baixo do cabeçalho, e rola com o conteúdo. A ordem das faixas é fixa: a da ligação por cima de tudo, que não ocupa espaço, a de incidente e a do email por confirmar. Aparece também no ecrã de entrada, quando é de toda a app, e por cima do formulário de um pedido de ajuda.
+- **Num só separador**, vê-se nesse separador e na Ajuda. Fora dele diz «No separador …».
+- **Quando entra.** Ocupa espaço, e por isso só entra com a página parada no topo, sem janela aberta e sem ninguém a escrever (incidente.js:incParada). Trocar de separador não espera.
+- **Fechar** vale neste aparelho até o texto mudar ou haver outro incidente. Mudar só a hora ou o sítio não a traz de volta. No pedido de ajuda aparece sempre, mesmo fechada.
+- **O fim** vai com o incidente. A faixa sai à hora marcada com a app aberta e sem rede, e um aparelho com a hora errada conta pela do servidor.
+- **O leitor de ecrã** anuncia-a uma vez (`role=status`), sem levar o foco.
+
+No back office liga-se em Operação → Incidente, que só o master e o admin abrem. Com um incidente ligado há um cartão no topo da Operação, com Mudar e Desligar.
+
 ## Uma porta, e nenhum beco
 As opções de um registo — editar, duplicar, apagar, selecionar vários —
 têm uma porta visível, o ⋯ (componentes.js:menu): o da janela de cada
@@ -10285,7 +10298,33 @@ Uma resposta-tipo leva campos entre parênteses retos (KAN-520): [nome], [pedido
 fica à vista, lê-se por baixo da caixa, e o servidor não deixa enviar.
 
 Um pedido sobre os dados pessoais (KAN-525) não tem «Aceitar» nem «Recusar». Tem a data-limite, que fica a vermelho a 7
-dias ou menos, e uma faixa por cima da lista que leva ao filtro «Dados pessoais».
+dias ou menos, e uma faixa por cima da lista que leva ao filtro «Dados pessoais». Quando a pessoa o reabre, o prazo passa
+a um mês a contar desse dia e pode prorrogar-se outra vez (lib/pedidos-de-dados.js:reabrirPrazo); quando é a equipa a
+reabrir, o prazo antigo fica. O back office diz quando foi o primeiro pedido.
+
+A espera de um pedido conta desde a primeira mensagem da pessoa ainda sem resposta (KAN-532,
+lib/caixa-pedidos.js:sqlEsperaDesde): num pedido novo, desde que nasceu; num que a pessoa reabriu, desde a mensagem com
+que o reabriu. Uma nota interna e o aviso de que demora mais não são resposta.
+
+Os emails dos pedidos mandam responder na app, em Definições → Ajuda e sugestões (KAN-534). Quem responde ao email chega
+ao suporte, e isso só o rodapé diz.
+
+O cartão de um pedido aceite nasce sem o nome, o email nem os contactos da pessoa (KAN-594, lib/kanban.js:cartaoDoPedido).
+Os scripts que o Claude corre também não os mostram (KAN-596): leem-nos só para os tapar no texto, e a função de leitura
+de cada script tira-os da linha (lib/tapar.js:semAutor). Uma consulta nova com texto de uma pessoa pede também o
+`SQL_DO_AUTOR`, e uma coluna nova de texto livre entra na `TEXTO_LIVRE`.
+
+O back office tem a secção «Avisos» (KAN-513, equipa-avisos.js), no fundo da barra, por cima de «A tua chave de acesso».
+O primeiro cartão é o aparelho que se tem na mão: liga, desliga, ou diz o que falta (instalar no iPhone, a permissão
+bloqueada, o segredo por criar). Só aparece um botão quando ele serve. Cada tipo de aviso tem dois interruptores, um para
+o aparelho e outro para o email, e cada pessoa vê só os tipos que o cargo dela recebe. Um aviso leva o tipo e o número
+curto, e mais nada: o que a pessoa escreveu lê-se no back office, depois de entrar. As chaves são os segredos
+VAPID_CHAVES e VAPID_CHAVES_DEV, feitos com o scripts/gerar-vapid.mjs; trocá-las obriga cada pessoa a abrir os «Avisos»
+uma vez. O aviso de um deploy que falhou assina-se com a TESTE_CHAVE.
+
+O que se apaga na app fica com `deleted = 1`, e o conteúdo sai da base aos 30 dias, no cron de cada dia (KAN-595,
+lib/esvaziar-apagados.js:esvaziarApagados). Uma tabela nova em que a app marque `deleted` entra na lista `ESVAZIAR`.
+Apagar outra vez o que já está apagado não muda a data.
 
 ## O servidor MCP e a página /assistentes
 

@@ -331,6 +331,10 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · Os erros de produção chegam ao dev pela base da equipa (KAN-507)
 - 2027-01-01 · O quadro não vai à produção, só o ponto de cada cartão (KAN-504)
 - 2027-01-01 · O bot confere o ambiente antes de tudo (KAN-508)
+- 2027-01-01 · A faixa de incidente vive no servidor da app, com um prazo obrigatório (KAN-526)
+- 2027-01-01 · Os avisos da equipa saem do worker, sem serviço pelo meio (KAN-513)
+- 2027-01-01 · O que se apaga esvazia-se, e a linha fica (KAN-595)
+- 2027-01-01 · Só a pessoa ganha prazo ao reabrir um pedido sobre os dados (KAN-525)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7854,3 +7858,26 @@ Vão para a base da equipa o número, a coluna e o id do pedido de cada cartão,
 ## 2027-01-01 · O bot confere o ambiente antes de tudo (KAN-508)
 
 A regra está no `worker/src/discord.js:encaminhar`, antes de qualquer comando, botão ou menu, e não em cada um: um comando novo nasce fechado. Um acesso dado à mão pelo /access não passa por cima dela.
+
+## 2027-01-01 · A faixa de incidente vive no servidor da app, com um prazo obrigatório (KAN-526)
+
+- O prazo é obrigatório e tem um máximo de sete dias: uma faixa esquecida deixa de se ler.
+- Há um incidente de cada vez. Duas faixas no topo de um telemóvel empurravam tudo para baixo.
+- Lê-se com momentos que já existem, e nunca mais de uma vez em cada cinco minutos com a app aberta: um relógio próprio custava um pedido por minuto a cada aparelho.
+- Com o servidor em baixo, a faixa mostra-se a quem já a tinha recebido, até à hora dela. Não chega a quem ainda não a tinha, e não se pode ligar, mudar nem desligar, porque o back office vive no mesmo servidor e na mesma base. Cobrir esse caso pedia uma página fora do servidor, que ficou fora do cartão.
+- Liga-a quem é master ou admin, os mesmos que abrem a Operação.
+
+## 2027-01-01 · Os avisos da equipa saem do worker, sem serviço pelo meio (KAN-513)
+
+- Web Push com o WebCrypto do worker: nenhuma dependência nova, e quem entrega (Google, Apple, Mozilla, Microsoft) só vê bytes cifrados.
+- O cargo confere-se em cada envio, e não quando se liga o aparelho. Quem muda de cargo deixa de receber na hora. A regra é a das listas, `worker/src/lib/papeis.js:vePedido`.
+- As 8 horas da sessão não desligam o aparelho: um aviso que só chega com o back office aberto não serve. O «Sair», uma sessão fechada pelo servidor, a chave removida e o membro removido desligam.
+- O email é um recurso de quem não recebeu no aparelho. Um por tipo e por hora, e os seguintes juntam-se num só.
+
+## 2027-01-01 · O que se apaga esvazia-se, e a linha fica (KAN-595)
+
+Aos 30 dias sai o conteúdo, e não a linha. Sem o id e o `deleted = 1`, o servidor deixava de saber que aquilo se apagou, e um telemóvel que estivesse sem rede voltava a criá-lo ao mandar o que tinha por enviar.
+
+## 2027-01-01 · Só a pessoa ganha prazo ao reabrir um pedido sobre os dados (KAN-525)
+
+Quando é a equipa a reabrir, o prazo antigo fica: senão bastava fechar e reabrir um pedido para ter mais um mês.
