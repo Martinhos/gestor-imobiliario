@@ -504,6 +504,24 @@ function versaoMinimaAoVoltar(espacar) {
     .catch(function () { /* sem rede: fica como está */ });
 }
 
+/* Os pedidos do estado a caminho (os AbortController deles), para os cancelar
+   antes de mudar de sessão. O servidor renova a sessão na resposta do estado
+   (worker/src/auth.js:renovarSessao), e uma que chegasse depois da de uma
+   entrada ou de uma palavra-passe nova punha o cookie antigo por cima do novo
+   e deixava a pessoa de fora. Um cancelado rejeita com .cancelado, mesmo que o
+   corpo já viesse a meio (lerCorpo daria um estado vazio), e quem o pediu não
+   o toma por falta de rede (leituraFalhou). */
+var estadosACaminho = [];
+/* Se um pedido muda a sessão deste aparelho: entrar, sair, mudar a
+   palavra-passe, terminar as outras sessões, apagar a conta e trocar de conta
+   de teste.
+   Recebe: method, path — o pedido.
+   Devolve: true ou false. */
+function mudaASessao(method, path) {
+  return method !== 'GET' && (path.indexOf('/api/auth/') === 0 || path.indexOf('/api/teste/') === 0 ||
+    path === '/api/me/password' || path === '/api/me/sessions' || path === '/api/me');
+}
+
 /* Chamada à API. A sessão vai no cookie HttpOnly que o servidor põe ao entrar
    (credentials: 'same-origin'), e o token não se guarda no aparelho: um script
    na página não o lê. O Bearer só segue quando há um token cá — os fluxos de
@@ -554,12 +572,22 @@ function api(method, path, data, opcoes) {
   }
   var ctl = typeof AbortController === 'function' ? new AbortController() : null;
   if (ctl) opts.signal = ctl.signal;
+  if (mudaASessao(method, path)) estadosACaminho.splice(0).forEach(function (c) { c.cancelado = true; try { c.abort(); } catch (e) {} });
+  var eEstado = !!ctl && method === 'GET' && path === '/api/state';
+  if (eEstado) estadosACaminho.push(ctl);
   var ms = path === '/api/state' ? TEMPO_API.estado : path === '/api/sync' ? TEMPO_API.sync : path === '/api/tickets/capturas' ? TEMPO_API.captura : TEMPO_API.outros;
-  var pedido = fetch(path, opts).catch(function () { rastoPoe(method + ' ' + path + ' → sem rede'); throw new Error(FRASES_API.semRede); }).then(function (r) {
+  var seCancelado = function () {
+    if (!ctl || !ctl.cancelado) return;
+    var c = new Error('O pedido foi cancelado: a sessão está a mudar.');
+    c.cancelado = true;
+    throw c;
+  };
+  var pedido = fetch(path, opts).catch(function () { seCancelado(); rastoPoe(method + ' ' + path + ' → sem rede'); throw new Error(FRASES_API.semRede); }).then(function (r) {
     rastoPoe(method + ' ' + path + ' → ' + r.status);
     // um 304 não traz corpo: não há nada para ler, e nada para aplicar
     if (r.status === 304 && opcoes.comSelo) return { naoMudou: true };
     return lerCorpo(r, opcoes.comSelo).then(function (lido) {
+      seCancelado();
       var j = lido.json;
       if (r.status === 401 && CW.user && sessaoCaiu(method, path, j)) sessionLost();
       if (!r.ok) {
@@ -587,6 +615,10 @@ function api(method, path, data, opcoes) {
       return { estado: j, selo: selo, resumo: lido.resumo };
     });
   });
+  if (eEstado) {
+    var acabou = function () { var i = estadosACaminho.indexOf(ctl); if (i >= 0) estadosACaminho.splice(i, 1); };
+    pedido.then(acabou, acabou);
+  }
   return comTempoLimite(pedido, ms, ctl, method + ' ' + path);
 }
 
@@ -2554,7 +2586,16 @@ function pullNow(force) {
     lastPull = Date.now();
     if (x.naoMudou || (x.resumo && x.resumo === resumoAplicado)) return estadoIgual();
     applyState(x.estado, x.selo, x.resumo);
-  }).catch(function () { caiuALigacao(); fimDaEspera(); });
+  }).catch(leituraFalhou);
+}
+
+/* Uma leitura do estado que não chegou: sem ligação, e acaba a espera. Se foi
+   a app a cancelá-la por a sessão estar a mudar (estadosACaminho), não é falta
+   de rede: o ciclo seguinte lê outra vez.
+   Recebe: e — o erro. Devolve: nada. */
+function leituraFalhou(e) {
+  if (e && e.cancelado) return;
+  caiuALigacao(); fimDaEspera();
 }
 
 // Guarda o momento de um toque, de uma tecla ou de um scroll: é por ele que o
@@ -2645,7 +2686,7 @@ function startSync(pedido) {
     if (!CW.user || CW.user.id !== quem || !x || x.naoMudou) return;
     lastPull = Date.now();
     applyState(x.estado, x.selo, x.resumo);
-  }).catch(function () { caiuALigacao(); fimDaEspera(); });
+  }).catch(leituraFalhou);
   if (startSync._armado) return;   // entrar de novo na mesma página não arma um segundo ciclo
   startSync._armado = 1;
   setInterval(syncCycle, 30000);

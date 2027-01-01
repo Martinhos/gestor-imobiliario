@@ -295,9 +295,8 @@
 
   // quanto dura a sessão (worker/src/auth.js:SESSION_TTL, renovarSessao e destroySession, KAN-590)
   var SESSAO = ' A sessão renova-se enquanto usas a app, e acaba depois de 30 dias sem a abrires (no máximo, 31) ou quando a ' +
-    'terminas. O cookie pode ficar no teu aparelho até 400 dias, mas sem a sessão já não abre a tua conta. Nos nossos ' +
-    'servidores, o registo da sessão (o identificador da tua conta, quando entraste e quando se renovou) apaga-se no mesmo ' +
-    'prazo que ela. Quando terminas a sessão, fica durante 32 dias só um código que a distingue das outras, sem ligação à tua ' +
+    'terminas. Nos nossos servidores, o registo da sessão (o identificador da tua conta, quando entraste e quando se renovou) ' +
+    'apaga-se no mesmo prazo que ela. Quando terminas a sessão, fica durante 33 dias, no máximo, só um código que a distingue das outras, sem ligação à tua ' +
     'conta, para ela não voltar a servir. Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a ' +
     'conta, a sessão deixa logo de servir.';
 

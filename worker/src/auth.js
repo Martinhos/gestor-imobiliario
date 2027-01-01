@@ -10,13 +10,6 @@ import { CABECALHO_LEITURA, sessaoDeLeitura } from './lib/sessao-leitura.js';
 export const SESSION_TTL = 60 * 60 * 24 * 31;
 // De quanto em quanto tempo uma sessão em uso se renova (em ms): uma escrita no KV por dia e por aparelho, no máximo.
 export const RENOVAR_APOS = 86400 * 1000;
-/* Quanto dura o cookie da sessão no browser, em segundos: 400 dias, o máximo
-   que o Chrome aceita. Quem manda no prazo da sessão é o KV (SESSION_TTL), e o
-   cookie não se volta a mandar em cada renovação: uma resposta atrasada punha o
-   antigo por cima do de uma entrada acabada de fazer (KAN-590). Só se renova
-   quando lhe falta pouco (RENOVAR_COOKIE_APOS, em ms). */
-export const COOKIE_TTL = 60 * 60 * 24 * 400;
-export const RENOVAR_COOKIE_APOS = 330 * 86400 * 1000;
 
 /* 100 mil iterações é o máximo que o PBKDF2 dos Workers aceita (o valor que
    a documentação da Cloudflare dá para o Web Crypto): acima disso o workerd
@@ -185,45 +178,45 @@ export function newUserId() {
 // agente (opcional) — o browser e o sistema, curtos, para a lista das
 // sessões de teste do back office (sessoes-teste.js).
 // Os metadados da chave (u, e, t, a: a conta, a época, a hora e o browser)
-// deixam essa lista ler as sessões sem abrir cada valor; o c diz quando se
-// mandou o cookie que dura COOKIE_TTL (as sessões de antes do KAN-590 não o
-// têm: o cookie delas dura 30 dias).
+// deixam essa lista ler as sessões sem abrir cada valor.
 // Devolve: promessa do token da sessão — string de 64 caracteres hexadecimais.
 export async function createSession(env, userId, epoch = 0, agente = '') {
   const token = randomToken();
-  const t = Date.now();
-  const metadata = { u: userId, e: epoch, t, c: t };
+  const metadata = { u: userId, e: epoch, t: Date.now() };
   if (agente) metadata.a = String(agente).slice(0, 80);
   await env.SESSIONS.put(`sess:${token}`, JSON.stringify({ userId, epoch }), { expirationTtl: SESSION_TTL, metadata });
   return token;
 }
 
-/* Volta a dar o prazo inteiro a uma sessão em uso (KAN-590): no KV e nos
-   avisos do telemóvel, que guardam à parte quando a sessão acaba
+/* Volta a dar o prazo inteiro a uma sessão em uso (KAN-590): no KV, no cookie e
+   nos avisos do telemóvel, que guardam à parte quando a sessão acaba
    (push_aparelhos). Até 2027-01-01 a sessão contava 30 dias do login e
    fechava-se a quem usava a app todos os dias. O api.js chama-a só no GET
    /api/state, que a app pede ao abrir e enquanto está aberta. Renovar nunca
    desfaz um fecho: o valor escrito leva o epoch com que a sessão passou, e uma
    que a pessoa fechou entretanto está em sessoes_fechadas (destroySession), que
-   o sessaoDe confere em cada pedido. Nunca lança: se
+   o sessaoDe confere em cada pedido. O cookie vai em cada renovação e dura o
+   mesmo que a sessão: uma resposta que se perca corrige-se na do dia seguinte, e
+   a app para Android, que decide pelo cookie se ainda há sessão
+   (Push.java:sincronizar), sabe quando ela acabou. Para esta resposta não
+   chegar depois da de uma entrada nova e pôr o cookie antigo por cima, a app
+   cancela-a antes (web/cloud/nucleo.js:mudaASessao). Nunca lança: se
    o KV recusar a escrita, a sessão fica com o prazo que tinha, e o pedido
    seguinte tenta outra vez.
    Recebe: env — as bindings do worker (KV SESSIONS e D1 DB); request — o
    pedido, para saber se a sessão veio no cookie; me — o utilizador de
    getSessionUser; t (opcional) — o instante em ms.
    Devolve: promessa do valor do Set-Cookie, ou de null quando não há nada a
-   mandar, que é quase sempre: só vai quando o cookie está perto de acabar
-   (RENOVAR_COOKIE_APOS) ou é de antes de durar 400 dias. */
+   mandar (renovada há menos de um dia, a vista só de leitura da equipa,
+   um Bearer sem cookie, ou a escrita falhou). */
 export async function renovarSessao(env, request, me, t = Date.now()) {
   if (!me || me.leitura || !me.token) return null;
   const meta = me.sessaoMeta || {};
   if (t - (Number(meta.r || meta.t) || 0) < RENOVAR_APOS) return null;
   const epoch = me.sess_epoch || 0;
-  const noCookie = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)gi_session=([a-f0-9]{64})/);
-  const mandar = !!noCookie && noCookie[1] === me.token && t - (Number(meta.c) || 0) > RENOVAR_COOKIE_APOS;
   try {
     await env.SESSIONS.put(`sess:${me.token}`, JSON.stringify({ userId: me.id, epoch }),
-      { expirationTtl: SESSION_TTL, metadata: { ...meta, u: me.id, e: epoch, r: t, ...(mandar ? { c: t } : {}) } });
+      { expirationTtl: SESSION_TTL, metadata: { ...meta, u: me.id, e: epoch, r: t } });
   } catch (e) {
     return null;
   }
@@ -233,7 +226,8 @@ export async function renovarSessao(env, request, me, t = Date.now()) {
   } catch (e) {
     console.error('sessão: o prazo dos avisos do telemóvel não acompanhou a renovação');
   }
-  return mandar ? sessionCookie(me.token) : null;
+  const noCookie = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)gi_session=([a-f0-9]{64})/);
+  return noCookie && noCookie[1] === me.token ? sessionCookie(me.token) : null;
 }
 
 /* Fecha uma sessão (sair, ou a entrada que troca de conta). Apaga-a do KV e
@@ -271,7 +265,7 @@ export async function podarSessoesFechadas(env, t = Date.now()) {
 // true para a variante que apaga o cookie (Max-Age=0).
 // Devolve: o valor do cabeçalho Set-Cookie, como string.
 export function sessionCookie(token, expire = false) {
-  const maxAge = expire ? 0 : COOKIE_TTL;
+  const maxAge = expire ? 0 : SESSION_TTL;
   return `gi_session=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
 }
 
