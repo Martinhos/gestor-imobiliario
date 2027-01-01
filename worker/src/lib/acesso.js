@@ -1345,6 +1345,8 @@ async function purgarConta(env, uid) {
       env.DB.prepare('DELETE FROM collaborators WHERE owner_id = ?1 OR user_id = ?1').bind(uid),
       env.DB.prepare('DELETE FROM roles WHERE owner_id = ?').bind(uid),
       env.DB.prepare('DELETE FROM collab_invites WHERE owner_id = ?').bind(uid),
+      // o convite de outra pessoa que ela aceitou: o nome que lhe deram sai (KAN-542)
+      env.DB.prepare("UPDATE collab_invites SET label = '', used_by = NULL WHERE used_by = ?").bind(uid),
       env.DB.prepare('DELETE FROM share_links WHERE owner_id = ?').bind(uid),
       env.DB.prepare('DELETE FROM share_requests WHERE from_user = ?1 OR to_user = ?1').bind(uid),
       // o rasto das pessoas (lib/rasto.js): os eventos, os aparelhos e o pseudónimo

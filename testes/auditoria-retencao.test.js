@@ -105,6 +105,17 @@ describe('KAN-542: cada linha do registo das ações vive 2 anos', () => {
   });
 });
 
+describe('KAN-542: o dia 29 de fevereiro', () => {
+  test('nenhuma linha sai antes de fazer 2 anos', async () => {
+    const env = ambiente();
+    const nova = await linha(env, { at: Date.UTC(2026, 2, 1, 8), acao: 'x' });
+    const velha = await linha(env, { at: Date.UTC(2026, 1, 28, 8), acao: 'x' });
+    assert.equal((await podarRegisto(env, Date.UTC(2028, 1, 29, 9))).apagadas, 1);
+    assert.ok(await ler(env, nova), 'a de 1 de março de 2026 só sai a 1 de março de 2028');
+    assert.ok(!(await ler(env, velha)), 'a de 28 de fevereiro já saiu');
+  });
+});
+
 describe('KAN-542: o que a app decidia por uma linha antiga fica igual depois de ela sair', () => {
   const ANTIGO = HA_2_ANOS - 10 * DIA;
 
@@ -260,6 +271,20 @@ describe('KAN-542: apagar a conta tira logo o nome e os textos dela do registo',
     assert.deepEqual([(await ler(env, viva)).nome, (await ler(env, viva)).detalhe], ['Joana Prata', 'Família Prata']);
     assert.doesNotMatch(JSON.stringify((await auditoria(env)).filter((l) => l.id !== viva)), /joana|prata/i);
     assert.deepEqual(await limparRegistoDasApagadas(env), { ok: true, linhas: 0 });
+  });
+
+  test('a nota da equipa num erro que a app dela comunicou, e o nome que lhe deram no convite', async () => {
+    const env = ambiente();
+    const D = await conta(env, 'Dono'), J = await conta(env, 'Joana Prata');
+    await env.DB.prepare(`INSERT INTO tickets (id, user_id, kind, category, subject, body, status, created_at, updated_at)
+      VALUES ('T1', ?, 'erro', 'client', 's', 'b', 'novo', 1, 1)`).bind(J.id).run();
+    const nota = await linha(env, { acao: 'pedido.nota', alvo: 'T1', detalhe: 'A Joana disse que foi no telemóvel' });
+    await env.DB.prepare(`INSERT INTO collab_invites (token_hash, owner_id, role_id, house_ids, label, created_at, expires_at, used_at, used_by)
+      VALUES ('h1', ?, 'R', '[]', 'Joana Prata', 1, 2, 1, ?), ('h2', ?, 'R', '[]', 'Rui', 1, 2, NULL, NULL)`).bind(D.id, J.id, D.id).run();
+    await purgeAccount(env, J.id);
+    assert.equal((await ler(env, nota)).detalhe, null);
+    assert.deepEqual((await env.DB.prepare('SELECT label, used_by FROM collab_invites ORDER BY token_hash').all()).results.map((r) => ({ ...r })),
+      [{ label: '', used_by: null }, { label: 'Rui', used_by: null }]);
   });
 
   test('pela app: quem apaga a própria conta deixa o registo sem o nome', async () => {

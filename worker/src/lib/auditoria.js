@@ -74,12 +74,14 @@ const DETALHE_SEM_TEXTO = [
 ].map((a) => "'" + a + "'").join(',');
 
 /* O instante a partir do qual uma linha do registo ainda vive: o mesmo dia e
-   a mesma hora, ANOS_DO_REGISTO anos antes.
+   a mesma hora, ANOS_DO_REGISTO anos antes. A 29 de fevereiro conta o dia 28: o
+   ano de antes não tem 29, e o 1 de março tirava linhas antes do tempo.
    Recebe: agora — ms de época.
    Devolve: ms de época. */
 function limiteDoRegisto(agora) {
-  const d = new Date(agora);
+  const d = new Date(agora), mes = d.getUTCMonth();
   d.setUTCFullYear(d.getUTCFullYear() - ANOS_DO_REGISTO);
+  if (d.getUTCMonth() !== mes) d.setUTCDate(0);
   return d.getTime();
 }
 
@@ -154,8 +156,8 @@ function pesquisaDela(pesquisa, dela) {
      nas ações que só lá põem ids (DETALHE_SEM_TEXTO);
    · o email com que a equipa criou a conta (o alvo de conta.criar), que passa
      ao id dela;
-   · o detalhe das linhas dos pedidos de ajuda que saem com a conta (o começo
-     das respostas e das notas);
+   · o detalhe das linhas dos pedidos de ajuda dela, e dos erros que a app dela
+     comunicou (o começo das respostas e das notas da equipa);
    · o texto das pesquisas da equipa que podem ter sido por ela.
    Lê a base antes, e por isso corre antes de o lote mudar a conta.
    Recebe: env; uid — o id da conta; sem ele, todas as contas já apagadas e os
@@ -187,7 +189,7 @@ export async function tirarNomeDoRegisto(env, uid) {
     sql(`UPDATE audit_log SET nome = '${SEM_NOME}' WHERE nome NOT IN ('', '${SEM_NOME}') AND quem IN (${contas})`),
     sql(todas
       ? "UPDATE audit_log SET detalhe = NULL WHERE detalhe IS NOT NULL AND acao LIKE 'pedido.%' AND alvo NOT IN (SELECT id FROM tickets)"
-      : "UPDATE audit_log SET detalhe = NULL WHERE detalhe IS NOT NULL AND alvo IN (SELECT id FROM tickets WHERE user_id = ?1 AND category IN ('user', 'seguranca'))"),
+      : "UPDATE audit_log SET detalhe = NULL WHERE detalhe IS NOT NULL AND alvo IN (SELECT id FROM tickets WHERE user_id = ?1)"),
   ];
   if (!todas) {
     // uma criação que falhou a seguir ao registo deixou o email sem conta: se é o desta, passa também ao id dela

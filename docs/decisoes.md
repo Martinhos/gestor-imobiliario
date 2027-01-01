@@ -309,6 +309,11 @@ confere que cada uma aponta para código que existe.
 - 2026-12-31 · Continuar a usar a app é aceitar os Termos novos (KAN-582)
 - 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
 - 2026-12-31 · As novidades por email só se escolhem nas Definições, em «Comunicações» (KAN-581, KAN-583)
+- 2027-01-01 · O registo das ações vive 2 anos, sem o nome de quem apaga a conta (KAN-542)
+- 2027-01-01 · A Avaliação sem rendas no ano usa os últimos 12 meses (KAN-591)
+- 2027-01-01 · As imagens de uma nota do Claude são anexos do cartão (KAN-497)
+- 2027-01-01 · «Aceitar e pedir mais» são dois pedidos (KAN-493)
+- 2027-01-01 · O resolver pede as respostas aos pontos cegos (KAN-483)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
