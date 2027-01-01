@@ -10233,6 +10233,13 @@ copiar (cloud/qa.js:qaDiagAlternar). O botão esconde-se pela caixa que o
 contém, e não pelo `hidden` dele: o estilo dos botões do menu ganharia ao
 `hidden`.
 
+A caixa dos pedidos (lib/caixa-pedidos.js) abre com «À espera de nós» e depois
+«À espera da pessoa», em cada grupo primeiro o que espera há mais tempo. A última
+palavra decide de quem é a vez: a nota interna não conta. Passado 1 dia útil em
+Lisboa sem a primeira resposta, o tempo fica a vermelho e a linha di-lo por
+palavras. «Meus» e «Sem dono» ligam-se e desligam-se por cima de «Por tratar» e
+de «Todos». As listas dos erros não têm grupos nem filtro de dono.
+
 ## O servidor MCP e a página /assistentes
 
 ### O que o servidor responde

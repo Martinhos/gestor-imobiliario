@@ -32,6 +32,7 @@ import { rateLimit } from './lib/limites.js';
 import { notificar } from './lib/push.js';
 import { capturasDosPedidos, capturaParaAbrir } from './lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './rotas/kanban.js';
+import { vezDoPedido, ordenarCaixa } from './lib/caixa-pedidos.js';
 
 /* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
    tempo (o travão autzp:, lib/limites.js): três pedidos em 24 horas. Cada
@@ -585,6 +586,10 @@ export async function rotasEquipaApi(c) {
       else if (tipo === 'erros') onde.push("category <> 'user'");
       if (estado === 'abertos') onde.push("status <> 'concluido'");
       else if (estado) { onde.push('status = ?'); vals.push(estado); }
+      // de quem é: os que tomei, ou os que ninguém tomou (KAN-532)
+      const dono = url.searchParams.get('dono') || '';
+      if (dono === 'meus') { onde.push('assignee = ?'); vals.push(eu.discordId || ''); }
+      else if (dono === 'sem-dono') onde.push('assignee IS NULL');
     }
     if (procura && !porId) {
       // procura pelo assunto, pelo corpo ou por quem escreveu
@@ -592,6 +597,13 @@ export async function rotasEquipaApi(c) {
       const p = '%' + procura + '%';
       vals.push(p, p, p, p);
     }
+    /* A caixa das pessoas ordena-se depois de saber de quem é a vez
+       (lib/caixa-pedidos.js:ordenarCaixa); daqui saem primeiro os por concluir
+       e, deles, os mais antigos, para o teto nunca cortar quem espera há mais
+       tempo. Os erros ficam como sempre, do que mudou há menos para trás. */
+    const sqlOrdem = tipo === 'pessoas'
+      ? " ORDER BY (t.status <> 'concluido') DESC, CASE WHEN t.status <> 'concluido' THEN t.created_at ELSE -t.updated_at END LIMIT 300"
+      : " ORDER BY (t.status <> 'concluido') DESC, t.updated_at DESC LIMIT 100";
     const rows = (await env.DB.prepare(
       `SELECT t.id, t.kind, t.subject, t.status, t.category, t.user_id, t.n, t.versao,
               t.created_at, t.updated_at, t.reply, t.assignee, t.assignee_nome,
@@ -599,13 +611,15 @@ export async function rotasEquipaApi(c) {
               (t.draft_reply IS NOT NULL) AS proposta,
               (SELECT m.tipo FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')
                 ORDER BY m.at DESC, m.rowid DESC LIMIT 1) AS ultima_de,
+              (SELECT MAX(m.at) FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')) AS ultima_em,
               u.name AS nome, u.email AS email,
               (SELECT COUNT(*) FROM ticket_users x WHERE x.fingerprint = t.fingerprint) AS pessoas
          FROM tickets t LEFT JOIN users u ON u.id = t.user_id
-        WHERE ` + onde.join(' AND ') +
-      ' ORDER BY (t.status <> \'concluido\') DESC, t.updated_at DESC LIMIT 100'
+        WHERE ` + onde.join(' AND ') + sqlOrdem
     ).bind(...vals).all()).results;
-    return json({ pedidos: rows, papel: eu.papel, categorias: cats });
+    const agora = now();
+    const pedidos = rows.map((r) => (r.category === 'user' ? Object.assign(r, vezDoPedido(r, agora)) : r));
+    return json({ pedidos: tipo === 'pessoas' ? ordenarCaixa(pedidos) : pedidos, papel: eu.papel, categorias: cats });
   }
 
   /* ---- um pedido, com o fio e a ficha de quem escreveu ---- */
@@ -623,7 +637,12 @@ export async function rotasEquipaApi(c) {
     ).bind(t.user_id, id).all()).results;
     const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id), outros, capturas: (await capturasDosPedidos(env, [id]))(id, null) };
     // nos pedidos das pessoas, o pedido para ver a conta (KAN-528): o estado e se se pode pedir
-    if (t.category === 'user') resposta.conta = await contaDoPedido(env, eu, t, resposta.quem);
+    if (t.category === 'user') {
+      resposta.conta = await contaDoPedido(env, eu, t, resposta.quem);
+      // de quem é a vez, para a linha da lista ao lado acompanhar
+      const ultima = msgs.filter((m) => m.tipo !== 'nota').pop() || {};
+      resposta.vez = vezDoPedido(Object.assign({ ultima_de: ultima.tipo || null, ultima_em: ultima.at || null }, t), now());
+    }
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
     return json(resposta);

@@ -711,27 +711,34 @@ var TECNICAS = ['client', 'server', 'infra', 'seguranca'];
 /* A lista de pedidos (tipo 'pessoas') ou de erros (tipo 'erros'), filtrada
    no servidor: e é o estado ('abertos' ou '' para todos) e q o texto da
    procura, feita com Enter no campo. O filtro fica na variável estado para
-   a procura não o perder; cada linha abre o pedido ao lado.
+   a procura não o perder; cada linha abre o pedido ao lado. Nos pedidos há
+   também o filtro de quem os tomou (KAN-532).
    Recebe: tipo — 'pessoas' ou 'erros' (string); e — o estado do filtro
-   ('abertos' ou '' para todos); q (opcional) — o texto da procura.
+   ('abertos' ou '' para todos); q (opcional) — o texto da procura; dono
+   (opcional) — 'meus' ou 'sem-dono'.
    Devolve: a promessa da lista pintada (resolve também quando falha: o erro
    já ficou no ecrã) — o ir abre o pedido do endereço depois dela. */
-function verLista(tipo, e, q) {
+function verLista(tipo, e, q, dono) {
   estado = e;
+  dono = dono || '';
   q = String(q || '').trim();
   // a lista, sem pedido aberto: o endereço deixa de dizer um
   marcarEndereco(tipo === 'pessoas' ? 'pedidos' : 'erros', '');
   var url = '/api/equipa/pedidos?tipo=' + tipo + '&estado=' + encodeURIComponent(e) +
-    (q ? '&q=' + encodeURIComponent(q) : '');
+    (q ? '&q=' + encodeURIComponent(q) : '') + (dono ? '&dono=' + dono : '');
   // o título fica no sítio enquanto a lista vem: só o miolo espera
   el('conteudo').innerHTML = cabecalho(LISTAS[tipo].titulo, LISTAS[tipo].sub) + esperaHtml();
   return pedir(url).then(function (d) {
     var pedidos = d.pedidos || [];
-    if (e === 'abertos' && !q) { contagens[tipo] = pedidos.length; pintarNav(); }
-    listaAtual = { tipo: tipo, e: e, q: q, pedidos: pedidos };
+    if (e === 'abertos' && !q && !dono) { contagens[tipo] = pedidos.length; pintarNav(); }
+    listaAtual = { tipo: tipo, e: e, q: q, dono: dono, pedidos: pedidos };
     pintarPedidos('', '');
   }).catch(falha);
 }
+
+/* O filtro de quem tomou os pedidos que a lista tem ligado.
+   Devolve: 'meus', 'sem-dono' ou ''. */
+function donoAtual() { return (listaAtual && listaAtual.tipo === 'pessoas' && listaAtual.dono) || ''; }
 
 /* A pessoa escreveu num pedido por concluir depois da última resposta da
    equipa (KAN-534): é a novidade que a linha da lista mostra.
@@ -739,7 +746,18 @@ function verLista(tipo, e, q) {
    Devolve: true ou false. */
 function mensagemPorLer(p) { return p.ultima_de === 'pessoa' && p.status !== 'concluido'; }
 
-/* Uma linha da lista: o estado, o tipo, quando, o assunto e quem escreveu.
+/* Há quanto tempo um pedido espera, por extenso.
+   Recebe: desde — o instante (ms).
+   Devolve: «espera há 2 dias», «espera há 3 horas» ou «agora». */
+function haQuantoEspera(desde) {
+  var min = Math.floor((Date.now() - desde) / 60000), h = Math.floor(min / 60), d = Math.floor(h / 24);
+  var n = d || h || min, nome = d ? 'dia' : h ? 'hora' : 'minuto';
+  return n < 1 ? 'agora' : 'espera há ' + n + ' ' + nome + (n === 1 ? '' : 's');
+}
+
+/* Uma linha da lista: o estado, o tipo, quando, o assunto e quem escreveu. Num
+   pedido de ajuda por concluir, o quando é o tempo de espera, e uma primeira
+   resposta fora do prazo diz-se por palavras e pela cor (KAN-532).
    Recebe: p — o pedido (como vem da lista do servidor); ativo — true quando é o que está aberto ao lado.
    Devolve: string HTML com a linha (um botão que abre o pedido). */
 function linhaPedido(p, ativo) {
@@ -747,7 +765,7 @@ function linhaPedido(p, ativo) {
   var quem = p.pessoas > 1 ? p.pessoas + ' pessoas' : esc(p.nome || p.email || p.user_id || '');
   return '<button type="button" class="rq"' + (ativo ? ' aria-current="true"' : '') + comAcao('verPedido', [p.id]) + '>' +
     '<span class="rq-topo">' + selo(p) + badge('', esc(tecnico ? (CATS[p.category] || p.category) : (KINDS[p.kind] || p.kind || 'Pedido'))) +
-    '<span class="sub n rq-quando">' + quando(p.updated_at || p.created_at) + '</span></span>' +
+    '<span class="sub n rq-quando' + (p.atrasado ? ' rq-atraso' : '') + '">' + (p.vez ? haQuantoEspera(p.desde) : quando(p.updated_at || p.created_at)) + '</span></span>' +
     '<span class="rq-tit">' + esc(p.subject) + '</span>' +
     '<span class="sub n">' + quem +
     (p.n > 1 ? ' · ' + esc(p.n) + ' vezes' : '') +
@@ -755,8 +773,24 @@ function linhaPedido(p, ativo) {
     (p.category === 'seguranca' ? (p.refused_at ? ' · recusado' : p.status === 'concluido' ? '' : p.accepted_at ? ' · aceite' : ' · por decidir')
       : tecnico || p.status === 'concluido' && !p.refused_at ? ''
       : p.refused_at ? ' · recusado' : p.proposta ? ' · resposta por enviar' : p.accepted_at ? ' · aceite' : ' · por decidir') +
+    (p.atrasado ? ' · <b class="rq-atraso">sem resposta há mais de 1 dia útil</b>' : '') +
     (mensagemPorLer(p) ? ' · <b class="rq-nova">mensagem nova da pessoa</b>' : '') +
     (p.assignee_nome ? ' · tomado por ' + esc(p.assignee_nome) : ' · #' + esc(curto(p.id))) + '</span></button>';
+}
+
+/* As linhas da lista. Nos pedidos de ajuda vão em grupos, pela ordem em que o
+   servidor as manda: à espera da equipa, à espera da pessoa, e os concluídos.
+   Recebe: l — a listaAtual; ativo — o id do pedido aberto ('' sem nenhum).
+   Devolve: string HTML. */
+function linhasDaLista(l, ativo) {
+  var linhas = function (ps) { return ps.map(function (p) { return linhaPedido(p, p.id === ativo); }).join(''); };
+  if (l.tipo !== 'pessoas') return linhas(l.pedidos);
+  return [['nossa', 'À espera de nós'], ['pessoa', 'À espera da pessoa'], ['', 'Concluídos']].map(function (g) {
+    var ps = l.pedidos.filter(function (p) { return (p.vez || '') === g[0]; });
+    // o pedido a que se acabou de responder muda de grupo, e vai para o fim dele
+    if (g[0]) ps.sort(function (a, b) { return a.desde - b.desde; });
+    return ps.length ? '<h2 class="rq-grupo">' + g[1] + ' <span class="n">' + ps.length + '</span></h2>' + linhas(ps) : '';
+  }).join('');
 }
 
 /* Pinta a vista dos pedidos a partir da listaAtual: o cabeçalho, a lista
@@ -767,19 +801,22 @@ function linhaPedido(p, ativo) {
    Devolve: nada — redesenha o conteúdo. */
 function pintarPedidos(detalhe, ativo) {
   var l = listaAtual, cfg = LISTAS[l.tipo];
-  var n = l.e === 'abertos' && !l.q ? l.pedidos.length : contagens[l.tipo];
+  var n = l.e === 'abertos' && !l.q && !l.dono ? l.pedidos.length : contagens[l.tipo];
+  // «Meus» e «Sem dono» ligam-se e desligam-se, por cima de Por tratar ou de Todos
+  var dono = function (rotulo, d) { return chip(rotulo, l.dono === d, comAcao('filtrarDono', [l.tipo, l.dono === d ? '' : d])); };
   var topo = '<div class="pd-lista-topo">' +
     '<label class="procura">' + ic('procurar') + '<input id="q" type="search" placeholder="Pesquisar…" ' +
     'autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" ' +
     'aria-label="Procurar por assunto, texto, nome ou email" value="' + esc(l.q) + '"' + ligarA('enter', 'procurarLista', [l.tipo]) + '></label>' +
     '<div class="chips">' +
     chip('Por tratar' + (n != null ? ' <span class="n">' + esc(n) + '</span>' : ''), l.e === 'abertos', comAcao('verLista', [l.tipo, 'abertos'])) +
-    chip('Todos', l.e === '', comAcao('verLista', [l.tipo, ''])) + '</div></div>';
+    chip('Todos', l.e === '', comAcao('verLista', [l.tipo, ''])) + '</div>' +
+    (l.tipo === 'pessoas' ? '<div class="chips">' + dono('Meus', 'meus') + dono('Sem dono', 'sem-dono') + '</div>' : '') + '</div>';
   var linhas = l.pedidos.length
-    ? l.pedidos.map(function (p) { return linhaPedido(p, p.id === ativo); }).join('')
+    ? linhasDaLista(l, ativo)
     : '<div class="pd-vazio">' + vazioHtml(
-        l.q ? 'Nada para “' + esc(l.q) + '”.' : l.e === 'abertos' ? 'Nada por tratar.' : 'Ainda não há nada aqui.',
-        l.q ? 'Experimenta outra palavra, ou procura em Todos.' : cfg.vazio) + '</div>';
+        l.q ? 'Nada para “' + esc(l.q) + '”.' : l.dono === 'meus' ? 'Não tomaste nenhum destes pedidos.' : l.dono ? 'Todos estes pedidos já têm dono.' : l.e === 'abertos' ? 'Nada por tratar.' : 'Ainda não há nada aqui.',
+        l.q ? 'Experimenta outra palavra, ou procura em Todos.' : l.dono ? 'Toca outra vez no filtro para ver os outros.' : cfg.vazio) + '</div>';
   el('conteudo').innerHTML = cabecalho(cfg.titulo, cfg.sub) +
     '<div class="pd' + (detalhe ? ' com-det' : '') + '">' +
     '<section class="card pd-lista" aria-label="' + esc(cfg.titulo) + '">' + topo + '<div>' + linhas + '</div></section>' +
@@ -819,6 +856,7 @@ function verPedido(id, texto) {
           x.status = p.status; x.assignee_nome = p.assignee_nome; x.updated_at = p.updated_at;
           x.accepted_at = p.accepted_at; x.refused_at = p.refused_at; x.proposta = p.draft_reply != null;
           x.ultima_de = ((d.msgs || []).filter(function (m) { return m.tipo !== 'nota'; }).pop() || {}).tipo;
+          if (d.vez) { x.vez = d.vez.vez; x.desde = d.vez.desde; x.atrasado = d.vez.atrasado; }
         }
       });
       pintarPedidos(detalhePedido(d, tipo, true), p.id);
@@ -873,7 +911,7 @@ function detalhePedido(d, tipo, comLista) {
 
   var cab = '<div class="pd-det-cab">' +
     '<button type="button" class="btn sm ghost pd-voltar' + (comLista ? '' : ' sempre') + '"' +
-    comAcao('verLista', [tipo, comLista ? listaAtual.e : 'abertos']) + '>' + ic('voltar') +
+    (comLista ? comAcao('filtrarDono', [tipo, listaAtual.dono || '']) : comAcao('verLista', [tipo, 'abertos'])) + '>' + ic('voltar') +
     (tipo === 'pessoas' ? 'Voltar aos pedidos' : 'Voltar aos erros') + '</button>' +
     '<div class="pd-det-tit"><div class="rq-topo">' + selo(p) + '</div><h2>' + esc(p.subject) + '</h2>' +
     '<p class="sub n">' + meta.join(' · ') + '</p>' +
@@ -3923,8 +3961,10 @@ var MODOS_TESTE = {
 var ACOES = {
   sair: function () { sair(); },
   ir: function (d) { ir(d.arg, d.arg2); },
-  verLista: function (d) { verLista(d.arg, d.arg2); },
-  procurarLista: function (d, alvo) { verLista(d.arg, estado, alvo.value); },
+  // o estado e a procura mantêm o filtro de quem tomou, e ele mantém o estado
+  verLista: function (d) { verLista(d.arg, d.arg2, '', donoAtual()); },
+  filtrarDono: function (d) { verLista(d.arg, estado, '', d.arg2); },
+  procurarLista: function (d, alvo) { verLista(d.arg, estado, alvo.value, donoAtual()); },
   verPedido: function (d) { verPedido(d.arg); },
   agir: function (d) { agir(d.arg, d.arg2); },
   mudarCategoria: function (d) { mudarCategoria(d.arg, d.arg2); },

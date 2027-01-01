@@ -554,6 +554,8 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .rq-quando{margin-left:auto}
 .rq-tit{font-weight:600}
 .rq-nova{color:var(--accent-text);font-weight:650}
+.rq-atraso{color:var(--danger);font-weight:650}
+.rq-grupo{margin:0;padding:14px 14px 8px;border-top:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted)}
 .pd-det{flex:1 1 0;min-width:0;overflow:hidden;container-type:inline-size}
 /* no computador o pedido aberto fica à vista enquanto se corre a lista */
 @media(min-width:1200px){.pd-det{position:sticky;top:24px;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto}}

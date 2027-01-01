@@ -7752,3 +7752,7 @@ só o que não se conseguiu testar. A lista vive só em `scripts/pontos-cegos.mj
 - O dono mantém-se, porque é quem conhece o pedido.
 - Uma mensagem num pedido aberto não muda o estado nem avisa a equipa por outro caminho: marca a linha da caixa. O Discord está a acabar e nada novo lá passa.
 - As mensagens da pessoa vão à app em `mensagens`, e `respostas` continua a levar só as da equipa: uma app antiga mostraria as da pessoa como se fossem da equipa.
+
+## 2027-01-01 · Os feriados contam como dias úteis na caixa dos pedidos (KAN-532)
+
+O código não tem uma lista de feriados, e uma lista à mão envelhece calada. O prazo só muda a cor e a frase de uma linha: num feriado, a equipa vê um atraso um dia mais cedo.
