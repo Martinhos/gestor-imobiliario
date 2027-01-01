@@ -365,6 +365,15 @@ export default {
       } catch (e) {
         await registarOp(env, 'copias-dos-dados', false, String((e && e.message) || e));
       }
+      /* o conteúdo do que se apagou na app há mais de 30 dias
+         (lib/esvaziar-apagados.js, que nunca lança e tem um teto por dia, KAN-595) */
+      try {
+        const { esvaziarApagados } = await import('./lib/esvaziar-apagados.js');
+        const p = await esvaziarApagados(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'apagados', p.ok, p.ok ? p.esvaziados + (p.esvaziados === 1 ? ' linha apagada há mais de 30 dias ficou' : ' linhas apagadas há mais de 30 dias ficaram') + ' sem conteúdo' + (p.falta ? '; o resto fica para amanhã' : '') : 'não se esvaziaram');
+      } catch (e) {
+        await registarOp(env, 'apagados', false, String((e && e.message) || e));
+      }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
       let entregue = null;

@@ -16,6 +16,7 @@ if (!globalThis.crypto) globalThis.crypto = webcrypto;
 
 import { ambiente, conta, pedir, resp, casa, comproprietario } from './lib/api.js';
 import { gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU } from '../worker/src/lib/acesso.js';
+import { ESVAZIAR } from '../worker/src/lib/esvaziar-apagados.js';
 
 /* ------------------------------ armações ------------------------------- */
 
@@ -198,7 +199,8 @@ describe('escritas que se cruzam não se esmagam', () => {
 /* ------------------------- nenhuma escrita foge ------------------------- */
 
 describe('todas as escritas de houses no worker passam pelo gravarCasa', () => {
-  test('o único UPDATE houses do worker é o do gravarCasa', () => {
+  // o outro esvazia as casas apagadas há mais de 30 dias (KAN-595): não toca na revisão nem numa casa viva
+  test('o único UPDATE houses do worker é o do gravarCasa, fora o que esvazia as apagadas', () => {
     const achados = [];
     const varre = (pasta) => {
       for (const f of readdirSync(new URL(pasta, import.meta.url), { withFileTypes: true })) {
@@ -210,7 +212,11 @@ describe('todas as escritas de houses no worker passam pelo gravarCasa', () => {
       }
     };
     varre('../worker/src/');
-    assert.equal(achados.length, 1, 'escritas de houses: ' + achados.join(', '));
+    assert.equal(achados.length, 2, 'escritas de houses: ' + achados.join(', '));
     assert.match(achados[0], /lib\/acesso\.js/);
+    assert.match(achados[1], /lib\/esvaziar-apagados\.js/);
+    const casa = ESVAZIAR.find((s) => /UPDATE houses/.test(s));
+    assert.match(casa, /WHERE deleted = 1 AND/);
+    assert.doesNotMatch(casa, /\brev\b|updated_at =/);
   });
 });

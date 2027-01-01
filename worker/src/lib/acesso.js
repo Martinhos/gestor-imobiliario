@@ -466,7 +466,8 @@ export async function apagarCasa(env, houseId, ownerId) {
     : [];
   const stmts = [
     gravarCasa(env, houseId, casa ? casa.rev : '', { deleted: 1 }, t),
-    env.DB.prepare('UPDATE records SET deleted = 1, updated_at = ? WHERE house_id = ?').bind(t, houseId),
+    // os que já estavam apagados ficam com a data deles: é dela que contam os 30 dias (esvaziar-apagados.js)
+    env.DB.prepare('UPDATE records SET deleted = 1, updated_at = ? WHERE house_id = ? AND deleted = 0').bind(t, houseId),
     env.DB.prepare('DELETE FROM shares WHERE house_id = ?').bind(houseId),
     env.DB.prepare('DELETE FROM share_proposals WHERE house_id = ?').bind(houseId),
     env.DB.prepare('DELETE FROM collaborator_houses WHERE house_id = ?').bind(houseId),

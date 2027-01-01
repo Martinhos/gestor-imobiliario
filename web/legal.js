@@ -124,6 +124,8 @@
       'enquanto a tua conta existir, e a nossa equipa vê-as para te responder.',
       'Podes pedir uma cópia, a correção ou o apagamento dos teus dados, ou opor-te a um tratamento, num pedido «Os meus dados», na ' +
       'Ajuda. Respondemos no prazo de um mês. A cópia que te enviarmos fica no pedido até ao fim do 7.º dia, só para ti.',
+      'O que apagas na app, como um imóvel, um contrato ou um movimento, sai da nossa base de dados ao fim de 30 dias. Antes ficava ' +
+      'lá, sem se ver, enquanto tivesses conta. As cópias de segurança podem guardá-lo até 12 meses.',
       'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
       'As que se seguem valem para ti a partir do dia que o aviso disser.',
       'A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.',
@@ -347,6 +349,9 @@
     // scripts/ticket.mjs, que é por onde ele lê os pedidos, e worker/src/lib/tapar.js (KAN-596)
     claude: ['Para tratar os pedidos de ajuda usamos o Claude, um assistente de inteligência artificial da Anthropic, que lê o texto do ' +
       'pedido sem o teu nome nem o teu email.', ''],
+    // worker/src/lib/esvaziar-apagados.js (KAN-595)
+    apagados: ['O que apagas na aplicação, como um imóvel, um contrato, um movimento, uma pessoa, um cargo ou um grupo, deixa logo de se ' +
+      'ver. O conteúdo sai da base de dados ao fim de <b>30 dias</b>, e as cópias de segurança podem guardá-lo até 12 meses.', ''],
     // worker/src/lib/medidas.js, desligado enquanto o wrangler.toml não tiver o MEDIDAS
     contagens: ['Podemos guardar só contagens,', 'Guardamos só contagens,'],
   };
@@ -558,6 +563,7 @@
     h('7. Durante quanto tempo') +
     ul([
       'Os dados da conta e da tua atividade são conservados enquanto a conta existir.',
+      ACERTOS.apagados[0],
       PEDIDOS.prazo,
       'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
       'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a «Conta apagada» e o ' +
@@ -781,6 +787,7 @@
         [p(ACERTOS.claude[0]), ''],
         [li(ACERTOS.aparelho[0]), ''],
         [li(ACERTOS.erro[0]), ''],
+        [li(ACERTOS.apagados[0]), ''],
       ] },
   ];
   var trocar = function (texto, pares) {

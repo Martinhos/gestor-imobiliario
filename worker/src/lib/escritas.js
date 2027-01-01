@@ -625,7 +625,8 @@ function gravarRegisto(e, o, row, presos, origens) {
     }
     return {
       res: vivo ? feito(o.scope, o.kind, 'removido') : { ok: true },
-      sql: env.DB.prepare(`UPDATE ${tabela} SET deleted = 1, updated_at = ? WHERE ${onde}`).bind(now(), ...chave),
+      // o que já estava apagado fica com a data em que se apagou: é dela que contam os 30 dias (esvaziar-apagados.js)
+      sql: env.DB.prepare(`UPDATE ${tabela} SET deleted = 1, updated_at = ? WHERE ${onde} AND deleted = 0`).bind(now(), ...chave),
     };
   }
   const antes = row ? lerJSON(row.data) : null;
