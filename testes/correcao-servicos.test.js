@@ -91,7 +91,8 @@ describe('a renda do mês e a caução', () => {
 
   // achado A.2-3
   test('uma caução no mês de início não conta como a renda desse mês', () => {
-    const app = carregarApp(); monta(app);
+    // no ano da renda: noutro, a confirmação pergunta primeiro o dia em que entrou (planeados.js:recPedeODia)
+    const app = carregarApp({ hoje: '2026-09-20' }); monta(app);
     const c = app.contract('C1');
     caucao(app, '2026-09-01');
     assert.equal(app.rendaJaLancada(c, '2026-09-05'), false, 'a caução não é a renda de setembro');
