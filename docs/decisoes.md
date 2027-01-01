@@ -7727,3 +7727,11 @@ o IMI, dava um número que ninguém pagou.
 
 As do `resolver` ficam no cartão (no pai, quando há subtickets) e as do `comentar` no comentário. Vai primeiro o R2 e depois a
 base, numa transação. O id de uma imagem sai dos bytes, do cartão e do comentário: resolver outra vez não a repete.
+
+## 2027-01-01 · «Aceitar e pedir mais» são dois pedidos (KAN-493)
+
+O formulário do cartão novo só se abre com o aceite confirmado, e fechá-lo não desfaz o aceite. O novo nasce em A fazer, com a
+ligação «relaciona-se com» e as etiquetas do aceite, menos a `qa`. Num subticket liga-se ao pai. Aceitar um cartão em Human Tests
+tem por isso três formas, na pílula e no back office: «Adiar a produção», «Aceitar e pedir mais» e «Enviar para produção», o
+primário, no fim. Um formulário que se abre depois de uma ação já feita diz na primeira linha que ela está feita («O KAN-12 já está
+aceite.») e fecha-se com «Fechar», não com «Cancelar».

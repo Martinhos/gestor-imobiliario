@@ -345,12 +345,13 @@ describe('o Aceitar em Human Tests', () => {
   const pedido = { tipo: 'pedido', id: 'p1', estado: 'proposta', existe: true };
   const ENVIAR = '<button type="button" class="btn primary" data-acao="kbEnviarProducao" data-arg="KAN-80">Enviar para produção</button>';
   const ADIAR = '<button type="button" class="btn" data-acao="kbAdiarProducao" data-arg="KAN-80">Adiar a produção</button>';
+  const PEDIR_MAIS = '<button type="button" class="btn" data-acao="kbPedirMais" data-arg="KAN-80">Aceitar e pedir mais</button>';
   const COMENTAR = '<button type="button" class="btn" data-acao="kbComentarNovo" data-arg="KAN-80">Comentar</button>';
 
   test('um cartão de um pedido em Human Tests decide-se no pé da janela da pílula, com os botões dela (KAN-138, KAN-541)', () => {
     const ctx = novo();
     assert.equal(ctx.kbRodapeDoPedidoHtml('KAN-80'), '', 'sem o detalhe, fica o pé da pílula');
-    assert.equal(PE(ctx, detalhe({}, pedido)), '<div class="qa-decisoes">' + COMENTAR + ADIAR + ENVIAR + '</div>', 'o Comentar, o Adiar e o Enviar (o primário, no fim)');
+    assert.equal(PE(ctx, detalhe({}, pedido)), '<div class="qa-decisoes">' + COMENTAR + ADIAR + PEDIR_MAIS + ENVIAR + '</div>', 'o Comentar, o Adiar, o Aceitar e pedir mais e o Enviar (o primário, no fim)');
     assert.equal(PE(ctx, detalhe({ coluna_id: 'adiado' }, pedido)), COMENTAR + ENVIAR, 'em Adiado, só o Enviar');
     for (const col of ['a-fazer', 'auto-tests', 'staging', 'concluido', 'para-depois']) {
       assert.match(PE(ctx, detalhe({ coluna_id: col }, pedido)), /^<button[^>]*kbComentarNovo[^]*data-click="closeModal\(\)">Fechar<\/button>$/, col + ': o Comentar e o Fechar');

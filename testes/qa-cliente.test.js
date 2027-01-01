@@ -689,7 +689,7 @@ describe('a lista', () => {
     assert.match(ht, /Recusar<\/button><button type="button" class="btn" data-toca="dados" data-click="qaParaDepois\('Q1'\)">Para depois<\/button>/, '«Para depois» a seguir ao Recusar (KAN-171)');
     assert.match(ht, /<button type="button" class="btn" data-toca="dados" data-click="qaAdiarProducao\('Q1'\)">Adiar a produção<\/button>/);
     assert.match(ht, /<button type="button" class="btn primary" data-toca="dados" data-click="qaEnviarProducao\('Q1'\)">Enviar para produção<\/button><\/div>$/, '«Enviar para produção», o primário, no fim');
-    assert.equal((ht.match(/<button /g) || []).length, 5, 'cinco botões: Remover, Recusar, Para depois, Adiar a produção e Enviar para produção');
+    assert.equal((ht.match(/<button /g) || []).length, 6, 'seis botões: Remover, Recusar, Para depois, Adiar a produção, Aceitar e pedir mais e Enviar para produção');
     assert.doesNotMatch(ht, /qaAceitar|>Aceitar<|>Adiar</, 'já não há o Aceitar só nem o Adiar de antes');
     assert.doesNotMatch(ht, SEM_EM_LINHA);
     // sem a coluna Para depois (o master apagou-a), sai o «Para depois»; o resto é igual: Staging e Adiado são fixas

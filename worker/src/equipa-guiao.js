@@ -2918,7 +2918,7 @@ var ACOES_RASTO = {
   qaRemoverImagem: 'Remover a imagem', qaNovoTicket: 'Novo ticket', qaCarregarDeNovo: 'Tentar de novo',
   qaDobrar: 'Abrir ou fechar um ticket', qaAbrirTicket: 'Abrir o ticket', qaRemover: 'Remover', qaReabrir: 'Reabrir',
   qaImagemDeNovo: 'Tentar de novo', qaAceitar: 'Aceitar', qaRecusar: 'Recusar', qaAdiar: 'Adiar',
-  qaEnviarProducao: 'Enviar para produção', qaAdiarProducao: 'Adiar a produção', qaParaDepois: 'Para depois', qaVoltarATestes: 'Voltar a Human Tests', qaPassarTicket: 'Ticket anterior ou seguinte',
+  qaEnviarProducao: 'Enviar para produção', qaPedirMais: 'Aceitar e pedir mais', qaEnviarMais: 'Adicionar o cartão pedido a mais', qaAdiarProducao: 'Adiar a produção', qaParaDepois: 'Para depois', qaVoltarATestes: 'Voltar a Human Tests', qaPassarTicket: 'Ticket anterior ou seguinte',
   qaComentar: 'Comentar', qaComentariosDeNovo: 'Tentar de novo',
   qaRemoverComentario: 'Remover o meu comentário', qaConfirmarRemoverComentario: 'Remover o comentário', qaIrParaPagina: 'Ir para a página',
   qaRemoverEscolhido: 'Remover um ficheiro a anexar', qaVerAnexo: 'Ver uma imagem anexa', qaAbrirAnexo: 'Descarregar um anexo',

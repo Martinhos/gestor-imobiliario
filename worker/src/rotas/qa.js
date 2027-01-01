@@ -131,7 +131,9 @@ async function paiVirtualDoTicket(env, id) {
    {texto, anexos?} comenta (e devolve o ticket a A fazer), GET
    …/comentarios lê os comentários do ticket, com os anexos, e DELETE
    …/comentarios/:comentario remove um comentário de quem o escreveu
-   (removerComentario, KAN-221); PUT …/anexos
+   (removerComentario, KAN-221); POST …/pedir-mais {titulo, descricao?} cria
+   o cartão novo de um «Aceitar e pedir mais», ligado ao aceite (pedirMais,
+   KAN-493); PUT …/anexos
    anexa um ficheiro ao cartão do ticket (ou ao comentário do cabeçalho
    X-Comentario) e GET …/anexos/:anexo serve-o (rotasDosAnexos).
    O :id é o de um ticket ou a chave de um cartão (KAN-N): a de um
@@ -167,6 +169,14 @@ export async function rotasQa(c) {
     if (!k) return naoExiste();
     if (!k.ticket_vivo) return rotasDoCartao(c, k);
     id = k.origem_id;
+  }
+
+  if (seg[3] === 'pedir-mais' && seg.length === 4 && method === 'POST') {
+    const vivo = await env.DB.prepare('SELECT id FROM qa_tickets WHERE id = ? AND removed_at IS NULL').bind(id).first();
+    if (!vivo) return naoExiste();
+    const k = await cartaoDoTicket(env, id);
+    if (!k) return err(409, 'Este ticket não tem cartão no kanban, e o novo liga-se a ele.');
+    return pedirMaisNaPilula(c, k.id);
   }
 
   if (seg[3] === 'anexos') {
@@ -570,12 +580,29 @@ async function rotasDoCartao(c, k) {
     return moverCartao(env, k, b && b.coluna, await quem());
   }
   if (seg.length === 4 && eIdaDeQuemTesta(seg[3]) && method === 'POST') return moverQuemTesta(env, k, seg[3], await quem(), papelDoRasto(c));
+  if (seg[3] === 'pedir-mais' && seg.length === 4 && method === 'POST') return pedirMaisNaPilula(c, k.id);
   if (seg[3] === 'imagem' && (method === 'GET' || method === 'PUT')) return err(404, 'Este cartão não tem captura.');
   if (seg[3] === 'anexos') return rotasDosAnexos(c, k.id);
   if (seg[3] === 'comentarios' && seg.length === 5) return removerComentario(env, k.id, seg[4], await quem(), papelDoRasto(c));
   if (seg[3] === 'comentarios' && method === 'POST') return comentarCartao(env, request, k, await quem());
   if (seg[3] === 'comentarios' && method === 'GET') return lerComentariosDoCartao(env, k, await quem());
   return err(404, 'Rota desconhecida.');
+}
+
+/* POST /api/qa/:id/pedir-mais {titulo, descricao?}, com ou sem ticket de
+   QA: o cartão novo de um «Aceitar e pedir mais» (rotas/kanban.js:pedirMais),
+   assinado por quem o escreve. Conta para o mesmo travão dos tickets novos.
+   Recebe: c — o contexto do pedido (como em rotasQa); cartaoId — o id do
+   cartão aceite.
+   Devolve: promessa da Response 201 {ok, cartao, ligado}, 400, 404 ou 429. */
+async function pedirMaisNaPilula(c, cartaoId) {
+  const { env, request, me } = c;
+  const autor = c.autor || (await autorDaConta(env, me));
+  if (!(await rateLimit(env, 'qa:' + autor.id, TETO_HORA, 3600))) {
+    return err(429, 'Já pediste muitas coisas seguidas. Espera um pouco.');
+  }
+  const { pedirMais } = await import('./kanban.js');
+  return pedirMais(env, await body(request), cartaoId, autorDoComentario(autor, me), papelDoRasto(c));
 }
 
 /* POST /api/qa/KAN-N/mover {coluna} e …/reabrir num cartão sem ticket: o

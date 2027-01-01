@@ -1320,8 +1320,8 @@ function kbPedidoNaJanela(chave) {
 }
 /* O pé da janela de um cartão de um pedido, com os botões da pílula: o
    Comentar (comentar em Human Tests recusa: o cartão volta a A fazer); em
-   Human Tests, «Adiar a produção» e «Enviar para produção» (o primário, no
-   fim); em Adiado, «Enviar para produção»; nas outras colunas, o Fechar.
+   Human Tests, «Adiar a produção», «Aceitar e pedir mais» (kbPedirMais) e
+   «Enviar para produção» (o primário, no fim); em Adiado, «Enviar para produção»; nas outras colunas, o Fechar.
    Um pai virtual decide-se em cada subticket: só o Comentar e o Fechar.
    Recebe: chave.
    Devolve: o HTML ('' sem o detalhe: fica o pé da pílula). */
@@ -1332,7 +1332,8 @@ function kbRodapeDoPedidoHtml(chave) {
   var enviar = '<button type="button" class="btn primary"' + comAcao('kbEnviarProducao', [chave]) + '>Enviar para produção</button>';
   var virtual = kbEPaiVirtual(kbDetalhe.cartao) || (kbDetalhe.subtarefas || []).some(function (s) { return s.sub != null; });
   if (!virtual && p.coluna === KB_A_DECIDIR) {
-    return '<div class="qa-decisoes">' + comentar + '<button type="button" class="btn"' + comAcao('kbAdiarProducao', [chave]) + '>Adiar a produção</button>' + enviar + '</div>';
+    return '<div class="qa-decisoes">' + comentar + '<button type="button" class="btn"' + comAcao('kbAdiarProducao', [chave]) + '>Adiar a produção</button>' +
+      '<button type="button" class="btn"' + comAcao('kbPedirMais', [chave]) + '>Aceitar e pedir mais</button>' + enviar + '</div>';
   }
   if (!virtual && p.coluna === KB_ADIADO) return comentar + enviar;
   return comentar + '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>';
@@ -1368,12 +1369,13 @@ function kbComentarNovo(chave) {
    no quadro (ainda a carregar), vai direto ao servidor. Os cartões que a
    pílula serve decidem-se pelos botões dela; este é o dos cartões de pedidos.
    Recebe: chave; para — o id da coluna (KB_STAGING ou KB_ADIADO); frase — o
-   aviso de quando correu bem; falha — o de quando falhou sem frase do servidor.
+   aviso de quando correu bem; falha — o de quando falhou sem frase do
+   servidor; depois (opcional) — o que corre com a decisão aceite.
    Devolve: nada. */
-function kbDecidir(chave, para, frase, falha) {
+function kbDecidir(chave, para, frase, falha, depois) {
   var aqui = kbCartao(chave) || (kbDetalhe && kbDetalhe.cartao && kbDetalhe.cartao.chave === chave ? kbDetalhe.cartao : null);
   var de = aqui && aqui.coluna_id ? aqui.coluna_id : KB_A_DECIDIR;
-  var feito = function () { kbAvisarComAnular(frase, chave, 'kbDecisaoAnular', de); kbReler(chave); };
+  var feito = function () { kbAvisarComAnular(frase, chave, 'kbDecisaoAnular', de); kbReler(chave); if (depois) depois(); };
   if (kbCartao(chave)) { kbMover(chave, para, 0, null, feito); return; }
   enviar(kbRota(chave, '/mover'), { coluna_id: para, indice: 0 }).then(function () {
     feito();
@@ -1382,10 +1384,36 @@ function kbDecidir(chave, para, frase, falha) {
 }
 /* «Enviar para produção» (de Human Tests ou de Adiado): o cartão vai a
    Staging, e vai no próximo promove.
+   Recebe: chave; depois (opcional) — o que corre com o aceite confirmado.
+   Devolve: nada. */
+function kbEnviarProducao(chave, depois) {
+  kbDecidir(chave, KB_STAGING, chave + ' vai no próximo promove: está em ' + kbNomeColuna(KB_STAGING) + '.', 'Não deu para enviar o cartão para produção.', typeof depois === 'function' ? depois : null);
+}
+/* «Aceitar e pedir mais» (de Human Tests, KAN-493) num cartão de um pedido:
+   o mesmo aceite do «Enviar para produção» e, com ele confirmado, o
+   formulário de um cartão novo, que nasce em A fazer ligado a este
+   (rotas/kanban.js:pedirMais). Fechar o formulário não desfaz o aceite. Nos
+   outros cartões é a pílula que o faz (web/cloud/qa.js:qaPedirMais).
    Recebe: chave.
    Devolve: nada. */
-function kbEnviarProducao(chave) {
-  kbDecidir(chave, KB_STAGING, chave + ' vai no próximo promove: está em ' + kbNomeColuna(KB_STAGING) + '.', 'Não deu para enviar o cartão para produção.');
+function kbPedirMais(chave) {
+  kbEnviarProducao(chave, function () {
+    kbJanela('Pedir mais', kbCampoHtml('kbF-titulo', 'Título', true, 'text', '', 'Ex: Guardar também o filtro do imóvel', 200) +
+      kbCampoHtml('kbF-descricao', 'Descrição', false, 'area', '', 'Opcional', 20000), {
+      texto: 'O ' + esc(chave) + ' já está aceite. O cartão novo nasce em ' + esc(kbNomeColuna(KB_RECUSADO)) + ', ligado a ele, com as mesmas etiquetas.',
+      botao: 'Adicionar cartão', foco: '#kbF-titulo',
+      aoConfirmar: function () {
+        var titulo = valorDe('kbF-titulo'), d = el('kbF-descricao');
+        marcarErro('kbF-titulo', titulo ? '' : 'Escreve um título.');
+        if (!titulo) return false;
+        return enviar(kbRota(chave, '/pedir-mais'), { titulo: titulo, descricao: d ? String(d.value || '').trim() : '' }).then(function (j) {
+          avisar('Cartão ' + j.cartao + ' adicionado, ligado ao ' + j.ligado + '.');
+          kbReler(chave);
+          kbRecarregar();
+        });
+      },
+    });
+  });
 }
 /* «Adiar a produção» (de Human Tests): o cartão vai a Adiado — resolvido,
    fica no dev até alguém o enviar para produção.
@@ -1495,6 +1523,7 @@ ACOES.kbVer = function (d) { kbVer(d.arg, d.arg2); };
 ACOES.kbComentarNovo = function (d) { kbComentarNovo(d.arg); };
 ACOES.kbComentarioRemover = function (d) { kbComentarioRemover(d.arg); };
 ACOES.kbEnviarProducao = function (d) { kbEnviarProducao(d.arg); };
+ACOES.kbPedirMais = function (d) { kbPedirMais(d.arg); };
 ACOES.kbAdiarProducao = function (d) { kbAdiarProducao(d.arg); };
 ACOES.kbDecisaoAnular = function (d) { kbDecisaoAnular(d.arg, d.arg2); };
 ACOES.kbLigar = function (d) { kbLigar(d.arg); };

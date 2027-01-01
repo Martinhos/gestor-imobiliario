@@ -1300,6 +1300,10 @@ html.teclado-aberto .qa-camada .sheet{max-height:min(calc(var(--vv-alto,100dvh) 
   border:1px solid var(--line2);border-radius:12px;background:var(--field);color:var(--ink);font:inherit;font-size:15px;font-weight:400;line-height:1.35}
 .qa-camada textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .qa-camada textarea.err{border-color:var(--danger)}
+/* o título do «Pedir mais» (cloud/qa.js:qaHtmlMais), com o desenho das caixas de texto */
+.qa-camada .qa-form input[type=text]{width:100%;min-height:46px;padding:10px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--field);color:var(--ink);font:inherit;font-size:15px;font-weight:400}
+.qa-camada .qa-form input[type=text]:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.qa-camada .qa-form input[type=text].err{border-color:var(--danger)}
 .qa-camada .hint{margin:0;font-size:13px;color:var(--muted);line-height:1.5;font-weight:400}
 .qa-camada .small{font-size:13px;color:var(--muted)}
 .qa-camada .num{font-variant-numeric:tabular-nums}

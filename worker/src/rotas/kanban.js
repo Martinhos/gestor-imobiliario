@@ -122,6 +122,7 @@ async function encaminhar(env, request, method, url, eu, seg) {
     if (d === 'repor' && method === 'POST') return reporCartao(env, eu, b);
     if (d === 'comentarios' && method === 'POST') return comentar(env, request, eu, b);
     if (d === 'ligacoes' && method === 'POST') return ligar(env, request, eu, b);
+    if (d === 'pedir-mais' && method === 'POST') return pedirMaisNoQuadro(env, request, eu, b);
     if (d === 'anexos' && method === 'PUT') return anexar(env, request, eu, b);
     return null;
   }
@@ -746,13 +747,29 @@ async function criarCartao(env, request, eu) {
   const pai = await paiValido(env, null, tipo, refDoPai(b.pai));
   const resp = await responsavelValido(env, eu, b.responsavel_id);
 
-  const id = crypto.randomUUID(), agora = now(), autor = quem(eu);
+  const id = crypto.randomUUID();
+  await env.DB.batch(passosDoCartaoNovo(env, {
+    id, tipo, titulo, descricao, coluna, prioridade, etiquetas, resp, pai, prazo, detalhe: cortar(titulo, 120),
+  }, quem(eu), papelDe(eu), now()));
+  return devolverCartao(env, id, eu, 201);
+}
+
+/* As instruções que criam um cartão, já conferido, no topo de uma coluna,
+   para um batch: a linha do audit_log à frente, com a chave que o contador
+   vai dar, o número, o cartão, as etiquetas e a linha «criado» do histórico.
+   Recebe: env; n — {id (o uuid), tipo, titulo, descricao, coluna: {id, fim},
+   prioridade, etiquetas, resp ({id, nome} ou null), pai ({id} ou null), prazo
+   (ou null), detalhe (o que o audit_log diz dele)}; autor — {id, nome}, o
+   relator; papel — o do rasto; agora — ms.
+   Devolve: a lista de instruções ligadas. */
+function passosDoCartaoNovo(env, n, autor, papel, agora) {
+  const { id, tipo, titulo, descricao, coluna, prioridade, etiquetas, resp, pai, prazo } = n;
   const proximo = 'MAX(ultimo, (SELECT COALESCE(MAX(numero), 0) FROM kanban_cartoes)) + 1';
   const passos = [
     // o rasto primeiro, com a chave que o contador vai dar já a seguir (tudo na mesma transação)
     env.DB.prepare('INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe)' +
       " SELECT ?, ?, ?, ?, 'kanban.criar', ? || (" + proximo + '), ? FROM kanban_contador WHERE id = 1')
-      .bind(agora, autor.id, autor.nome, papelDe(eu), PREFIXO, cortar(titulo, 120)),
+      .bind(agora, autor.id, autor.nome, papel, PREFIXO, n.detalhe),
     env.DB.prepare('UPDATE kanban_contador SET ultimo = ' + proximo + ' WHERE id = 1'),
     env.DB.prepare('INSERT INTO kanban_cartoes (id, numero, tipo, titulo, descricao, coluna_id, posicao, prioridade,' +
       ' responsavel_id, responsavel_nome, relator_id, relator_nome, pai_id, prazo, created_at, updated_at, concluido_at)' +
@@ -769,8 +786,65 @@ async function criarCartao(env, request, eu) {
   }
   passos.push(env.DB.prepare("INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) VALUES (?, ?, ?, ?, 'criado', NULL, ?)")
     .bind(id, agora, autor.id, autor.nome, coluna.id));
-  await env.DB.batch(passos);
-  return devolverCartao(env, id, eu, 201);
+  return passos;
+}
+
+/* «Aceitar e pedir mais» (KAN-493): o cartão novo que nasce de um aceite,
+   em A fazer, com a ligação «relaciona» e as etiquetas dele menos a qa (o
+   novo não é um ticket de QA). Num subticket a ligação é ao pai: o
+   subticket é uma parte dele e fecha-se com ele. O aceite já aconteceu (o
+   mover para Staging, noutro pedido): isto só cria, e por isso fechar o
+   formulário não o desfaz. Tudo num batch: o cartão nunca fica por ligar.
+   Recebe: env; b — o corpo {titulo*, descricao}; aceiteId — o id do cartão
+   aceite; autor — {id, nome}; papel — o do rasto.
+   Devolve: promessa da Response 201 {ok, cartao: 'KAN-N' (o novo), ligado:
+   'KAN-M'}, 404 sem o cartão, ou 400 {error, campo}. */
+export async function pedirMais(env, b, aceiteId, autor, papel) {
+  let titulo, descricao;
+  try {
+    if (!b || typeof b !== 'object' || Array.isArray(b)) throw recusa(400, 'O pedido tem de levar um objeto JSON.');
+    titulo = tituloValido(b.titulo);
+    descricao = descricaoValida(b.descricao);
+  } catch (e) {
+    if (!e || !e.recusa) throw e;
+    return json({ error: e.recusa.frase, campo: e.recusa.campo || undefined }, e.recusa.status);
+  }
+  const k = await env.DB.prepare(
+    'SELECT k.id, k.numero, p.id AS pai_id, p.numero AS pai_numero,' +
+    ' (SELECT json_group_array(e.etiqueta) FROM kanban_etiquetas e WHERE e.cartao_id = k.id) AS etiquetas_json' +
+    ' FROM kanban_cartoes k LEFT JOIN kanban_cartoes p ON k.sub IS NOT NULL AND p.id = k.pai_id AND p.removed_at IS NULL' +
+    ' WHERE k.id = ? AND k.removed_at IS NULL'
+  ).bind(aceiteId).first();
+  if (!k) return naoHaCartao();
+  const coluna = await env.DB.prepare("SELECT id, fim FROM kanban_colunas WHERE id = 'a-fazer'").first();
+  if (!coluna) return err(409, 'O quadro não tem a coluna A fazer.');
+  const liga = k.pai_id ? { id: k.pai_id, chave: chaveDe(k.pai_numero) } : { id: k.id, chave: chaveDe(k.numero) };
+  const id = crypto.randomUUID(), agora = now();
+  const linha = "INSERT INTO kanban_historico (cartao_id, at, autor_id, autor_nome, campo, antes, depois) VALUES (?, ?, ?, ?, 'ligacao', NULL, ";
+  await env.DB.batch(passosDoCartaoNovo(env, {
+    id, tipo: 'tarefa', titulo, descricao, coluna, prioridade: 3, etiquetas: lerLista(k.etiquetas_json).filter((e) => e !== 'qa'),
+    resp: null, pai: null, prazo: null, detalhe: 'a pedir mais, a partir do ' + chaveDe(k.numero),
+  }, autor, papel, agora).concat([
+    env.DB.prepare("INSERT INTO kanban_ligacoes (id, de_id, para_id, tipo, autor_id, created_at) VALUES (?, ?, ?, 'relaciona', ?, ?)")
+      .bind(crypto.randomUUID(), id, liga.id, autor.id, agora),
+    env.DB.prepare(linha + '?)').bind(id, agora, autor.id, autor.nome, 'relaciona ' + liga.chave),
+    env.DB.prepare(linha + "'relaciona ' || ? || (SELECT numero FROM kanban_cartoes WHERE id = ?))")
+      .bind(liga.id, agora, autor.id, autor.nome, PREFIXO, id),
+    env.DB.prepare('UPDATE kanban_cartoes SET updated_at = ? WHERE id = ?').bind(agora, liga.id),
+  ]));
+  const novo = await env.DB.prepare('SELECT numero FROM kanban_cartoes WHERE id = ?').bind(id).first();
+  return json({ ok: true, cartao: chaveDe(novo.numero), ligado: liga.chave }, 201);
+}
+
+/* POST /api/equipa/kanban/cartoes/:chave/pedir-mais {titulo, descricao}: o
+   pedirMais de quem aceita no quadro um cartão que a pílula não serve (o de
+   um pedido de uma pessoa). Os outros chegam por rotas/qa.js.
+   Recebe: env; request — o corpo; eu — a sessão; chave — a do cartão aceite.
+   Devolve: promessa da Response (a do pedirMais, ou 404). */
+async function pedirMaisNoQuadro(env, request, eu, chave) {
+  const k = await cartaoParaMexer(env, chave);
+  if (!k) return naoHaCartao();
+  return pedirMais(env, await body(request), k.id, quem(eu), papelDe(eu));
 }
 
 /* PATCH /api/equipa/kanban/cartoes/:chave: muda os campos que vierem (tipo,

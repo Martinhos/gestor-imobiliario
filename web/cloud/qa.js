@@ -4032,8 +4032,10 @@ function qaRodapeTicket(t) {
    fazer, pelo reabrir, que guarda a resolução como anterior: qaRecusar),
    «Para depois» (o «agora não consigo testar isto», KAN-171: qaParaDepois;
    só com a coluna no quadro), «Adiar a produção» (para Adiado, resolvido
-   mas a ficar no dev: qaAdiarProducao) e «Enviar para produção» (para
-   Staging, vai no próximo promove: qaEnviarProducao), o primário, no fim (KAN-157).
+   mas a ficar no dev: qaAdiarProducao), «Aceitar e pedir mais» (o mesmo
+   aceite, e a seguir o formulário de um cartão novo ligado a este:
+   qaPedirMais, KAN-493) e «Enviar para produção» (para Staging, vai no
+   próximo promove: qaEnviarProducao), o primário, no fim (KAN-157).
    Recebe: t — o ticket.
    Devolve: o HTML (texto). */
 function qaHtmlDecisoes(t) {
@@ -4042,6 +4044,7 @@ function qaHtmlDecisoes(t) {
     '<button type="button" class="btn" data-toca="dados" data-click="qaRecusar(\'' + id + '\')">Recusar</button>' +
     (qaColuna(QA_COL_PARA_DEPOIS) ? '<button type="button" class="btn" data-toca="dados" data-click="qaParaDepois(\'' + id + '\')">' + esc(qaNomeDaColuna(QA_COL_PARA_DEPOIS)) + '</button>' : '') +
     '<button type="button" class="btn" data-toca="dados" data-click="qaAdiarProducao(\'' + id + '\')">Adiar a produção</button>' +
+    '<button type="button" class="btn" data-toca="dados" data-click="qaPedirMais(\'' + id + '\')">Aceitar e pedir mais</button>' +
     '<button type="button" class="btn primary" data-toca="dados" data-click="qaEnviarProducao(\'' + id + '\')">Enviar para produção</button>' +
     '</div>';
 }
@@ -4224,6 +4227,90 @@ function qaEnviarProducao(id) {
   var p = qaPalavra(id);
   return qaPassarDeColuna(id, QA_COL_STAGING, '/mover', { coluna: QA_COL_STAGING },
     qaItemDoAviso(id) + ' em ' + qaNomeDaColuna(QA_COL_STAGING) + ': vai no próximo promove.', 'Não deu para enviar o ' + p.toLowerCase() + ' para produção.');
+}
+
+// O «Aceitar e pedir mais» a meio: {id, chave, liga, camada, aEnviar} (qaFormMais), ou null.
+var qaMais = null;
+
+/* «Aceitar e pedir mais» um ticket em Human Tests (KAN-493): está bem, mas
+   deu uma ideia. Aceita-o como o «Enviar para produção» e, com o aceite
+   confirmado, abre o formulário de um cartão novo ligado a ele (qaFormMais).
+   São dois pedidos de propósito: o aceite fica mesmo que se feche o
+   formulário sem escrever. Um aceite que falha não abre nada.
+   Recebe: id — o id do ticket.
+   Devolve: Promise com true se ficou em Staging. */
+function qaPedirMais(id) {
+  var t = (qaLista.tickets || []).filter(function (x) { return x.id === id; })[0];
+  var chave = t && typeof t.cartao === 'string' ? t.cartao : '';
+  var liga = t && qaESubticket(t) ? t.pai.cartao : chave;
+  return qaEnviarProducao(id).then(function (ok) {
+    if (ok) qaFormMais({ id: id, chave: chave, liga: liga, camada: null, aEnviar: false });
+    return ok;
+  });
+}
+
+/* Abre o formulário do cartão novo de um «Aceitar e pedir mais».
+   Recebe: m — {id (o do item aceite), chave (a do cartão dele, '' sem a
+   saber), liga (a do cartão a que o novo se liga: o pai, num subticket)}.
+   Devolve: nada — abre a janela. */
+function qaFormMais(m) {
+  var L = openModal('Pedir mais', qaHtmlMais(m),
+    '<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>' +
+    '<button type="button" class="btn primary" id="qa_mais_ok" data-toca="dados" data-click="qaEnviarMais()">Adicionar cartão</button>');
+  if (!L) return;
+  m.camada = L;
+  qaMais = m;
+  qaMarcarJanela(L);
+  L.aoFechar = function () { if (qaMais === m) qaMais = null; };
+}
+
+/* O corpo do formulário do cartão novo: a frase que diz que o aceite já
+   está feito e onde o novo nasce, o título e a descrição.
+   Recebe: m — o do qaFormMais.
+   Devolve: o HTML (texto). */
+function qaHtmlMais(m) {
+  var nota = (m.chave ? 'O ' + esc(m.chave) + ' já está aceite.' : 'Já está aceite.') + ' O cartão novo nasce em ' + esc(qaNomeDaColuna(QA_COL_NOVO)) + ', ligado ' +
+    (m.liga && m.liga !== m.chave ? 'ao ' + esc(m.liga) : 'a ele') + ', com as mesmas etiquetas.';
+  return '<div class="form qa-form">' +
+    '<p class="hint">' + nota + '</p>' +
+    '<div class="qa-campo"><label>Título <span class="req">*</span>' +
+      '<input type="text" id="qa_mais_titulo" maxlength="200" autocomplete="off" placeholder="Ex: Guardar também o filtro do imóvel"></label></div>' +
+    '<div class="qa-campo"><label>Descrição' +
+      '<textarea id="qa_mais_desc" class="u-minh-130px" maxlength="4000" placeholder="Opcional"></textarea></label></div>' +
+    '<div id="qa_mais_e" class="small u-c-v-danger" role="alert"></div>' +
+    '</div>';
+}
+
+/* Cria o cartão novo (POST /api/qa/:id/pedir-mais): o título é obrigatório
+   (componentes.js:falhaCampo). Com tudo certo fecha o formulário e o aviso
+   diz a chave; falhando, a janela fica com o que se escreveu e a frase.
+   Devolve: Promise com true se o cartão nasceu. */
+function qaEnviarMais() {
+  var m = qaMais;
+  if (!m || m.aEnviar) return Promise.resolve(false);
+  var erro = document.getElementById('qa_mais_e'), botao = document.getElementById('qa_mais_ok');
+  if (erro) erro.textContent = '';
+  var titulo = String(val('qa_mais_titulo') || '').trim();
+  if (!titulo) { falhaCampo('qa_mais_titulo', 'Escreve o título.'); return Promise.resolve(false); }
+  var ocupado = function (sim) {
+    m.aEnviar = sim;
+    if (!botao) return;
+    botao.disabled = sim;
+    botao.textContent = sim ? 'A adicionar…' : 'Adicionar cartão';
+  };
+  ocupado(true);
+  return api('POST', '/api/qa/' + encodeURIComponent(m.id) + '/pedir-mais', { titulo: titulo, descricao: String(val('qa_mais_desc') || '').trim() }).then(function (r) {
+    ocupado(false);
+    if (modalStack.indexOf(m.camada) > -1 && modalTop() === m.camada) closeModal();
+    toast('Cartão ' + r.cartao + ' adicionado, ligado ao ' + r.ligado + '.');
+    qaCarregar();
+    return true;
+  }, function (e) {
+    ocupado(false);
+    var msg = (e && e.message) || 'Não foi possível adicionar o cartão.';
+    if (erro) erro.textContent = msg; else toast(msg);
+    return false;
+  });
 }
 
 /* «Adiar a produção» de um ticket em Human Tests: passa a Adiado —
