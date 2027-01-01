@@ -1386,3 +1386,7 @@ O `rotas/estado.js` importa o `lib/acesso.js`. Um módulo que o `acesso.js` use 
 círculo, e rebenta com «Cannot access … before initialization» só em alguns pontos de entrada. Um `import()` dentro da
 função também não serve: `testes/correcao-estrutura.test.js` proíbe ciclos, mesmo dinâmicos. Quem chama passa a função
 (`lib/copia-dos-dados.js:copiaDaConta`, o `lerEstado`).
+
+## O Stryker não alcança sozinho o código carregado em vm
+
+Liga o estrago pelo `process.env`, que não existe dentro do contexto do `testes/arnes.js`: tudo o que é do `web/` sobrevivia, calado. O `scripts/mutacao-do-diff.mjs:PONTE_URL` partilha o objeto dele com cada contexto novo. No Windows, o tap-runner também não pára um ficheiro de testes ao primeiro que falha, e cada estrago apanhado custava o ficheiro inteiro: a mesma ponte acaba o processo ali.

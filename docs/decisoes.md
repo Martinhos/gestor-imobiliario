@@ -326,6 +326,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
 - 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
 - 2027-01-01 · Os tipos conferidos pelo tsc, sem compilar (KAN-478)
+- 2027-01-01 · A mutação só nas linhas mudadas (KAN-474)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7825,3 +7826,7 @@ A lei obriga a responder no prazo, mesmo que a resposta seja que não. Por isso 
 ## 2027-01-01 · Os tipos conferidos pelo tsc, sem compilar (KAN-478)
 
 Um passo do `testes.yml` corre o `tsc` nos 10 ficheiros listados no `tsconfig.tipos.json`: o motor, os papéis e as regras do IRS, os dois simuladores e a conferência dos campos do sync. O resto da app entra só como contexto, porque os scripts do `web/` partilham o mesmo âmbito. Os tipos são uma linha `/** @param … @returns … */` por cima do «Recebe/Devolve», que continua a ser o que se lê. O `noImplicitAny` fica desligado (o `db` não tem tipo, e ligá-lo pedia um comentário em cada função pequena); em troca, o `testes/tipos.test.js` exige os tipos em cada função de topo dos ficheiros listados. O TypeScript instala-se à parte, à versão, como o ESLint.
+
+## 2027-01-01 · A mutação só nas linhas mudadas (KAN-474)
+
+O `scripts/mutacao-do-diff.mjs` corre o Stryker só nas linhas que mudaram desde um commit e sai com 1 enquanto houver um sobrevivente por explicar. Aceita-se um com a razão escrita num ficheiro; o que o identifica é o texto da linha e o estrago, e não o número, que muda com a primeira linha nova mais acima. O estrago que só apaga uma frase do ecrã conta-se mas não se lista. Por cada estrago correm só os testes que passam nessa linha: o Stryker escolhe ao ficheiro, e um de 48 testes corria inteiro 660 vezes. O `--parte i/n` corta o trabalho em blocos, sempre entre funções, para não prender a máquina.
