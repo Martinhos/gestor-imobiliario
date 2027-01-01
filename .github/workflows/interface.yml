@@ -5,7 +5,7 @@ name: Interface
 # porque falha por razões diferentes: ali é a lógica, aqui é o que se vê.
 #
 # As partes correm a par, cada uma na sua máquina:
-#   chromium                   o percurso inteiro (testes/ui/percorrer.js)
+#   chromium, webkit, firefox  o percurso inteiro em cada motor (testes/ui/percorrer.js)
 #   ecras                      o que mudou no ecrã sem ninguém o dizer (testes/ui/referencia.mjs)
 # O check «percurso», que a ruleset do main pede, é o job do fim: junta-as.
 on:
@@ -68,7 +68,7 @@ jobs:
         id: caminhos
         run: |
           correr=sim
-          partes='"chromium"'
+          partes='"chromium","webkit","firefox"'
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             if git diff --quiet HEAD^1 HEAD -- web worker migrations migrations-equipa wrangler.toml testes/ui .github/workflows/interface.yml package.json package-lock.json; then
               correr=nao
@@ -88,12 +88,12 @@ jobs:
       contents: read
       actions: read # para achar o último Interface verde, a referência dos ecrãs
     strategy:
-      # uma parte que falha não esconde o que a outra tinha a dizer
+      # um motor que falha não esconde o que os outros tinham a dizer
       fail-fast: false
       matrix:
         parte: ${{ fromJSON(needs.caminhos.outputs.partes) }}
     env:
-      BROWSER: chromium
+      BROWSER: ${{ (matrix.parte == 'webkit' || matrix.parte == 'firefox') && matrix.parte || 'chromium' }}
     steps:
       # os ecrãs precisam da história, para achar o antepassado verde e ler os commits
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -106,7 +106,8 @@ jobs:
 
       - run: npm ci --no-audit --no-fund
 
-      # O browser são ~150 MB por corrida, e não muda entre corridas. A cache das Actions é
+      # O browser são ~150 MB por corrida, e não muda entre corridas: cada um
+      # tem a sua cache, e cada máquina só traz o dela. A cache das Actions é
       # uma verba à parte (10 GB por repositório) que não conta para os 500 MB
       # dos artefactos. O --with-deps instala também pacotes apt que não vivem
       # nesta pasta, por isso com a cache a acertar só se repõem esses.
@@ -139,7 +140,7 @@ jobs:
           done
           exit 1
 
-      # ---- o percurso ----
+      # ---- o percurso num motor ----
 
       # Base local: o percurso cria a conta e semeia os dados, e não toca em
       # nada que esteja publicado. As duas bases do wrangler.toml: a do
@@ -158,12 +159,17 @@ jobs:
       # da Cloudflare o wrangler dev nem arranca; assim o env.AI fica de fora e
       # a leitura da FINE dá o 503 dela (o percurso não a usa).
       # servidor-dia-fixo.mjs: o mesmo worker, no dia do percurso (relogio.js).
+      # O WebKit vai por https: o cookie da sessão é Secure, e ele recusa-o em
+      # http mesmo na própria máquina, onde os outros dois o aceitam.
       - name: Levantar a app
         if: matrix.parte == env.BROWSER
         run: |
-          npx wrangler dev testes/ui/servidor-dia-fixo.mjs --local --port 8788 --var ENV_NAME:percurso > /tmp/app.log 2>&1 &
+          protocolo=http
+          if [ "$BROWSER" = webkit ]; then protocolo=https; fi
+          echo "APP=$protocolo://127.0.0.1:8788" >> "$GITHUB_ENV"
+          npx wrangler dev testes/ui/servidor-dia-fixo.mjs --local --port 8788 --local-protocol "$protocolo" --var ENV_NAME:percurso > /tmp/app.log 2>&1 &
           for _ in $(seq 1 40); do
-            if curl -sf -o /dev/null http://127.0.0.1:8788/; then echo "a app respondeu"; exit 0; fi
+            if curl -skf -o /dev/null "$protocolo://127.0.0.1:8788/"; then echo "a app respondeu"; exit 0; fi
             sleep 2
           done
           echo "a app não arrancou"; tail -40 /tmp/app.log; exit 1
@@ -173,7 +179,7 @@ jobs:
       # do ruído conhecido (testes/ui/percorrer.js:veredicto).
       - name: Percorrer e verificar
         if: matrix.parte == env.BROWSER
-        run: node testes/ui/percorrer.js
+        run: node testes/ui/percorrer.js "$APP" --browser "$BROWSER"
 
       # O parecer do modelo é opinião, não regra: nunca trava o processo.
       # Sem a chave definida, o próprio script não faz nada e devolve 0.
@@ -215,7 +221,7 @@ jobs:
           if-no-files-found: warn
 
   # O check que a ruleset do main pede, por este nome. O always() não é
-  # enfeite: sem ele, uma parte que falha salta este job, e o GitHub dá por
+  # enfeite: sem ele, um motor que falha salta este job, e o GitHub dá por
   # cumprido um check obrigatório que saltou.
   percurso:
     needs: [caminhos, partes]

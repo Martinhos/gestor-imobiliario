@@ -9,7 +9,8 @@
 // Aqui corre-se o bash desse passo num repositório a sério, com o commit de
 // junção que o GitHub faz a um PR: um que mexe na app corre o percurso, um que
 // não mexe passa sem ele, e na dúvida corre. E confere-se que a lista do passo
-// é a do push, e que nada caro corre sem a decisão.
+// é a do push, e que nada caro corre sem a decisão. O job do fim, que dá o nome
+// ao check, está no testes/percurso-motores.test.js.
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';

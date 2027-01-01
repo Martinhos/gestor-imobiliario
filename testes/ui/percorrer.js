@@ -2,6 +2,7 @@
    ----------------------------------------------------
      node testes/ui/percorrer.js [url]        (por omissão http://127.0.0.1:8788)
      node testes/ui/percorrer.js --sem-fotos  só as regras, sem capturas
+     … --browser chromium|webkit|firefox      o motor (por omissão, o Chromium)
      … --referencia --saida <pasta>           só os ecrãs e os estados que se
                                               comparam (quem o chama é o
                                               referencia.mjs)
@@ -34,6 +35,11 @@
    Num wrangler dev normal diz-se e segue tudo na hora verdadeira: as regras
    valem na mesma, as capturas é que não se comparam.
 
+   O WebKit (o Safari) precisa do servidor em https (--local-protocol https, e
+   o endereço a condizer): o cookie da sessão é Secure, e ele não o aceita em
+   http nem na própria máquina. O que um motor não sabe fazer salta-se às
+   claras, com a razão no registo.
+
    Precisa da app a correr. Em CI é o workflow que a levanta. Lido por um
    require (os testes), não arranca: expõe as regras e mais nada. */
 
@@ -45,9 +51,11 @@ const { lerCatalogo } = require('../lib/catalogo.cjs');
 
 const URL_BASE = process.argv.find((a) => a.startsWith('http')) || 'http://127.0.0.1:8788';
 const SEM_FOTOS = process.argv.includes('--sem-fotos');
+const MOTORES = ['chromium', 'webkit', 'firefox'];
 const REFERENCIA = process.argv.includes('--referencia');
 // Recebe: nome — uma opção da linha de comandos. Devolve: o valor que a segue, ou undefined.
 const opcao = (nome) => { const i = process.argv.indexOf(nome); return i > 0 ? process.argv[i + 1] : undefined; };
+const BROWSER = opcao('--browser') || 'chromium';
 const SAIDA = path.resolve(opcao('--saida') || path.join(__dirname, 'relatorio'));
 
 /* Os ecrãs. O toque (hasTouch) é o que faz o Chromium responder a
@@ -373,19 +381,32 @@ const RUIDO_DE_FORA = [
   },
 ];
 
+/* O ruído que é só de um motor, pela mesma regra: a razão escrita e o endereço
+   de onde vem. As frases de cima são as do Chromium; os outros dois dizem o
+   mesmo por outras palavras, e mudam-nas de versão para versão. Por isso aqui
+   vale o que vier dos endereços do botão do Google, diga o que disser: a folha
+   dele recusada, que é o que interessa, apanha-a o botaoGoogle pelo tamanho. */
+const GOOGLE = /^https:\/\/(?:accounts\.google\.com\/gsi\/|ssl\.gstatic\.com\/_\/gsi\/)/;
+const RUIDO_DO_MOTOR = {
+  chromium: [],
+  webkit: [{ porque: 'o Google Sign-In recusa a origem local, nas palavras do WebKit', texto: /./, url: GOOGLE }],
+  firefox: [{ porque: 'o Google Sign-In recusa a origem local, nas palavras do Firefox', texto: /./, url: GOOGLE }],
+};
+
 // As regras do veredicto que não são invariantes: vêm dos erros apanhados pelo caminho.
 const REGRAS_DE_ERRO = ['a cena monta-se', 'a página não rebenta', 'a consola não tem erros'];
 
-/* Diz se um erro de consola é ruído conhecido: o de fora (RUIDO_DE_FORA)
-   ou um pedido que o próprio
+/* Diz se um erro de consola é ruído conhecido: o de fora (RUIDO_DE_FORA), o
+   do motor em que se corre (RUIDO_DO_MOTOR) ou um pedido que o próprio
    percurso fez falhar de propósito — o 401 de perguntar por uma conta que
    ainda não existe, que o entrar() anota com o endereço. Cada pedido anotado
    desculpa UM erro, no ecrã onde foi feito, e fica gasto.
    Recebe: e — o erro de consola {ecra, consola, url}; provocados — os pedidos
-   anotados [{ecra, url, status}], que esta função vai gastando.
+   anotados [{ecra, url, status}], que esta função vai gastando; motor — o
+   browser (por omissão, o do --browser).
    Devolve: a razão, se for ruído; null se for um erro a sério. */
-function ruidoConhecido(e, provocados) {
-  const r = RUIDO_DE_FORA.find((x) => x.texto.test(e.consola || '') && x.url.test(e.url || ''));
+function ruidoConhecido(e, provocados, motor = BROWSER) {
+  const r = RUIDO_DE_FORA.concat(RUIDO_DO_MOTOR[motor]).find((x) => x.texto.test(e.consola || '') && x.url.test(e.url || ''));
   if (r) return r.porque;
   const i = provocados.findIndex((p) => p.ecra === e.ecra && p.url === e.url &&
     (e.consola || '').startsWith('Failed to load resource: the server responded with a status of ' + p.status + ' '));
@@ -401,9 +422,10 @@ function ruidoConhecido(e, provocados) {
    lista que se imprimia, e o processo saía com 0.
    Recebe: resultados — [{ecra, estado, falhas: [{regra, detalhe}]}];
    erros — [{ecra, onde, cena?, erro?, consola?, url?}]; provocados — os
-   pedidos que o percurso fez falhar de propósito (ver ruidoConhecido).
+   pedidos que o percurso fez falhar de propósito (ver ruidoConhecido); motor —
+   o browser em que se correu (por omissão, o do --browser).
    Devolve: {falhas: [{ecra, estado, regra, detalhe}], ruido: [{ecra, porque, texto}]}. */
-function veredicto(resultados, erros, provocados) {
+function veredicto(resultados, erros, provocados, motor = BROWSER) {
   const falhas = [], ruido = [];
   const porGastar = (provocados || []).slice();
   for (const r of resultados) {
@@ -415,7 +437,7 @@ function veredicto(resultados, erros, provocados) {
     } else if (e.consola === undefined) {
       falhas.push({ ecra: e.ecra, estado: e.onde, regra: REGRAS_DE_ERRO[1], detalhe: e.erro });
     } else {
-      const porque = ruidoConhecido(e, porGastar);
+      const porque = ruidoConhecido(e, porGastar, motor);
       if (porque) ruido.push({ ecra: e.ecra, porque, texto: e.consola });
       else falhas.push({ ecra: e.ecra, estado: e.onde, regra: REGRAS_DE_ERRO[2], detalhe: e.consola + (e.url ? ' (' + e.url + ')' : '') });
     }
@@ -863,10 +885,11 @@ async function verificar(pagina, estado, ecra, esperas) {
 async function correr() {
   // aqui e não no topo: quem só lê as regras (os testes) não precisa do browser
   const playwright = require('playwright');
+  if (!MOTORES.includes(BROWSER)) throw new Error('o --browser é ' + MOTORES.join(', ') + ', e não «' + BROWSER + '»');
   fs.rmSync(SAIDA, { recursive: true, force: true });
   fs.mkdirSync(SAIDA, { recursive: true });
 
-  const navegador = await playwright.chromium.launch();
+  const navegador = await playwright[BROWSER].launch();
   const resultados = [];
   const erros = [];
   const provocados = [];
@@ -877,7 +900,8 @@ async function correr() {
   /* um desvio só para a corrida inteira: a página e o servidor andam juntos, e
      um ecrã não recua no tempo em relação ao anterior, que usa a mesma conta */
   const desvio = DIA - Date.now();
-  const rede = await playwright.request.newContext();
+  // o certificado do wrangler em https é dele próprio, e ninguém o assina
+  const rede = await playwright.request.newContext({ ignoreHTTPSErrors: true });
   const fixo = await acertarServidor(rede, URL_BASE, desvio);
   await rede.dispose();
   if (!fixo) console.log('o servidor não tem a entrada do dia fixo (servidor-dia-fixo.mjs): corre tudo na hora verdadeira.');
@@ -888,6 +912,7 @@ async function correr() {
       colorScheme: ecra.tema,
       hasTouch: ecra.toque,
       deviceScaleFactor: 1,
+      ignoreHTTPSErrors: true,
       locale: 'pt-PT',
       timezoneId: 'Europe/Lisbon',
     });
@@ -908,6 +933,12 @@ async function correr() {
 
     await entrar(pagina, (p) => provocados.push({ ecra: ecra.nome, ...p }),
       (r) => resultados.push({ ecra: ecra.nome, ...r }));
+
+    /* a regra dos alvos de toque só falha onde a página responde ao dedo
+       (invariantes.js); um motor que não o saiba fingir mede-os sem falhar */
+    if (ecra.toque && !(await pagina.evaluate(() => matchMedia('(pointer:coarse)').matches))) {
+      console.log(ecra.nome + ': o ' + BROWSER + ' não responde a (pointer:coarse), e os alvos de toque medem-se sem falhar.');
+    }
 
     for (const v of VISTAS) {
       onde = 'vista-' + v;
@@ -948,6 +979,7 @@ async function correr() {
   const t = esperas.slice().sort((a, b) => a - b);
   const resumo = {
     url: URL_BASE,
+    browser: BROWSER,
     estados: resultados.length,
     ecras: ecras.map((e) => e.nome),
     diaFixo: fixo,
@@ -959,7 +991,7 @@ async function correr() {
   };
   fs.writeFileSync(path.join(SAIDA, 'resumo.json'), JSON.stringify(resumo, null, 2));
 
-  console.log(resultados.length + ' estados verificados em ' + ecras.length + ' ecrãs (repouso: mediana ' +
+  console.log(BROWSER + ': ' + resultados.length + ' estados verificados em ' + ecras.length + ' ecrãs (repouso: mediana ' +
     resumo.repouso.medianaMs + ' ms, máximo ' + resumo.repouso.maximoMs + ' ms, ' + resumo.repouso.noTeto + ' no teto).');
   if (ruido.length) {
     const conta = {};
@@ -985,4 +1017,4 @@ async function correr() {
 
 if (require.main === module) correr().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { ECRAS, VISTAS, CENAS, DA_REFERENCIA, RUIDO_DE_FORA, ruidoConhecido, veredicto, botaoGoogle };
+module.exports = { ECRAS, VISTAS, CENAS, DA_REFERENCIA, MOTORES, RUIDO_DE_FORA, RUIDO_DO_MOTOR, ruidoConhecido, veredicto, botaoGoogle };
