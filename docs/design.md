@@ -6587,6 +6587,16 @@ formulário de confirmar abre com a data de hoje e não aceita uma depois de
 hoje (movimento.js:txDataDepoisDeHoje). «Devido» e «posso confirmar já» são
 duas perguntas: planeados.js:recPorConfirmar (a Agenda, a contagem, os
 atrasos) e planeados.js:recPodeConfirmarJa (a ficha e o menu dela).
+
+### A passagem do dia, com a app aberta (KAN-586)
+
+A app aberta de um dia para o outro redesenha-se sozinha até 30 segundos depois
+da meia-noite, ou ao voltar à frente (web/cloud/nucleo.js:virarDia, chamado pelo
+syncCycle). Não recarrega a página. Com uma janela aberta, alguém a escrever ou a
+app escondida, espera. O ano (web/app/formato.js:YEAR) acerta-se antes de cada
+desenho (acertarAno). O que a pessoa escolheu à mão (o ano da Declaração, o
+período dos Movimentos, a página) fica.
+
 ## As datas leem-se como se escrevem em Portugal
 O ecrã dizia `2028-03-15`. Passa a dizer **15/03/2028** (formato.js:dPT), e
 os meses soltos dizem «ago 2026» (lista-movimentos.js:mesPt) — a mesma forma nas

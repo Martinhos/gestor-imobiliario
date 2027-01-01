@@ -30,10 +30,11 @@ const isAmort=t=>t.kind==='loan'&&t.payType==='amortizacao';
    Devolve: número de 1 a 12. */
 const mesAtual=()=>new Date().getMonth()+1;
 /* fator que leva um valor do ano y a 12 meses: no ano corrente, 12 sobre os meses decorridos;
-   nos anos passados (já completos) é 1
+   nos anos passados (já completos) é 1. O ano corrente é o do relógio, o mesmo do mesAtual: com
+   o YEAR por acertar, 2026 inteiro lia-se a 1 de janeiro como um mês só e vinha vezes 12 (KAN-586)
    Recebe: y — o ano (número ou texto).
    Devolve: o fator (número ≥ 1). */
-const anualFator=y=>Number(y)===YEAR?12/mesAtual():1;
+const anualFator=y=>Number(y)===new Date().getFullYear()?12/mesAtual():1;
 /* opts.share: com a vista filtrada por proprietário, cada imóvel entra pela quota-parte dele
    e cada movimento pela parte dela na divisão (txWeight). Prestações e amortizações
    antecipadas vêm separadas; o cashflow desconta as duas. O NOI vem também anualizado

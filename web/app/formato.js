@@ -223,7 +223,13 @@ const jsqBruto=s=>String(s??'').replace(/\\/g,'\\\\').replace(/'/g,"\\'").replac
    com horário de verão, dava o dia anterior a cada movimento novo.
    Devolve: a data de hoje em texto "AAAA-MM-DD". */
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
-const YEAR=new Date().getFullYear();
+/* O ano corrente (número). Era um const lido ao carregar, e a app aberta de 31
+   de dezembro para 1 de janeiro ficava no ano velho até se fechar (KAN-586):
+   o acertarAno muda-o, e quem o lê, que o lê sempre ao chamar, passa ao novo. */
+let YEAR=new Date().getFullYear();
+/* Acerta o YEAR pelo relógio. Corre antes de cada desenho (cloud/nucleo.js:render).
+   Devolve: nada — muda o YEAR. */
+function acertarAno(){YEAR=new Date().getFullYear()}
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 /* As iniciais de um nome, para o avatar: a primeira letra das duas primeiras
    palavras, em maiúsculas.

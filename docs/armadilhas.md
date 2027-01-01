@@ -1254,3 +1254,9 @@ que decida alguma coisa por uma linha antiga tem de guardar o efeito no lote des
 poda, como o house_gestos e o users.email_da_equipa, ou de aceitar que ele acaba.
 E uma ação nova cujo detalhe só leve ids entra em DETALHE_SEM_TEXTO: sem isso, o
 detalhe sai quando a conta se apaga.
+
+## O ano não se guarda ao carregar
+
+O YEAR (web/app/formato.js) é um let que o acertarAno muda. Não o copies para uma
+variável de topo nem para um valor por omissão calculado ao carregar: fica no ano
+velho numa app aberta na passagem do ano.

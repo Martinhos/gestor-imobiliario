@@ -2573,8 +2573,27 @@ function intervaloDeLeitura(agora) {
   return PULL_MS;
 }
 
-// Um ciclo: envia o que houver e, se a última leitura já passou o intervalo
-// (intervaloDeLeitura) e nada está a ser editado, volta a ler. Sem ligação,
+/* O dia em que o ecrã foi desenhado ('AAAA-MM-DD'; vazio antes do primeiro
+   desenho): o render escreve-o, e o virarDia compara-o com o de hoje. */
+var diaDesenhado = '';
+
+/* A app aberta de um dia para o outro: se o dia mudou desde o último desenho,
+   redesenha o ecrã, e com ele o ano, o mês, os atrasos e os prazos passam aos
+   de hoje (KAN-586). Não recarrega: os números leem o relógio ao desenhar, e o
+   que a pessoa escolheu (o ano, o mês, os filtros, a página) fica. Com uma
+   janela aberta, alguém a escrever ou a app escondida, o desenho espera: o
+   syncCycle volta a chamá-lo a cada 30 segundos e ao voltar à frente. O ano
+   acerta-se já, para o que se abrir entretanto. Não precisa de rede.
+   Devolve: nada. */
+function virarDia() {
+  acertarAno();
+  if (!diaDesenhado || today() === diaDesenhado) return;
+  if (document.hidden || modalStack.length || aEscreverNumCampo()) return;
+  buildNav(); render();
+}
+
+// Um ciclo: redesenha se o dia mudou (virarDia), envia o que houver e, se a
+// última leitura já passou o intervalo (intervaloDeLeitura) e nada está a ser editado, volta a ler. Sem ligação,
 // cada ciclo é uma nova tentativa, sem esperar pelo intervalo — que depois
 // de uma hora parada é de meia hora, e o selo ficava vermelho esse tempo todo
 // com a rede já de volta —, salvo se o envio deste ciclo já tentou. Com o
@@ -2588,6 +2607,7 @@ function syncCycle() {
   // trancado pelo ecrã de atualização forçada: uma versão velha demais para
   // se usar é velha demais para escrever (cloud/novidades.js:gateAtualizar)
   if (CW.trancado) return;
+  virarDia();
   var desde = Date.now();
   pushNow().then(function () {
     if (document.hidden || modalStack.length || aEscreverNumCampo()) return;
@@ -2955,6 +2975,7 @@ save = function () {
 
 var _render = render;
 render = function () {
+  acertarAno(); diaDesenhado = today();
   _render();
   try { decorateShared(); } catch (e) {}
   // os pendentes e a barra do painel vivem em cloud/painel.js (dos Planeados)

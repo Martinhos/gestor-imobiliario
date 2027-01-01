@@ -125,8 +125,9 @@ function armazenamentoFalso() {
     Recebe: opcoes (opcional) — {antes(janela)}: corre antes do primeiro
     ficheiro, com o window do contexto, para pôr no aparelho o que o arranque
     vai ler (o dados.js lê a base guardada ao carregar, como no browser);
-    {hoje: 'AAAA-MM-DD'}: o dia em que a app vive (relogioFixo) — os testes
-    de dinheiro e de datas não dependem do dia em que a bateria corre.
+    {hoje: 'AAAA-MM-DD'}, ou com a hora ('AAAA-MM-DDTHH:MM'): o dia em que a
+    app vive (relogioFixo) — os testes de dinheiro e de datas não dependem
+    do dia em que a bateria corre.
     Devolve: o proxy sobre o contexto. */
 export function carregarApp(opcoes) {
   const ctx = contextoNovo(opcoes);
@@ -174,18 +175,22 @@ export function carregarServico(ids, opcoes) {
    valor de antes de cada nome que um teste trocou pelo proxy. */
 const ESTADOS = new WeakMap();
 
-/* Um relógio que marca o dia `hoje` ao meio-dia local e anda daí ao ritmo do
-   verdadeiro. A app lê o dia pelo new Date() (formato.js:today, o YEAR, os
-   prazos, as prestações vencidas): com ele, o que um teste de dinheiro prova
-   deixa de mudar com o dia em que a bateria corre — a regra do prazos.test.js.
+/* Um relógio que marca o dia `hoje` ao meio-dia local, ou à hora local que vier
+   com ele, e anda daí ao ritmo do verdadeiro. A app lê o dia pelo new Date()
+   (formato.js:today, o YEAR, os prazos, as prestações vencidas): com ele, o
+   que um teste de dinheiro prova deixa de mudar com o dia em que a bateria
+   corre — a regra do prazos.test.js.
    O Date.now() continua a crescer (os ids e as datas de atualização contam
    com isso), e um Date com argumentos é o de sempre.
-   Recebe: hoje — 'AAAA-MM-DD'.
+   Um teste que deixa a app aberta de um dia para o outro troca-o a meio:
+   app.Date = relogioFixo(…), e o repor devolve o de antes.
+   Recebe: hoje — 'AAAA-MM-DD' ou 'AAAA-MM-DDTHH:MM', no fuso do processo.
    Devolve: a classe Date do contexto; rebenta se o dia não tiver essa forma. */
-function relogioFixo(hoje) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(hoje))) throw new Error('arnes.js: o hoje é uma data AAAA-MM-DD, veio ' + hoje);
+export function relogioFixo(hoje) {
+  const m = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?$/.exec(String(hoje));
+  if (!m) throw new Error('arnes.js: o hoje é uma data AAAA-MM-DD, com ou sem THH:MM, veio ' + hoje);
   const Real = Date;
-  const desvio = new Real(hoje + 'T12:00:00').getTime() - Real.now();
+  const desvio = new Real(m[1] + 'T' + (m[2] || '12:00') + ':00').getTime() - Real.now();
   return class extends Real {
     constructor(...a) { if (a.length) super(...a); else super(Real.now() + desvio); }
     static now() { return Real.now() + desvio; }
@@ -197,8 +202,8 @@ function relogioFixo(hoje) {
    no #view lê-se depois (elementos), e o limpar e o repor esvaziam-no. Era
    um elemento novo a cada getElementById, e cada ficheiro que precisava de
    ler o ecrã remendava-o à sua maneira.
-   Recebe: opcoes (opcional) — {hoje: 'AAAA-MM-DD'} dá à app esse dia
-   (relogioFixo); sem ele, o relógio do sistema.
+   Recebe: opcoes (opcional) — {hoje: 'AAAA-MM-DD'} dá à app esse dia, com a
+   hora se a trouxer (relogioFixo); sem ele, o relógio do sistema.
    Devolve: o contexto (vm.createContext). */
 function contextoNovo(opcoes) {
   const porId = new Map();
