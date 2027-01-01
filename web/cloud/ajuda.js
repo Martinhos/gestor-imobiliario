@@ -1120,20 +1120,20 @@ function textosDoPedido(kind) {
 }
 
 /* O que se pode pedir sobre os dados pessoais (KAN-525): o nome e a explicação
-   de cada escolha, o que a app já faz sozinha (com o caminho, e a página das
+   de cada escolha, o que a app já faz sozinha (ja, o caminho em onde, e fim; a página das
    Definições onde está; '' não tem uma só), e a caixa do texto. */
 var AJ_DADOS = {
   copia: { nome: 'Uma cópia', sub: 'do que a app tem sobre ti',
-    ja: 'Podes guardar já uma cópia dos imóveis, dos contratos, das pessoas e dos movimentos, sem esperar por nós, em <b>Definições → Importar e cópias</b>.',
+    ja: 'Podes guardar já uma cópia dos imóveis, dos contratos, das pessoas e dos movimentos, sem esperar por nós, em ', onde: 'Definições → Importar e cópias', fim: '.',
     pagina: 'dados', ir: 'Ir para Importar e cópias', rotulo: 'Queres acrescentar alguma coisa?' },
   corrigir: { nome: 'Corrigir', sub: 'dados errados',
-    ja: 'O nome, o NIF e os contactos mudam-se já em <b>Definições → O meu perfil</b>, e cada registo na ficha dele. O email da conta só o muda a equipa: pede-o aqui.',
+    ja: 'O nome, o NIF e os contactos mudam-se já em ', onde: 'Definições → O meu perfil', fim: ', e cada registo na ficha dele. O email da conta só o muda a equipa: pede-o aqui.',
     pagina: '', rotulo: 'O que está errado e como deve ficar', exemplo: 'O meu email mudou para nome@exemplo.pt.', falta: 'Escreve o que está errado e como deve ficar.' },
   apagar: { nome: 'Apagar', sub: 'os meus dados',
-    ja: 'Podes apagar já a conta, com todos os dados, em <b>Definições → Segurança → Apagar a conta</b>. Não há volta atrás.',
+    ja: 'Podes apagar já a conta, com todos os dados, em ', onde: 'Definições → Segurança → Apagar a conta', fim: '. Não há volta atrás.',
     pagina: 'cloud', ir: 'Ir para Segurança', rotulo: 'Queres acrescentar alguma coisa?' },
   opor: { nome: 'Opor-me', sub: 'a um tratamento',
-    ja: 'Os emails e as notificações desligam-se já em <b>Definições → Comunicações</b>.',
+    ja: 'Os emails e as notificações desligam-se já em ', onde: 'Definições → Comunicações', fim: '.',
     pagina: 'comunicacoes', ir: 'Ir para Comunicações', rotulo: 'A que te opões, e porquê', exemplo: 'Não quero que guardem o registo de quem viu a minha conta.', falta: 'Escreve a que te opões.' },
 };
 
@@ -1162,9 +1162,9 @@ CW.dadosEscolher = function (k) {
     var on = o.getAttribute('data-d') === k;
     o.setAttribute('aria-checked', on ? 'true' : 'false'); o.classList.toggle('on', on);
   });
-  document.getElementById('tk_d_ja').innerHTML = '<div class="tk-junto">' + ic('info', 18) + '<div><p>' + d.ja + '</p>' +
-    (d.pagina ? '<button type="button" class="btn sm" data-toca="ecra" data-click="CW.dadosIr(\'' + d.pagina + '\')">' + d.ir + '</button>' : '') + '</div></div>';
-  document.getElementById('tk_d_txt').innerHTML = d.rotulo + (d.falta ? ' <span class="req">*</span>' : '');
+  document.getElementById('tk_d_ja').innerHTML = '<div class="tk-junto">' + ic('info', 18) + '<div><p>' + esc(d.ja) + '<b>' + esc(d.onde) + '</b>' + esc(d.fim) + '</p>' +
+    (d.pagina ? '<button type="button" class="btn sm" data-toca="ecra" data-click="CW.dadosIr(\'' + jsq(d.pagina) + '\')">' + esc(d.ir) + '</button>' : '') + '</div></div>';
+  document.getElementById('tk_d_txt').innerHTML = esc(d.rotulo) + (d.falta ? ' <span class="req">*</span>' : '');
   document.getElementById('tk_dt').placeholder = d.exemplo ? 'Ex: ' + d.exemplo : 'Opcional';
   document.getElementById('tk_d_campo').hidden = false;
   document.getElementById('tk_e').textContent = '';
