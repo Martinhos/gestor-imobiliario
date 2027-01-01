@@ -53,11 +53,12 @@
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
      das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
-  var ALTERADA = VERSION;
+  var ALTERADA = '2027-01-01';
   var ALTERADA_TERMOS = VERSION;
   /* o que mudou nessa data, numa frase, logo a seguir à data: vazia enquanto a
      última alteração é a própria versão (o que ela traz está na MUDA) */
-  var O_QUE_MUDOU = '';
+  var O_QUE_MUDOU = 'Mudou só o sítio da app onde se desligam as notificações do telemóvel, que passou a ser «Comunicações» (ponto 4). ' +
+    'O que fazemos com os teus dados não mudou.';
   var O_QUE_MUDOU_TERMOS = '';
 
   /* O começo de um documento: a data em que entrou em vigor e, se o texto
@@ -364,7 +365,7 @@
       '<b>Mandar-te notificações para o telemóvel</b> na app para Android, só se disseres que as queres: o pedido da ' +
       'equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta. Cada aviso leva só um ' +
       'título, uma frase curta e a ligação para a app, nunca dados dos teus imóveis, contratos ou inquilinos — ' +
-      'execução do contrato, a teu pedido. Desligas quando quiseres em Definições → Notificações, na app, ou nas ' +
+      'execução do contrato, a teu pedido. Desligas quando quiseres em Definições → Comunicações, na app, ou nas ' +
       'definições de notificações do Android: a ' +
       'app deixa então de registar esse telemóvel e apaga o identificador. Também deixam de chegar a esse telemóvel ' +
       'quando terminas a sessão nele. Por estas notificações, só te mandamos novidades ou promoções com o teu ' +

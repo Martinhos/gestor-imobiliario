@@ -48,7 +48,7 @@ export async function rotaSemNovidades(env, request, url) {
     : null;
   if (!u) {
     return pagina(404, 'Esta ligação já não serve',
-      '<p>Podes deixar de receber as novidades na app, em Definições → Novidades por email.</p><p><a href="/">Abrir a app</a></p>');
+      '<p>Podes deixar de receber as novidades na app, em Definições → Comunicações.</p><p><a href="/">Abrir a app</a></p>');
   }
   if (request.method === 'GET' && Number(u.novidades_email) !== 0) {
     return pagina(200, 'Deixar de receber as novidades',
@@ -59,6 +59,6 @@ export async function rotaSemNovidades(env, request, url) {
     await env.DB.prepare('UPDATE users SET novidades_email = 0, novidades_escolha_em = ? WHERE id = ?').bind(now(), u.id).run();
   }
   return pagina(200, 'Já não recebes as novidades',
-    '<p>Deixas de receber os emails com o que mudou na app. Se mudares de ideias, volta a ligá-los em Definições → Novidades por email.</p>' +
+    '<p>Deixas de receber os emails com o que mudou na app. Se mudares de ideias, volta a ligá-los em Definições → Comunicações.</p>' +
     '<p><a href="/">Abrir a app</a></p>');
 }

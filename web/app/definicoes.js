@@ -211,10 +211,11 @@ function vDefaults(){
    cima dela; a da nuvem esqueceu «IRS e dedução» e «Filtros comuns», e a
    página dos filtros comuns ficou sem porta nenhuma na app a sério.
    As secções são as do canvas de 2026-10 (M-Definicoes): Conta, Dinheiro e
-   IRS, App; e, desde 2026-12-31, as Comunicações (KAN-583), com o que a app
-   manda à pessoa: os emails e as notificações, tudo da nuvem. Secções seguidas com o mesmo título juntam-se numa só lista
+   IRS, App. Secções seguidas com o mesmo título juntam-se numa só lista
    (seccoesVisiveis): a «App» é a 'aplicacao', a 'ajuda' e o 'sobre', e os
-   ids ficam porque a nuvem pendura lá as linhas dela.
+   ids ficam porque a nuvem pendura lá as linhas dela. As 'comunicacoes' não
+   são uma secção da raiz: são as linhas da página «Comunicações»
+   (vComunicacoes, KAN-583).
    Uma linha é {sec, ordem, page, label, icon, sub, cracha, se} — abre a
    subpágina page (ou, com ir em vez de page, o separador onde a coisa vive);
    sub pode ser uma função, lida a cada pintura; cracha (opcional) é uma
@@ -228,7 +229,7 @@ function vDefaults(){
    primeira pintura do arranque (index.html), e até lá fica um traço. As
    categorias, as etiquetas e o IRS eram três linhas e três páginas; são uma
    só (vCats), como no canvas. */
-const DEF_SECCOES=[['conta','Conta'],['comunicacoes','Comunicações'],['dinheiro','Dinheiro e IRS'],['aplicacao','App'],['ajuda','App'],['sobre','App']];
+const DEF_SECCOES=[['conta','Conta'],['dinheiro','Dinheiro e IRS'],['aplicacao','App'],['ajuda','App'],['sobre','App']];
 /* O resumo da linha «Categorias, etiquetas e IRS»: as categorias de
    pagamento (as que vão ao Anexo F) e as etiquetas.
    Recebe: nada.
@@ -252,10 +253,12 @@ function resumoDosFiltros(){
   const fs=db.settings.filters||[];
   return fs.length?'«'+fs[0].name+'»'+(fs.length>1?' e mais '+(fs.length-1):''):'Um conjunto de escolhas, aplicado num toque';
 }
-/* A secção Conta é toda da nuvem (o cartão do perfil e a Segurança,
-   cloud/partilha.js): os Grupos viveram aqui, e desde 2026-10-22 são uma aba
+/* Da secção Conta, a base só tem a porta das Comunicações, que aparece quando
+   a nuvem pendura lá alguma coisa; o resto é da nuvem (o cartão do perfil e a
+   Segurança, cloud/partilha.js). Os Grupos viveram aqui, e desde 2026-10-22 são uma aba
    das Casas (navegacao.js:AREAS), com o crachá deles na aba e na gaveta. */
 const DEF_LINHAS=[
+  {sec:'conta',ordem:30,page:'comunicacoes',label:'Comunicações',icon:'carta',sub:'Emails e notificações',se:()=>linhasDaSeccao('comunicacoes').length>0},
   {sec:'dinheiro',ordem:10,page:'cats',label:'Categorias, etiquetas e IRS',icon:'tag',sub:resumoDasCategorias},
   {sec:'dinheiro',ordem:30,page:'defaults',label:'Valores por omissão',icon:'trend',sub:resumoDosValores},
   {sec:'dinheiro',ordem:40,page:'filtros',label:'Filtros comuns',icon:'filter',sub:resumoDosFiltros},
@@ -367,22 +370,35 @@ function temaEscolher(v){
   const b=document.getElementById('defTema_'+v);
   if(b)try{b.focus({preventScroll:true})}catch(e){}
 }
-/* A raiz das Definições (o canvas de 2026-10, M-Definicoes): Conta,
-   Comunicações, Dinheiro e IRS, App. Cada secção com o rótulo e as linhas numa lista com
-   divisórias; um cartão inteiro de uma linha {html} (o perfil, o Sobre, a app
-   no telemóvel) fica à parte, entre as listas. No fim, com sessão, «Terminar
+/* As linhas de uma secção desenhadas: as que são linhas numa lista com
+   divisórias, e um cartão inteiro de uma linha {html} (o perfil, o Sobre, a
+   app no telemóvel) à parte, entre as listas.
+   Recebe: linhas — de DEF_LINHAS, pela ordem (linhasDaSeccao).
+   Devolve: array de HTML (texto), vazio sem nada à vista. */
+function partesDasLinhas(linhas){
+  const partes=[];let lista=[];
+  const fecha=()=>{if(lista.length)partes.push(`<div class="card def-lista">${lista.join('')}</div>`);lista=[]};
+  linhas.forEach(l=>{
+    if(l.html){const h=l.html();if(h){fecha();partes.push(h)}return}
+    lista.push(l.linha?l.linha():linhaDaRaiz(l));
+  });
+  fecha();
+  return partes;
+}
+/* A página «Comunicações» (KAN-583): tudo o que a app manda à pessoa, os
+   emails que se desligam, os que chegam sempre e as notificações. As linhas
+   são da nuvem (avisos-email.js, novidades.js e push.js, na 'comunicacoes').
+   Recebe: nada.
+   Devolve: o HTML (texto) da subpágina, sem o Voltar. */
+function vComunicacoes(){return partesDasLinhas(linhasDaSeccao('comunicacoes')).join('')}
+/* A raiz das Definições (o canvas de 2026-10, M-Definicoes): Conta, Dinheiro
+   e IRS, App, cada secção com o rótulo e as linhas (partesDasLinhas). No fim, com sessão, «Terminar
    sessão». No computador as secções correm em duas colunas.
    Recebe: nada.
    Devolve: o HTML (texto). */
 function raizDasDefinicoes(){
   const secs=seccoesVisiveis().map(s=>{
-    const partes=[];let lista=[];
-    const fecha=()=>{if(lista.length)partes.push(`<div class="card def-lista">${lista.join('')}</div>`);lista=[]};
-    s.linhas.forEach(l=>{
-      if(l.html){const h=l.html();if(h){fecha();partes.push(h)}return}
-      lista.push(l.linha?l.linha():linhaDaRaiz(l));
-    });
-    fecha();
+    const partes=partesDasLinhas(s.linhas);
     return partes.length?`<section class="def-sec"><h2 class="def-sec-tit">${esc(s.titulo)}</h2>${partes.join('')}</section>`:'';
   }).join('');
   const sair=typeof window!=='undefined'&&window.CW&&CW.user&&typeof CW.logout==='function'
@@ -454,6 +470,7 @@ Object.assign(SUBPAGE,{
   tags:{label:'Categorias, etiquetas e IRS',sub:'Como arrumas os movimentos e em que coluna do Anexo F cai cada despesa'},
   defaults:{label:'Valores por omissão',sub:'Quando um contrato ou uma hipoteca não diz outra coisa'},
   dados:{label:'Importar e cópias',sub:'Os teus dados à mão: uma cópia, a folha de cálculo dos movimentos e as despesas do Splitwise'},
+  comunicacoes:{label:'Comunicações',sub:'O que a app te manda: emails e notificações'},
   calendario:{label:'Calendário do telemóvel',sub:'As tarefas, as visitas e os planeados no calendário do telemóvel, sempre atualizados'}});
 
 /* ---- o calendário do telemóvel (KAN-227) ----
@@ -759,6 +776,7 @@ function vSettings(){
   if(setPage==='filtros')return backRow+vFiltrosComuns();
   if(setPage==='dados')return backRow+vImport();
   if(setPage==='calendario')return backRow+vCalLigacao();
+  if(setPage==='comunicacoes')return backRow+vComunicacoes();
   return raizDasDefinicoes();
 }
 /* cada árvore serve um grupo de tipos: receitas (rendas, dívidas recebidas) ou pagamentos (despesas, prestações, dívidas pagas)

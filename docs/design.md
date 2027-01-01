@@ -6951,9 +6951,9 @@ no código, os nomes internos (`avt…`, `avisos…`) ficam.
 - «Agora não», ou fechá-la, não regista nada e não volta a perguntar sozinha.
 - «Ativar» pede a autorização do Android 13+ e só regista com as notificações
   ligadas (as da app e o canal).
-- Em Definições › Comunicações, a linha «Notificações» mostra o estado, e a
-  página dela liga ou desliga. Sem os valores do Firebase na APK, a janela não
-  aparece e a linha diz que a app deste telemóvel ainda não as tem.
+- Em Definições › Comunicações, o cartão «Notificações» mostra o estado e liga
+  ou desliga. Sem os valores do Firebase na APK, a janela não aparece e o
+  cartão diz que a app deste telemóvel ainda não as tem.
 
 **O estado diz a verdade** (KAN-527-13, APK 36.0).
 - «Ligadas» só depois de o servidor responder 2xx ao registo.
@@ -7423,9 +7423,9 @@ Grupos partilhados); se a casa voltar sem eles, a app avisa uma vez, para os
 confirmar na ficha (nucleo.js:avisarQuotasQueNaoVieram).
 
 ## As Definições
-A raiz é a do canvas de 2026-10 (M-Definicoes), com mais uma secção desde
-2026-12-31 (KAN-583): Conta, Comunicações, Dinheiro e IRS, App, cada uma com o rótulo e as linhas numa lista com
-divisórias (estilos.css:.def-lista). Cada linha é um botão com o ícone num
+A raiz é a do canvas de 2026-10 (M-Definicoes): Conta, Dinheiro e IRS, App,
+cada uma com o rótulo e as linhas numa lista com divisórias
+(estilos.css:.def-lista). Cada linha é um botão com o ícone num
 quadrado de 36, o título, o resumo e a seta (definicoes.js:linhaDaRaiz); no
 computador as secções correm em duas colunas (estilos.css:.def-raiz). No
 fim, com sessão, «Terminar sessão». A raiz é uma só, declarada como dados: a
@@ -7435,9 +7435,10 @@ página de ninguém (definicoes.js:linhaDefinicoes). Secções seguidas com o
 mesmo título juntam-se numa lista só (definicoes.js:seccoesVisiveis): a «App»
 é a 'aplicacao', a 'ajuda' e o 'sobre', e os ids 'conta', 'ajuda' e 'sobre'
 ficam, porque a nuvem pendura lá as linhas dela (cloud/partilha.js,
-cloud/novidades.js). A secção Conta é toda da nuvem — o cartão do perfil e a
-Segurança (partilha.js:cartaoDoPerfil, partilha.js:vCloud) —, e a
-Comunicações também; sem a nuvem ficam vazias e somem.
+cloud/novidades.js). A secção Conta é da nuvem — o cartão do perfil e a
+Segurança (partilha.js:cartaoDoPerfil, partilha.js:vCloud) —, e da base só tem
+a porta das Comunicações, que aparece quando a página tem alguma coisa; sem a
+nuvem fica vazia e some.
 
 Uma linha diz a secção, a ordem, o rótulo, o ícone e o resumo (que pode ser
 uma função, lida a cada pintura), e mais: page, a subpágina que abre, ou ir,
@@ -7462,20 +7463,23 @@ título leva à página do Tema (definicoes.js:vTema), que explica o que fazer
 quando o browser não passa a preferência do sistema e continua a gravar pelo
 tema.js:setTheme.
 
-A secção «Comunicações» junta o que a app manda à pessoa: os dois emails que
-se desligam, com o envelope (o ícone carta), as «Notificações», com o sino, e
-uma nota com os emails que chegam sempre (novidades.js:notaDosEmails). O que
-não é uma mensagem para a pessoa fica onde estava: o calendário do telemóvel na
-Conta, o «Ajudar a melhorar» na App.
+A linha «Comunicações», na Conta, abre uma página (definicoes.js:vComunicacoes,
+KAN-583) com o que a app manda à pessoa: os dois emails que se desligam, com o
+envelope (o ícone carta), uma nota com os emails que chegam sempre
+(novidades.js:notaDosEmails) e o cartão das «Notificações». Não é uma secção da
+raiz (decisão do Martinho, 2027-01-01). As linhas pendura-as a nuvem na
+'comunicacoes', como numa secção, e desenham-se com a mesma função da raiz
+(definicoes.js:partesDasLinhas). O que não é uma mensagem para a pessoa fica
+onde estava: o calendário do telemóvel na Conta, o «Ajudar a melhorar» na App.
 
 A primeira linha são os «Avisos por email»
 (avisos-email.js:aveLinhaDasDefinicoes, estilos.css:.ave-def): o interruptor
 do email diário dos planeados em atraso, só com sessão e com os Planeados
 ligados. Como o «Ajudar a melhorar», a linha inteira é o botão (role="switch"),
 o estado diz-se em palavras e, ligado, na cor da frente; lê a escolha do
-servidor quando a raiz se pinta e grava ao tocar, com um aviso a dizer o que
+servidor quando a página se pinta e grava ao tocar, com um aviso a dizer o que
 ficou. As duas ligações do email chegam pelo endereço
-(avisos-email.js:aveApanharDoEndereco): /?avisos abre a raiz com a linha em
+(avisos-email.js:aveApanharDoEndereco): /?avisos abre a página com a linha em
 foco e /?planeados abre os Planeados; sem sessão o destino espera pela entrada
 (avisos-email.js:aveTentarDestino), e a chave sai do endereço. Logo a seguir vêm
 as «Novidades por email» (novidades.js:nveLinhaDasDefinicoes, KAN-581), com o
@@ -7483,11 +7487,10 @@ mesmo desenho e as mesmas regras, para qualquer conta. Nascem ligadas, e é o
 único sítio da app onde se escolhem: nem o criar conta nem o ecrã dos Termos
 falam delas.
 
-As «Notificações» são uma linha que abre uma página (push.js:avtCartao), e não
-um interruptor: ativá-las pede a autorização do Android, e o que chega e a
-ligação à Política têm de estar ao lado do botão. A linha diz o estado
-(push.js:avtFrase) e aparece em todo o lado: fora da app para Android diz «Só na
-app para Android», e a página como as ter.
+As «Notificações» são um cartão (push.js:avtCartao), e não um interruptor:
+ativá-las pede a autorização do Android, e o que chega e a ligação à Política
+têm de estar ao lado do botão. Aparece em todo o lado: fora da app para Android
+diz «Só na app para Android» e como as ter.
 
 A cabeça das subpáginas é o backRow, e não é um texto fixo: é um getter do
 window (definicoes.js:cabecaDaSubpagina), lido na hora por todas as
