@@ -257,7 +257,8 @@ export async function rotasEstado(c) {
     /* os serviços desligados desta conta, lidos UMA vez por pedido (com o
        fecho dos que os requerem): decidem o que fica de fora mais abaixo.
        Uma conta sem linhas em user_services dá [] e recebe tudo como sempre. */
-    const desligados = await servicosDesligados(env, me.id);
+    // a cópia dos dados que a equipa envia (lib/copia-dos-dados.js) leva também o que é de um serviço desligado
+    const desligados = c.tudo ? [] : await servicosDesligados(env, me.id);
     const kindsOff = kindsDesligados(desligados);
     const userKindsOff = userKindsDesligados(desligados);
     const semCasas = casaDesligada(desligados);

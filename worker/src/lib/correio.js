@@ -809,6 +809,38 @@ export async function emailPedidoVerConta(env, para, id, assunto, motivo) {
   return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
+/* A cópia dos dados que a pessoa pediu está pronta (KAN-523). O email não a
+   leva nem tem uma ligação para ela: o botão abre o pedido na app, e a cópia
+   só se descarrega lá, com a sessão iniciada.
+   Recebe: env — o ambiente do worker (dá o endereço da app); id — o id do
+   pedido; ate — o último dia em que se descarrega, 'dd/mm/aaaa'.
+   Devolve: { assunto, html, texto } — o email pronto a enviar. */
+export function cartaCopiaPronta(env, id, ate) {
+  const titulo = 'A cópia dos teus dados está pronta';
+  const num = numeroPedido(id);
+  const ligacao = enderecoDaApp(env) + '/?pedido=' + encodeURIComponent(String(id || ''));
+  const onde = 'Descarrega-a na app, no teu pedido, em Definições → Ajuda e sugestões, até ' + ate + '. Depois disso apaga-se, e podes pedir outra.';
+  const seguro = 'Só tu a podes abrir, com a sessão iniciada na tua conta. Por isso não vai neste email.';
+  const oAssunto = titulo + ' ' + num;
+  return {
+    assunto: oAssunto,
+    texto: textoDoEmail([titulo, num, onde, seguro, 'Ver o pedido: ' + ligacao, RODAPE_PEDIDO]),
+    html: molde({
+      assunto: oAssunto, titulo,
+      blocos: [paragrafo(escaparHtml(num), 'sub num'), paragrafo(escaparHtml(onde)), paragrafo(escaparHtml(seguro)), botao(ligacao, 'Ver o pedido')],
+      rodape: RODAPE_PEDIDO,
+    }),
+  };
+}
+
+// A cartaCopiaPronta, enviada do support@.
+// Recebe: env; para — o email da pessoa; id — o pedido; ate — 'dd/mm/aaaa'.
+// Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
+export async function emailCopiaPronta(env, para, id, ate) {
+  const c = cartaCopiaPronta(env, id, ate);
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
+}
+
 /* A conta foi apagada pela equipa, a pedido da pessoa (KAN-525): é a resposta
    ao pedido, que saiu com a conta. Não leva o número nem o que ela escreveu.
    Recebe: nada.

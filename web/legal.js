@@ -123,7 +123,7 @@
       'Podes juntar capturas de ecrã aos pedidos de ajuda e continuar a conversa num pedido. Ficam guardadas com o pedido ' +
       'enquanto a tua conta existir, e a nossa equipa vê-as para te responder.',
       'Podes pedir uma cópia, a correção ou o apagamento dos teus dados, ou opor-te a um tratamento, num pedido «Os meus dados», na ' +
-      'Ajuda. Respondemos no prazo de um mês.',
+      'Ajuda. Respondemos no prazo de um mês. A cópia que te enviarmos fica no pedido durante 7 dias, só para ti.',
       'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
     ] },
   ];
@@ -313,7 +313,9 @@
       'os teus dados pessoais, guardamos também o direito que escolheste e a data-limite da resposta.',
     quem: 'escreveste, com as mensagens e as capturas de ecrã que juntaste, e os erros que a app nos comunicou;',
     prazo: 'Os pedidos de ajuda ficam, com as mensagens, as nossas respostas e as capturas de ecrã, enquanto a conta existir, e ' +
-      'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois.',
+      'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois. ' +
+      'Se nos pedires uma cópia dos teus dados, o ficheiro fica no teu pedido, só para ti, durante <b>7 dias</b>: depois deixa de se ' +
+      'poder descarregar e apaga-se até ao dia seguinte, ou logo que apagues a conta. As cópias de segurança não o levam.',
   };
 
   /* O que a política não dizia, ou dizia mal, sobre o que a app já fazia antes

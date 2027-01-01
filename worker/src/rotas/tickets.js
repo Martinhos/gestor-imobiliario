@@ -6,6 +6,7 @@ import { guardarCaptura, capturasDoCorpo, opsDePrender, capturasDosPedidos, capt
 import { respostaDoAnexo } from './kanban.js';
 import { auditar } from '../lib/auditoria.js';
 import { direitoDe, criarPedidoDeDados, diaDoPrazo } from '../lib/pedidos-de-dados.js';
+import { copiaParaDescarregar } from '../lib/copia-dos-dados.js';
 
 // até quantos dias depois de concluído a pessoa pode dizer que um pedido não ficou resolvido
 export const DIAS_PARA_REABRIR = 30;
@@ -80,6 +81,19 @@ export async function rotasTickets(c) {
   if (path === '/api/tickets/dados' && method === 'POST') {
     return pedirDados(c);
   }
+  /* a cópia dos dados que a equipa enviou (KAN-523): só com a sessão da dona
+     da conta, e nunca na vista só de leitura, onde quem lê é da equipa */
+  if (seg[1] === 'tickets' && seg.length === 4 && seg[2] === 'copias' && method === 'GET') {
+    if (me.leitura || env.LEITURA_VISTA) return err(403, 'A cópia dos dados só se descarrega com a sessão da própria pessoa.');
+    const a = badId(seg[3]) ? null : await copiaParaDescarregar(env, me.id, seg[3], now());
+    if (!a) return err(404, 'Esta cópia já não está disponível. Se ainda precisas dela, pede outra.');
+    return new Response(a.corpo, {
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff',
+        'Content-Disposition': 'attachment; filename="gestor-imobiliario-' + diaDoPrazo(a.at) + '.json"',
+      },
+    });
+  }
 
   // ---- as capturas de ecrã: enviar, abrir e largar antes de enviar o texto ----
   if (path === '/api/tickets/capturas' && method === 'PUT') {
@@ -147,7 +161,8 @@ async function pedirDados({ env, request, ctx, me }) {
 /* Os pedidos de uma conta, como a app os lê: os 50 mais recentes, cada um com
    o estado que a pessoa vê, a conversa e até quando o pode reabrir. Só os que
    a pessoa contou, não os erros que a app registou por ela. Um pedido sobre os
-   dados pessoais traz dados: { direito, prazo ('AAAA-MM-DD'), prorrogado }.
+   dados pessoais traz dados: { direito, prazo ('AAAA-MM-DD'), prorrogado,
+   copia (a que se pode descarregar: { id, ate ('AAAA-MM-DD') }, ou null) }.
    Recebe: env; uid — a conta.
    Devolve: promessa de { tickets, marca } (marcaDeLinhas). */
 async function pedidosDaPessoa(env, uid) {
@@ -168,10 +183,17 @@ async function pedidosDaPessoa(env, uid) {
 
 /* O que os pedidos sobre os dados pessoais de uma conta têm a mais.
    Recebe: env; uid — a conta.
-   Devolve: promessa de { <id do pedido>: { direito, prazo, prorrogado } }. */
+   Devolve: promessa de { <id do pedido>: { direito, prazo, prorrogado, copia } }. */
 async function dadosDaConta(env, uid) {
-  const rows = (await env.DB.prepare('SELECT * FROM pedidos_de_dados WHERE user_id = ?').bind(uid).all()).results || [];
-  return Object.fromEntries(rows.map((p) => [p.ticket_id, { direito: p.direito, prazo: diaDoPrazo(p.prazo_at), prorrogado: p.prorrogado_at != null }]));
+  const rows = (await env.DB.prepare(
+    `SELECT p.*, c.id AS copia, c.expira_at FROM pedidos_de_dados p
+       LEFT JOIN copias_de_dados c ON c.ticket_id = p.ticket_id AND c.user_id = p.user_id AND c.expira_at > ?
+      WHERE p.user_id = ?`
+  ).bind(now(), uid).all()).results || [];
+  return Object.fromEntries(rows.map((p) => [p.ticket_id, {
+    direito: p.direito, prazo: diaDoPrazo(p.prazo_at), prorrogado: p.prorrogado_at != null,
+    copia: p.copia ? { id: p.copia, ate: diaDoPrazo(p.expira_at) } : null,
+  }]));
 }
 
 /* Até quando a pessoa pode dizer que um pedido concluído não ficou resolvido:

@@ -320,6 +320,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
 - 2027-01-01 · Os registos do servidor voltaram (KAN-484)
 - 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
+- 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
 - 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
 - 2027-01-01 · A referência dos ecrãs é um commit, e não imagens no repositório (KAN-490)
 - 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
@@ -7812,3 +7813,9 @@ Um cargo que não recebia o contrato inteiro refazia a renda planeada com o que 
 ## 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
 
 A lei obriga a responder no prazo, mesmo que a resposta seja que não. Por isso não há «Recusar», e não se conclui sem uma resposta escrita. O suporte vê e responde; enviar a cópia e apagar a conta são só do master e do admin (decisão do Martinho).
+
+## 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
+
+- A equipa precisa de a enviar sem abrir a app da pessoa, e a da app só existe no aparelho.
+- Duas versões da mesma coisa divergem caladas. `testes/exportar-da-equipa.test.js` monta uma conta com um pouco de tudo e compara as duas depois de repostas: um campo novo no `rebuildDb` que a do servidor não leve falha lá.
+- O ficheiro vive no R2, fora da base e das salvaguardas dela, e só a rota da própria pessoa o lê.

@@ -1271,6 +1271,11 @@ function blocoDosDados(p, s, passo) {
     botoes = '<button type="button" class="btn primary"' + comAcao('agir', [p.id, 'atribuir']) + '>Tomar para mim</button>';
   } else if (passo === 'responder') {
     proximo = 'Próximo passo: tratar do que a pessoa pede, responder-lhe e concluir.';
+    if (s.copiaAte) proximo = 'A cópia está no pedido da pessoa, que a pode descarregar até ' + esc(s.copiaAte.split('-').reverse().join('/')) + '. Próximo passo: concluir o pedido, com a resposta que faltar.';
+    if (s.direito === 'copia') {
+      if (!s.tratar) proximo += s.copiaAte ? '' : ' Enviar a cópia é só do master e do admin: deixa-lhes uma nota interna.';
+      else botoes += botao('enviarCopia', s.copiaAte ? 'Enviar outra cópia' : 'Enviar a cópia', s.copiaAte ? '' : 'primary');
+    }
     if (s.direito === 'apagar') {
       proximo += s.tratar ? ' Ao apagares a conta, este pedido sai com ela, e a pessoa recebe um email a dizê-lo.' : ' Apagar a conta é só do master e do admin: deixa-lhes uma nota interna.';
       if (s.tratar) botoes += botao('apagarContaDoPedido', 'Apagar a conta', 'texto-perigo');
@@ -1294,6 +1299,16 @@ function prorrogarPedido(id) {
     return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/prorrogar', { motivo: v.motivo })
       .then(function () { avisar('Prazo prorrogado. A pessoa foi avisada.'); verPedido(id); });
   }, { texto: 'O prazo passa a três meses a contar do dia do pedido. Só se faz uma vez, e só num pedido complexo. A pessoa recebe a data nova e o motivo na app e por email.', botao: 'Prorrogar' });
+}
+/* «Enviar a cópia»: o servidor faz a cópia dos dados e deixa-a no pedido da
+   pessoa (KAN-523). Daqui nunca se abre.
+   Recebe: id — o pedido.
+   Devolve: nada — abre a janela. */
+function enviarCopia(id) {
+  formulario('Enviar a cópia dos dados', [CAMPO_MOTIVO], function (v) {
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/copia', { motivo: v.motivo })
+      .then(function () { avisar('Cópia enviada. A pessoa foi avisada.'); verPedido(id); });
+  }, { texto: 'A cópia fica neste pedido, na app da pessoa, durante 7 dias. Só ela a descarrega, com a sessão iniciada: a equipa não a vê. Um email avisa-a, sem a cópia.', botao: 'Enviar' });
 }
 /* «Apagar a conta», num pedido para apagar os dados: a mesma janela da ficha,
    com o email exato e o motivo. O pedido sai com a conta: volta-se à lista.
@@ -1826,6 +1841,10 @@ function verPessoa(id) {
       lado = (q.apagada
         ? '<section class="card card-pad"><h2 class="card-tit">Ações</h2><p class="sub">A conta foi apagada: já não há onde mexer.</p></section>'
         : cartaoAcoes(q)) + '<div id="pessoaRasto"></div>';
+    } else if (!q.apagada && !q.suspensa && !q.emailConfirmado) {
+      // o suporte só tem esta: as outras são do master (KAN-523)
+      lado = '<section class="card card-pad acoes-cartao"><h2 class="card-tit">Ações</h2><p class="sub">Pede um motivo e fica no rasto com o teu nome.</p>' +
+        '<button type="button" class="btn lista"' + comAcao('acaoConta', [q.id, 'reenviar-confirmacao']) + '>Reenviar a confirmação do email</button></section>';
     }
 
     el('conteudo').innerHTML = topo + cab +
@@ -2015,6 +2034,7 @@ function cartaoAcoes(q) {
     '<p class="sub">Cada ação pede um motivo e fica no rasto com o teu nome.</p>' +
     b('sessoes', 'Terminar sessões em todos os aparelhos') +
     b('limpar-limites', 'Limpar travões de tentativas', '', travoes ? ' <span class="n sub">' + travoes + '</span>' : '') +
+    (q.emailConfirmado || q.suspensa ? '' : b('reenviar-confirmacao', 'Reenviar a confirmação do email')) +
     b('email', 'Mudar email') +
     b('password', 'Definir palavra-passe nova') +
     (String(q.entrada || '').indexOf('google') > -1 ? b('desligar-google', 'Desligar o Google') : '') +
@@ -2030,6 +2050,8 @@ var nomeDe = function (q) { return '<b>' + esc(q.nome || q.email || 'A pessoa') 
    vai acontecer (com o nome da pessoa), o botão (vermelho cheio quando
    pesa) e, quando a ação o pede, o campo do valor. */
 var ACOES_CONTA = {
+  'reenviar-confirmacao': { titulo: 'Reenviar a confirmação do email', botao: 'Reenviar',
+    texto: function (q) { return nomeDe(q) + ' recebe outra ligação para confirmar ' + (q.email ? '<b>' + esc(q.email) + '</b>' : 'o email') + '. São até 3 por hora, contando os que a pessoa pede na app.'; } },
   sessoes: { titulo: 'Terminar sessões em todos os aparelhos', botao: 'Terminar sessões',
     texto: function (q) { return nomeDe(q) + ' tem de voltar a entrar em todos os aparelhos. Os dados ficam como estão.'; } },
   'limpar-limites': { titulo: 'Limpar travões de tentativas', botao: 'Limpar travões',
@@ -2060,7 +2082,8 @@ var ACOES_CONTA = {
     } },
 };
 
-/* Abre a janela de uma ação de master sobre a conta: o que vai acontecer,
+/* Abre a janela de uma ação sobre a conta (do master, menos reenviar a
+   confirmação, que é também do suporte): o que vai acontecer,
    o valor quando a ação o pede (o email novo; a palavra-passe num campo de
    palavra-passe; apagar pede o email exato como confirmação) e o motivo —
    sem motivo não acontece nada.
@@ -3293,7 +3316,7 @@ var ACOES_RASTO = {
   'CW.guiaAbrir': 'Abrir o «Como se faz»', 'CW.guiaFechar': 'Fechar o «Como se faz»', 'CW.guiaAnterior': 'Anterior',
   'CW.guiaSeguinte': 'Seguinte', 'CW.passosFora': 'Dispensar os primeiros passos', 'CW.novToggle': 'Abrir ou fechar uma novidade',
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
-  'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.dadosEscolher': 'Escolher o que pedir sobre os dados', 'CW.dadosEnviar': 'Enviar (os meus dados)', 'CW.dadosIr': 'Ir fazer já, num pedido sobre os dados', 'CW.sendTicket': 'Enviar',
+  'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.dadosEscolher': 'Escolher o que pedir sobre os dados', 'CW.dadosEnviar': 'Enviar (os meus dados)', 'CW.copiaDescarregar': 'Descarregar a cópia dos meus dados', 'CW.dadosIr': 'Ir fazer já, num pedido sobre os dados', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
   'CW.pedidoResponder': 'Responder, ou Não ficou resolvido', 'CW.pedidoEnviarMensagem': 'Enviar (mensagem num pedido)',
   'CW.capturaEscolher': 'Adicionar captura', 'CW.capturasEscolhidas': 'Escolher as capturas de um pedido', 'CW.capturaRemover': 'Remover uma captura', 'CW.capturaVer': 'Ver uma captura de um pedido',
@@ -4265,6 +4288,7 @@ var ACOES = {
   verLista: function (d) { verLista(d.arg, d.arg2, '', donoAtual()); },
   filtrarDono: function (d) { verLista(d.arg, estado, '', d.arg2); },
   prorrogarPedido: function (d) { prorrogarPedido(d.arg); },
+  enviarCopia: function (d) { enviarCopia(d.arg); },
   apagarContaDoPedido: function (d) { apagarContaDoPedido(d.arg); },
   procurarLista: function (d, alvo) { verLista(d.arg, estado, alvo.value, donoAtual()); },
   verPedido: function (d) { verPedido(d.arg); },

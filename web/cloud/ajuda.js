@@ -127,7 +127,7 @@ function corpoDoPedidoAjuda(x) {
   return '<div class="aj-ler">' +
     cabecaDoPedidoAjuda(x) +
     '<p class="aj-ler-tit">' + esc(x.subject) + '</p>' +
-    (azEspera ? az : '') +
+    (azEspera ? az : '') + blocoDaCopia(x) +
     '<div class="aj-ler-bloco"><div class="flabel">' + textosDoPedido(x.kind).rotulo + '</div>' +
       '<p class="aj-ler-texto">' + esc(x.body || '') + '</p>' + capturasNaFicha(x.capturas) + '</div>' +
     '<div class="aj-ler-bloco"><div class="flabel">' + (conversa ? 'Conversa' : rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
@@ -151,6 +151,27 @@ function corpoDoPedidoAjuda(x) {
     (azEspera ? '' : az) +
     '</div>';
 }
+
+/* A cópia dos dados que a equipa enviou neste pedido (KAN-523), enquanto se
+   pode descarregar.
+   Recebe: x — o pedido, como vem da API.
+   Devolve: o HTML, ou '' sem nenhuma. */
+function blocoDaCopia(x) {
+  var c = x.dados && x.dados.copia;
+  return c ? '<div class="aj-copia"><div class="flabel">A cópia dos teus dados</div>' +
+    '<p class="aj-ler-texto">Tem os imóveis, os contratos, as pessoas, os movimentos e as definições. Podes descarregá-la até ' + dPT(c.ate) + '; depois apaga-se.</p>' +
+    '<button type="button" class="btn primary" data-toca="dados" data-click="CW.copiaDescarregar(\'' + jsq(c.id) + '\')">' + ic('down', 16) + 'Descarregar</button></div>' : '';
+}
+
+/* Descarrega a cópia dos dados de um pedido, com a sessão de quem a pediu.
+   Recebe: id — a cópia.
+   Devolve: nada — entrega o ficheiro (copias.js:entregarCopia), ou avisa. */
+CW.copiaDescarregar = function (id) {
+  if (soLeituraSemFicheiro()) return;
+  api('GET', '/api/tickets/copias/' + encodeURIComponent(id))
+    .then(entregarCopia)
+    .catch(function (e) { toast((e && e.message) || 'Não foi possível descarregar a cópia.'); loadTickets(); });
+};
 
 /* Um pedido concluído que a pessoa ainda pode reabrir: até à hora que o
    servidor mandou (rotas/tickets.js:reabrirAte), que volta a conferir.

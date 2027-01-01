@@ -590,7 +590,7 @@ button.lado-erro{min-height:44px;justify-content:center}
 .pd-decisao{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
 .pd-decisao p{flex:1 1 260px;display:flex;flex-direction:column;gap:2px}
 .pd-decisao-tit{font-weight:600}
-.pd-decisao-botoes{display:flex;gap:8px}
+.pd-decisao-botoes{display:flex;flex-wrap:wrap;gap:8px}
 .pd-decisao-botoes .btn{flex:0 0 auto}
 .pd-faixa{display:flex;width:100%;min-height:44px;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--danger);border-radius:12px;background:var(--card);color:var(--danger);font:inherit;font-weight:600;text-align:left;cursor:pointer}
 .pd-conta{display:grid;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:12px}

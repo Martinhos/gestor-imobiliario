@@ -9567,6 +9567,9 @@ quando há uma página só, um botão que leva lá. A caixa do texto é obrigat�
 «Corrigir» e «Opor-me», e opcional nas outras. O pedido diz «Respondemos-te
 até…», com o dia.
 
+A cópia que a equipa envia (KAN-523) aparece no cimo do pedido, com «Descarregar»
+e o dia até quando se pode. Passados os 7 dias, o bloco sai.
+
 A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
 por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de
 ajuda de uma pessoa por concluir, de uma conta nem apagada nem suspensa

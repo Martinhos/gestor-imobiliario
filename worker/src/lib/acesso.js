@@ -38,6 +38,7 @@ import { apagarAparelhosDaConta } from './push.js';
 import { fecharVistasDaContaComRasto } from './sessao-leitura.js';
 import { apagarCapturasDoR2, apagarCapturasDaConta } from './anexos-pedidos.js';
 import { apagarPedidosDeDados } from './pedidos-de-dados.js';
+import { apagarCopiasDoR2, apagarCopiasDaConta } from './copia-dos-dados.js';
 
 /* A condição que tira de uma consulta por grupo quem saiu da casa: com gh a
    linha de shared_group_houses e m a de shared_group_members. É a mesma em
@@ -1376,6 +1377,7 @@ async function purgarConta(env, uid) {
       ...apagarPedidosDaConta(env, uid),
       // e as capturas de ecrã deles (KAN-533)
       apagarCapturasDaConta(env, uid),
+      apagarCopiasDaConta(env, uid),
       // lápide: a identidade some, as referências ficam legíveis
       env.DB.prepare(
         `UPDATE users SET name = 'Conta apagada', email = 'apagado-' || id || '@invalido.local',
@@ -1396,8 +1398,9 @@ async function purgarConta(env, uid) {
     await apagarDoR2(env, anexos.flatMap((id) => [id, 'tn/' + id]));
     await apagarFotosDaConta(env, uid);   // e a foto de perfil (KAN-565)
     await apagarCapturasDoR2(env, uid);   // e as capturas dos pedidos de ajuda (KAN-533)
+    await apagarCopiasDoR2(env, uid);     // e a cópia dos dados que se lhe enviou (KAN-523)
     await env.DB.batch(stmts);
     /* outra vez, já com a conta apagada: uma foto que subia nesse instante podia
        ter ficado entre as duas linhas de cima, sem nada que a apagasse depois */
-    try { await apagarFotosDaConta(env, uid); await apagarCapturasDoR2(env, uid); } catch (e) { console.error('a última limpeza das imagens da conta apagada falhou'); }
+    try { await apagarFotosDaConta(env, uid); await apagarCapturasDoR2(env, uid); await apagarCopiasDoR2(env, uid); } catch (e) { console.error('a última limpeza das imagens da conta apagada falhou'); }
 }

@@ -22,7 +22,16 @@ function cabecalhoDaCopia(){return {feitaEm:new Date().toISOString()}}
 function driveSave(){
   if(soLeituraSemFicheiro())return;
   const base=Object.assign({},db);delete base.copia;
-  const json=JSON.stringify(Object.assign({copia:cabecalhoDaCopia()},base),null,2);
+  entregarCopia(Object.assign({copia:cabecalhoDaCopia()},base));
+}
+/* Entrega uma cópia a quem a pediu, no seletor de ficheiros do Android ou, no
+   browser, descarregada: a deste aparelho (driveSave) e a que a equipa enviou
+   num pedido (cloud/ajuda.js:CW.copiaDescarregar).
+   Recebe: copia — o objeto, com o cabeçalho.
+   Devolve: nada. */
+function entregarCopia(copia){
+  if(soLeituraSemFicheiro())return;
+  const json=JSON.stringify(copia,null,2);
   if(window.Android&&window.Android.saveAs){window.Android.saveAs(bkName(),'application/json',b64(json));return toast('Escolhe onde guardar.')}
   download(bkName(),'application/json',json);
 }

@@ -1379,3 +1379,10 @@ pessoa, ver `web/app/planeados.js:recCargoPorSaber`.
 Os testes de propriedades (`testes/lib/geradores.js`) imprimem a semente do caso que falhou:
 `SEMENTE=2:1 node --test testes/propriedades-fusao.test.js` corre só esse. `SEMENTE_BASE=nova` dá casos novos e
 `CASOS=3000` corre mais.
+
+## Um módulo do lib/acesso.js que precisa do rotas/estado.js
+
+O `rotas/estado.js` importa o `lib/acesso.js`. Um módulo que o `acesso.js` use e que importe o `estado.js` fecha o
+círculo, e rebenta com «Cannot access … before initialization» só em alguns pontos de entrada. Um `import()` dentro da
+função também não serve: `testes/correcao-estrutura.test.js` proíbe ciclos, mesmo dinâmicos. Quem chama passa a função
+(`lib/copia-dos-dados.js:copiaDaConta`, o `lerEstado`).

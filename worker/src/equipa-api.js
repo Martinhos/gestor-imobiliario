@@ -36,6 +36,8 @@ import { respostaDoAnexo } from './rotas/kanban.js';
 import { trocarCampos, camposPorTrocar, fraseDosCampos, primeiroNome, versaoDaApp } from './lib/respostas-tipo.js';
 import { vezDoPedido, ordenarCaixa } from './lib/caixa-pedidos.js';
 import { dadosDoPedido, avisoDoPrazo, diaDoPrazo, prazoDoPedido, prorrogar, prazosAAcabar } from './lib/pedidos-de-dados.js';
+import { guardarCopia, largarCopia } from './lib/copia-dos-dados.js';
+import { rotasEstado } from './rotas/estado.js';
 import { MAX_JUNTOS, numeroDoCartao, grupoDoPedido, pedidoPeloComeco, juntarAoPedido, juntarAoCartao, separar, enviarATodos } from './lib/pedidos-juntos.js';
 
 /* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
@@ -394,6 +396,18 @@ async function servicosDaConta(env, userId, desligados) {
    obrigatório: daqui a seis meses, "porquê?" é a única pergunta que
    interessa, e ninguém se lembra. */
 const ACOES_DE_CONTA = {
+  /* Reenviar a confirmação do email (KAN-523): a mesma ligação e o mesmo
+     travão de quando é a pessoa a pedi-la (rotas/conta.js, verif:). É a única
+     que também é do suporte: só vai para o endereço que a conta já tem. */
+  async 'reenviar-confirmacao'(env, u, _valor, origem) {
+    if (u.email_verified_at != null) throw new Error('O email já está confirmado.');
+    if (u.suspended_at) throw new Error('A conta está suspensa: reativa-a primeiro.');
+    if (!(await rateLimit(env, 'verif:' + u.id, 3, 3600))) throw new Error('Já foram 3 emails nesta hora, contando os que a pessoa pediu. Espera um pouco.');
+    const { pedirConfirmacao } = await import('./rotas/auth.js');
+    const r = await pedirConfirmacao(env, { id: u.id, email: u.email, name: u.name }, origem);
+    if (!r.enviado && env.RESEND_API_KEY) throw new Error('O email não saiu. Tenta daqui a pouco.');
+    return r.enviado ? 'email de confirmação reenviado' : 'ligação de confirmação criada, mas este ambiente não envia emails';
+  },
   // terminar as sessões todas: conta comprometida, telemóvel perdido
   async sessoes(env, u) {
     await env.DB.prepare('UPDATE users SET sess_epoch = COALESCE(sess_epoch, 0) + 1 WHERE id = ?')
@@ -517,13 +531,16 @@ async function pedidoDeDadosAberto(env, eu, cats, id) {
    Recebe: env; eu — a sessão de equipa; t — o pedido.
    Devolve: promessa de { direito, prazo ('AAAA-MM-DD'), aviso, dias
    (avisoDoPrazo), prorrogado, podeProrrogar, tratar (se envia a cópia e
-   apaga a conta) }, ou null. */
+   apaga a conta), copiaAte (até quando a pessoa descarrega a que se lhe
+   enviou, 'AAAA-MM-DD', ou null) }, ou null. Nunca o id da cópia. */
 async function dadosParaAEquipa(env, eu, t) {
   const p = await dadosDoPedido(env, t.id), agora = now();
   if (!p) return null;
+  const c = await env.DB.prepare('SELECT expira_at FROM copias_de_dados WHERE ticket_id = ? AND expira_at > ?').bind(t.id, agora).first();
   return Object.assign({
     direito: p.direito, prazo: diaDoPrazo(p.prazo_at), prorrogado: p.prorrogado_at != null,
     podeProrrogar: p.prorrogado_at == null && agora <= p.prazo_at, tratar: podeNosDados(eu.papeis || eu.papel, 'tratar'),
+    copiaAte: c ? diaDoPrazo(c.expira_at) : null,
   }, avisoDoPrazo(p.prazo_at, agora));
 }
 
@@ -971,6 +988,52 @@ export async function rotasEquipaApi(c) {
     return json({ ok: true });
   }
 
+  /* ---- enviar a cópia dos dados a quem a pediu (KAN-523) ----
+     Só o master e o admin, só num pedido de uma cópia. Faz-se aqui e fica no
+     pedido da pessoa, que é a única a descarregá-la (rotas/tickets.js); esta
+     resposta não a traz, nem diz onde está. */
+  const mCopia = /^\/api\/equipa\/pedidos\/([^/]+)\/copia$/.exec(path);
+  if (mCopia && method === 'POST') {
+    if (!podeNosDados(eu.papeis || eu.papel, 'tratar')) return err(403, 'Enviar a cópia dos dados é só do master e do admin.');
+    const r = await pedidoDeDadosAberto(env, eu, cats, decodeURIComponent(mCopia[1]));
+    if (r.recusa) return r.recusa;
+    if (r.p.direito !== 'copia') return err(400, 'Este pedido não é de uma cópia dos dados.');
+    const b = await body(request), motivo = String((b && b.motivo) || '').trim().slice(0, 300);
+    if (motivo.length < 5) return err(400, 'Escreve o motivo: fica no rasto.');
+    const u = await env.DB.prepare('SELECT id, email, name, suspended_at FROM users WHERE id = ? AND deleted_at IS NULL').bind(r.t.user_id).first();
+    if (!u) return err(409, 'Essa conta já foi apagada.');
+    if (u.suspended_at) return err(409, 'A conta está suspensa, e a pessoa não entra para a descarregar. Reativa-a primeiro.');
+    if (!(await auditar(env, eu, 'dados.copia', u.id, 'pedido ' + r.t.id + ' · ' + motivo))) return err(500, 'A auditoria não está a escrever: sem rasto não se envia a cópia.');
+    const agora = now();
+    let copia;
+    try {
+      copia = await guardarCopia(env, { id: u.id, email: u.email, name: u.name }, r.t.id, agora, rotasEstado);
+    } catch (e) {
+      registarErro('dados: a cópia não se fez', e);
+      await auditar(env, eu, 'dados.copia.falhou', u.id, 'pedido ' + r.t.id);
+      return err(500, 'A cópia não se fez. Tenta de novo.');
+    }
+    const ate = diaDoPrazo(copia.expira).split('-').reverse().join('/');
+    const texto = 'A cópia dos teus dados está pronta. Descarrega-a neste pedido até ' + ate + '. Só tu a podes abrir, com a sessão iniciada.\n\n' +
+      'Para que usamos os teus dados, com quem os partilhamos e durante quanto tempo os guardamos está na Política de Privacidade, em Definições → Ajuda e sugestões.';
+    const [, up] = await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, 'resposta', ?, ?, ?, ?, ?
+          WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND status <> 'concluido')`
+      ).bind(crypto.randomUUID(), r.t.id, texto, eu.discordId || '?', eu.nome || '', eu.papel || '', agora, r.t.id),
+      env.DB.prepare("UPDATE tickets SET status = 'resolucao', reply = ?, updated_at = ? WHERE id = ? AND status <> 'concluido'").bind(texto, agora, r.t.id),
+    ]);
+    if (!up || !up.meta || !(up.meta.changes >= 1)) {
+      await largarCopia(env, copia.id);
+      return err(409, 'Este pedido mudou entretanto: abre-o de novo.');
+    }
+    await auditar(env, eu, 'dados.copia.feito', u.id, 'pedido ' + r.t.id + ' · até ' + ate);
+    const { emailCopiaPronta } = await import('./lib/correio.js');
+    const envio = emailCopiaPronta(env, u.email, r.t.id, ate);
+    if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
+    return json({ ok: true, ate });
+  }
+
   /* ---- apagar a conta de quem o pediu, no pedido (KAN-525) ----
      Só o master e o admin, só num pedido para apagar, e com o email exato
      da conta. É a mesma ação da ficha; o pedido sai com a conta, e a resposta
@@ -1404,14 +1467,13 @@ export async function rotasEquipaApi(c) {
     return json({ url: (local ? local[0] : origem) + '/leitura/entrar?b=' + bilhete, ate, fimAt: t + DURACAO_VISTA_MS }, 201);
   }
 
-  /* ---- agir sobre uma conta (só o master) ---- */
+  /* ---- agir sobre uma conta (só o master; reenviar a confirmação é também do suporte) ---- */
   const mConta = /^\/api\/equipa\/pessoas\/([^/]+)\/acao$/.exec(path);
   if (mConta && method === 'POST') {
-    if (!eMaster(eu)) return err(403, 'Mexer em contas é só do master.');
-    const id = decodeURIComponent(mConta[1]);
-    if (badId(id)) return err(400, 'Id inválido.');
-    const b = await body(request);
+    const id = decodeURIComponent(mConta[1]), b = await body(request);
     const acao = String((b && b.acao) || '');
+    if (!eMaster(eu) && !(acao === 'reenviar-confirmacao' && cats.indexOf('user') > -1)) return err(403, 'Mexer em contas é só do master.');
+    if (badId(id)) return err(400, 'Id inválido.');
     const motivo = String((b && b.motivo) || '').trim().slice(0, 300);
     /* hasOwnProperty e não [acao] a seco: 'constructor' e afins são
        propriedades herdadas de qualquer objeto — [acao] devolvia a função

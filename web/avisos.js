@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 160,
+    data: '2027-01-01',
+    titulo: 'Pedir os teus dados, na Ajuda',
+    seccoes: [
+      {
+        titulo: 'Pedidos de ajuda',
+        afeta: ['suporte', 'conta'],
+        itens: [
+          'Na Ajuda já podes pedir uma cópia dos teus dados, a correção ou o apagamento, e vês até que dia te respondemos.',
+          'A cópia que pedires chega ao próprio pedido, e só tu a descarregas, durante 7 dias.',
+        ],
+      },
+    ],
+  },
+  {
     v: 159,
     data: '2027-01-01',
     titulo: 'Os pedidos de ajuda não se perdem nem se repetem',

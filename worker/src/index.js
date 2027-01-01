@@ -334,6 +334,15 @@ export default {
       } catch (e) {
         await registarOp(env, 'capturas', false, String((e && e.message) || e));
       }
+      /* as cópias dos dados que se enviaram a quem as pediu, passados os 7
+         dias (lib/copia-dos-dados.js:podarCopias, que nunca lança, KAN-523) */
+      try {
+        const { podarCopias } = await import('./lib/copia-dos-dados.js');
+        const p = await podarCopias(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'copias-dos-dados', p.ok, p.ok ? p.apagadas + ' cópias dos dados podadas' : 'a poda falhou');
+      } catch (e) {
+        await registarOp(env, 'copias-dos-dados', false, String((e && e.message) || e));
+      }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
       let entregue = null;

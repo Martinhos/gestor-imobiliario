@@ -7,6 +7,8 @@ import { ambiente, conta, casa, registo, dadoGlobal, cargo, convidar, darCargo, 
 import { handleApi } from '../../worker/src/api.js';
 import { pedirAutorizacao } from '../../worker/src/lib/autorizacao-equipa.js';
 import { TERMS_VERSION } from '../../worker/src/lib/http.js';
+import { guardarCopia } from '../../worker/src/lib/copia-dos-dados.js';
+import { rotasEstado } from '../../worker/src/rotas/estado.js';
 
 const RAIZ = new URL('../../', import.meta.url);
 
@@ -1026,6 +1028,18 @@ MATRIZ.push(
     onde: ["rotas/tickets.js › rotasTickets › path === '/api/tickets/dados' && method === 'POST'"],
     tipo: 'conta', objeto: 'nenhum: o pedido sobre os dados fica na conta de quem o faz',
     pedido: () => ['POST', '/api/tickets/dados', { direito: 'copia' }], estranho: 201,
+  },
+  {
+    rota: 'GET /api/tickets/copias/:copia',
+    onde: ["rotas/tickets.js › rotasTickets › seg[1] === 'tickets' && seg.length === 4 && seg[2] === 'copias' && method === 'GET'"],
+    tipo: 'objeto', objeto: 'a cópia dos dados de A, que a equipa lhe enviou',
+    criar: async (m) => {
+      const pedido = await m.pedidoDeConta(m.A, false);
+      return { copia: (await guardarCopia(m.env, m.A, pedido, Date.now(), rotasEstado)).id };
+    },
+    pedido: (o) => ['GET', '/api/tickets/copias/' + o.copia],
+    dono: 200, estranho: 404,
+    porque: 'só a dona da conta a descarrega; a equipa faz a cópia e não a abre',
   },
   {
     rota: 'PUT /api/tickets/capturas',

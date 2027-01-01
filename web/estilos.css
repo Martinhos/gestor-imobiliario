@@ -4707,6 +4707,8 @@ button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
    nome do campo). */
 .tk-campo{position:relative;display:grid;gap:6px}
 .tk-conta{position:absolute;top:1px;right:0;font-variant-numeric:tabular-nums}
+.aj-copia{display:grid;gap:10px;justify-items:start;padding:12px;border:1px solid var(--accent);border-radius:12px}
+.aj-copia>.flabel{margin:0;color:var(--ink);font-weight:650}
 .tk-dados{display:grid;gap:inherit}
 .tk-dados[hidden],.tk-campo[hidden]{display:none}
 /* três nomes, e o último é comprido: cada um ocupa o que precisa (KAN-525) */
