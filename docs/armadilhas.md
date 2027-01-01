@@ -1266,3 +1266,9 @@ velho numa app aberta na passagem do ano.
 Nos de dia 29 a 31 leva a data encadeada que tinha antes do KAN-587, para o evento
 que já está no telemóvel mudar de dia em vez de se duplicar. Trocá-lo pelo dia
 certo duplica os eventos de quem já subscreve.
+
+## O process.env.TZ muda o fuso a meio do processo
+
+Também no Windows: um teste corre vários fusos sem subprocessos
+(testes/dias-criticos.test.js). Nos Açores, a 28 de março de 2027 as 00:30 não
+existem.
