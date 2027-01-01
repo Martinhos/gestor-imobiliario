@@ -167,7 +167,10 @@ describe('KAN-523: quem não descarrega', () => {
   });
   test('ninguém, passados os 7 dias, mesmo antes de a poda da noite passar', async () => {
     const { env, A, id, copia } = await comCopia(), c = (await copias(env))[0];
-    assert.equal(c.expira_at - c.created_at, DIAS_DA_COPIA * DIA);
+    // até ao fim do sétimo dia em Lisboa: a data que se escreve à pessoa vale até à meia-noite
+    const dias = (c.expira_at - c.created_at) / DIA;
+    assert.ok(dias >= DIAS_DA_COPIA - 1 / 24 && dias <= DIAS_DA_COPIA + 1 + 1 / 24, String(dias));
+    assert.match(new Date(c.expira_at).toLocaleString('sv-SE', { timeZone: 'Europe/Lisbon' }), / 23:59:59$/);
     await env.DB.prepare('UPDATE copias_de_dados SET expira_at = ?').bind(Date.now() - 1).run();
     assert.equal((await descarregar(env, A, copia.id)).status, 404);
     assert.equal((await daPessoa(env, A, id)).dados.copia, null);

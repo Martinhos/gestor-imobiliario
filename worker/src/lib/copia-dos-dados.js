@@ -7,12 +7,13 @@
    normalização, que a reposição volta a fazer. testes/exportar-da-equipa.test.js
    compara as duas a partir da mesma conta: um campo que só uma leve falha lá.
 
-   O ficheiro vive no R2, em copias-da-conta/<conta>/<id>: fora da base e das
+   O ficheiro vive no R2, em copias-da-conta/<conta>/<pedido>: fora da base e das
    cópias de segurança dela, e longe dos anexos (o '/' não cabe no id de um,
    files.js:isFileId). Só o lê a rota da própria pessoa (rotas/tickets.js); o
    back office faz a cópia e envia-a, e nunca a mostra. */
 
 import { registarErro } from './relatos.js';
+import { emLisboa, deLisboa } from './caixa-pedidos.js';
 
 // a versão da base da app (web/app/dados.js:blank)
 const VERSAO_DA_BASE = 13;
@@ -105,37 +106,45 @@ export async function copiaDaConta(env, conta, agora, lerEstado) {
   return JSON.stringify(Object.assign({ copia }, baseDoEstado(st)), null, 2);
 }
 
-/* Faz a cópia de uma conta e guarda-a, presa a um pedido dela. Uma cópia
-   anterior do mesmo pedido sai. A linha entra antes do ficheiro, como nas
-   capturas (lib/anexos-pedidos.js): uma paragem a meio deixa sempre uma linha
-   que diz onde ele está, e a poda da noite apaga os dois.
+/* O fim do dia, em Lisboa, tantos dias depois: a data que se diz à pessoa vale
+   até à meia-noite, como a dos pedidos (lib/pedidos-de-dados.js:prazoDoPedido).
+   Recebe: ms; dias.
+   Devolve: o último milissegundo desse dia, em ms. */
+const fimDoDia = (ms, dias) => deLisboa((Math.floor(emLisboa(ms) / 86400000) + dias + 1) * 86400000) - 1;
+
+/* Faz a cópia de uma conta e guarda-a, presa a um pedido dela. Cada pedido tem
+   um só ficheiro, com a chave do pedido: uma cópia nova escreve por cima da
+   anterior, e dois envios ao mesmo tempo nunca deixam um ficheiro sem linha. A
+   linha entra antes do ficheiro, como nas capturas (lib/anexos-pedidos.js): uma
+   paragem a meio deixa sempre uma linha que diz onde ele está, e a poda da
+   noite apaga os dois.
    Recebe: env; conta — { id, email, name }; pedido — o id; agora;
    lerEstado (copiaDaConta).
    Devolve: promessa de { id, expira }. Lança se a conta ou o pedido mudaram. */
 export async function guardarCopia(env, conta, pedido, agora, lerEstado) {
   const corpo = new TextEncoder().encode(await copiaDaConta(env, conta, agora, lerEstado));
-  const id = crypto.randomUUID(), chave = prefixoDasCopias(conta.id) + id, expira = agora + DIAS_DA_COPIA * 86400000;
-  const antes = await env.DB.prepare('SELECT chave FROM copias_de_dados WHERE ticket_id = ?').bind(pedido).first();
-  if (antes) await env.FILES.delete(antes.chave);
-  const [, linha] = await env.DB.batch([
-    env.DB.prepare('DELETE FROM copias_de_dados WHERE ticket_id = ?').bind(pedido),
-    env.DB.prepare(
-      `INSERT INTO copias_de_dados (id, ticket_id, user_id, chave, tamanho, created_at, expira_at)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
-        WHERE EXISTS (SELECT 1 FROM tickets t JOIN users u ON u.id = t.user_id AND u.deleted_at IS NULL
-                       WHERE t.id = ?2 AND t.user_id = ?3 AND t.status <> 'concluido')`
-    ).bind(id, pedido, conta.id, chave, corpo.byteLength, agora, expira),
-  ]);
+  const id = crypto.randomUUID(), chave = prefixoDasCopias(conta.id) + pedido, expira = fimDoDia(agora, DIAS_DA_COPIA);
+  const antes = await env.DB.prepare('SELECT id, tamanho, created_at, expira_at FROM copias_de_dados WHERE ticket_id = ?').bind(pedido).first();
+  const linha = await env.DB.prepare(
+    `INSERT INTO copias_de_dados (id, ticket_id, user_id, chave, tamanho, created_at, expira_at)
+     SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7
+      WHERE EXISTS (SELECT 1 FROM tickets t JOIN users u ON u.id = t.user_id AND u.deleted_at IS NULL
+                     WHERE t.id = ?2 AND t.user_id = ?3 AND t.status <> 'concluido')
+     ON CONFLICT (ticket_id) DO UPDATE SET id = excluded.id, tamanho = excluded.tamanho,
+       created_at = excluded.created_at, expira_at = excluded.expira_at`
+  ).bind(id, pedido, conta.id, chave, corpo.byteLength, agora, expira).run();
   if (!linha.meta || !(linha.meta.changes >= 1)) throw new Error('O pedido mudou entretanto: abre-o de novo.');
   try {
     await env.FILES.put(chave, corpo, { httpMetadata: { contentType: 'application/json' } });
   } catch (e) {
-    // sem ficheiro, o pedido não pode anunciar uma cópia
-    await env.DB.prepare('DELETE FROM copias_de_dados WHERE id = ?').bind(id).run();
+    // sem ficheiro novo, o pedido volta ao que anunciava: a cópia anterior, ou nenhuma
+    await (antes
+      ? env.DB.prepare('UPDATE copias_de_dados SET id = ?, tamanho = ?, created_at = ?, expira_at = ? WHERE id = ?').bind(antes.id, antes.tamanho, antes.created_at, antes.expira_at, id)
+      : env.DB.prepare('DELETE FROM copias_de_dados WHERE id = ?').bind(id)).run();
     throw e;
   }
   // a conta apagou-se a meio: o ficheiro sai também
-  if (!(await env.DB.prepare('SELECT 1 AS n FROM copias_de_dados WHERE id = ?').bind(id).first())) {
+  if (!(await env.DB.prepare('SELECT 1 AS n FROM copias_de_dados WHERE ticket_id = ?').bind(pedido).first())) {
     await env.FILES.delete(chave);
     throw new Error('A conta foi apagada entretanto.');
   }

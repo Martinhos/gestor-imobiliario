@@ -6,8 +6,8 @@
 --     o dia em que pediu e a data-limite da resposta. prorrogado_at é quando a
 --     equipa avisou a pessoa de que precisa de mais dois meses.
 --   copias_de_dados — a cópia enviada, uma por pedido. O ficheiro vive no R2, em
---     copias-da-conta/<conta>/<id>, e só a rota da própria pessoa o lê
---     (rotas/tickets.js). Os dois saem ao fim de 7 dias e com a conta.
+--     copias-da-conta/<conta>/<pedido>, e só a rota da própria pessoa o lê
+--     (rotas/tickets.js). Os dois saem ao fim do 7.º dia e com a conta.
 --
 -- Só acrescenta: o código de antes não conhece estas tabelas.
 CREATE TABLE IF NOT EXISTS pedidos_de_dados (
