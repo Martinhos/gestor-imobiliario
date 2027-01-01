@@ -1390,3 +1390,7 @@ função também não serve: `testes/correcao-estrutura.test.js` proíbe ciclos,
 ## O Stryker não alcança sozinho o código carregado em vm
 
 Liga o estrago pelo `process.env`, que não existe dentro do contexto do `testes/arnes.js`: tudo o que é do `web/` sobrevivia, calado. O `scripts/mutacao-do-diff.mjs:PONTE_URL` partilha o objeto dele com cada contexto novo. No Windows, o tap-runner também não pára um ficheiro de testes ao primeiro que falha, e cada estrago apanhado custava o ficheiro inteiro: a mesma ponte acaba o processo ali.
+
+## O GitHub só lê o schedule e o botão de correr à mão do ramo principal
+
+Um workflow novo que só tenha esses dois não corre nenhuma vez enquanto não for promovido.

@@ -124,7 +124,7 @@ const MAPA = [
       'worker/src/lib/identidade.js',
       'web/sw.js', 'scripts/gerar-docs.js', 'scripts/make-icons.js', 'scripts/restaurar.js', 'scripts/versao.js',
       'scripts/capturas.js', 'scripts/chegada.js', 'scripts/entrega.js', 'scripts/taxa-de-erro.mjs', 'scripts/ci-local.mjs',
-      'scripts/mutacao-do-diff.mjs'] },
+      'scripts/mutacao-do-diff.mjs', 'scripts/mutacao-semanal.mjs'] },
 ];
 
 /* ------------------------- extração ------------------------------------- */

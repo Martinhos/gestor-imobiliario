@@ -327,6 +327,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
 - 2027-01-01 · Os tipos conferidos pelo tsc, sem compilar (KAN-478)
 - 2027-01-01 · A mutação só nas linhas mudadas (KAN-474)
+- 2027-01-01 · A mutação corre todas as semanas, à parte (KAN-473)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -1010,8 +1011,9 @@ dentro da Cloudflare.
 
 **Os testes à prova de mutação.** Com ~800 testes verdes, a pergunta que fica é
 se eles verificam alguma coisa ou se só passam por lá. O Stryker altera o código
-de propósito e vê se algum teste se queixa. Corre à mão, nunca no CI, sobre o
-que é lógica pura e bem coberta — o worker inteiro levaria horas a medir
+de propósito e vê se algum teste se queixa. Corria à mão, nunca no CI; desde
+2027-01-01 corre uma vez por semana, num workflow à parte de que nada depende
+(KAN-473), sobre o que é lógica pura e bem coberta — o worker inteiro levaria horas a medir
 sobretudo ficheiros que falam com a D1 e o Discord, onde um mutante sobreviver
 diz pouco.
 
@@ -7830,3 +7832,7 @@ Um passo do `testes.yml` corre o `tsc` nos 10 ficheiros listados no `tsconfig.ti
 ## 2027-01-01 · A mutação só nas linhas mudadas (KAN-474)
 
 O `scripts/mutacao-do-diff.mjs` corre o Stryker só nas linhas que mudaram desde um commit e sai com 1 enquanto houver um sobrevivente por explicar. Aceita-se um com a razão escrita num ficheiro; o que o identifica é o texto da linha e o estrago, e não o número, que muda com a primeira linha nova mais acima. O estrago que só apaga uma frase do ecrã conta-se mas não se lista. Por cada estrago correm só os testes que passam nessa linha: o Stryker escolhe ao ficheiro, e um de 48 testes corria inteiro 660 vezes. O `--parte i/n` corta o trabalho em blocos, sempre entre funções, para não prender a máquina.
+
+## 2027-01-01 · A mutação corre todas as semanas, à parte (KAN-473)
+
+O `mutacao.yml` mede cinco grupos ao domingo, no dev, e compara com a semana anterior, que vem do artefacto da última corrida. Falha com uma descida de meio ponto ou mais, com um grupo abaixo do limiar e com um grupo por medir; a falha é o aviso. Cada grupo corre só os testes que importam os módulos dele: a bateria inteira por estrago levaria dias. O `stryker.config.json` saiu, para não haver duas listas do que se mede.

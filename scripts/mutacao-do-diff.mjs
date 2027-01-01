@@ -264,7 +264,8 @@ export function falharamSemEstrago(saida, testes) {
 }
 
 /* Corre o Stryker. Um teste que falha sem estrago nenhum sai da lista, e diz-se.
-   Recebe: o — {raiz, stryker, mutar, testes, vagas, limite (ms por estrago), correr}.
+   Recebe: o — {raiz, stryker, mutar, testes, vagas, limite (ms por
+   estrago), html (onde deixar a página do relatório), correr}.
    Devolve: {relatorio, fora, saida}; relatorio é null se não se mediu. */
 export function correrStryker(o) {
   const pasta = fs.mkdtempSync(path.join(tmpdir(), 'mutacao-'));
@@ -286,8 +287,9 @@ export function correrStryker(o) {
         mutate: o.mutar,
         ignorePatterns: ['/.unlazy', '/android', '/terraform', '/testes/ui/relatorio', '/testes/mutacao', '/.wrangler', '/.claude'],
         coverageAnalysis: 'perTest',
-        reporters: ['json'],
+        reporters: o.html ? ['json', 'html'] : ['json'],
         jsonReporter: { fileName: json },
+        htmlReporter: o.html ? { fileName: o.html } : undefined,
         tempDirName: '.stryker-tmp',
         cleanTempDir: 'always',
         concurrency: o.vagas || 2,
