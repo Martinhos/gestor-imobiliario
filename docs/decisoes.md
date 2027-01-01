@@ -325,6 +325,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · O planeado de quem colabora julga-se pelo que está na base (KAN-588)
 - 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
 - 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
+- 2027-01-01 · Os tipos conferidos pelo tsc, sem compilar (KAN-478)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -1031,7 +1032,8 @@ teste — e não por onde a cobertura de linhas manda, que dava o
 arquitetura — as guardas `module.exports` fazem-no ler módulos onde há scripts
 (237 «cannot find name»), o `CW` é um saco (165), e o embrulhar por reatribuição
 dá 35 «cannot assign to function». Ferramenta que luta contra a casa. Apanhou
-uma chave duplicada num literal, que se corrigiu, e ficou por aí.
+uma chave duplicada num literal, que se corrigiu, e ficou por aí. Desde 2027-01-01
+corre no CI, mas só nos ficheiros escolhidos (KAN-478, mais abaixo).
 
 **Sentry** é genuinamente grátis e até encaixa sem *build* — descartado por ser
 o item que mais facilmente derrama dados pessoais numa app cheia de nomes de
@@ -7819,3 +7821,7 @@ A lei obriga a responder no prazo, mesmo que a resposta seja que não. Por isso 
 - A equipa precisa de a enviar sem abrir a app da pessoa, e a da app só existe no aparelho.
 - Duas versões da mesma coisa divergem caladas. `testes/exportar-da-equipa.test.js` monta uma conta com um pouco de tudo e compara as duas depois de repostas: um campo novo no `rebuildDb` que a do servidor não leve falha lá.
 - O ficheiro vive no R2, fora da base e das salvaguardas dela, e só a rota da própria pessoa o lê.
+
+## 2027-01-01 · Os tipos conferidos pelo tsc, sem compilar (KAN-478)
+
+Um passo do `testes.yml` corre o `tsc` nos 10 ficheiros listados no `tsconfig.tipos.json`: o motor, os papéis e as regras do IRS, os dois simuladores e a conferência dos campos do sync. O resto da app entra só como contexto, porque os scripts do `web/` partilham o mesmo âmbito. Os tipos são uma linha `/** @param … @returns … */` por cima do «Recebe/Devolve», que continua a ser o que se lê. O `noImplicitAny` fica desligado (o `db` não tem tipo, e ligá-lo pedia um comentário em cada função pequena); em troca, o `testes/tipos.test.js` exige os tipos em cada função de topo dos ficheiros listados. O TypeScript instala-se à parte, à versão, como o ESLint.

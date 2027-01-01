@@ -56,6 +56,13 @@
    autarquias (EBF, art. 71.º-A n.º 7) também não. Fica aqui, e não no guia,
    para o servidor MCP a poder chamar. */
 
+// @ts-check
+/* O que entra na conta, para o tsc conferir (tsconfig.tipos.json). */
+/** @typedef {{valorVenda:number, dataVenda?:string|null, vptVenda?:any, despesasVenda?:number|null, origem?:string,
+  dataAquisicao?:string|null, valorAquisicao:number, despesasCompra?:number|null, obras?:number|null, parte?:number|null,
+  conjunta?:boolean, dono?:string|null, outros?:number|null, outros2?:number|null}} DadosDaVenda */
+/** @typedef {{salarios:number, outros:number}} Titular */
+
 import { aoCentimo, coletaPelosEscaloes, deducaoEspecifica, referenciaDoMinimo, tetoDoMinimo, LIMITE_DESPESAS_GERAIS_EUROS,
   MINIMO_TETO_DO_AGREGADO_EM_IAS } from './simulador-irs.js';
 import { ANO_DAS_VENDAS, coeficienteDoAno } from './coeficientes-mais-valias.js';
@@ -71,6 +78,7 @@ export const ANOS_DAS_OBRAS = 12;
 // os anos seguintes para onde se reporta a menos-valia (CIRS art. 55.º n.º 1 c))
 export const ANOS_DO_REPORTE = 5;
 
+/** @param {string} iso @param {number} meses @returns {string} */
 /* Uma data a n meses de outra, no calendário (o dia que não existe passa ao
    seguinte, como o Date: 29 de fevereiro mais 24 meses é 1 de março).
    Recebe: iso — 'AAAA-MM-DD'; meses — inteiro. Devolve: 'AAAA-MM-DD'. */
@@ -79,6 +87,7 @@ export function somaMeses(iso, meses) {
   return new Date(Date.UTC(a, m - 1 + meses, d)).toISOString().slice(0, 10);
 }
 
+/** @param {string} aquisicao @param {string} venda @returns {boolean} */
 /* Passaram mais de 24 meses entre a aquisição e a venda? (CIRS art. 50.º
    n.º 1). A venda no próprio dia dos 24 meses ainda não passou.
    Recebe: aquisicao, venda — 'AAAA-MM-DD'. Devolve: verdadeiro ou falso. */
@@ -86,6 +95,7 @@ export function passouDos24Meses(aquisicao, venda) {
   return venda > somaMeses(aquisicao, MESES_DA_CORRECAO);
 }
 
+/** @param {RegrasIrs} regras @returns {number} */
 /* Os rendimentos brutos por sujeito passivo acima dos quais o mínimo de
    existência não se aplica a nenhum titular (CIRS art. 70.º n.º 4 a): «2,2 x
    14 x IAS multiplicado pelo número de sujeitos passivos»). Em 2026, com o
@@ -95,6 +105,7 @@ export function tetoDoAgregadoDoMinimo(regras) {
   return aoCentimo(MINIMO_TETO_DO_AGREGADO_EM_IAS * Number(regras.ias));
 }
 
+/** @param {number} brutos @param {number} deducoes @param {RegrasIrs} regras @returns {number} */
 /* O abatimento do mínimo de existência de um titular (CIRS art. 70.º n.º 2,
    alíneas a) a d), com o L do n.º 3 de lib/simulador-irs.js:tetoDoMinimo,
    a leitura que liga as alíneas sem salto): a taxa do 1.º escalão entra em
@@ -117,6 +128,7 @@ export function abatimentoDoMinimo(brutos, deducoes, regras) {
   return aoCentimo(Math.max(0, Math.min(a, brutos - deducoes))); // alínea d)
 }
 
+/** @param {Titular[]} titulares @param {RegrasIrs} regras @returns {{abatimento:number, porTitular:number[], motivo:string}} */
 /* O mínimo de existência de uma declaração, titular a titular (CIRS art.
    70.º): só para quem tem os rendimentos brutos predominantemente de
    salários ou de pensões (n.º 2: mais de metade), e para nenhum quando a
@@ -144,6 +156,7 @@ export function minimoDeExistencia(titulares, regras) {
   return { abatimento, porTitular, motivo: abatimento > 0 ? 'aplica' : semPredominancia ? 'predominancia' : 'nenhum' };
 }
 
+/** @param {number} minha @param {number} titulares @param {string|null} [dono] @returns {number[]} */
 /* A mais-valia nos rendimentos brutos de cada titular, para o mínimo de
    existência (art. 70.º n.os 2 e 5 a)): toda no único titular; em conjunto,
    toda no dono de uma casa só dele, ou em metades numa casa dos dois.
@@ -157,6 +170,7 @@ export function daMaisValia(minha, titulares, dono) {
   return [minha / 2, minha / 2];
 }
 
+/** @param {DadosDaVenda} e @param {RegrasIrs} regras */
 /* O simulador: a mais-valia de uma casa vendida em 2026 e o IRS estimado.
    Recebe: e — {valorVenda, dataVenda 'AAAA-MM-DD', vptVenda (ou null),
    despesasVenda (ou null), origem 'compra'|'heranca', dataAquisicao,
@@ -218,7 +232,7 @@ export function simularMaisValia(e, regras) {
 
   // a estimativa do imposto: quanto a coleta sobe com os 50 % somados aos salários e às pensões,
   // cada coleta com o mínimo de existência que lhe cabe (art. 70.º)
-  let englobamento = null;
+  let /** @type {any} */englobamento = null;
   if (e.outros != null && tributavel > 0) {
     const ded = deducaoEspecifica(regras);
     const salarios = e.conjunta ? [e.outros, e.outros2 || 0] : [e.outros];

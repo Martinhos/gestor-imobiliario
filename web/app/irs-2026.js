@@ -66,6 +66,7 @@
      isenções 6F e 6H e o n.º 24, as do irs-2025.js (o modelo de 2025);
    - para o quadro 4.3, a taxa do DHD e os benefícios do quadro 6 (6A, 6B,
      6C — ronda 2 da auditoria, KAN-128), as do irs-2025.js. */
+// @ts-check
 registarAnoIrs({
   ano:2026,
   revisto:'2026-11-17',

@@ -14,6 +14,7 @@
    com o ano), nunca por cima deste sem mudar o ANO_DAS_VENDAS.
    Fica em lib/ para a conta do simulador (lib/simulador-mais-valias.js) e,
    um dia, para o servidor MCP a poder chamar. */
+// @ts-check
 
 // a portaria de onde vem o quadro, e o ano das vendas a que se aplica
 export const PORTARIA_COEFICIENTES = {
@@ -106,6 +107,7 @@ export const COEFICIENTES = [
   { de: 2025, ate: 2025, coef: 1.00 },
 ];
 
+/** @param {number} ano @returns {number|null} */
 /* O coeficiente da portaria para um ano de aquisição.
    Recebe: ano — o ano da aquisição (número inteiro).
    Devolve: o coeficiente; null quando o quadro não tem o ano (2026 ou

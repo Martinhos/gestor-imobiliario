@@ -109,6 +109,7 @@
    - a informação vinculativa 28153 (despacho de 2026-09-25), o EBF arts.
      59.º-G e 59.º-I no Portal das Finanças, lidos a 2026-11-17 — o detalhe
      está no comentário dos beneficios. */
+// @ts-check
 registarAnoIrs({
   ano:2025,
   revisto:'2026-11-17',

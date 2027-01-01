@@ -18,7 +18,9 @@
    (o cursor da renda planeada, o ano automático, os totais), leem também pelo
    id (N005, N074). Os Empréstimos recebidos, as Outras receitas e os Subsídios
    e apoios não têm id e leem-se pelo nome. */
+// @ts-check
 
+/** @returns {Record<string,string>} */
 /* o mapa categoria → coluna do Anexo F em vigor: o das definições, ou o de origem
    Devolve: o mapa (objeto {'Categoria' ou 'Categoria / Sub': id de IRS_MAPA_VALORES}). */
 const irsMapa=()=>(db.settings&&db.settings.irsMapa)||IRS_MAPA0;
@@ -28,6 +30,7 @@ const irsMapa=()=>(db.settings&&db.settings.irsMapa)||IRS_MAPA0;
    «não dedutível» fixo. Tirá-los dos totais é uma escolha de leitura dos gráficos,
    não da lei. */
 const IRS_DESPESAS_SEMPRE=['impostos/imi','impostos/imposto-do-selo'];
+/** @param {Movimento|null|undefined} t @param {boolean} [semFora] @returns {{col:string, origem:string}} */
 /* A coluna do Anexo F onde um movimento cai, e porquê. Só as despesas têm coluna: uma
    prestação, uma dívida ou um acerto nunca são dedutíveis (os juros são gastos
    financeiros). O AIMI (Impostos › AIMI, pelo id) é sempre «não dedutível», à frente
@@ -63,6 +66,7 @@ function irsColunaDe(t,semFora){
   if(cat&&ok(cat))return {col:m[cat],origem:'categoria'};
   return {col:'confirmar',origem:'omissao'};
 }
+/** @param {Movimento|null|undefined} t @returns {{col:string, origem:string}} */
 /* A coluna que uma despesa teria se a categoria dela não estivesse «Fora dos
    totais» (N042): o «Fora dos totais» tira-a do Anexo F (decisão D19), e quem
    o diz — a lista das despesas tiradas por isso, a ficha, o formulário — diz
@@ -70,6 +74,7 @@ function irsColunaDe(t,semFora){
    Recebe: t — o movimento.
    Devolve: {col, origem}, como o irsColunaDe (nunca a origem 'excluido'). */
 function irsColunaSemFora(t){return irsColunaDe(t,true)}
+/** @param {string} kind @param {string} cat @returns {boolean} */
 /* A subcategoria decide a coluna do Anexo F nesta categoria (N133, D8)? Quando
    a categoria sem subcategoria fica «a confirmar» (a regra dela, ou nenhuma —
    lida como se não estivesse fora dos totais) e alguma subcategoria dela, na
@@ -88,6 +93,7 @@ function irsSubDecide(kind,cat){
   const m=irsMapa(),propria=k=>Object.prototype.hasOwnProperty.call(m,k)&&m[k]!=='confirmar'&&IRS_MAPA_VALORES.some(x=>x[0]===m[k]);
   return subs.some(s=>catIrsId('cats',c,s)==='impostos/aimi'||propria(c+' / '+s));
 }
+/** @param {Movimento} t @param {string} cid @param {string} sid @returns {{cat:string, sub:string}} */
 /* Os nomes por que o mapa das colunas se lê numa despesa: os dela, quando são os
    desta conta para o mesmo id (o caso de sempre, e também as categorias sem id);
    senão os que esta conta dá ao id do movimento (dados.js:catDoIdIrs) — a
@@ -106,12 +112,14 @@ function irsChavesDoMapa(t,cid,sid){
   if(!nc)return {cat:cat,sub:sub};
   return {cat:nc.category,sub:sub&&Array.isArray(arv[nc.category])&&arv[nc.category].indexOf(sub)>-1?sub:''};
 }
+/** @param {string} col @returns {string} */
 /* o rótulo de uma coluna do Anexo F, e o da coluna 'confirmar' (a despesa não conta
    até a pessoa escolher a coluna) — é o que o formulário do movimento diz em «Pela
    categoria: …» e o que as cópias escrevem
    Recebe: col — o id (de IRS_COLUNAS, ou 'confirmar').
    Devolve: o rótulo (string), ou '' se não existir. */
 const irsColunaNome=col=>{if(col==='confirmar')return 'A confirmar';const c=IRS_COLUNAS.find(x=>x[0]===col);return c?c[1]:''};
+/** @param {Movimento|null|undefined} t @returns {{papel:string, natureza:string|null, tipo?:string}} */
 /* O papel de uma receita na Declaração (plano §1.5, D03, D05, D19, D20, D21, D51):
    · Rendas (pelo id), qualquer que seja o «Fora dos totais» (D19) — a Caução é
      'caucao' (renda do ano em que se recebe, Ofício-Circulado 20256, D03), a
@@ -176,6 +184,7 @@ function irsReceitaDe(t){
   if(!cat&&temCt)return papel('renda',daLinha());
   return papel('porClassificar');
 }
+/** @param {Movimento|null|undefined} t @returns {boolean} */
 /* Uma despesa «Devoluções ao inquilino › Devolução de renda» (pelo id, D53): abate às
    rendas da linha do contrato, e não é gasto. Vale também fora dos totais.
    Recebe: t — o movimento.
@@ -183,6 +192,7 @@ function irsReceitaDe(t){
 function irsDevolucaoDeRenda(t){
   return !!t&&t.kind==='expense'&&txCatIrsId(t,true)==='devolucoes/renda';
 }
+/** @param {Movimento|null|undefined} t @returns {boolean} */
 /* É uma renda para tudo o que não é a Declaração (o cursor dos planeados, o ano
    automático, as rendas por entregar de um imóvel)? Uma receita da categoria das
    Rendas pelo id (dados.js:txCatIrsId — com o nome mudado continua a ser, N005), ou
@@ -194,10 +204,12 @@ function irsDevolucaoDeRenda(t){
    Recebe: t — o movimento.
    Devolve: true se é renda. */
 const ehRenda=t=>!!t&&t.kind==='income'&&!isPassivo(t)&&(txCatIrsId(t)==='rendas'||(!t.category&&!!t.contractId));
+/** @param {Movimento} t @returns {number} */
 /* a renda ilíquida de um movimento: o que entrou mais o que o inquilino reteve na fonte
    Recebe: t — o movimento.
    Devolve: o valor bruto em euros (número). */
 const rendaBruta=t=>(Number(t.amount)||0)+(Number(t.retencao)||0);
+/** @param {string|number|null|undefined} nif @returns {boolean|null} */
 /* O NIF tem dígito de controlo (mod 11) e um primeiro dígito com sentido: um erro de dedo
    fica à vista antes de ir para o contrato em PDF ou para o Anexo F. O 4 só com o 5 a
    seguir: o 45 é o das pessoas singulares não residentes (DL 14/2013, art. 4.º n.º 3;
@@ -212,6 +224,7 @@ function nifValido(nif){
   const r=soma%11,dc=r<2?0:11-r;
   return dc===Number(s[8]);
 }
+/** @param {string|number|null|undefined} nif @returns {boolean} */
 /* O NIF é de uma pessoa coletiva ou de outra entidade que não uma pessoa? Pelo
    primeiro dígito: 5 (pessoas coletivas), 6 (administração pública), 7 (heranças
    indivisas, não residentes coletivos, fundos de investimento, atribuições
@@ -228,6 +241,7 @@ function nifColetivo(nif){
   const s=String(nif==null?'':nif).replace(/\s/g,'');
   return /^\d{9}$/.test(s)&&'5679'.indexOf(s[0])>-1;
 }
+/** @param {string|number|null|undefined} nif @returns {boolean} */
 /* O NIF é de uma pessoa singular residente? Pelo primeiro dígito: 1, 2 ou 3 (DL
    14/2013 art. 4.º). Serve para perguntar pelas retenções de um inquilino particular
    (D116): só retém quem tem, ou devia ter, contabilidade organizada (CIRS art. 101.º
@@ -241,6 +255,7 @@ function nifParticular(nif){
   const s=String(nif==null?'':nif).replace(/\s/g,'');
   return /^\d{9}$/.test(s)&&'123'.indexOf(s[0])>-1;
 }
+/** @param {number|string} ano @param {string} [eu] @returns {{conjunta:boolean, conjugeId:string, minhaLetra:string, letraConjuge:string, dispensaRecibos:boolean, bensComuns:boolean, aimi:{total:number|null, valorTributavel:number|null}, deAno:string}} */
 /* A situação de quem declara num ano dos rendimentos (D30, D71, D91): a de
    settings.irs.porAno desse ano; sem ela, a do ano anterior mais perto (a situação
    herda-se até mudar); sem nenhuma, a dos campos de topo antigos, lida sem gravar.

@@ -28,6 +28,7 @@
    O resto é texto livre e não se confere. A exceção é a atividade de um
    contrato não habitacional, que a app escreve no contrato em PDF: tem de ser
    um texto, até TEXTO_MAX letras (o limite do formulário: contrato.js:CT_ATIVIDADE_MAX). */
+// @ts-check
 
 const NUM = 'número';
 const DATA = 'data';
@@ -45,6 +46,7 @@ const DO_MOVIMENTO = {
    tem a mesma forma). */
 const DA_PESSOA = { birth: DATA, ccValid: DATA };
 
+/** @param {string} pre @param {Record<string,string>} tabela @returns {Record<string,string>} */
 /* Juntar um prefixo a cada caminho de uma tabela.
    Recebe: pre — o prefixo (por exemplo 'tx.'); tabela — {caminho: tipo}.
    Devolve: uma tabela nova com os caminhos prefixados. */
@@ -90,6 +92,7 @@ export const CAMPOS = {
 const TEXTO_DE_NUMERO = /^[\s\d.,+\-%€  −]*$/;
 const TEXTO_DE_DATA = /^[\s\d\-/.:TZ+]*$/;
 
+/** @param {unknown} v @param {string} tipo @returns {boolean} */
 /* Um valor serve para um campo do tipo dado?
    Recebe: v — o valor tal como veio; tipo — NUM, DATA ou TEXTO.
    Devolve: true quando serve (incluindo o vazio, null e a falta dele). */
@@ -102,11 +105,13 @@ export function valorServe(v, tipo) {
   return (tipo === NUM ? TEXTO_DE_NUMERO : TEXTO_DE_DATA).test(v);
 }
 
+/** @param {unknown} x @returns {boolean} */
 /* É um objeto de JSON (e não uma lista nem null)?
    Recebe: x — qualquer valor.
    Devolve: true ou false. */
 const objeto = (x) => typeof x === 'object' && x !== null && !Array.isArray(x);
 
+/** @param {any} x @param {string[]} passos @param {string} onde @param {(valor:unknown, caminho:string) => void} f @returns {void} */
 /* Percorre um caminho dentro de um registo e chama f em cada valor que lá
    está. Um passo que não tem a forma esperada (uma lista que não é lista)
    não dá valores: isso não é HTML, e o cliente já o trata.
@@ -128,6 +133,7 @@ function percorrer(x, passos, onde, f) {
   }
 }
 
+/** @param {string} kind @param {unknown} data @returns {string[]} */
 /* Os campos conhecidos de um registo (de número, de data ou de texto curto)
    que trazem outra coisa.
    Recebe: kind — o kind do registo ('contract', 'tenant', 'tx', 'rec', 'tpl',
@@ -147,6 +153,7 @@ export function camposComTipoErrado(kind, data) {
   return mal;
 }
 
+/** @param {string[]} mal @returns {string} */
 /* A frase da recusa, para o error da resposta 400.
    Recebe: mal — a lista de camposComTipoErrado (não vazia).
    Devolve: o texto, com os três primeiros campos. */

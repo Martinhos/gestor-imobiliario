@@ -38,7 +38,7 @@ function maquinaFalsa(troca = {}) {
       return { status: 0, saida: '# web                            |\n' };
     },
     copiarDependencias: () => ({ ok: true, saida: '' }),
-    pastaDoLint: (pacotes) => { amb.pacotes = pacotes; return path.join(PASTA, 'lint'); },
+    pastaDoLint: (pacotes) => { amb.pacotes = (amb.pacotes || []).concat(pacotes); return path.join(PASTA, 'lint'); },
     versaoDe: (nome) => ({
       gitleaks: doYml(/GITLEAKS_VERSAO=([\d.]+)/), actionlint: doYml(/ACTIONLINT_VERSAO=([\d.]+)/), shellcheck: '0.10.0',
     }[nome] || null),
@@ -97,6 +97,8 @@ describe('KAN-481: o testes.yml corrido em casa', () => {
       ['o npm ci', com('run: npm ci --omit=dev', 'run: npm install --omit=dev')],
       ['uma linha nova no lint', com('          ln -sfn /tmp/lint', '          npx prettier --check .\n          ln -sfn /tmp/lint')],
       ['uma verificação metida no passo dos downloads', com('          mkdir -p /tmp/bin && cd /tmp/bin\n', '          mkdir -p /tmp/bin && cd /tmp/bin\n          node scripts/outra.js\n')],
+      ['o tsc sobre outra configuração', com('tsc -p tsconfig.tipos.json', 'tsc -p outra.json')],
+      ['uma linha nova nos tipos', com('          node --test testes/tipos.test.js\n', '          node --test testes/tipos.test.js\n          node scripts/outra.js\n')],
       ['um continue-on-error', com('        run: gitleaks dir .', '        continue-on-error: true\n        run: gitleaks dir .')],
       ['um «if:» num passo', com('        run: node scripts/versao.js --check', "        if: github.ref == 'refs/heads/main'\n        run: node scripts/versao.js --check")],
       ['uma chave nova num job', com('    runs-on: ubuntu-latest\n', '    runs-on: ubuntu-latest\n    services: base\n')],
@@ -115,6 +117,20 @@ describe('KAN-481: o testes.yml corrido em casa', () => {
     const bateria = corridos.find((c) => c.args.includes('--experimental-test-coverage'));
     assert.ok(bateria.args.includes('--test-coverage-functions=99'), bateria.args.join(' '));
     assert.ok(bateria.args.includes('testes/*.test.js') && bateria.args.includes('--test-coverage-exclude=testes/**'), 'sem as aspas, como a bash os daria');
+  });
+
+  test('o tsc corre na versão do YAML, sobre a cópia da árvore, e a prova dele recebe-o', () => {
+    const { amb, corridos } = correr();
+    assert.ok(amb.pacotes.includes('typescript@' + doYml(/typescript@([\d.]+)/)), 'pediu ' + amb.pacotes);
+    const tsc = corridos.find((c) => c.args.includes('tsconfig.tipos.json'));
+    assert.equal(tsc.args[0], path.join(PASTA, 'lint', 'node_modules', 'typescript', 'bin', 'tsc'));
+    assert.equal(tsc.cwd, path.join(PASTA, 'arvore'));
+    const prova = corridos.find((c) => c.args.includes('testes/tipos.test.js'));
+    assert.equal(prova.env.TSC, tsc.args[0], 'sem ele, a prova saltava-se');
+    // e um erro de tipos dá vermelho
+    const mau = (cmd, args, opcoes) => (args[0] === '-p' ? { status: 0, saida: opcoes.env.TZ }
+      : { status: args.includes('tsconfig.tipos.json') ? 2 : 0, saida: '# web |\n' });
+    assert.deepEqual(correr(YML, { troca: { executar: mau } }).v.falhas.map((r) => r.nome), ['Conferir os tipos (tsc)']);
   });
 
   test('o que não corre aqui diz-se, e nunca conta como verde', () => {

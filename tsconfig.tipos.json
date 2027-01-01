@@ -1,0 +1,52 @@
+{
+  // Os tipos conferidos pelo tsc (KAN-478), sem compilar nada: um passo do
+  // testes.yml instala o TypeScript à parte e corre «tsc -p tsconfig.tipos.json».
+  // Em casa corre-o o «npm run ci».
+  //
+  // Os tipos são comentários (/** @param … @returns … */), por cima do «Recebe:»
+  // e «Devolve:» de cada função. Os que vários ficheiros usam (Contrato, Fisco,
+  // Movimento, RegrasIrs) estão no cimo do web/app/irs.js.
+  "compilerOptions": {
+    "noEmit": true,
+    "allowJs": true,
+    // só se conferem os ficheiros com a linha «// @ts-check», os de «files»
+    "checkJs": false,
+    "strict": true,
+    // o db da app não tem tipo, e exigir um a cada função pequena enchia o
+    // código de comentários; as de topo têm-no sempre (testes/tipos.test.js)
+    "noImplicitAny": false,
+    "target": "es2024",
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": [],
+    "skipLibCheck": true
+  },
+  // Os conferidos. Para juntar um: a linha «// @ts-check» a seguir ao cabeçalho
+  // dele, os tipos das funções, e o nome aqui.
+  "files": [
+    "web/app/irs.js",
+    "web/app/irs-papeis.js",
+    "web/app/irs-2025.js",
+    "web/app/irs-2026.js",
+    "worker/src/lib/irs-regras.js",
+    "worker/src/lib/irs-registo.js",
+    "worker/src/lib/simulador-irs.js",
+    "worker/src/lib/simulador-mais-valias.js",
+    "worker/src/lib/coeficientes-mais-valias.js",
+    "worker/src/lib/tipos-dos-campos.js"
+  ],
+  // Lidos só pelos nomes que os de cima usam (today, dec, normFisco…): a app é
+  // de scripts que partilham o mesmo âmbito. Os erros deles não contam.
+  "include": ["web/app/*.js"]
+  // De fora, medido a 2027-01-01, e porquê:
+  // · o resto do web/app: 1399 erros sem «strict», quase todos do DOM (um
+  //   elemento sem .value) e de objetos que crescem campo a campo;
+  // · worker/src/lib/http.js: o cabeçalho é de linhas «//», e o gerar-docs
+  //   metia o «@ts-check» no texto da documentação;
+  // · worker/src/lib/servicos.js: servicoDe pode dar null, e sem mudar código
+  //   só se calava nas linhas que interessava conferir;
+  // · worker/src/lib/correio.js: 19 erros, todos de argumentos opcionais;
+  // · o resto do worker/src/lib: fala com a D1, que não tem tipos aqui. Passa
+  //   quase sem erros, mas porque tudo lá é «any», e não conferia nada.
+}

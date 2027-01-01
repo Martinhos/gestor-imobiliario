@@ -6,11 +6,13 @@
    a renda moderada, as taxas pela duração, as isenções, o IAS e os escalões
    do art. 68.º são os da app, e uma mudança no ficheiro da app muda o
    simulador do guia no mesmo commit. */
+// @ts-check
 
 import './irs-registo.js';
 import '../../../web/app/irs-2026.js';
 import { regrasRegistadas } from './irs-registo.js';
 
+/** @param {number|string} ano @returns {RegrasIrs} */
 /* As regras de um ano dos rendimentos.
    Recebe: ano — o ano (número; só há o de 2026 importado).
    Devolve: as regras (o objeto que o irs-2026.js registou); falha alto se o

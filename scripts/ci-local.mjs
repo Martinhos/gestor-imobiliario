@@ -272,6 +272,34 @@ function lint(p, c) {
   };
 }
 
+/* Os tipos conferidos pelo tsc, linha a linha. O CI instala o TypeScript em
+   /tmp/tipos; aqui é o de uma pasta temporária, como no lint.
+   Recebe: p — o passo; c — o contexto.
+   Devolve: o plano; uma linha que não se conheça é um passo desconhecido. */
+function tipos(p, c) {
+  const [um, instala, confere, prova, ...resto] = linhasDe(p.run || '');
+  const m = /^npm install --prefix (\S+) --no-save --no-audit --no-fund (typescript@\d+\.\d+\.\d+)$/.exec(instala || '');
+  const tsc = m && m[1] + '/node_modules/typescript/bin/tsc';
+  if (um !== 'set -e' || !m || p.env?.TSC !== tsc || confere !== 'node ' + tsc + ' -p tsconfig.tipos.json' ||
+    prova !== 'node --test testes/tipos.test.js' || resto.length) {
+    return desconhecido('o passo dos tipos mudou: a tradução já não serve');
+  }
+  return {
+    tipo: 'correr',
+    traducao: m[2] + ' numa pasta temporária, em vez de ' + m[1],
+    faz: () => {
+      const pasta = c.amb.pastaDoLint([m[2]]);
+      if (!pasta) return { ok: false, saida: 'não se conseguiu instalar o ' + m[2] };
+      const daqui = path.join(pasta, 'node_modules', 'typescript', 'bin', 'tsc');
+      const opcoes = { cwd: c.arvore, env: Object.assign({}, c.env, { TSC: daqui }) };
+      const r = c.amb.executar(c.amb.node, [daqui, '-p', 'tsconfig.tipos.json'], opcoes);
+      if (r.status !== 0) return { ok: false, saida: r.saida };
+      const t = c.amb.executar(c.amb.node, argumentosDoNode(prova), opcoes);
+      return { ok: t.status === 0, saida: r.saida + t.saida };
+    },
+  };
+}
+
 /* O NODE_OPTIONS que faz um «import» de um pacote ir buscá-lo à pasta do lint.
    Recebe: pasta — onde o pacote está instalado; pacote — o nome.
    Devolve: o texto da opção --import. */
@@ -368,6 +396,7 @@ const PASSOS = {
   },
   'Verificar a sintaxe de todos os módulos': (p, c) => comoLaEsta(p.run, c),
   'Lint (no-undef e companhia)': lint,
+  'Conferir os tipos (tsc)': tipos,
   'Verificar os scripts escritos dentro do HTML': (p, c) => comoLaEsta(p.run, c),
   'Confirmar que a app carrega todos os módulos': (p, c) => comoLaEsta(p.run, c),
   'Confirmar que a versao publicada esta em dia': (p, c) => comoLaEsta(p.run, c),

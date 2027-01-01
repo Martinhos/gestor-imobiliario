@@ -34,8 +34,83 @@
    A coluna do Anexo F de um gasto, o que é uma renda e o NIF vivem no
    irs-papeis.js, logo a seguir (carregado depois deste). */
 
+// @ts-check
+/* Os tipos que o tsc confere (tsconfig.tipos.json): um nome mal escrito num
+   contrato, numa taxa ou numa versão do ano chumba no CI, mesmo na linha por
+   onde nenhum teste passa. São só comentários: o browser não os vê. O que cada
+   campo quer dizer está no irs-2025.js (as versões) e no dados.js:normFisco
+   (o bloco fiscal). */
+/** @typedef {{id?:string, inicio:string, fim:string}} PeriodoIrs */
+/** @typedef {{estado:string, numero?:string, finalidade:string, celebracao:string, renovavel?:boolean|null,
+  renovacoes:PeriodoIrs[], cessacaoMotivo?:string, cessacao:{data:string, motivo:string}|null,
+  comunicacoes:Record<string,string>, comunicacoesV?:number, comunicacoesPorConfirmar?:Record<string,string>,
+  rendaAcimaDoLimite:boolean|null, rendaAnterior:number, isencao:string, ihru:string, nrau3536:boolean|null,
+  alRegistado2022:boolean|null, empresaHabitacao:boolean|null, empresaMorador?:boolean|null,
+  consumosIncluidos?:boolean, obrasSemOutroUso?:boolean|null, extrasMensais:number, atualizacao2023?:string,
+  egf:boolean, categoriaB:boolean, arrendamentoRural?:boolean, motivoTransitoriedade?:string, atividade?:string,
+  impostoEstrangeiro?:Record<string,number>}} Fisco */
+/** @typedef {{id:string, propertyId:string, roomId?:string|null, tenantIds?:string[], start:string, end:string,
+  active?:boolean, rent:number, taxRate?:number, fisco?:Fisco}} Contrato */
+/** @typedef {{id:string, purchaseDate?:string, vendido?:string, pais?:string, tipoPredio?:string,
+  reabilitacao?:{tipo?:string, inicio?:string, conclusao?:string, certificado?:boolean}|null, lojaComHistoria?:boolean,
+  subarrendamento?:Subarrendamento|null}} ImovelIrs */
+/** @typedef {{ativo:boolean, nifSenhorio?:string, parte?:string, rendaMensal?:number, rendaParte?:number}} Subarrendamento */
+/** @typedef {{id?:string, kind:string, amount?:number|string, retencao?:number|string, date?:string, periodo?:string,
+  category?:string, sub?:string, contractId?:string|null, propertyId?:string|null, groupId?:string|null, todos?:boolean,
+  irsCol?:string}} Movimento */
+/** @typedef {{meses:number, taxa:number, n?:number, porRenovacao?:number, minimo?:number}} EscalaoIrs */
+/** @typedef {{desde:string, ate?:string, escaloes:EscalaoIrs[]}} RegimeIrs */
+/** @typedef {{taxa:number, limiteMensal:number, ate:number, emprestada?:string}} RendaModerada */
+/** @typedef {{id:string, nome:string, curto:string, quadro:string, codigo:string, semCodigo?:boolean, lei:string,
+  texto:string, subTexto?:string, subarrendamento?:{quadro:string, codigo:string}, desde?:string, desdeTexto?:string,
+  celebradoAte?:string, datasPelaCelebracao?:boolean, ateAno?:number, finalidade?:string|string[],
+  prazoMinimo?:Record<string,number>, pede?:string|string[], pedeTexto?:string, pedeIhru?:boolean, prazoIhru?:string}} IsencaoIrs */
+/** @typedef {{id:string, quadro:string, campos:string[], marca:string, taxa?:number, fator?:number, fatorObras24?:number,
+  tipos?:string[], certificado?:boolean, inicioDesde?:string, inicioAte?:string, concluida?:boolean, donoEm?:string,
+  tipoPredio?:string, finalidade?:string[], contratosAte?:string, anos?:number, vigenteAte?:string, nome:string,
+  curto:string, lei:string, texto:string, taxaTexto?:string, aviso?:string}} BeneficioIrs */
+/** @typedef {{habitacional?:string, naoHabitacional?:string, indemnizacao?:string, outras?:string, dhd?:string,
+  mobiliario?:string}} NaturezasIrs */
+/** @typedef {{codigo:string, texto:string, curto:string, para?:string, quem?:string, regulariza?:boolean}} MotivoIrs */
+/** @typedef {{ano:number, revisto:string, entrega:{de:string, ate:string}, modelo:{oficial:boolean, texto:string},
+  ias:number|null,
+  retencao:{taxa:number, moderada:number|null, moderadaDesde:string, minimo:number, minimoDesde:string},
+  taxas:{habitacional:number, naoHabitacional:number, duracao:RegimeIrs[], rendaModerada:RendaModerada|null,
+    limiteRendaAlta?:{desde:string, percentagem:number, nota?:string,
+      portaria:{desde:string, ate:string, portaria:string, valoresDa:string, texto:string}[]},
+    bonusRendaMenor?:{desde:string, rendaMenorPct:number, pontos:number, minimo:number}, dhd?:number},
+  isencoes:IsencaoIrs[], beneficios:BeneficioIrs[], colunas:string[],
+  colunasNomes:{apos:Record<string,string>, obras:Record<string,string>, atualizacao:string},
+  naturezas:NaturezasIrs, naturezasTexto:Record<string,string>,
+  quadro5:{naturezas:NaturezasIrs, naturezasTexto:Record<string,string>},
+  quadro43:{colunas:string[][], naturezas:{prestacao:string, caucao:string, deducaoCaucao:string},
+    naturezasTexto:Record<string,string>, reduzidas:string[], gastos:string[][], motivos:MotivoIrs[]},
+  quadro10:{regimes:{codigo:string, texto:string, n?:number, isencao?:string, sub?:boolean}[], motivos:MotivoIrs[]},
+  anexoJ:{quadro:string, codigo:string},
+  quadros:{semReducao:string, comReducao:string, datas:string, dhd:string, mudanca100km:string, sublocacao:string,
+    anosAnteriores:string, englobamento:string, aimi:string, cessados:string, campos:Record<string,number>},
+  prazos:{comunicacaoDuracao:string},
+  englobamento:{escaloes:{ate:number|null, taxa:number, parcela:number}[], solidariedade:{acima:number, taxa:number}[]},
+  novidades:string[], passos:{titulo:string, texto:string}[]}} RegrasIrs */
+/** @typedef {{taxa:number, meses:number, renovacoes:number, desde:string, ate:string, n:number, bonus:boolean,
+  elegivel24:boolean}} ReducaoIrs */
+/** @typedef {{taxa:number, motivo:string, reducao:ReducaoIrs|null, isencao?:IsencaoIrs, beneficio?:BeneficioIrs,
+  porConfirmar?:boolean, sublocacao?:boolean, semRenovacao?:boolean}} TaxaIrs */
+/** @typedef {{de:string, ate:string, periodo:number|null, taxa:number, motivo:string, reducao:ReducaoIrs|null,
+  semRenovacao:boolean, isencao?:IsencaoIrs, beneficio?:BeneficioIrs}} TrocoIrs */
+/** @typedef {{inicio:string, fim:string, meses:number, taxa:number|null, n:number, regime:RegimeIrs|null,
+  escalao:EscalaoIrs|null, abInitio:boolean}} ElosIrs */
+/** @typedef {{beneficio:BeneficioIrs, aplica:boolean, motivo:string, conclusao?:string, desde?:string}} BeneficioAvaliado */
+/** @typedef {{renda:number, recebido:number, meses:number, mesesComRenda:number, rendaContrato:number, limite:number,
+  cabe:boolean, cabeContrato:boolean, difere:boolean, semRendas:boolean,
+  variosMeses:{mes:string, valor:number, n:number}[]}} TesteModerada */
+/** @typedef {{periodoInicio:string, chave:string, prazo:string, data:string, foraDePrazo:boolean, porConfirmar?:boolean,
+  dataAntiga?:string}} ComunicacaoIrs */
+
 /* as versões registadas, pelo ano dos rendimentos (registarAnoIrs) */
+/** @type {Record<string,RegrasIrs>} */
 const IRS_ANOS={};
+/** @param {RegrasIrs} v @returns {void} */
 /* Regista a versão de um ano dos rendimentos. Cada irs-AAAA.js chama-a uma vez,
    ao carregar, com tudo o que vale para os rendimentos desse ano (o formato
    está no próprio irs-2025.js). Uma versão é dados, nunca código: o motor que
@@ -47,7 +122,9 @@ function registarAnoIrs(v){IRS_ANOS[v.ano]=v;for(const k in IRS_NATUREZAS_POR_AN
 /* os códigos da natureza de cada ano pedido, guardados em memória
    (irsNaturezasDoAno): o resumo pede-os a cada movimento; esvazia-se quando
    se regista uma versão */
+/** @type {Record<string,NaturezasIrs>} */
 const IRS_NATUREZAS_POR_ANO={};
+/** @param {number|string} [ano] @returns {NaturezasIrs} */
 /* Os códigos da natureza das rendas de um ano dos rendimentos — os da versão
    desse ano (irsAno(ano).naturezas), sem montar a versão inteira de cada vez:
    guardados por ano pedido. É o próprio objeto da versão (não se mexe nele).
@@ -58,15 +135,18 @@ function irsNaturezasDoAno(ano){
   if(!Object.prototype.hasOwnProperty.call(IRS_NATUREZAS_POR_ANO,a))IRS_NATUREZAS_POR_ANO[a]=irsAno(a).naturezas||{};
   return IRS_NATUREZAS_POR_ANO[a];
 }
+/** @returns {number[]} */
 /* Os anos com versão própria, do mais antigo ao mais recente.
    Devolve: array de números. */
 function irsAnosConhecidos(){return Object.keys(IRS_ANOS).map(Number).sort((a,b)=>a-b)}
+/** @param {unknown} [a] @returns {number} */
 /* Um ano dos rendimentos com sentido, ou o corrente. Protege quem passa o
    índice de um map (netRent como callback recebia 0, 1, 2…) e quem não passa
    ano nenhum.
    Recebe: a — o ano (número ou texto; aguenta tudo).
    Devolve: um ano (número inteiro). */
 function anoIrs(a){const n=Number(a);return Number.isInteger(n)&&n>=1990&&n<=2200?n:YEAR}
+/** @param {number|string} [ano] @returns {RegrasIrs & {pedido:number, exato:boolean}} */
 /* A versão das regras para um ano dos rendimentos: a do próprio ano; sem ela,
    a mais recente antes dele (o ano corrente antes de haver a versão nova);
    antes da primeira, a primeira. O `exato` diz se é a do ano pedido — a
@@ -86,13 +166,14 @@ function irsAno(ano){
   if(d){
     const mv=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s)?(Number(s.slice(0,4))+d)+s.slice(4):s;
     out.entrega={de:mv(v.entrega.de),ate:mv(v.entrega.ate)};
-    const pz={};Object.keys(v.prazos||{}).forEach(k=>{pz[k]=mv(v.prazos[k])});
+    const /** @type {any} */pz={};Object.keys(v.prazos||{}).forEach(k=>{pz[k]=mv(v.prazos[k])});
     out.prazos=pz;
     /* o IAS e a data da revisão são do ano da versão: emprestados, não valem */
     out.ias=null;out.revisto='';
   }
   return out;
 }
+/** @param {string} ini @param {string} fim @returns {number} */
 /* Meses entre duas datas, com o fim inclusive (1 jan a 31 dez são 12 meses).
    Recebe: ini, fim — 'AAAA-MM-DD'.
    Devolve: o número de meses inteiros, ou 0 sem as duas datas. */
@@ -101,6 +182,7 @@ function irsMeses(ini,fim){
   const s=new Date(ini+'T00:00:00'),e=new Date(fim+'T00:00:00');e.setDate(e.getDate()+1);
   return Math.max(0,(e.getFullYear()-s.getFullYear())*12+(e.getMonth()-s.getMonth())-(e.getDate()<s.getDate()?1:0));
 }
+/** @param {string} iso @param {number} n @returns {string} */
 /* Uma data a n dias de outra, em hora local (sem toISOString: com o horário
    de verão, a meia-noite local em UTC é a véspera, e o dia saía trocado).
    Recebe: iso — 'AAAA-MM-DD'; n — os dias (negativo para trás).
@@ -110,10 +192,12 @@ function irsSomaDias(iso,n){
   const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3])+n);
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
+/** @param {string} iso @returns {string} */
 /* O dia antes de uma data, em hora local (irsSomaDias).
    Recebe: iso — 'AAAA-MM-DD'.
    Devolve: 'AAAA-MM-DD' do dia anterior, ou '' sem data válida. */
 function irsVespera(iso){return irsSomaDias(iso,-1)}
+/** @param {Contrato|null|undefined} c @returns {PeriodoIrs[]} */
 /* Os períodos de um contrato: o inicial (início e fim) e cada renovação
    registada no bloco fiscal, pela ordem em que começam. O fim do inicial é o
    do contrato — ou, havendo renovações, a véspera da primeira: quem renova
@@ -131,6 +215,7 @@ function irsPeriodos(c){
   if(rs.length&&ini&&rs[0].inicio>ini&&(!fim||fim>=rs[0].inicio))fim=irsVespera(rs[0].inicio);
   return [{inicio:ini,fim:fim}].concat(rs);
 }
+/** @param {Contrato|null|undefined} c @returns {string} */
 /* O termo de um contrato contando as renovações registadas: o c.end, ou o fim
    de uma renovação escrita no bloco que vai para lá dele. É o fim
    estipulado, nunca o dia em que acabou mesmo (irsFimReal).
@@ -141,6 +226,7 @@ function irsFimEfetivo(c){
   (fiscoDe(c).renovacoes||[]).forEach(r=>{if(fim&&r&&r.fim&&r.fim>fim)fim=r.fim});
   return fim;
 }
+/** @param {Contrato|null|undefined} c @param {string} [h] @returns {{data:string, motivo:string}} */
 /* A cessação de um contrato, lida com cuidado: o dia em que acabou mesmo e o
    código do motivo do quadro 10 (fisco.cessacao, que o «Terminar contrato»
    escreve). Um contrato antigo, ou um bloco com lixo, dá os dois vazios. Um
@@ -155,6 +241,7 @@ function irsCessacao(c,h){
   return {data:/^\d{4}-\d{2}-\d{2}$/.test(String(o.data||''))?String(o.data):'',
     motivo:/^\d{2}$/.test(String(o.motivo||''))?String(o.motivo):''};
 }
+/** @param {Contrato|null|undefined} c @returns {string} */
 /* O último dia em que o contrato esteve em vigor: o da cessação, se o há;
    senão, num contrato terminado, o c.end (o «Terminar» antigo escrevia lá
    o dia); senão o termo com as renovações (irsFimEfetivo).
@@ -165,6 +252,7 @@ function irsFimReal(c){
   const d=irsCessacao(c).data;if(d)return d;
   return c.active===false?(c.end||''):irsFimEfetivo(c);
 }
+/** @param {Contrato|null|undefined} c @returns {boolean|null} */
 /* O contrato identifica pelo nome quem lá mora? A pergunta do inquilino
    empresa (D16, que muda a D47: para a AT basta a identificação da pessoa
    singular que lá mora — PIV 28246, 26024, 30248; a proibição de sublocar
@@ -179,6 +267,7 @@ function irsEmpresaMorador(c){
   if(f.empresaMorador===true||f.empresaMorador===false)return f.empresaMorador;
   return f.empresaHabitacao===true?true:null;
 }
+/** @param {Contrato|null|undefined} c @returns {boolean} */
 /* O arrendamento de habitação a uma pessoa coletiva é, para a AT, não
    habitacional? Quando a finalidade escrita é habitação (permanente ou não),
    algum inquilino tem NIF de pessoa coletiva (irs-papeis.js:nifColetivo — a
@@ -192,6 +281,7 @@ function irsEmpresaNaoHabitacional(c){
   if(!c||['hp','hnp'].indexOf(fiscoDe(c).finalidade)<0||irsEmpresaMorador(c)!==false)return false;
   return ctTenants(c).some(t=>nifColetivo(t&&t.nif));
 }
+/** @param {Contrato|null|undefined} c @returns {string} */
 /* A finalidade de um contrato para o IRS: a escrita, ou 'nh' quando o
    inquilino empresa faz dele não habitacional (irsEmpresaNaoHabitacional) —
    a natureza do não habitacional, a taxa dele, sem a redução pela duração,
@@ -199,6 +289,7 @@ function irsEmpresaNaoHabitacional(c){
    Recebe: c — o contrato (aguenta null).
    Devolve: '', 'hp', 'hnp', 'nh' ou 'dhd'. */
 function irsFinalidade(c){return irsEmpresaNaoHabitacional(c)?'nh':fiscoDe(c).finalidade}
+/** @param {RegimeIrs|null} regime @param {EscalaoIrs|null} e @returns {number} */
 /* O número do artigo 72.º de um escalão da duração (o quadro 10 pede o regime
    por ele): o que a versão escreve no escalão (`n`), ou o lugar dele no
    regime — o mais longo é o n.º 5, o seguinte o n.º 4, e assim para baixo
@@ -210,6 +301,7 @@ function irsNumeroDoEscalao(regime,e){
   if(Number(e.n)>0)return Number(e.n);
   return 5-((regime&&regime.escaloes)||[]).filter(x=>x.meses>e.meses).length;
 }
+/** @param {RegimeIrs|null} reg @param {number} meses @param {number|null} ant @returns {{taxa:number, escalao:EscalaoIrs}|null} */
 /* O passo da cadeia num período: o escalão da duração dele no regime dado e
    a taxa que lhe cabe, vindo de um período com a taxa `ant` (null: nenhum
    com redução antes dele). Cada renovação conta isolada, pelo escalão da
@@ -230,6 +322,7 @@ function irsPassoDaCadeia(reg,meses,ant){
   if(ant!=null&&t>ant)t=ant;
   return {taxa:t,escalao:e};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {ElosIrs[]} */
 /* A taxa pela duração de cada período de um contrato, pela ordem dos
    períodos (CIRS art. 72.º n.os 2 a 5; OC 20217/2020), passo a passo
    (irsPassoDaCadeia). O regime (os da versão, cada um com `desde`/`ate`) é o
@@ -265,9 +358,9 @@ function irsCadeia(c,ano){
   const v=irsAno(ano),regs=(v.taxas.duracao)||[],base=Number(v.taxas.habitacional)||25;
   const cel=/^\d{4}-\d{2}-\d{2}$/.test(String(fiscoDe(c).celebracao||''))?String(fiscoDe(c).celebracao):'';
   const ps=irsPeriodos(c),regDe=d=>regs.find(r=>d>=r.desde&&(!r.ate||d<=r.ate))||null;
-  let ant=null,regAnt=null,ini=0;
+  let /** @type {number|null} */ant=null,/** @type {RegimeIrs|null} */regAnt=null,ini=0;
   return ps.map((p,k)=>{
-    const o={inicio:p.inicio,fim:p.fim,meses:0,taxa:null,n:0,regime:null,escalao:null,abInitio:false};
+    const /** @type {ElosIrs} */o={inicio:p.inicio,fim:p.fim,meses:0,taxa:null,n:0,regime:null,escalao:null,abInitio:false};
     const reg=p.inicio&&p.fim?regDe(k===0&&cel?cel:p.inicio):null;
     if(!reg){ant=null;regAnt=null;ini=k+1;return o}
     o.meses=irsMeses(p.inicio,p.fim);
@@ -285,6 +378,7 @@ function irsCadeia(c,ano){
     return o;
   });
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {number} */
 /* O período em vigor num ano: o último começado até 31 de dezembro que
    ainda vive nesse ano (o fim depois de 1 de janeiro, ou sem fim). Um
    contrato que ainda não começou conta pelo inicial (as projeções de um
@@ -299,6 +393,7 @@ function irsPeriodoDoAno(c,ano){
   if(i<0&&!ps.some(p=>p.inicio&&p.inicio<=fim))i=0;
   return i;
 }
+/** @param {Contrato|null|undefined} c @param {number|string|undefined} ano @param {number|null} i @returns {ReducaoIrs|null} */
 /* A redução pela duração de um período (CIRS art. 72.º n.os 3 a 5), só no
    arrendamento para habitação permanente — ou de finalidade por indicar,
    que a app assume habitação até a pessoa dizer outra coisa. A taxa é a da
@@ -340,6 +435,7 @@ function irsReducaoDoPeriodo(c,ano,i){
   if(elegivel24){const t2=Math.max(B.minimo,taxa-B.pontos);if(t2<taxa){taxa=t2;bonus=true}}
   return {taxa:taxa,meses:p.meses,renovacoes:i,desde:p.inicio,ate:p.fim,n:p.n,bonus:bonus,elegivel24:elegivel24};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {ReducaoIrs|null} */
 /* A redução pela duração de um contrato num ano: a do período em vigor nesse
    ano (irsPeriodoDoAno — o contrato ou a última renovação começada até 31
    de dezembro e ainda viva), pelas regras de irsReducaoDoPeriodo. Um ano
@@ -358,6 +454,7 @@ function irsReducao(c,ano){
 const IRS_PEDE_TEXTO={
   nrau3536:'sem confirmares que o contrato está sujeito aos arts. 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU), a isenção não conta',
   alRegistado2022:'sem confirmares que o alojamento local estava registado e afeto a esse fim a 31/12/2022, e a inscrição do contrato nos prazos da lei, a isenção não conta'};
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {{is:IsencaoIrs|null, motivo:string, aviso:string}} */
 /* A isenção de um contrato num ano, condição a condição. A isenção é a que o
    bloco fiscal indica (fisco.isencao), se a versão desse ano a tem na lista
    (irs-AAAA.js:isencoes — o RSAA só existe desde 2026); depois cada condição
@@ -420,6 +517,7 @@ function irsIsencaoAvaliada(c,ano){
   if(is.ateAno&&a>Number(is.ateAno))return falha('a isenção só vale para as rendas até '+is.ateAno);
   const fin=irsFinalidade(c)||'hp';
   if(is.finalidade){
+    // @ts-expect-error o tsc lê o [] como uma lista sem tipo nenhum (never[]) e recusa o concat
     const fs=[].concat(is.finalidade);
     if(fs.indexOf(fin)<0)return falha('a isenção só vale para contratos de '+fs.map(x=>{const n=FISCO_FINALIDADES.find(y=>y[0]===x);return n?n[1].toLowerCase():x}).join(' ou '));
   }
@@ -431,6 +529,7 @@ function irsIsencaoAvaliada(c,ano){
       return falha('a isenção pede um contrato de pelo menos '+dur+(fin==='hnp'?' na residência temporária':' na habitação permanente')+', e este tem '+(meses===1?'um mês':meses+' meses'));
     }
   }
+  // @ts-expect-error o tsc lê o [] como uma lista sem tipo nenhum (never[]) e recusa o concat
   for(const campo of [].concat(is.pede||[])){
     if(f[campo]!==true)return falha(is.pedeTexto||IRS_PEDE_TEXTO[campo]||'falta confirmar no contrato uma condição da isenção');
   }
@@ -442,24 +541,28 @@ function irsIsencaoAvaliada(c,ano){
   }
   return {is:is,motivo:'',aviso:aviso};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {IsencaoIrs|null} */
 /* A isenção de um contrato num ano, quando todas as condições da versão
    passam (irsIsencaoAvaliada).
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
    Devolve: a isenção da versão ({id, nome, curto, quadro, codigo, lei,
    texto…}), ou null. */
 function irsIsencao(c,ano){return irsIsencaoAvaliada(c,ano).is}
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string} */
 /* Porque é que a isenção escolhida no contrato não conta num ano: a frase da
    primeira condição que falha (irsIsencaoAvaliada), para «A tratar».
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
    Devolve: '' (sem isenção escolhida, ou ela conta) ou a frase, ex.: «sem a
    data do envio ao IHRU, a isenção não conta». */
 function irsIsencaoMotivo(c,ano){return irsIsencaoAvaliada(c,ano).motivo}
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string} */
 /* O que fica por confirmar numa isenção que conta num ano: a frase do
    `aviso` de irsIsencaoAvaliada (a renda antiga com só o início escrito,
    posterior ao RAU), para «A tratar» e para a ficha.
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
    Devolve: '' ou a frase (minúscula, sem ponto final). */
 function irsIsencaoAviso(c,ano){return irsIsencaoAvaliada(c,ano).aviso||''}
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {BeneficioAvaliado[]} */
 /* Os benefícios do quadro 6 que não são isenções (6A, 6B, 6C — a lista
    `beneficios` da versão do ano), condição a condição, para um contrato num
    ano. Só entram os que o imóvel ou o contrato marcam (`marca`:
@@ -515,6 +618,7 @@ function irsBeneficiosAvaliados(c,ano){
       if(p&&String(p.pais||'').trim())return 'o imóvel fica fora de Portugal: '+Q;
       if(b.vigenteAte&&a>Number(String(b.vigenteAte).slice(0,4)))return 'a lei só o tem em vigor até '+dia(b.vigenteAte)+': sem nova prorrogação, '+Q+' em '+a;
       if(b.taxa!=null&&irsIsencao(c,a))return 'o contrato já está isento de IRS';
+      // @ts-expect-error o tsc lê o [] como uma lista sem tipo nenhum (never[]) e recusa o concat
       if(b.tipos&&[].concat(b.tipos).indexOf(String(R.tipo||''))<0)return 'falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano (NRAU)';
       if(b.certificado&&R.certificado!==true)return 'sem o certificado da câmara (o início e a conclusão da reabilitação), '+Q;
       if(b.inicioDesde||b.inicioAte){
@@ -536,6 +640,7 @@ function irsBeneficiosAvaliados(c,ano){
       }
       if(b.tipoPredio&&(!p||p.tipoPredio!==b.tipoPredio))return 'só vale num prédio '+(b.tipoPredio==='R'?'rústico':'urbano');
       if(b.finalidade){
+        // @ts-expect-error o tsc lê o [] como uma lista sem tipo nenhum (never[]) e recusa o concat
         const fs=[].concat(b.finalidade);
         if(fs.indexOf(fin||'hp')<0)return 'só vale nos contratos '+fs.map(x=>{const n=FISCO_FINALIDADES.find(y=>y[0]===x);return n?n[1].toLowerCase():x}).join(' ou ');
       }
@@ -557,6 +662,7 @@ function irsBeneficiosAvaliados(c,ano){
   });
   return out;
 }
+/** @param {string} con @returns {string} */
 /* O dia a partir do qual as rendas de um imóvel reabilitado têm a taxa do 6A
    (o antigo art. 71.º n.º 7 do EBF: as rendas «inteiramente decorrentes» do
    arrendamento de um imóvel recuperado): o 1.º dia do mês a seguir ao da
@@ -572,6 +678,7 @@ function irsInicioDaReabilitacao(con){
   const y=Number(m[1]),n=Number(m[2]);
   return n<12?y+'-'+String(n+1).padStart(2,'0')+'-01':(y+1)+'-01-01';
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {BeneficioIrs[]} */
 /* Os benefícios do quadro 6 (6A, 6B, 6C) que valem para a linha de um
    contrato num ano: os de irsBeneficiosAvaliados com todas as condições
    cumpridas. O 6A dá a taxa (irsTaxa: motivo 'reabilitacao'); o 6B e o 6C
@@ -580,6 +687,7 @@ function irsInicioDaReabilitacao(con){
    Devolve: [{id, quadro, campos, …}] — os benefícios da versão (os próprios
    objetos: não se mexe neles). */
 function irsBeneficios(c,ano){return irsBeneficiosAvaliados(c,ano).filter(x=>x.aplica).map(x=>x.beneficio)}
+/** @param {Contrato|null|undefined} c @param {number|string|undefined} ano @param {string} [de] @returns {BeneficioIrs[]} */
 /* Os benefícios do quadro 6 que valem num troço do ano: os de
    irsBeneficiosAvaliados que se aplicam e cujo `desde` (o 6A no ano da
    conclusão) não é depois do primeiro dia do troço. Sem dia, os do ano
@@ -591,6 +699,7 @@ function irsBeneficiosDoTroco(c,ano,de){
   const d=/^\d{4}-\d{2}-\d{2}$/.test(String(de||''))?String(de):'';
   return irsBeneficiosAvaliados(c,ano).filter(x=>x.aplica&&(!d||!x.desde||d>=x.desde)).map(x=>x.beneficio);
 }
+/** @param {Movimento|null} t @returns {string} */
 /* O mês a que uma renda respeita: o `periodo` ('AAAA-MM') quando o tem, senão
    o mês da data — a mesma regra do planeados.js:mesDaRenda (a de agosto paga
    a 3 de setembro é de agosto), aqui na base do IRS.
@@ -600,6 +709,7 @@ function irsMesDaRenda(t){
   const p=String((t&&t.periodo)||'');
   return /^\d{4}-\d{2}$/.test(p)?p:String((t&&t.date)||'').slice(0,7);
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string[]|null} */
 /* Os meses de um ano que já decorreram com o contrato em vigor (DL 97/2026,
    art. 3.º n.º 3: «o número de meses decorridos em cada ano»): de max(o
    início, a compra do imóvel, 1 de janeiro) a min(o último dia em que viveu
@@ -627,6 +737,7 @@ function irsMesesDecorridos(c,ano){
   }
   return out;
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {TesteModerada|null} */
 /* O teste das rendas moderadas de um contrato num ano (EBF art. 45.º-C; DL
    97/2026, art. 3.º), com o que a Declaração precisa para o explicar.
    A renda mensal do teste mede o que se recebeu (decisão do Martinho D2,
@@ -658,6 +769,7 @@ function irsTesteModerada(c,ano){
   const fin=irsFinalidade(c);if(fin==='nh'||fin==='dhd'||irsIsencao(c,a))return null;
   return irsTesteModeradaBruto(c,a,m);
 }
+/** @param {Contrato} c @param {number} a @param {{limiteMensal:number}|null} m @returns {TesteModerada} */
 /* O miolo do teste das rendas moderadas (irsTesteModerada), sem olhar para
    a finalidade nem para a isenção: a conta com o limite dado.
    Recebe: c — o contrato; a — o ano (número); m — {limiteMensal} (o
@@ -684,6 +796,7 @@ function irsTesteModeradaBruto(c,a,m){
   return {renda:renda,recebido:recebido,meses:meses,mesesComRenda:comRenda.length,rendaContrato:rendaContrato,limite:lim,
     cabe:cabe,cabeContrato:cabeContrato,difere:!semRendas&&rendaContrato>0&&cabe!==cabeContrato,semRendas:semRendas,variosMeses:variosMeses};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {number} */
 /* A renda mensal com que se testa o limite das rendas moderadas num ano: a
    de irsTesteModeradaBruto (o que entrou a dividir pelos meses decorridos,
    mais os extras; sem rendas, a renda do contrato) — também num ano sem
@@ -695,6 +808,7 @@ function irsRendaMensalDoTeste(c,ano){
   const a=anoIrs(ano);
   return irsTesteModeradaBruto(c,a,irsAno(a).taxas.rendaModerada).renda;
 }
+/** @param {string} pid @param {number|string} [ano] @returns {{propertyId:string, mes:string, soma:number, limite:number, contratos:{id:string, renda:number}[]}|null} */
 /* Os quartos (ou partes) do mesmo imóvel arrendados em contratos à parte que,
    juntos, passam o limite das rendas moderadas, cada um cabendo nele (D2 c,
    decisão do Martinho de 2026-11-23: a taxa continua a testar-se contrato a
@@ -732,6 +846,7 @@ function irsModeradaPorFracao(pid,ano){
   if(!primeiro)return null;
   return {propertyId:pid,mes:primeiro,soma:soma,limite:lim,contratos:vivosEm(primeiro).map(x=>({id:x.c.id,renda:x.t.renda}))};
 }
+/** @param {Contrato|null|undefined} c @param {number|string|undefined} ano @param {number} i @param {string} [de] @returns {TaxaIrs} */
 /* A taxa de um contrato num ano com um período dado em vigor — o miolo de
    irsTaxa e de cada troço de irsSegmentosDoAno. A isenção vem antes de tudo
    (0 %); o não habitacional paga a taxa da versão — a finalidade é a do IRS
@@ -773,6 +888,7 @@ function irsTaxaDoPeriodo(c,ano,i,de){
   if(b)out={taxa:Number(b.taxa),motivo:'reabilitacao',reducao:null,beneficio:b};
   return out;
 }
+/** @param {Contrato|null|undefined} c @returns {Subarrendamento|null} */
 /* O subarrendamento de um contrato: o bloco do imóvel dele quando a pessoa
    arrenda o imóvel e o subarrenda (p.subarrendamento.ativo) — os contratos
    dele vão ao quadro 5 (D52), e não ao 4.1 nem ao 4.2.
@@ -783,6 +899,7 @@ function irsSubarrendamentoDe(c){
   const s=p&&p.subarrendamento;
   return s&&typeof s==='object'&&!Array.isArray(s)&&s.ativo===true?s:null;
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {TaxaIrs|null} */
 /* A taxa do quadro 5 (a sublocação: CIRS art. 8.º n.º 2 c), art. 72.º),
    sobre a diferença entre a renda recebida e a paga ao senhorio — a regra
    única da Declaração (fisco-resumo.js:fiscoQuadro5) e da ficha, da lista,
@@ -813,6 +930,7 @@ function irsTaxaDoSubarrendamento(c,ano){
     return {taxa:Number(m.taxa),motivo:'moderada',porConfirmar:true,reducao:null,sublocacao:true};
   return {taxa:T.habitacional,motivo:'base',porConfirmar:false,reducao:null,sublocacao:true};
 }
+/** @param {Contrato} c @returns {{renda:number, paga:number, diferenca:number}|null} */
 /* A renda de um mês de um contrato subarrendado partida no que conta para o
    imposto (CIRS art. 8.º n.º 2 c): só a diferença): a renda do contrato, a
    parte da renda paga ao senhorio que lhe cabe — a do imóvel inteiro
@@ -832,6 +950,7 @@ function irsSublocacaoMensal(c){
   const paga=Math.round((soma>0?total*renda/soma:total)*100)/100;
   return {renda:renda,paga:paga,diferenca:Math.max(0,Math.round((renda-paga)*100)/100)};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {TaxaIrs} */
 /* A taxa especial do IRS sobre as rendas de um contrato num ano, e porquê
    (CIRS art. 72.º; EBF art. 45.º-C), no período em vigor nesse ano
    (irsPeriodoDoAno). Não habitacional: a taxa da versão (28 %). Habitacional:
@@ -871,6 +990,7 @@ function irsTaxa(c,ano){
   if(c&&i<0&&c.active!==false&&!irsCessacao(c).data)out.semRenovacao=true;
   return out;
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {TrocoIrs[]} */
 /* O ano de um contrato partido nos troços em que vale cada taxa: um por
    período (o contrato e cada renovação) dentro do que o contrato viveu no
    ano — do início (ou 1 de janeiro) ao fim real (irsFimReal: a cessação, ou
@@ -899,7 +1019,7 @@ function irsSegmentosDoAno(c,ano){
   /* os dias em que um benefício de taxa começa a meio do ano (o 6A no ano da conclusão) */
   const cortes=irsBeneficiosAvaliados(c,a).filter(x=>x.aplica&&x.desde&&x.beneficio&&x.beneficio.taxa!=null).map(x=>x.desde);
   const troco=(de,ate,i)=>{
-    const d=cortes.find(x=>x>de&&x<=ate);
+    const d=cortes.find(/** @param {any} x */x=>x>de&&x<=ate);
     if(d){troco(de,irsVespera(d),i);troco(d,ate,i);return}
     const t=irsTaxaDoPeriodo(c,a,i==null?-1:i,de),s={de:de,ate:ate,periodo:i,taxa:t.taxa,
       motivo:i==null&&t.motivo==='base'?'semRenovacao':t.motivo,reducao:t.reducao,semRenovacao:i==null};
@@ -920,6 +1040,7 @@ function irsSegmentosDoAno(c,ano){
   if(cur<=ate0)troco(cur,ate0,null);
   return out;
 }
+/** @param {Contrato|null|undefined} c @param {string} data @returns {TrocoIrs|null} */
 /* A taxa de um contrato num dia: o troço de irsSegmentosDoAno onde o dia
    cai (para uma renda, o dia do mês a que respeita).
    Recebe: c — o contrato; data — 'AAAA-MM-DD'.
@@ -930,6 +1051,7 @@ function irsTaxaNaData(c,data){
   if(!c||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;
   return irsSegmentosDoAno(c,Number(d.slice(0,4))).find(s=>s.de<=d&&d<=s.ate)||null;
 }
+/** @param {Contrato|null|undefined} c @param {Movimento|null} t @returns {TrocoIrs|null} */
 /* O troço de uma renda: o último troço do ano que toca o mês a que ela
    respeita (irs-papeis.js não entra: o mês é o de irsMesDaRenda). O último, e
    não o do dia 1: num contrato que faz anos a meio do mês, a renda desse mês
@@ -945,6 +1067,7 @@ function irsTaxaDaRenda(c,t){
   const ss=irsSegmentosDoAno(c,Number(m.slice(0,4))).filter(s=>s.de<=fim&&s.ate>=ini);
   return ss[ss.length-1]||null;
 }
+/** @param {Contrato|null|undefined} c @returns {{periodo:number, desde:string, ate:string, meses:number, taxa:number, reducao:boolean}|null} */
 /* A taxa da duração que o contrato viveu mesmo, para a regularização do art.
    72.º n.º 20 (a cessação imputável ao senhorio): «a taxa aplicável à
    duração efetivamente decorrida» do período em que acabou — o contrato ou a
@@ -968,6 +1091,7 @@ function irsTaxaDecorrida(c){
   const a=Number(d.slice(0,4)),r=irsReducaoDoPeriodo(curto,a,i);
   return {periodo:i,desde:ps[i].inicio,ate:d,meses:irsMeses(ps[i].inicio,d),taxa:r?r.taxa:irsAno(a).taxas.habitacional,reducao:!!r};
 }
+/** @param {Contrato|null|undefined} c @returns {{de:number, para:number, diferenca:boolean}|null} */
 /* As duas taxas da regularização do n.º 20 (CIRS art. 72.º) de um contrato
    acabado pelo senhorio antes do prazo: a do período no dia em que acabou,
    como se não tivesse acabado, e a da duração efetivamente decorrida
@@ -986,6 +1110,7 @@ function irsRegularizacaoTaxas(c){
   const dd=irsTaxaDecorrida(c),para=dd?Number(dd.taxa):Number(irsAno(Number(d.slice(0,4))).taxas.habitacional),de=Number(red.taxa);
   return {de:de,para:para,diferenca:para>de};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {ComunicacaoIrs|null} */
 /* A comunicação da duração e das renovações de que dependem as rendas de um
    ano (Portaria 110/2019, art. 2.º b); FAQ 5936 da AT). Faz-se uma vez por
    período — o contrato inicial e cada renovação —, até 15 de fevereiro do
@@ -1005,7 +1130,7 @@ function irsRegularizacaoTaxas(c){
    migração, porConfirmar true e dataAntiga 'AAAA-MM-DD' (só então existem). */
 function irsComunicacaoDoAno(c,ano){
   if(!c)return null;
-  const segs=irsSegmentosDoAno(c,ano).filter(s=>s.periodo!=null&&s.reducao),s=segs[segs.length-1];
+  const segs=irsSegmentosDoAno(c,ano).filter(s=>s.periodo!=null&&s.reducao),/** @type {{periodo:any}} */s=segs[segs.length-1];
   if(!s)return null;
   const p=irsPeriodos(c)[s.periodo];if(!p||!/^\d{4}-/.test(p.inicio))return null;
   const chave=p.inicio.slice(0,4),prazo=irsAno(Number(chave)).prazos.comunicacaoDuracao,f=fiscoDe(c);
@@ -1015,6 +1140,7 @@ function irsComunicacaoDoAno(c,ano){
   if(/^\d{4}-\d{2}-\d{2}$/.test(pc)){out.porConfirmar=true;out.dataAntiga=pc}
   return out;
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string} */
 /* A comunicação da duração de que dependem as rendas de um ano já feita: o
    dia em que o senhorio comunicou no Portal o período em vigor
    (irsComunicacaoDoAno) — a de um período conta em todos os anos dele.
@@ -1024,6 +1150,7 @@ function irsComunicado(c,ano){
   const x=irsComunicacaoDoAno(c,ano);
   return x?x.data:'';
 }
+/** @param {Contrato|null|undefined} c @returns {{periodoInicio:string, chave:string, prazo:string, data:string}[]} */
 /* As comunicações da duração de um contrato, uma por período com redução (o
    contrato e cada renovação registada), com o prazo de cada uma e o dia em
    que se fez — para os prazos e para a ficha.
@@ -1032,7 +1159,7 @@ function irsComunicado(c,ano){
 function irsPrazosDeComunicacao(c){
   if(!c)return [];
   const com=fiscoDe(c).comunicacoes||{};
-  return irsPeriodos(c).map((p,i)=>{
+  return irsPeriodos(c).map(/** @returns {any} */(p,i)=>{
     if(!/^\d{4}-/.test(p.inicio))return null;
     /* a taxa do período no dia em que começa: no ano da conclusão de um 6A, antes dela a redução conta */
     const a=Number(p.inicio.slice(0,4)),t=irsTaxaDoPeriodo(c,a,i,p.inicio);
@@ -1041,6 +1168,7 @@ function irsPrazosDeComunicacao(c){
     return {periodoInicio:p.inicio,chave:chave,prazo:irsAno(a).prazos.comunicacaoDuracao,data:com[chave]||''};
   }).filter(Boolean);
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string} */
 /* O código do regime fiscal de um contrato no quadro 10 do Anexo F (os
    contratos que acabaram e tiveram benefício): pela isenção, o regime que a
    versão liga a ela; senão pelo número do art. 72.º do escalão do último
@@ -1058,15 +1186,17 @@ function irsRegimeQuadro10(c,ano){
   const a=anoIrs(ano),q=irsAno(a).quadro10,rs=q&&Array.isArray(q.regimes)?q.regimes:[];
   const is=irsIsencao(c,a);
   if(is){const sub=!!irsSubarrendamentoDe(c),r=rs.find(x=>x&&x.isencao===is.id&&!!x.sub===sub);return r?String(r.codigo||''):''}
-  const segs=irsSegmentosDoAno(c,a).filter(s=>s.reducao),s=segs[segs.length-1];
+  const segs=irsSegmentosDoAno(c,a).filter(s=>s.reducao),/** @type {{reducao:any}} */s=segs[segs.length-1];
   if(!s)return '';
   const r=rs.find(x=>x&&Number(x.n)===s.reducao.n);
   return r?String(r.codigo||''):'';
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {number} */
 /* A taxa estimada de um contrato num ano (irsTaxa), só o número.
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
    Devolve: a taxa em percentagem (número). */
 function irsRate(c,ano){return irsTaxa(c,ano).taxa}
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string} */
 /* Porque é que a taxa estimada é a que é, para o meio de uma frase
    («estimado: renda moderada»).
    Recebe: c — o contrato; ano (opcional) — o ano dos rendimentos.
@@ -1079,6 +1209,7 @@ function irsTaxaPorque(c,ano){
   if(t.motivo==='dhd')return 'habitação duradoura (DHD)';
   return t.motivo==='isento'?'isento':t.motivo==='nh'?'não habitacional':t.motivo==='duracao'?'pela duração':t.motivo==='moderada'?'renda moderada':'taxa base';
 }
+/** @param {number|string} [ano] @returns {string} */
 /* As taxas especiais de um ano numa frase, para a dica do formulário do
    contrato: a da habitação e a do resto, os escalões da duração do regime em
    vigor, a dos imóveis reabilitados (o benefício da versão com `taxa` e
@@ -1097,11 +1228,13 @@ function irsTaxasTexto(ano){
   if(m&&a<=m.ate)t+=' Até '+m.ate+', as rendas de habitação até '+euro(m.limiteMensal)+' por mês pagam '+dec(m.taxa)+'%, se a duração não der menos.';
   return t;
 }
+/** @param {Contrato} c @param {number|string} [ano] @returns {number} */
 /* a taxa de imposto que se aplica à renda de um contrato num ano: a que foi escrita; em
    branco (ou 0, que é como o formulário guarda o branco) a estimativa (irsRate)
    Recebe: c — o contrato; ano (opcional) — o ano dos rendimentos.
    Devolve: a taxa em percentagem (número). */
 const taxRateOf=(c,ano)=>Number(c.taxRate)>0?Number(c.taxRate):irsRate(c,ano);
+/** @param {Contrato} c @param {number|string} [ano] @returns {number} */
 /* A renda mensal de um contrato depois do imposto, à taxa que se lhe aplica
    (taxRateOf). Num imóvel subarrendado o imposto é só sobre a diferença
    para a renda paga ao senhorio (irsSublocacaoMensal; CIRS art. 8.º n.º 2
@@ -1109,12 +1242,14 @@ const taxRateOf=(c,ano)=>Number(c.taxRate)>0?Number(c.taxRate):irsRate(c,ano);
    Recebe: c — o contrato; ano (opcional) — o ano dos rendimentos.
    Devolve: euros (número). */
 const netRent=(c,ano)=>{const s=irsSublocacaoMensal(c),t=taxRateOf(c,ano)/100;return s?s.renda-s.diferenca*t:c.rent*(1-t)};
+/** @param {{id:string}} p @returns {number} */
 /* A renda líquida mensal dos contratos em vigor de um imóvel, no ano
    corrente, só dos que têm estimativa (irsLiquidaParaMostrar: sem os do
    Anexo J e da categoria B sem taxa escrita).
    Recebe: p — o imóvel.
    Devolve: euros (número). */
 const netRentOf=p=>sum(activeContracts(p.id).map(c=>irsLiquidaParaMostrar(c)).filter(x=>x!=null));
+/** @param {Contrato|null|undefined} c @returns {''|'catB'|'fora'} */
 /* O contrato cujas rendas não têm a taxa especial do Anexo F, e por isso
    nenhuma estimativa do imposto (D133, D134): as tributadas na categoria B
    (Anexo B ou C, com a atividade) — a marca conta em qualquer estado menos
@@ -1132,6 +1267,7 @@ function irsSemEstimativa(c){
   if(f.categoriaB===true&&f.estado!=='naoDeclarado')return 'catB';
   return pzForaDePortugal(c.propertyId)?'fora':'';
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {{taxa:number|null, escrita:boolean, semEstimativa:string, porque:string}} */
 /* A taxa de um contrato para mostrar fora da Declaração (a lista dos
    contratos, a Avaliação, as Projeções): a escrita no contrato, quando a
    há; sem ela, «sem estimativa» num contrato do Anexo J ou da categoria B
@@ -1148,6 +1284,7 @@ function irsTaxaParaMostrar(c,ano){
   if(s)return {taxa:null,escrita:false,semEstimativa:s,porque:s==='fora'?'Anexo J · sem estimativa':'categoria B · sem estimativa'};
   return {taxa:irsRate(c,ano),escrita:false,semEstimativa:'',porque:irsTaxaPorque(c,ano)};
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {number|null} */
 /* A renda líquida mensal de um contrato para mostrar fora da Declaração: a
    de netRent, ou null quando não há taxa para a fazer (irsTaxaParaMostrar).
    Recebe: c — o contrato (aguenta null); ano (opcional) — o ano dos rendimentos.
@@ -1157,23 +1294,28 @@ function irsLiquidaParaMostrar(c,ano){
   return netRent(c,ano);
 }
 
+/** @param {Contrato|null|undefined} c @returns {Fisco} */
 /* o bloco fiscal de um contrato, sempre completo (um contrato que ainda não passou pelo
    normContract não o tem)
    Recebe: c — o contrato (aguenta null).
    Devolve: o bloco no formato de normFisco (o próprio, quando existe). */
 const fiscoDe=c=>(c&&c.fisco)||normFisco(null);
+/** @param {Contrato|null|undefined} c @returns {boolean} */
 /* o contrato foi comunicado à AT (Modelo 2)
    Recebe: c — o contrato.
    Devolve: true se o estado fiscal é «declarado». */
 const ctDeclarado=c=>fiscoDe(c).estado==='declarado';
+/** @param {Contrato|null|undefined} c @returns {boolean} */
 /* o senhorio marcou o contrato como não declarado: fica fora do resumo e dos prazos da AT
    Recebe: c — o contrato.
    Devolve: true se o estado fiscal é «naoDeclarado». */
 const ctNaoDeclarado=c=>fiscoDe(c).estado==='naoDeclarado';
+/** @param {Contrato|null|undefined} c @returns {boolean} */
 /* ainda não se disse se o contrato foi comunicado à AT
    Recebe: c — o contrato.
    Devolve: true se o estado fiscal está por indicar. */
 const ctFiscoPorIndicar=c=>!fiscoDe(c).estado;
+/** @param {string|null|undefined} iso @returns {string} */
 /* O último dia do mês seguinte ao de uma data — o prazo do Modelo 2 («até ao fim do mês
    seguinte» ao início, à alteração ou à cessação). Em hora local, sem toISOString.
    Recebe: iso — a data 'AAAA-MM-DD' (aguenta vazio).
@@ -1183,6 +1325,7 @@ function fimDoMesSeguinte(iso){
   const d=new Date(Number(m[1]),Number(m[2])+1,0);   /* dia 0 de dois meses à frente = último dia do mês seguinte */
   return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 }
+/** @param {string|null|undefined} iso @returns {string} */
 /* Uma data por extenso sem o ano, como se diz um prazo da AT («1 de abril»,
    «30 de junho»): o nome do mês vem do pt-PT do aparelho. Em hora local.
    Recebe: iso — 'AAAA-MM-DD' (aguenta vazio).
@@ -1191,6 +1334,7 @@ function irsDiaMes(iso){
   const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||''));if(!m)return '';
   return new Date(Number(m[1]),Number(m[2])-1,Number(m[3])).toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
 }
+/** @param {Contrato|null|undefined} c @param {number|string} [ano] @returns {string|undefined} */
 /* o código da natureza das rendas nos quadros 4.1 e 4.2 do Anexo F, o da versão do ano
    (desde os rendimentos de 2023: 07 arrendamento habitacional, 06 não habitacional); sem
    finalidade assume-se habitação, como na taxa. Um direito real de habitação duradoura
