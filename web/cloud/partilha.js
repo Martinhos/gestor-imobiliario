@@ -503,7 +503,7 @@ function vCloud() {
   };
   var conta = CW.user.email ? 'Entraste como ' + esc(CW.user.email) + '. Os dados ficam na conta' : 'Os dados ficam na conta';
   var seg = '<section class="pt-seccao" aria-label="Segurança"><div class="pt-seccao-cab"><p class="small">' +
-      'A sessão dura 30 dias em cada aparelho. Mudar a palavra-passe ou fechar as outras sessões obriga os outros aparelhos a entrar de novo.</p></div>' +
+      'Em cada aparelho, a sessão só acaba depois de 30 dias sem abrires a app. Mudar a palavra-passe ou terminar as outras sessões obriga os outros aparelhos a entrar de novo.</p></div>' +
     '<div class="card pt-cartao">' +
       linhaQueAbre('Mudar a palavra-passe', '', 'CW.passwordModal()') +
       linhaQueAbre('Terminar sessão nos outros aparelhos', '', 'CW.revokeSessions()') +

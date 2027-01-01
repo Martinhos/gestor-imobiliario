@@ -163,6 +163,8 @@ export const GUARDAS = {
     'a frase do 500: no ecrã de entrada não há Ajuda para onde mandar; não é rota (KAN-403, provado em testes/textos-plataforma.test.js)',
   "api.js › handleApi › method !== 'GET' && method !== 'HEAD'":
     'a segunda rede da vista só de leitura da equipa (só com c.me.leitura): as escritas são 403, provado em testes/leitura-equipa.test.js',
+  "api.js › handleApi › method === 'GET' && path === '/api/state' ? await renovarSessao(env, request, c.me) : null":
+    'a renovação da sessão de quem já entrou (KAN-590): só escreve o prazo da própria sessão, não é rota (testes/sessao-renovada.test.js)',
   "api.js › handleApi › path === '/api/auth/logout' && method === 'POST'":
     'sair larga os aparelhos das notificações que esta sessão registou (lib/push.js:largarAparelhosDaSessao), antes da rota POST /api/auth/logout: provado em testes/push-servidor.test.js',
   "teste.js › rotasContasDeTeste › !path.startsWith('/api/teste/')": 'o prefixo das contas de teste',

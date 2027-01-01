@@ -319,9 +319,9 @@ describe('no dev, com a sessão de uma conta de teste', () => {
   test('a sessão confere-se uma vez e fica lembrada uns segundos: os ficheiros de um carregamento não pagam uma leitura cada', async () => {
     const env = dev();
     const { cookie } = await entrarPeloTeste(env);
-    const get = env.SESSIONS.get.bind(env.SESSIONS);
+    const ler = env.SESSIONS.getWithMetadata.bind(env.SESSIONS);
     let leituras = 0;
-    env.SESSIONS.get = (k) => { if (String(k).startsWith('sess:')) leituras++; return get(k); };
+    env.SESSIONS.getWithMetadata = (k) => { if (String(k).startsWith('sess:')) leituras++; return ler(k); };
     for (const c of ['/', '/estilos.css', '/cloud/nucleo.js', '/app/dados.js', '/avisos.js']) {
       assert.equal((await pedirAoWorker(env, c, { headers: { Cookie: cookie } })).status, 200, c);
     }

@@ -20,8 +20,9 @@ export function ambienteDoServidor(env) {
   return env && env.ENV_NAME ? 'dev' : 'producao';
 }
 
-/* Quando a sessão do pedido acaba: a hora em que foi criada (os metadados da
-   chave no KV, auth.js:createSession) mais os 30 dias. Sem os metadados, 30
+/* Quando a sessão do pedido acaba: a hora em que foi criada, ou renovada pela
+   última vez (os metadados da chave no KV, auth.js:createSession e
+   renovarSessao), mais os 30 dias. Sem os metadados, 30
    dias a partir de agora (o mais que ela pode durar).
    Recebe: env; token — o da sessão; t — o instante em ms.
    Devolve: promessa do instante em ms. */
@@ -30,8 +31,8 @@ async function fimDaSessao(env, token, t) {
   try {
     if (token && env.SESSIONS && typeof env.SESSIONS.getWithMetadata === 'function') {
       const r = await env.SESSIONS.getWithMetadata('sess:' + token);
-      const criada = r && r.metadata && Number(r.metadata.t);
-      if (criada > 0) return Math.min(limite, criada + SESSION_TTL * 1000);
+      const desde = r && r.metadata && Number(r.metadata.r || r.metadata.t);
+      if (desde > 0) return Math.min(limite, desde + SESSION_TTL * 1000);
     }
   } catch (e) {
     // sem os metadados fica o limite

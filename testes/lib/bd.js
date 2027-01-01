@@ -78,6 +78,7 @@ export function kvFalso() {
       extra.set(k, { expiration: e, metadata: o && o.metadata });
     },
     async get(k) { return m.has(k) ? m.get(k) : null; },
+    async getWithMetadata(k) { return { value: m.has(k) ? m.get(k) : null, metadata: (extra.get(k) || {}).metadata || null }; },
     async delete(k) { m.delete(k); extra.delete(k); },
     async list(o) {
       const prefixo = (o && o.prefix) || '', limite = (o && o.limit) || 1000, desde = Number((o && o.cursor) || 0);

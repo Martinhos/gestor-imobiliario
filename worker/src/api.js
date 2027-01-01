@@ -17,7 +17,7 @@
 // ordem e devolve a primeira resposta. Cada área vive no seu módulo, em
 // rotas/, e os ajudantes partilhados em lib/.
 
-import { getSessionUser, tokensDoPedido } from './auth.js';
+import { getSessionUser, renovarSessao, tokensDoPedido } from './auth.js';
 import { foraDaLeitura } from './lib/sessao-leitura.js';
 import { json, err, body, CATEGORIAS, TERMS_VERSION } from './lib/http.js';
 import { temDeAceitar } from './lib/termos.js';
@@ -230,9 +230,15 @@ export async function handleApi(request, env, ctx) {
   const semTermos = portaoDosTermos(c);
   if (semTermos) return semTermos;
 
+  // a app em uso renova a sessão (KAN-590), só neste pedido: auth.js:renovarSessao diz porquê
+  const renovada = method === 'GET' && path === '/api/state' ? await renovarSessao(env, request, c.me) : null;
+
   for (const rota of COM_SESSAO) {
     const r = await rota(c);
-    if (r) return r;
+    if (r) {
+      if (renovada) r.headers.append('Set-Cookie', renovada);
+      return r;
+    }
   }
 
   return err(404, 'Rota desconhecida.');

@@ -166,7 +166,7 @@ export async function rotasConta(c) {
 
   // Mudar a palavra-passe (ou definir uma, numa conta que entra com Google).
   // Todas as outras sessões caem: é a forma de expulsar quem tenha roubado
-  // um token, já que a sessão continua válida por 30 dias.
+  // um token, já que a sessão se renova enquanto se usa (auth.js:renovarSessao).
   if (path === '/api/me/password' && method === 'POST') {
     const b = await body(request);
     if (!b || !b.next) return err(400, 'Falta a nova palavra-passe.');

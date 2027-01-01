@@ -24,8 +24,8 @@
 // for o da sessão que tem agora, e senão larga o registo (Push.java).
 //
 // Os aparelhos vivem na tabela push_aparelhos (migração 0045): um aparelho é
-// de uma conta só, e sai quando a sessão que o registou acaba (sair, o fim dos
-// 30 dias, terminar as sessões nos outros aparelhos, mudar a palavra-passe),
+// de uma conta só, e sai quando a sessão que o registou acaba (sair, 30 dias
+// sem usar a app, terminar as sessões nos outros aparelhos, mudar a palavra-passe),
 // quando o FCM diz que já não existe (404 com UNREGISTERED) e com a conta.
 //
 // Cada notificação fica primeiro registada para o sino da app

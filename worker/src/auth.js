@@ -3,7 +3,9 @@
 
 import { CABECALHO_LEITURA, sessaoDeLeitura } from './lib/sessao-leitura.js';
 
-export const SESSION_TTL = 60 * 60 * 24 * 30; // 30 dias
+export const SESSION_TTL = 60 * 60 * 24 * 30; // 30 dias sem usar a app (renovarSessao)
+// De quanto em quanto tempo uma sessão em uso se renova (em ms): uma escrita no KV por semana e por aparelho.
+export const RENOVAR_APOS = 7 * 86400 * 1000;
 
 /* 100 mil iterações é o máximo que o PBKDF2 dos Workers aceita (o valor que
    a documentação da Cloudflare dá para o Web Crypto): acima disso o workerd
@@ -164,7 +166,8 @@ export function newUserId() {
   return [...buf].map((b) => alphabet[b % alphabet.length]).join('');
 }
 
-// Cria uma sessão em KV (expira ao fim de 30 dias) e devolve o token. O epoch
+// Cria uma sessão em KV (expira ao fim de 30 dias sem uso: o renovarSessao
+// volta a dar-lhe os 30 enquanto a app se usa) e devolve o token. O epoch
 // gravado é o que permite revogar todas as sessões do utilizador de uma vez.
 // Recebe: env — as bindings do worker (KV SESSIONS); userId — o id do dono da
 // sessão; epoch (opcional) — o sess_epoch atual do utilizador (0 por omissão);
@@ -179,6 +182,43 @@ export async function createSession(env, userId, epoch = 0, agente = '') {
   if (agente) metadata.a = String(agente).slice(0, 80);
   await env.SESSIONS.put(`sess:${token}`, JSON.stringify({ userId, epoch }), { expirationTtl: SESSION_TTL, metadata });
   return token;
+}
+
+/* Volta a dar 30 dias a uma sessão em uso (KAN-590): no KV, no cookie e nos
+   avisos do telemóvel, que guardam à parte quando a sessão acaba
+   (push_aparelhos). Até 2027-01-01 a sessão contava 30 dias do login e
+   fechava-se a quem usava a app todos os dias. O api.js chama-a só no GET
+   /api/state, que a app pede ao abrir e enquanto está aberta; nos outros
+   pedidos, um que chegasse ao mesmo tempo que o sair voltava a escrever a
+   sessão que ele acabou de apagar. O valor escrito leva o epoch com que a
+   sessão passou, por isso renovar nunca desfaz uma revogação. Nunca lança: se
+   o KV recusar a escrita, a sessão fica com o prazo que tinha, e o pedido
+   seguinte tenta outra vez.
+   Recebe: env — as bindings do worker (KV SESSIONS e D1 DB); request — o
+   pedido, para saber se a sessão veio no cookie; me — o utilizador de
+   getSessionUser; t (opcional) — o instante em ms.
+   Devolve: promessa do valor do Set-Cookie, ou de null quando não há nada a
+   mandar (renovada há menos de uma semana, a vista só de leitura da equipa,
+   um Bearer sem cookie, ou a escrita falhou). */
+export async function renovarSessao(env, request, me, t = Date.now()) {
+  if (!me || me.leitura || !me.token) return null;
+  const meta = me.sessaoMeta || {};
+  if (t - (Number(meta.r || meta.t) || 0) < RENOVAR_APOS) return null;
+  const epoch = me.sess_epoch || 0;
+  try {
+    await env.SESSIONS.put(`sess:${me.token}`, JSON.stringify({ userId: me.id, epoch }),
+      { expirationTtl: SESSION_TTL, metadata: { ...meta, u: me.id, e: epoch, r: t } });
+  } catch (e) {
+    return null;
+  }
+  try {
+    await env.DB.prepare('UPDATE push_aparelhos SET sessao_ate = ? WHERE sessao_hash = ?')
+      .bind(t + SESSION_TTL * 1000, await sha256hex(me.token)).run();
+  } catch (e) {
+    console.error('sessão: o prazo dos avisos do telemóvel não acompanhou a renovação');
+  }
+  const noCookie = (request.headers.get('Cookie') || '').match(/(?:^|;\s*)gi_session=([a-f0-9]{64})/);
+  return noCookie && noCookie[1] === me.token ? sessionCookie(me.token) : null;
 }
 
 // Apaga a sessão do KV (logout). Tolera token vazio ou já expirado.
@@ -251,7 +291,7 @@ export function tokensDoPedido(request) {
    conta está apagada ou suspensa, ou o sess_epoch já rodou — sessões
    revogadas); caso contrário devolve o utilizador (id, email, name,
    sess_epoch, terms_version, created_at, email_verified_at) com o token que
-   serviu anexado. */
+   serviu e os metadados da sessão (sessaoMeta) anexados. */
 export async function getSessionUser(env, request) {
   /* A vista só de leitura da equipa (KAN-527, leitura.js): com o cabeçalho
      dela, a sessão é só a do cookie de leitura — nunca o Bearer nem o
@@ -272,9 +312,10 @@ export async function getSessionUser(env, request) {
 
 // Um token → a sessão em KV → a linha em users.
 // Recebe: env — as bindings do worker; token — um token com o formato certo.
-// Devolve: promessa do utilizador com o token anexado, ou null.
+// Devolve: promessa do utilizador com o token e os metadados da sessão (os do
+// createSession, mais o r de quando se renovou; {} se não os tiver), ou null.
 async function sessaoDe(env, token) {
-  const raw = await env.SESSIONS.get(`sess:${token}`);
+  const { value: raw, metadata } = await env.SESSIONS.getWithMetadata(`sess:${token}`);
   if (!raw) return null;
   // uma entrada estragada no KV é uma sessão inválida, não um 500
   let sessao = null;
@@ -292,7 +333,7 @@ async function sessaoDe(env, token) {
   if (!user) return null;
   // sessões de antes da última revogação deixam de valer
   if ((user.sess_epoch || 0) !== (epoch || 0)) return null;
-  return { ...user, token };
+  return { ...user, token, sessaoMeta: metadata || {} };
 }
 
 /* ---------------------- o cookie do aparelho (KAN-456) ---------------------- */
