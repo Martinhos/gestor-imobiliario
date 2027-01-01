@@ -275,10 +275,13 @@ aparelhos com a versão anterior ainda mandam Bearer: o servidor tenta o
 Bearer e, se já não servir, o cookie, e sair fecha as duas sessões. Não
 «simplificar» para só um dos dois enquanto houver aparelhos antigos.
 
-Desde 2027-01-01 (KAN-590) a sessão renova-se com o uso, uma vez por semana e só
-no `GET /api/state` (worker/src/auth.js:renovarSessao). Não a renovar em mais
-nenhum pedido: um que chegasse ao mesmo tempo que o sair voltava a escrever a
-sessão que ele acabou de apagar. E quem guardar à parte quando a sessão acaba
+Desde 2027-01-01 (KAN-590) a sessão renova-se com o uso, uma vez por dia no
+máximo e só no `GET /api/state` (worker/src/auth.js:renovarSessao). Um pedido que
+já ia a caminho pode por isso voltar a escrever no KV uma sessão que o sair acabou
+de apagar, e o próprio KV demora até um minuto a saber noutra região. Quem diz se
+uma sessão fechada vale é a tabela `sessoes_fechadas`, que o destroySession escreve
+e o sessaoDe confere: fechar uma sessão é sempre pelo destroySession, nunca com um
+`SESSIONS.delete` à parte. E quem guardar à parte quando a sessão acaba
 (como o `push_aparelhos.sessao_ate`) tem de a acompanhar na renovação.
 
 ## O selo do estado não pode ser barato

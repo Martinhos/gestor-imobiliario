@@ -1,14 +1,16 @@
 // A sessão renova-se com o uso (KAN-590): quem usa a app não volta a entrar
 // de 30 em 30 dias, e quem não a abre durante 30 dias tem de entrar outra vez.
-// Renova-se só no GET /api/state, uma vez por semana, no KV, no cookie e nos
-// avisos do telemóvel. Sair, mudar a palavra-passe e terminar as outras
-// sessões continuam a fechá-la logo.
+// Renova-se só no GET /api/state, uma vez por dia no máximo, no KV, no cookie e
+// nos avisos do telemóvel. Sair, mudar a palavra-passe e terminar as outras
+// sessões continuam a fechá-la logo, e um pedido que já ia a caminho não a
+// volta a abrir (a tabela sessoes_fechadas).
 
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { ambiente, conta, pedir } from './lib/api.js';
 import worker from '../worker/src/index.js';
-import { getSessionUser, renovarSessao, SESSION_TTL, RENOVAR_APOS } from '../worker/src/auth.js';
+import { getSessionUser, renovarSessao, destroySession, podarSessoesFechadas, SESSION_TTL, RENOVAR_APOS } from '../worker/src/auth.js';
+import { purgeAccount } from '../worker/src/lib/acesso.js';
 
 const DIA = 86400 * 1000;
 const FID = 'cAAAAAAAAAAAAAAAAAAAAA';
@@ -30,16 +32,16 @@ const comCookie = (env, q, path, method, corpo, mais) => pedir(env, null, path, 
 const diasQueFaltam = (k) => (k.expiration * 1000 - Date.now()) / DIA;
 
 describe('KAN-590: a sessão renova-se com o uso', () => {
-  test('uma sessão com mais de uma semana volta a ter 30 dias, no KV e no cookie', async () => {
+  test('uma sessão com mais de um dia volta a ter o prazo inteiro, no KV e no cookie', async () => {
     const env = ambiente();
     const q = await conta(env, 'Ana');
     await comIdade(env, q, 29, { a: 'Chrome · Android' });
-    assert.ok(diasQueFaltam(await noKv(env, q)) < 1.1, 'faltava um dia');
+    assert.ok(diasQueFaltam(await noKv(env, q)) < 2.1, 'faltavam dois dias');
     const r = await comCookie(env, q, '/api/state');
     assert.equal(r.status, 200);
     assert.deepEqual(r.headers.getSetCookie(), [`gi_session=${q.token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${SESSION_TTL}`]);
     const k = await noKv(env, q);
-    assert.ok(diasQueFaltam(k) > 29.9, 'e voltou aos 30');
+    assert.ok(diasQueFaltam(k) > 30.9, 'e voltou aos 31');
     assert.equal(k.metadata.a, 'Chrome · Android', 'o browser da sessão continua lá');
     assert.ok(Date.now() - k.metadata.t > 28 * DIA, 'a hora do login também');
     assert.ok(Date.now() - k.metadata.r < 60000);
@@ -60,13 +62,21 @@ describe('KAN-590: a sessão renova-se com o uso', () => {
     }
     assert.ok(fim > inicio + 365 * DIA);
     assert.equal((await noKv(env, q)).metadata.r, inicio + 360 * DIA);
-    assert.ok(RENOVAR_APOS < SESSION_TTL * 1000 / 2, 'renova-se muito antes de acabar');
   });
 
-  test('uma sessão renovada há menos de uma semana não escreve nada', async () => {
+  test('quem abre a app um instante antes de ela se renovar fica na mesma com 30 dias', async () => {
     const env = ambiente();
     const q = await conta(env, 'Ana');
-    await comIdade(env, q, 29, { r: Date.now() - 6 * DIA });
+    const quase = (RENOVAR_APOS - 60000) / DIA;
+    await comIdade(env, q, quase);
+    assert.deepEqual((await comCookie(env, q, '/api/state')).headers.getSetCookie(), [], 'ainda não era altura de renovar');
+    assert.ok(diasQueFaltam(await noKv(env, q)) >= 30, 'os 30 dias prometidos contam desta abertura');
+  });
+
+  test('uma sessão renovada há menos de um dia não escreve nada', async () => {
+    const env = ambiente();
+    const q = await conta(env, 'Ana');
+    await comIdade(env, q, 29, { r: Date.now() - RENOVAR_APOS + 60000 });
     let escritas = 0;
     const put = env.SESSIONS.put;
     env.SESSIONS.put = function (...a) { if (String(a[0]).startsWith('sess:')) escritas++; return put.apply(this, a); };
@@ -119,6 +129,67 @@ describe('KAN-590: o que continua a fechar a sessão', () => {
     assert.equal(await noKv(env, q), undefined);
   });
 
+  test('sair enquanto o estado vai a caminho: a renovação chega depois e a sessão não volta', async () => {
+    const env = ambiente();
+    const q = await conta(env, 'Ana');
+    await comIdade(env, q, 10);
+    const put = env.SESSIONS.put.bind(env.SESSIONS);
+    let solta, chegou;
+    const espera = new Promise((r) => { solta = r; }), la = new Promise((r) => { chegou = r; });
+    env.SESSIONS.put = async (...a) => { chegou(); await espera; return put(...a); };
+    const aCaminho = comCookie(env, q, '/api/state');
+    await la;
+    assert.equal((await comCookie(env, q, '/api/auth/logout', 'POST', {})).status, 200);
+    solta();
+    await aCaminho;
+    assert.ok(await noKv(env, q), 'a renovação voltou a escrevê-la no KV');
+    assert.equal((await comCookie(env, q, '/api/me')).status, 401, 'e mesmo assim já não vale');
+  });
+
+  test('o KV atrasado de outra região não reabre uma sessão de que se saiu', async () => {
+    const env = ambiente();
+    const q = await conta(env, 'Ana');
+    await comIdade(env, q, 10);
+    const antiga = await env.SESSIONS.getWithMetadata(chave(q));
+    await comCookie(env, q, '/api/auth/logout', 'POST', {});
+    env.SESSIONS.getWithMetadata = async () => antiga;
+    assert.equal((await comCookie(env, q, '/api/state')).status, 401);
+    assert.equal(await noKv(env, q), undefined, 'nem se volta a escrever');
+  });
+
+  test('o KV a recusar o apagar: a saída vale na mesma; sem KV nem base, diz que falhou', async () => {
+    const env = ambiente();
+    const q = await conta(env, 'Ana');
+    env.SESSIONS.delete = async () => { throw new Error('KV DELETE failed: 429'); };
+    assert.equal((await comCookie(env, q, '/api/auth/logout', 'POST', {})).status, 200);
+    assert.equal((await comCookie(env, q, '/api/me')).status, 401);
+    const r = await conta(env, 'Rui');
+    await assert.rejects(destroySession(Object.assign({}, env, { DB: { prepare() { throw new Error('D1 em baixo'); } } }), r.token), /429/);
+  });
+
+  test('sair com um token inventado não escreve na base', async () => {
+    const env = ambiente();
+    for (const t of ['a'.repeat(64), 'b'.repeat(64)]) await comCookie(env, { token: t }, '/api/auth/logout', 'POST', {});
+    assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM sessoes_fechadas').first()).n, 0);
+  });
+
+  test('as sessões fechadas saem da base quando já não podem estar no KV', async () => {
+    const env = ambiente();
+    const q = await conta(env, 'Ana');
+    await destroySession(env, q.token);
+    const l = await env.DB.prepare('SELECT * FROM sessoes_fechadas').first();
+    assert.ok(!JSON.stringify(l).includes(q.token), 'guarda-se o resumo, nunca o token');
+    assert.equal(await podarSessoesFechadas(env, Date.now() + SESSION_TTL * 1000), 0, 'enquanto o KV a pode ter, fica');
+    assert.equal(await podarSessoesFechadas(env, l.ate + 1), 1);
+  });
+
+  test('apagar a conta: a sessão que fica no KV já não serve', async () => {
+    const env = ambiente();
+    const q = await conta(env, 'Ana');
+    await purgeAccount(env, q.id);
+    assert.equal((await comCookie(env, q, '/api/me')).status, 401);
+  });
+
   test('só o estado renova: os outros pedidos deixam o prazo como estava', async () => {
     const env = ambiente();
     const q = await conta(env, 'Ana');
@@ -126,7 +197,7 @@ describe('KAN-590: o que continua a fechar a sessão', () => {
     for (const [path, method, corpo] of [['/api/me'], ['/api/tickets'], ['/api/sync', 'POST', { ops: [] }]]) {
       assert.deepEqual((await comCookie(env, q, path, method, corpo)).headers.getSetCookie(), [], path);
     }
-    assert.ok(diasQueFaltam(await noKv(env, q)) < 1.1);
+    assert.ok(diasQueFaltam(await noKv(env, q)) < 2.1);
   });
 
   test('uma sessão revogada não volta a valer por se pedir o estado', async () => {
@@ -137,7 +208,7 @@ describe('KAN-590: o que continua a fechar a sessão', () => {
     const r = await comCookie(env, q, '/api/state');
     assert.equal(r.status, 401);
     assert.deepEqual(r.headers.getSetCookie(), []);
-    assert.ok(diasQueFaltam(await noKv(env, q)) < 11, 'nem o prazo muda');
+    assert.ok(diasQueFaltam(await noKv(env, q)) < 12, 'nem o prazo muda');
   });
 
   test('revogada entre a leitura e a escrita: a renovação não a ressuscita', async () => {
@@ -188,7 +259,7 @@ describe('KAN-590: quando alguma coisa falha, e o telemóvel', () => {
     const regista = () => comCookie(env, q, '/api/push/aparelho', 'POST', { fid: FID, ambiente: 'dev' });
     const fimDoAparelho = async () => ((await env.DB.prepare('SELECT sessao_ate FROM push_aparelhos WHERE fid = ?').bind(FID).first()).sessao_ate - Date.now()) / DIA;
     assert.equal((await regista()).status, 200);
-    assert.ok(await fimDoAparelho() < 1.1);
+    assert.ok(await fimDoAparelho() < 2.1);
     await comCookie(env, q, '/api/state');
     assert.ok(await fimDoAparelho() > 29.9, 'a renovação leva o aparelho com ela');
     assert.equal((await regista()).status, 200);

@@ -291,9 +291,11 @@
 
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 
-  // quanto dura a sessão (worker/src/auth.js:SESSION_TTL e renovarSessao, KAN-590)
-  var SESSAO = ' Dura 30 dias e renova-se enquanto usas a app: a sessão só acaba depois de 30 dias sem a abrires, ou quando a ' +
-    'terminas. O registo dela nos nossos servidores acaba ao mesmo tempo.';
+  // quanto dura a sessão (worker/src/auth.js:SESSION_TTL, renovarSessao e destroySession, KAN-590)
+  var SESSAO = ' Renova-se enquanto usas a app, e acaba depois de 30 dias sem a abrires (no máximo, 31) ou quando terminas a ' +
+    'sessão. Nos nossos servidores, o registo da sessão (o identificador da tua conta, o navegador, e quando entraste e se renovou) ' +
+    'apaga-se no mesmo prazo. Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a conta, a ' +
+    'sessão deixa logo de servir.';
 
   /* O registo das ações (a audit_log, KAN-542), ponto a ponto: o que leva, para
      quê, quem o vê, quanto tempo fica e a oposição. À parte porque são também o
@@ -532,7 +534,7 @@
       'segurança, seguem a regra geral acima.',
       'O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse ' +
       'telemóvel. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas ' +
-      'a sessão, quando ela acaba (ao fim de 30 dias sem abrires a app), quando terminas as sessões nos outros aparelhos ou mudas a ' +
+      'a sessão, quando ela acaba (depois de 30 dias sem abrires a app), quando terminas as sessões nos outros aparelhos ou mudas a ' +
       'palavra-passe, quando a Google nos diz que já não vale (por exemplo, porque desinstalaste a app) e quando ' +
       'apagas a conta. Quando os desligas ou terminas a sessão, a app pede também à Google que o apague. Se não o ' +
       'puder pedir (por exemplo, porque desinstalaste a app), a Google apaga-o ao fim de 270 dias sem uso. Em ' +
@@ -710,7 +712,7 @@
         [li(REGISTO.prazo) + li(REGISTO.apagar) + li(REGISTO.depois), ''],
         [REGISTO.oposicao, ''],
         [SESSAO, ''],
-        ['quando ela acaba (ao fim de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
+        ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
       ] },
   ];
   var trocar = function (texto, pares) {

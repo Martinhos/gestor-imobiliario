@@ -68,7 +68,7 @@ describe('os documentos legais', () => {
     assert.match(texto, /^\s*Em vigor desde 02\/01\/2027\.\s+Podes ler a\s+versão anterior\s*, de 01\/01\/2027\. Esta política explica/);
     assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 02\/01\/2027\.\s+Podes ler a\s+versão anterior\s*, de 01\/01\/2027\. Estes termos regulam/);
     assert.match(L.mudaDesde('2026-12-26').join(' '), /30 dias antes[\s\S]*sem custos[\s\S]*email com as novidades[\s\S]*O sino mostra, durante 90 dias/);
-    assert.match(L.mudaDesde('2027-01-01').join(' '), /^O registo de quem fez o quê na app[\s\S]*apagar-se ao fim de 2 anos[\s\S]*Quando apagas a conta, o teu nome e o teu email saem logo desse registo\.$/);
+    assert.match(L.mudaDesde('2027-01-01').join(' '), /^O registo de quem fez o quê na app[\s\S]*apagar-se ao fim de 2 anos[\s\S]*Quando apagas a conta, o teu nome e o teu email saem logo desse registo\. A sessão em cada aparelho renova-se enquanto usas a app: só acaba depois de 30 dias sem a abrires\./);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
     assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);
     // quem a vê, na Política: as três relações diretas de worker/src/lib/foto.js, e o que não se promete (numa ligação por aceitar vê-se também o email)
@@ -238,7 +238,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
     assert.match(seis, /A Google LLC, que entrega as notificações no telemóvel, está nos Estados Unidos e aderiu ao Quadro de Privacidade de Dados UE-EUA \(Data Privacy Framework\), reconhecido pela decisão de adequação da Comissão Europeia de 10 de julho de 2023\. Na falta dele, valem as Cláusulas Contratuais-Tipo dos termos de tratamento de dados do Firebase\./);
   });
   test('quanto tempo fica: connosco enquanto os quiseres e houver sessão; na Google, 270 e 180 dias, e um aviso um dia', () => {
-    assert.match(P, /O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse telemóvel\. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas a sessão, quando ela acaba \(ao fim de 30 dias\), quando terminas as sessões nos outros aparelhos ou mudas a palavra-passe, quando a Google nos diz que já não vale/);
+    assert.match(P, /O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse telemóvel\. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas a sessão, quando ela acaba \(depois de 30 dias sem abrires a app\), quando terminas as sessões nos outros aparelhos ou mudas a palavra-passe, quando a Google nos diz que já não vale/);
     assert.match(P, /Quando os desligas ou terminas a sessão, a app pede também à Google que o apague\. Se não o puder pedir \(por exemplo, porque desinstalaste a app\), a Google apaga-o ao fim de 270 dias sem uso\. Em qualquer dos casos, a Google remove-o dos sistemas dela, cópias incluídas, até 180 dias depois\. Um aviso que não consiga entregar fica na Google no máximo um dia\./);
   });
   test('o que fica no telemóvel: só com o sim, e é necessário para os avisos pedidos', () => {

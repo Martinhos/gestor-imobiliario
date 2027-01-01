@@ -17,7 +17,7 @@
    ENV_NAME, e aí nem há contas de teste. */
 
 import { purgeAccount } from './lib/acesso.js';
-import { sha256hex, SESSION_TTL } from './auth.js';
+import { sha256hex, destroySession, SESSION_TTL } from './auth.js';
 import { nomeDoDevNoDiscord } from './teste.js';
 
 const DOMINIO_TESTE = '@teste.rendorium.com';
@@ -143,7 +143,7 @@ export async function terminarSessao(env, id) {
   const sessoes = await lerSessoes(env, await contasDeTeste(env));
   const s = sessoes.find((x) => x.id === alvo);
   if (!s) return 0;
-  await env.SESSIONS.delete('sess:' + s.token);
+  await destroySession(env, s.token);
   return 1;
 }
 

@@ -3,9 +3,13 @@
 
 import { CABECALHO_LEITURA, sessaoDeLeitura } from './lib/sessao-leitura.js';
 
-export const SESSION_TTL = 60 * 60 * 24 * 30; // 30 dias sem usar a app (renovarSessao)
-// De quanto em quanto tempo uma sessão em uso se renova (em ms): uma escrita no KV por semana e por aparelho.
-export const RENOVAR_APOS = 7 * 86400 * 1000;
+/* Quanto dura uma sessão sem uso, em segundos: os 30 dias que a app e a
+   Política prometem, mais o dia que pode passar entre duas renovações
+   (RENOVAR_APOS). Sem ele, quem abrisse a app na véspera de renovar ficava com
+   menos de 30 dias. */
+export const SESSION_TTL = 60 * 60 * 24 * 31;
+// De quanto em quanto tempo uma sessão em uso se renova (em ms): uma escrita no KV por dia e por aparelho, no máximo.
+export const RENOVAR_APOS = 86400 * 1000;
 
 /* 100 mil iterações é o máximo que o PBKDF2 dos Workers aceita (o valor que
    a documentação da Cloudflare dá para o Web Crypto): acima disso o workerd
@@ -188,17 +192,17 @@ export async function createSession(env, userId, epoch = 0, agente = '') {
    avisos do telemóvel, que guardam à parte quando a sessão acaba
    (push_aparelhos). Até 2027-01-01 a sessão contava 30 dias do login e
    fechava-se a quem usava a app todos os dias. O api.js chama-a só no GET
-   /api/state, que a app pede ao abrir e enquanto está aberta; nos outros
-   pedidos, um que chegasse ao mesmo tempo que o sair voltava a escrever a
-   sessão que ele acabou de apagar. O valor escrito leva o epoch com que a
-   sessão passou, por isso renovar nunca desfaz uma revogação. Nunca lança: se
+   /api/state, que a app pede ao abrir e enquanto está aberta. Renovar nunca
+   desfaz um fecho: o valor escrito leva o epoch com que a sessão passou, e uma
+   que a pessoa fechou entretanto está em sessoes_fechadas (destroySession), que
+   o sessaoDe confere em cada pedido. Nunca lança: se
    o KV recusar a escrita, a sessão fica com o prazo que tinha, e o pedido
    seguinte tenta outra vez.
    Recebe: env — as bindings do worker (KV SESSIONS e D1 DB); request — o
    pedido, para saber se a sessão veio no cookie; me — o utilizador de
    getSessionUser; t (opcional) — o instante em ms.
    Devolve: promessa do valor do Set-Cookie, ou de null quando não há nada a
-   mandar (renovada há menos de uma semana, a vista só de leitura da equipa,
+   mandar (renovada há menos de um dia, a vista só de leitura da equipa,
    um Bearer sem cookie, ou a escrita falhou). */
 export async function renovarSessao(env, request, me, t = Date.now()) {
   if (!me || me.leitura || !me.token) return null;
@@ -221,12 +225,32 @@ export async function renovarSessao(env, request, me, t = Date.now()) {
   return noCookie && noCookie[1] === me.token ? sessionCookie(me.token) : null;
 }
 
-// Apaga a sessão do KV (logout). Tolera token vazio ou já expirado.
-// Recebe: env — as bindings do worker (KV SESSIONS); token — o token da
-// sessão a apagar (pode vir vazio ou null).
-// Devolve: nada útil — a promessa resolve quando a sessão sai do KV.
+/* Fecha uma sessão (sair, ou a entrada que troca de conta). Apaga-a do KV e
+   deixa-a em sessoes_fechadas: o KV pode demorar a saber noutra região, e um
+   pedido que já ia a caminho podia renová-la a seguir (KAN-590). Basta um dos
+   dois para ela deixar de valer, e só falha se falharem os dois. Uma sessão que
+   o KV não tem não se escreve na base: sem isso, tokens inventados enchiam-na.
+   Recebe: env — as bindings do worker (KV SESSIONS e D1 DB); token — o da
+   sessão a fechar (pode vir vazio ou null, ou já ter acabado).
+   Devolve: promessa que resolve quando a sessão já não vale. */
 export async function destroySession(env, token) {
-  if (token) await env.SESSIONS.delete(`sess:${token}`);
+  if (!token) return;
+  const existe = await env.SESSIONS.get(`sess:${token}`);
+  const feitos = await Promise.allSettled([
+    existe ? sha256hex(token).then((hash) => env.DB.prepare('INSERT OR REPLACE INTO sessoes_fechadas (hash, ate) VALUES (?, ?)')
+      .bind(hash, Date.now() + SESSION_TTL * 1000 + 86400000).run()) : Promise.resolve(),
+    env.SESSIONS.delete(`sess:${token}`),
+  ]);
+  if (existe ? feitos.every((f) => f.status === 'rejected') : feitos[1].status === 'rejected') throw feitos[1].reason;
+}
+
+/* Tira de sessoes_fechadas as que já não podem estar no KV (o cron de cada
+   dia, index.js).
+   Recebe: env; t (opcional) — o instante em ms.
+   Devolve: promessa de quantas saíram. */
+export async function podarSessoesFechadas(env, t = Date.now()) {
+  const r = await env.DB.prepare('DELETE FROM sessoes_fechadas WHERE ate < ?').bind(t).run();
+  return Number(r && r.meta && r.meta.changes) || 0;
 }
 
 // Valor do Set-Cookie da sessão (HttpOnly, Secure, SameSite=Lax); com
@@ -322,13 +346,15 @@ async function sessaoDe(env, token) {
   try { sessao = JSON.parse(raw); } catch (e) { return null; }
   const { userId, epoch } = sessao || {};
   if (!userId) return null;
-  // contas apagadas ou suspensas deixam de ter sessão válida, mesmo com o
-  // token na mão (suspender também sobe o sess_epoch, mas isto é a rede)
+  // contas apagadas ou suspensas, e uma sessão que a pessoa fechou
+  // (destroySession), deixam de ter sessão válida, mesmo com o token na mão (suspender também sobe o sess_epoch, mas isto é a rede)
   const user = await env.DB.prepare(
     // created_at e email_verified_at: o portão do email (api.js:portaoDoEmail) e o /api/me leem-nos daqui, sem outra consulta
-    'SELECT id, email, name, sess_epoch, terms_version, created_at, email_verified_at FROM users WHERE id = ? AND deleted_at IS NULL AND suspended_at IS NULL'
+    `SELECT id, email, name, sess_epoch, terms_version, created_at, email_verified_at FROM users
+      WHERE id = ? AND deleted_at IS NULL AND suspended_at IS NULL
+        AND NOT EXISTS (SELECT 1 FROM sessoes_fechadas WHERE hash = ?)`
   )
-    .bind(userId)
+    .bind(userId, await sha256hex(token))
     .first();
   if (!user) return null;
   // sessões de antes da última revogação deixam de valer

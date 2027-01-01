@@ -305,6 +305,13 @@ export default {
       } catch (e) {
         await registarOp(env, 'registo', false, String((e && e.message) || e));
       }
+      // as sessões fechadas há mais tempo do que podiam durar (auth.js, KAN-590)
+      try {
+        const { podarSessoesFechadas } = await import('./auth.js');
+        await registarOp(env, 'sessoes', true, (await podarSessoesFechadas(env, event.scheduledTime || Date.now())) + ' sessões fechadas podadas');
+      } catch (e) {
+        await registarOp(env, 'sessoes', false, String((e && e.message) || e));
+      }
       /* as atualizações do sino vivem 90 dias (lib/notificacoes.js:podarNotificacoes,
          que nunca lança e tem um teto por passagem) */
       try {
