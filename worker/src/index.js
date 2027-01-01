@@ -265,6 +265,15 @@ export default {
         } catch (e) {
           await registarOp(env, 'erros-do-dev', false, String((e && e.message) || e));
         }
+        /* No dev, a coluna de cada cartão para o back office de produção
+           (lib/cartoes-da-equipa.js, KAN-504): os que o scripts/kanban.mjs moveu
+           não passaram pelo worker. */
+        try {
+          const { passarCartoes } = await import('./lib/cartoes-da-equipa.js');
+          await passarCartoes(env, event.scheduledTime || Date.now());
+        } catch (e) {
+          await registarOp(env, 'cartoes', false, String((e && e.message) || e));
+        }
         return;
       }
       let copiaOk = false;

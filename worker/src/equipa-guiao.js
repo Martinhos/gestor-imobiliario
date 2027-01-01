@@ -1113,6 +1113,15 @@ function capturasDoFio(id, ids) {
   }).join('') + '</div>';
 }
 
+/* Em que ponto está o cartão do pedido, na produção (KAN-504), e se já se pode
+   responder. Num pedido concluído só se diz o ponto.
+   Recebe: p — o pedido; c — { chave, nome, frase }, do servidor (pode faltar).
+   Devolve: o HTML, ou '' num pedido sem cartão. */
+function pontoDoCartao(p, c) {
+  if (!c) return '';
+  return '<p class="sub"><b>' + esc(c.nome) + '</b> · cartão ' + esc(c.chave) + (p.status === 'concluido' ? '' : '. ' + esc(c.frase)) + '</p>';
+}
+
 /* O HTML do pedido aberto: o cabeçalho (estado, assunto, de onde veio e o
    Tomar para mim), o fio, a caixa de responder e, ao lado, quem escreveu.
    Recebe: d — a resposta do servidor ({pedido, msgs, quem, outros}); tipo —
@@ -1137,7 +1146,7 @@ function detalhePedido(d, tipo, comLista) {
     /* no dev, um pedido aceite tem o seu cartão no kanban (o servidor diz a
        chave em d.cartao): leva lá, aberto */
     (d.cartao && DADOS.kanban ? '<p class="sub">No kanban: <button type="button" class="ligacao"' + comAcao('ir', ['kanban', d.cartao]) + '>' +
-      'Cartão ' + esc(d.cartao) + '</button></p>' : '') + '</div>' +
+      'Cartão ' + esc(d.cartao) + '</button></p>' : '') + pontoDoCartao(p, d.ponto) + '</div>' +
     '<button type="button" class="btn"' + comAcao('agir', [p.id, 'atribuir']) + '>' + (meu ? 'Largar' : 'Tomar para mim') + '</button></div>';
 
   var autor = q && !q.desconhecido ? esc(q.nome || q.email) : 'Conta que já não existe';

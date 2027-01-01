@@ -18,6 +18,7 @@
 
 import { json, err, body, now, badId, CATEGORIAS } from './lib/http.js';
 import { catsDe, podeNosDados, vePedido, sqlDosPedidos, ambienteDaEquipa } from './lib/papeis.js';
+import { avisarProducao, pontoDoPedido } from './lib/cartoes-da-equipa.js';
 import { ESTADOS_A_PEDIR, errosDeProducao, erroDeProducao, pedirEstado, publicarErro } from './lib/erros-de-producao.js';
 import { auditar, registarOp } from './lib/auditoria.js';
 import { registarErro } from './lib/relatos.js';
@@ -696,11 +697,16 @@ export async function rotasEquipaApi(c) {
   const { env, request, path, method, url, eu, ctx } = c;
   if (path === '/api/equipa/qa' || path.startsWith('/api/equipa/qa/')) {
     const { rotasQaDaEquipa } = await import('./rotas/qa.js');
-    return (await rotasQaDaEquipa(c)) || err(404, 'Rota desconhecida.');
+    const r = await rotasQaDaEquipa(c);
+    if (r && r.ok && method !== 'GET') await avisarProducao(env, ctx);
+    return r || err(404, 'Rota desconhecida.');
   }
   if (path === '/api/equipa/kanban' || path.startsWith('/api/equipa/kanban/')) {
     const { rotasKanban } = await import('./rotas/kanban.js');
-    return (await rotasKanban(c)) || err(404, 'Rota desconhecida.');
+    const r = await rotasKanban(c);
+    // o back office de produção mostra em que ponto está cada cartão (KAN-504)
+    if (r && r.ok && method !== 'GET') await avisarProducao(env, ctx);
+    return r || err(404, 'Rota desconhecida.');
   }
   // os objetivos e os roadmaps (rotas/objetivos.js, nos dois ambientes, os dois na base da equipa): de cada pessoa da equipa, seja qual for o cargo
   if (path === '/api/equipa/objetivos' || path.startsWith('/api/equipa/objetivos/')) {
@@ -850,6 +856,8 @@ export async function rotasEquipaApi(c) {
     }
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
+    // na produção, onde não há kanban, em que ponto ele está (KAN-504)
+    if (t.category === 'user') resposta.ponto = await pontoDoPedido(env, t);
     return json(resposta);
   }
 
@@ -1011,6 +1019,7 @@ export async function rotasEquipaApi(c) {
       await fecharVistasDoConcluido(env, novo);
       await kanbanDoPedido(env, eu, 'fechar', novo);
     }
+    if (env.ENV_NAME) await avisarProducao(env, ctx);
     return json({ enviados: foram.length, porEnviar: abertos.filter((p) => foram.indexOf(p.id) < 0).map((p) => ({ id: p.id, subject: p.subject })) });
   }
 
@@ -1344,6 +1353,7 @@ export async function rotasEquipaApi(c) {
     if (t.status !== 'concluido') await fecharVistasDoConcluido(env, novo);
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
+    if (env.ENV_NAME && t.category === 'user') await avisarProducao(env, ctx);
     // na produção, o que muda num erro muda também na lista do dev (KAN-507)
     if (t.category !== 'user') await publicarErro(env, ctx, id);
     return json({ pedido: novo, msgs: await fioDoPedido(env, id) });
