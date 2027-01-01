@@ -7722,3 +7722,8 @@ A 1 de janeiro um imóvel arrendado valia 0 €, com -100 %. O Martinho escolheu
 esconder o valor. São os 12 meses inteiros antes do corrente, e não a janela dos gráficos: essa acaba no mês corrente, e a 1 de
 janeiro só tinha 11 rendas. Não se leva a 12 meses o que um contrato recente ainda não rendeu: multiplicar uma despesa única, como
 o IMI, dava um número que ninguém pagou.
+
+## 2027-01-01 · As imagens de uma nota do Claude são anexos do cartão (KAN-497)
+
+As do `resolver` ficam no cartão (no pai, quando há subtickets) e as do `comentar` no comentário. Vai primeiro o R2 e depois a
+base, numa transação. O id de uma imagem sai dos bytes, do cartão e do comentário: resolver outra vez não a repete.

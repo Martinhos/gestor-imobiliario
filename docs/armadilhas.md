@@ -1272,3 +1272,8 @@ certo duplica os eventos de quem já subscreve.
 Também no Windows: um teste corre vários fusos sem subprocessos
 (testes/dias-criticos.test.js). Nos Açores, a 28 de março de 2027 as 00:30 não
 existem.
+
+## O que se junta a um «O que testar» depois dos passos vai num bloco à parte
+
+Com uma linha em branco antes: sem ela entra no último passo
+(worker/src/lib/kanban.js:passosDoTexto).

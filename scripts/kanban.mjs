@@ -11,7 +11,7 @@
 //   node scripts/kanban.mjs editar <KAN-N> [--titulo …] [--descricao …] [--tipo …] [--etiquetas a,b]
 //        [--prioridade 1-5] [--pai KAN-N|nenhum] [--prazo AAAA-MM-DD|nenhum] [--local]
 //   node scripts/kanban.mjs mover <KAN-N> <coluna> [--local]
-//   node scripts/kanban.mjs comentar <KAN-N> --texto "…" [--local]
+//   node scripts/kanban.mjs comentar <KAN-N> --texto "…" [--foto "nome=<imagem>"]… [--local]
 //   node scripts/kanban.mjs ligar <KAN-N> bloqueia|bloqueado|relaciona <KAN-M> [--local]
 //   node scripts/kanban.mjs importar-jira <ficheiro.json> [--local]
 //   node scripts/kanban.mjs sincronizar [--local]
@@ -21,7 +21,8 @@
 //   node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]
 //   node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]
 //   node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit)
-//        [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--local]
+//        [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"]
+//        [--foto "nome=<imagem>"]… [--local]
 //   node scripts/kanban.mjs reabrir <KAN-N> [--local]
 //   node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]
 //
@@ -33,6 +34,16 @@
 // também para o comentar e o editar que escrevem um «O que testar». O que não
 // se percorre na app (um email, o Android) leva --sem-provas "razão", e a
 // razão fica escrita para quem testa.
+//
+// As fotografias (KAN-497): --foto, as vezes que forem precisas, no resolver e
+// no comentar. O nome diz o que se vê («depois-384-claro=C:/…/foto.png»); sem
+// ele, fica o do ficheiro. Cada imagem entra como anexo, assinada pelo Claude,
+// com as regras dos anexos da equipa (lib/kanban.js: o tipo lido dos bytes, 10
+// MB, o teto por cartão). No resolver são do cartão (com subtickets, do pai),
+// e resolver outra vez com a mesma imagem não a repete; no comentar são do
+// comentário. Confere-se tudo antes de enviar, enviam-se as imagens ao R2, e
+// só com todas lá é que a base se escreve, numa transação com o resto: uma que
+// falhe a meio tira do R2 as que já tinham ido e deixa o cartão como estava.
 //
 // Os subtickets (KAN-162, as decisões do Martinho, 2026-11-25): um cartão que
 // testa várias coisas diferentes parte-se em cartões próprios, um por teste,
@@ -145,21 +156,21 @@
 
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, readFileSync, realpathSync, renameSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   chaveDe, numeroDaChave, estadoDoPedido, cartaoDoPedido, estadoDaSeguranca, cartaoDaSeguranca, passosDaSincronizacao, sqlEmTexto, ticketQaNaColuna,
   TIPOS, NOMES_DOS_TIPOS, PRIORIDADES, NOMES_DAS_PRIORIDADES, numeroDoSubticket, numeroDoPai, passosDoPaiSegue, SUB_BASE,
-  colunaDoPai, PAI_VIRTUAL,
+  colunaDoPai, PAI_VIRTUAL, MAX_ANEXO, TETO_ANEXOS_CARTAO, limpaNomeDoAnexo,
 } from '../worker/src/lib/kanban.js';
 import {
   configDoAlvo, comRepeticao, erroDoWrangler as erroDoWranglerTicket, lerJsonDoWrangler, ErroTicket, publicadoDev,
 } from './ticket.mjs';
 import { faltasDaProva, porPercorrer, testesDaProva } from './provas.mjs';
 import { porResponder, comentariosPorExtenso, contextoLegivel, quemDoTicket, ticketDaLinha, notaDaResolucao } from './qa.mjs';
-import { tipoDoFicheiro, TIPOS_DOS_ANEXOS } from '../worker/src/lib/imagens.js';
+import { tipoDaImagem, tipoDoFicheiro, TIPOS_DOS_ANEXOS } from '../worker/src/lib/imagens.js';
 
 // O worker/src não tem um package.json com "type": "module", e o Node avisa no
 // stderr, a cada corrida, que leu a lib/kanban.js como ES module: cala-se esse
@@ -240,14 +251,14 @@ export const USO = [
   '  node scripts/kanban.mjs criar --titulo "…" [--descricao "…"] [--tipo tarefa] [--etiquetas a,b] [--coluna a-fazer] [--pai KAN-N] [--prioridade 3] [--prazo AAAA-MM-DD] [--local]',
   '  node scripts/kanban.mjs editar <KAN-N> [--titulo …] [--descricao …] [--tipo …] [--etiquetas a,b] [--prioridade 1-5] [--pai KAN-N|nenhum] [--prazo AAAA-MM-DD|nenhum] [--provas <provas.json> | --sem-provas "razão"] [--local]',
   '  node scripts/kanban.mjs mover <KAN-N> <coluna> [--local]',
-  '  node scripts/kanban.mjs comentar <KAN-N> --texto "…" [--provas <provas.json> | --sem-provas "razão"] [--local]',
+  '  node scripts/kanban.mjs comentar <KAN-N> --texto "…" [--provas <provas.json> | --sem-provas "razão"] [--foto "nome=<imagem>"]… [--local]',
   '  node scripts/kanban.mjs ligar <KAN-N> bloqueia|bloqueado|relaciona <KAN-M> [--local]',
   '  node scripts/kanban.mjs importar-jira <ficheiro.json> [--local]',
   '  node scripts/kanban.mjs sincronizar [--local]',
   '  node scripts/kanban.mjs fila [--json] [--local]',
   '  node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]',
   '  node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]',
-  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--local]',
+  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--foto "nome=<imagem>"]… [--local]',
   '  node scripts/kanban.mjs reabrir <KAN-N> [--local]',
   '  node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]',
   '',
@@ -255,6 +266,7 @@ export const USO = [
   'Com dois ou mais, o resolver (e o partir, num cartão já em Human Tests) cria um subticket por teste, KAN-N-1, KAN-N-2…,',
   'em Human Tests, e o pai segue-os (todos em Staging → Staging; algum em Adiado → Adiado; um comentado → A fazer).',
   'O que se dá a testar vem de um --provas: os passos percorridos na app com node testes/ui/passos.mjs <guião> --saida <pasta>. Sem elas, só com --sem-provas "razão", que fica escrita no cartão.',
+  'Cada --foto é uma imagem (PNG, JPEG ou WebP, até 10 MB) que fica como anexo; o nome diz o que se vê, por exemplo --foto "depois-384-claro=<caminho>". Sem nome, fica o do ficheiro.',
   'Tipos: ' + TIPOS.join(', ') + '. Prioridades: 1 (Mais alta) a 5 (Mais baixa), 3 é a Média.',
   'Sem --local é o kanban do dev na Cloudflare (gestor-imobiliario-dev); com --local, a base isolada do 8788 (.wrangler/state-revisao;',
   'KANBAN_PERSIST=<pasta> muda-a, para provas numa base própria).',
@@ -489,6 +501,21 @@ export function confereIdDoAnexo(texto) {
   return t;
 }
 
+/* Uma --foto da linha de comandos: «nome=caminho», ou só o caminho (fica o
+   nome do ficheiro). O que vem antes do primeiro «=» só é um nome se não
+   tiver barras nem dois pontos; senão, é um caminho com um «=» lá dentro.
+   Recebe: texto — o que veio.
+   Devolve: {nome, ficheiro}; lança ErroKanban (código 2) sem caminho ou sem nome. */
+export function confereFoto(texto) {
+  const t = String(texto == null ? '' : texto).trim();
+  const m = /^([^=\\/:]*)=([\s\S]*)$/.exec(t);
+  const ficheiro = (m ? m[2] : t).trim();
+  if (!ficheiro) throw new ErroKanban('A --foto precisa do caminho da imagem («nome=<caminho>», ou só o caminho).', 2);
+  const nome = limpaNomeDoAnexo(m ? m[1] : ficheiro.split(/[\\/]/).pop());
+  if (!nome) throw new ErroKanban('A --foto «' + t + '» precisa de um nome antes do «=», que diga o que se vê.', 2);
+  return { nome, ficheiro };
+}
+
 /* ------------------------- argumentos ----------------------------------- */
 
 // um texto que dá passos a testar («O que testar: …» no princípio de uma linha)
@@ -501,7 +528,7 @@ const OPCOES = {
   fila: { sinais: ['--local', '--json'], valores: [], soltos: [] },
   anexo: { sinais: ['--local'], valores: ['--para'], soltos: ['a chave do cartão'], opcionais: ['o id do anexo'] },
   comecar: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'], varios: true },
-  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar', '--provas', '--sem-provas'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
+  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar', '--provas', '--sem-provas'], repetidos: ['--teste', '--foto'], soltos: ['a chave do cartão'] },
   reabrir: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'] },
   partir: { sinais: ['--local'], valores: ['--provas', '--sem-provas'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
   listar: { sinais: ['--local', '--todos', '--json'], valores: ['--coluna', '--etiqueta'], soltos: [] },
@@ -509,7 +536,7 @@ const OPCOES = {
   criar: { sinais: ['--local'], valores: CAMPOS.concat(['--coluna']), soltos: [] },
   editar: { sinais: ['--local'], valores: CAMPOS.concat(['--provas', '--sem-provas']), soltos: ['a chave do cartão'] },
   mover: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão', 'a coluna'] },
-  comentar: { sinais: ['--local'], valores: ['--texto', '--provas', '--sem-provas'], soltos: ['a chave do cartão'] },
+  comentar: { sinais: ['--local'], valores: ['--texto', '--provas', '--sem-provas'], repetidos: ['--foto'], soltos: ['a chave do cartão'] },
   ligar: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão', 'o tipo da ligação (bloqueia, bloqueado ou relaciona)', 'a chave do outro cartão'] },
   'importar-jira': { sinais: ['--local'], valores: [], soltos: ['o ficheiro .json da exportação'] },
   sincronizar: { sinais: ['--local'], valores: [], soltos: [] },
@@ -532,7 +559,7 @@ function confereColunaDada(texto) {
    Recebe: argv — os argumentos depois do script (array de texto).
    Devolve: { comando, local, todos, json, numero, numeros, outro, coluna,
    etiqueta, ligacao, ficheiro, texto, campos, anexo, para, nota, commit,
-   semCommit, testar, testes, provas, semProvas } — campos tem só os campos dados (no criar, com os
+   semCommit, testar, testes, fotos, provas, semProvas } — campos tem só os campos dados (no criar, com os
    valores de omissão); numeros só no comecar (as chaves, sem repetidas);
    lança ErroKanban (código 2) com a razão e o uso. */
 export function lerArgumentos(argv) {
@@ -544,7 +571,7 @@ export function lerArgumentos(argv) {
   const { sinais, valores, repetidos = [], soltos: pedidos, opcionais = [], varios = false } = OPCOES[comando];
   const r = {
     comando, local: false, todos: false, json: false, numero: null, numeros: null, outro: null, coluna: null, etiqueta: null,
-    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null, testes: [], provas: null, semProvas: null,
+    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null, testes: [], fotos: [], provas: null, semProvas: null,
   };
   const dados = {};
   const varias = {};
@@ -576,6 +603,7 @@ export function lerArgumentos(argv) {
 
   if (['ver', 'editar', 'mover', 'comentar', 'ligar', 'anexo', 'comecar', 'resolver', 'reabrir', 'partir'].includes(comando)) r.numero = confereChave(soltos[0]);
   r.testes = (varias['--teste'] || []).map(confereTeste);
+  r.fotos = (varias['--foto'] || []).map(confereFoto);
   if (tem('--provas')) {
     r.provas = dados['--provas'].trim();
     if (!r.provas) falha('O --provas precisa do ficheiro (o provas.json que o testes/ui/passos.mjs escreve).');
@@ -1046,6 +1074,31 @@ export function sqlResolver(cartao, coluna, nota, testar, agora, uuids) {
 export function notaDoResolver(nota, commit) {
   const n = String(nota || '').trim();
   return commit ? n + '\n\nCommit: ' + String(commit).slice(0, 7) : n;
+}
+
+/* Os anexos novos de um cartão (as --foto), já no R2: cada um com a linha
+   «anexo» no histórico e a do rasto, como as rotas os deixam
+   (rotas/kanban.js:guardarAnexo), pela ordem em que vieram.
+   Recebe: cartao — o cartão (id, chave); fotos — [{id, chave (a do R2), nome,
+   tipo, bytes}]; agora — ms; comentarioId — o do comentário que as traz, ou null.
+   Devolve: as instruções (array de texto, vazio sem fotos). */
+export function sqlAnexarFotos(cartao, fotos, agora, comentarioId) {
+  return fotos.flatMap((f, i) => [
+    instrucao('INSERT INTO kanban_anexos (id, cartao_id, chave, nome, tipo, tamanho, autor_id, autor_nome, created_at, comentario_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [f.id, cartao.id, f.chave, f.nome, f.tipo, f.bytes.length, CLAUDE.id, CLAUDE.nome, agora + i, comentarioId || null]),
+    sqlHistorico(cartao.id, agora + i, CLAUDE, 'anexo', null, f.nome),
+    sqlAuditoria('kanban.anexar', cartao.chave, f.nome + ' (' + f.bytes.length + ' bytes)', agora + i),
+  ]);
+}
+
+/* O id do anexo de uma --foto: sai do cartão, do comentário e dos bytes, com
+   a forma de um uuid. A mesma imagem no mesmo sítio dá o mesmo id, e é assim
+   que resolver outra vez não a repete.
+   Recebe: cartaoId; comentarioId — ou null; bytes — os da imagem.
+   Devolve: o id (texto). */
+export function idDaFoto(cartaoId, comentarioId, bytes) {
+  const h = createHash('sha256').update(cartaoId + '\n' + (comentarioId || '') + '\n').update(bytes).digest('hex');
+  return [h.slice(0, 8), h.slice(8, 12), h.slice(12, 16), h.slice(16, 20), h.slice(20, 32)].join('-');
 }
 
 /* Os subtickets de um cartão, também os removidos (o X não se repete): o
@@ -2102,6 +2155,30 @@ function descarregarDoR2(a, chave, ficheiro) {
   return correWrangler(['r2', 'object', 'get', BUCKETS[a.nome] + '/' + chave].concat(argsDoAlvo(a), ['--file', ficheiro]));
 }
 
+/* Envia uma imagem ao R2 do alvo, pelo wrangler, com o tipo dela (o dev ou a
+   base isolada: a guarda corre antes). Vão os bytes que se conferiram, por um
+   ficheiro temporário: o original pode mudar entretanto.
+   Recebe: a — o alvo; chave — kanban/<cartao>/<anexo>; bytes; tipo — o da imagem.
+   Devolve: { status, stdout, stderr } do wrangler. */
+function enviarAoR2(a, chave, bytes, tipo) {
+  confereAlvo(a);
+  mkdirSync(PASTA_TEMP, { recursive: true });
+  const f = path.join(PASTA_TEMP, 'foto-' + randomUUID());
+  writeFileSync(f, bytes);
+  try {
+    return correWrangler(['r2', 'object', 'put', BUCKETS[a.nome] + '/' + chave].concat(argsDoAlvo(a), ['--file', f, '--content-type', tipo]));
+  } finally { rmSync(f, { force: true }); }
+}
+
+/* Apaga do R2 do alvo um objeto que este comando lá pôs e a base não chegou a
+   conhecer (só se chama com as chaves que acabou de enviar).
+   Recebe: a — o alvo; chave — kanban/<cartao>/<anexo>.
+   Devolve: { status, stdout, stderr } do wrangler. */
+function apagarDoR2(a, chave) {
+  confereAlvo(a);
+  return correWrangler(['r2', 'object', 'delete', BUCKETS[a.nome] + '/' + chave].concat(argsDoAlvo(a)));
+}
+
 /* A versão da app num commit ou num ramo (o web/versao.json de lá), para uma
    prova não valer para uma app mais nova do que a que se percorreu.
    Recebe: ref — o sha ou o ramo (origin/dev).
@@ -2156,13 +2233,104 @@ function comProvas(o, d) {
   return r;
 }
 
+/* As opções com as --foto lidas e conferidas, antes de se chegar à base: cada
+   ficheiro existe, é mesmo uma imagem (lib/imagens.js:tipoDaImagem, pelos
+   bytes) e cabe no teto. A mesma imagem dada duas vezes conta uma; o mesmo nome
+   em duas imagens diferentes recusa-se, porque o nome é o que as distingue.
+   Recebe: o — as opções (o.fotos: [{nome, ficheiro}]); d — as dependências.
+   Devolve: as opções, com o.fotos [{nome, tipo, bytes}]; lança ErroKanban
+   (código 2) com todas as que não servem. */
+function comFotos(o, d) {
+  if (!o.fotos.length) return o;
+  const boas = [], faltas = [];
+  o.fotos.forEach((f) => {
+    const diz = '«' + f.nome + '» (' + f.ficheiro + ')';
+    let bytes;
+    try { bytes = d.lerBytes(f.ficheiro); } catch (e) { faltas.push(diz + ': não se consegue ler'); return; }
+    if (!bytes.length) { faltas.push(diz + ': está vazio'); return; }
+    if (bytes.length > MAX_ANEXO) { faltas.push(diz + ': passa dos ' + MAX_ANEXO / 1048576 + ' MB'); return; }
+    const tipo = tipoDaImagem(bytes);
+    if (!tipo) { faltas.push(diz + ': não é uma imagem PNG, JPEG nem WebP'); return; }
+    if (boas.some((b) => Buffer.compare(Buffer.from(b.bytes), Buffer.from(bytes)) === 0)) return;
+    if (boas.some((b) => b.nome === f.nome)) { faltas.push(diz + ': já há outra com esse nome, e é o nome que as distingue'); return; }
+    boas.push({ nome: f.nome, tipo, bytes });
+  });
+  if (faltas.length) throw new ErroKanban('As imagens não servem, e não mexi em nada:\n' + faltas.map((x) => '  - ' + x + '.').join('\n'), 2);
+  return Object.assign({}, o, { fotos: boas });
+}
+
+/* As --foto que faltam a um cartão, cada uma com o id e a chave do R2: as que
+   ele já tem ficam de fora, e as novas têm de caber no teto do cartão.
+   Recebe: d — as dependências; a — o alvo; cartao — (id, chave); fotos —
+   [{nome, tipo, bytes}]; comentarioId — o do comentário que as traz, ou null.
+   Devolve: { novas, repetidas }; lança ErroKanban se não couberem. */
+function fotosPorEntrar(d, a, cartao, fotos, comentarioId) {
+  if (!fotos.length) return { novas: [], repetidas: [] };
+  const la = new Set(ler(d, a, [instrucao('SELECT id FROM kanban_anexos WHERE cartao_id = ?', [cartao.id])])[0].map((l) => l.id));
+  const todas = fotos.map((f) => { const id = idDaFoto(cartao.id, comentarioId, f.bytes); return Object.assign({ id, chave: 'kanban/' + cartao.id + '/' + id }, f); });
+  const novas = todas.filter((f) => !la.has(f.id));
+  if (novas.length && la.size + novas.length > TETO_ANEXOS_CARTAO) {
+    throw new ErroKanban('O ' + cartao.chave + ' tem ' + conta(la.size, 'anexo', 'anexos') + ' e leva até ' + TETO_ANEXOS_CARTAO + ': não cabem mais ' + novas.length + '. Não mexi no cartão.');
+  }
+  return { novas, repetidas: todas.filter((f) => la.has(f.id)) };
+}
+
+/* Escreve na base com as imagens que a acompanham, tudo ou nada: envia-as ao
+   R2 uma a uma e só depois escreve, numa transação. Se um envio falhar, as
+   que já tinham ido saem do R2 e a base não se toca. Se a escrita falhar,
+   confirma-se primeiro na base que as linhas não ficaram (o wrangler pode
+   perder a resposta de uma escrita que pegou) e só então saem do R2.
+   Recebe: d — as dependências; a — o alvo; chave — a do cartão, para as
+   frases; novas — as de fotosPorEntrar; sql — as instruções, já com as de sqlAnexarFotos.
+   Devolve: nada; lança ErroKanban. */
+function escreverComFotos(d, a, chave, novas, sql) {
+  const foram = [];
+  const desfaz = () => {
+    const ficaram = foram.filter((f) => { try { return d.apagar(a, f.chave).status !== 0; } catch (e) { return true; } });
+    return ficaram.length ? ' No R2 ' + (ficaram.length === 1 ? 'pode ter ficado ' : 'podem ter ficado ') + ficaram.map((f) => f.chave).join(', ') + ' (a base não o' + (ficaram.length === 1 ? '' : 's') + ' conhece).' : '';
+  };
+  for (const f of novas) {
+    let r;
+    // entra na lista antes de ir: um envio que falhou a meio também se apaga
+    foram.push(f);
+    try { r = d.enviar(a, f.chave, f.bytes, f.tipo); } catch (e) { r = { status: 1, stdout: '', stderr: e.message }; }
+    if (r.status !== 0) {
+      throw new ErroKanban('A imagem «' + f.nome + '» não chegou ao R2, e não mexi no ' + chave + ': ' + erroDoWrangler(r.stdout + '\n' + r.stderr).mensagem + desfaz());
+    }
+  }
+  try { escrever(d, a, sql); } catch (e) {
+    if (!foram.length) throw e;
+    let la = null;
+    try { la = ler(d, a, [sqlAnexosPorId(foram)])[0].length; } catch (e2) { /* sem resposta, não se apaga o que a base pode conhecer */ }
+    e.message += la === 0 ? desfaz() : ' As imagens ficaram no R2: a base ' + (la ? 'já as conhece' : 'não respondeu') + '. Vê o ' + chave + ' com o ver antes de repetir.';
+    throw e;
+  }
+}
+
+/* Os anexos com os ids dados, para confirmar que ficaram.
+   Recebe: fotos — [{id}], uma ou mais.
+   Devolve: a instrução (texto). */
+function sqlAnexosPorId(fotos) {
+  return instrucao('SELECT id FROM kanban_anexos WHERE id IN (' + fotos.map(() => '?').join(', ') + ')', fotos.map((f) => f.id));
+}
+
+/* As imagens de um comando, ditas no fim.
+   Recebe: f — { novas, repetidas } (fotosPorEntrar).
+   Devolve: o texto («\nCom 2 imagens: …»), ou '' sem nenhuma. */
+function comAsImagens(f) {
+  const nomes = (l) => l.map((x) => '«' + x.nome + '»').join(', ');
+  return (f.novas.length ? '\nCom ' + conta(f.novas.length, 'imagem', 'imagens') + ': ' + nomes(f.novas) + '.' : '')
+    + (f.repetidas.length ? '\nJá lá ' + (f.repetidas.length === 1 ? 'estava' : 'estavam') + ', e não se ' + (f.repetidas.length === 1 ? 'repetiu' : 'repetiram') + ': ' + nomes(f.repetidas) + '.' : '');
+}
+
 /* As dependências de fora (o wrangler, o R2, o git e o gh, o relógio, os ids,
    o ficheiro), com as verdadeiras por omissão: os testes trocam-nas para
    correr sem rede.
    Recebe: deps — as que se querem trocar ({ ler, escrever, agora, uuid,
    lerFicheiro, publicadoDev (sha → { publicado, razao, sha }), descarregar
-   ((alvo, chave, ficheiro) → { status, stdout, stderr }), versaoEm (ref →
-   a versão da app lá) }).
+   ((alvo, chave, ficheiro) → { status, stdout, stderr }), lerBytes (ficheiro
+   → os bytes), enviar ((alvo, chave, bytes, tipo) → { status, … }), apagar
+   ((alvo, chave) → { status, … }), versaoEm (ref → a versão da app lá) }).
    Devolve: as dependências completas. */
 function dependencias(deps = {}) {
   return {
@@ -2173,6 +2341,9 @@ function dependencias(deps = {}) {
     lerFicheiro: deps.lerFicheiro || ((f) => readFileSync(path.resolve(f), 'utf8')),
     publicadoDev: deps.publicadoDev || ((sha) => publicadoDev(sha, { git: (args) => correPrograma('git', args), gh: (args) => correPrograma('gh', args) })),
     descarregar: deps.descarregar || descarregarDoR2,
+    lerBytes: deps.lerBytes || ((f) => readFileSync(path.resolve(f))),
+    enviar: deps.enviar || enviarAoR2,
+    apagar: deps.apagar || apagarDoR2,
     versaoEm: deps.versaoEm || versaoNoGit,
   };
 }
@@ -2395,11 +2566,13 @@ function cmdMover(o, d) {
 function cmdComentar(o, d) {
   const a = alvoDe(o.local);
   const k = umCartao(d, a, o.numero);
-  const uuid = d.uuid();
-  escrever(d, a, sqlComentar(k, o.texto, d.agora(), uuid));
-  const ficou = ler(d, a, [instrucao('SELECT id FROM kanban_comentarios WHERE id = ?', [uuid])])[0];
+  const uuid = d.uuid(), agora = d.agora();
+  const fotos = fotosPorEntrar(d, a, k, o.fotos, uuid);
+  escreverComFotos(d, a, k.chave, fotos.novas, sqlComentar(k, o.texto, agora, uuid).concat(sqlAnexarFotos(k, fotos.novas, agora, uuid)));
+  const [ficou, imagens] = ler(d, a, [instrucao('SELECT id FROM kanban_comentarios WHERE id = ?', [uuid])].concat(fotos.novas.length ? [sqlAnexosPorId(fotos.novas)] : []));
   if (!ficou.length) throw new ErroKanban('O comentário não ficou no ' + k.chave + ': repete.');
-  return 'Comentário escrito no ' + k.chave + ' ' + ondeFica(a) + ' (como ' + CLAUDE.nome + ').';
+  if (fotos.novas.length && imagens.length !== fotos.novas.length) throw new ErroKanban('O comentário ficou no ' + k.chave + ' sem as imagens todas: vê-o com o ver.');
+  return 'Comentário escrito no ' + k.chave + ' ' + ondeFica(a) + ' (como ' + CLAUDE.nome + ').' + comAsImagens(fotos);
 }
 
 /* ligar: a ligação entre dois cartões, se ainda não existir.
@@ -2721,7 +2894,8 @@ function comOTicket(det) {
    Tests, a Human Tests: confere o cartão, depois (com --commit, fora da base
    isolada) que o commit está publicado no dev (ticket.mjs:publicadoDev: no
    origin/dev e com o CI verde), e só então escreve, numa transação, o ticket
-   de QA com a resolução (resolucaoDoTicketQa), a nota (com o commit) e o que
+   de QA com a resolução (resolucaoDoTicketQa), as --foto (escreverComFotos:
+   tudo ou nada), a nota (com o commit) e o que
    testar como comentários do Claude e o mover; confirma no fim.
    Os subtickets (KAN-162): com dois ou mais --teste, cria um subticket por
    teste em Human Tests (sqlCriarSubtickets), por baixo do pai, e o «O que
@@ -2756,6 +2930,7 @@ function cmdResolver(o, d) {
   }
   const filhos = ler(d, a, [sqlSubtickets(k.id)])[0];
   const vivos = filhos.filter((f) => f.removed_at == null);
+  const fotos = fotosPorEntrar(d, a, k, o.fotos, null);
   const agora = d.agora();
   let testar = o.testar, filhosSql = [], criados = [], trocados = [], repostos = [];
   if (o.testes.length) {
@@ -2778,30 +2953,32 @@ function cmdResolver(o, d) {
   const paraOPai = colunas.find((x) => x.id === resultado) || destino;
   const nota = notaDoResolver(o.nota, o.commit);
   const uuids = [d.uuid(), testar ? d.uuid() : null];
-  escrever(d, a, sqlDoTicketQa(det, paraOPai.id, agora, resolucaoDoTicketQa(o.nota, o.commit, testar))
-    .concat(filhosSql, sqlResolver(k, paraOPai, nota, testar, agora + 1, uuids)));
-  const [ficou, coms, depois] = ler(d, a, [
+  escreverComFotos(d, a, k.chave, fotos.novas, sqlDoTicketQa(det, paraOPai.id, agora, resolucaoDoTicketQa(o.nota, o.commit, testar))
+    .concat(filhosSql, sqlAnexarFotos(k, fotos.novas, agora + 1, null), sqlResolver(k, paraOPai, nota, testar, agora + 1, uuids)));
+  const [ficou, coms, depois, imagens] = ler(d, a, [
     instrucao('SELECT coluna_id FROM kanban_cartoes WHERE numero = ?', [o.numero]),
     instrucao('SELECT id FROM kanban_comentarios WHERE id IN (?, ?)', [uuids[0], uuids[1] || uuids[0]]),
     sqlSubtickets(k.id),
-  ]);
+  ].concat(fotos.novas.length ? [sqlAnexosPorId(fotos.novas)] : []));
   const novosVivos = depois.filter((f) => f.removed_at == null);
   const faltam = criados.filter((c) => !novosVivos.some((f) => chaveDe(f.numero) === c.chave && f.coluna_id === destino.id))
     .concat(repostos.filter((f) => !novosVivos.some((x) => x.id === f.id && x.coluna_id === destino.id)).map((f) => ({ chave: chaveDe(f.numero) })));
-  if (!ficou[0] || ficou[0].coluna_id !== paraOPai.id || coms.length !== (testar ? 2 : 1) || faltam.length) {
+  if (!ficou[0] || ficou[0].coluna_id !== paraOPai.id || coms.length !== (testar ? 2 : 1) || faltam.length || (fotos.novas.length && imagens.length !== fotos.novas.length)) {
     throw new ErroKanban('O ' + k.chave + ' não ficou como devia (em «' + paraOPai.nome + '», com ' + (testar ? 'os dois comentários' : 'a nota')
-      + (faltam.length ? ', e os subtickets ' + faltam.map((c) => c.chave).join(', ') : '') + '): vê-o com o ver.');
+      + (faltam.length ? ', e os subtickets ' + faltam.map((c) => c.chave).join(', ') : '') + (fotos.novas.length ? ', e as imagens' : '') + '): vê-o com o ver.');
   }
   if (paraOPai.id !== destino.id) {
     return k.chave + ': «' + nome(k.coluna_id) + '» → «' + paraOPai.nome + '» (no topo) ' + ondeFica(a) + ', com a nota'
       + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.')
       + (comOTicket(det) ? comOTicket(det).replace(/\.$/, ', com a resolução.') : '')
+      + comAsImagens(fotos)
       + '\nNão foi a «' + destino.nome + '»: os subtickets já estão todos decididos ('
       + vivos.map((f) => chaveDe(f.numero) + ' em «' + nome(f.coluna_id) + '»').join(', ') + '), e o pai fica onde eles mandam.';
   }
   return k.chave + ': «' + nome(k.coluna_id) + '» → «' + destino.nome + '» (no topo) ' + ondeFica(a) + ', com a nota'
     + (o.commit ? ' (commit ' + o.commit.slice(0, 7) + ')' : ' (sem commit)') + (testar ? ' e o que testar, como comentários do Claude.' : ', como comentário do Claude.')
     + (comOTicket(det) ? comOTicket(det).replace(/\.$/, ', com a resolução.') : '')
+    + comAsImagens(fotos)
     + (criados.length ? '\nSubtickets em «' + destino.nome + '»: ' + criados.map((c) => c.chave + ' «' + c.titulo + '»').join(', ') + '.' : '')
     + (trocados.length ? '\nSaíram (trocados pelos novos): ' + trocados.map((f) => chaveDe(f.numero)).join(', ') + '.' : '')
     + (repostos.length ? '\nDe volta a «' + destino.nome + '» com o pai: ' + repostos.map((f) => chaveDe(f.numero)).join(', ') + '.' : '');
@@ -2950,7 +3127,7 @@ function cmdAnexo(o, d) {
    saem numa linha clara no stderr, sem pilha.
    Recebe: argv — os argumentos depois do script; deps (opcional) — as
    dependências a trocar ({ ler, escrever, agora, uuid, lerFicheiro,
-   publicadoDev, descarregar, versaoEm }), para os testes; saida (opcional) — { out,
+   publicadoDev, descarregar, lerBytes, enviar, apagar, versaoEm }), para os testes; saida (opcional) — { out,
    err }, onde escrever (o stdout e o stderr por omissão).
    Devolve: o código de saída (0 bem, 1 falhou, 2 argumentos). */
 export function principal(argv, deps, saida) {
@@ -2958,7 +3135,7 @@ export function principal(argv, deps, saida) {
   const err = (saida && saida.err) || ((t) => process.stderr.write(t));
   try {
     const d = dependencias(deps);
-    const o = comProvas(lerArgumentos(argv), d);
+    const o = comFotos(comProvas(lerArgumentos(argv), d), d);
     const fazer = {
       listar: cmdListar, ver: cmdVer, criar: cmdCriar, editar: cmdEditar, mover: cmdMover, comentar: cmdComentar,
       ligar: cmdLigar, 'importar-jira': cmdImportarJira, sincronizar: cmdSincronizar,

@@ -740,6 +740,24 @@ export const COLUNAS_QUE_SEGUEM = [QA_NOVO, QA_RESOLVIDO, KAN_PARA_DEPOIS, KAN_S
    comecar, o resolver, o reabrir e o partir do scripts/kanban.mjs, o
    scripts/promover.mjs fechar) continua a mexer nele. */
 
+/* As regras de um anexo de um cartão, as mesmas para quem anexa no back
+   office (rotas/kanban.js), na pílula (rotas/qa.js) e pelo --foto do
+   scripts/kanban.mjs. O tipo lê-se sempre dos bytes (lib/imagens.js). */
+// Um anexo até 10 MB (uma FINE digitalizada passa dos 5).
+export const MAX_ANEXO = 10 * 1024 * 1024;
+// O nome de um anexo guarda-se até aqui.
+export const MAX_NOME_ANEXO = 120;
+// Quantos anexos um cartão leva pela pílula e pelo script, no máximo (os do kanban contam também).
+export const TETO_ANEXOS_CARTAO = 50;
+
+/* O nome de um anexo, limpo: sem caracteres de controlo nem barras, aparado,
+   até MAX_NOME_ANEXO caracteres.
+   Recebe: v — o nome como veio (qualquer valor).
+   Devolve: o nome ('' quando não sobra nada). */
+export function limpaNomeDoAnexo(v) {
+  return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/]+/g, '-').trim().slice(0, MAX_NOME_ANEXO);
+}
+
 // A frase das recusas a um pai virtual (rotas/qa.js, rotas/kanban.js, scripts/kanban.mjs mover).
 export const PAI_VIRTUAL = 'Decide-se em cada subticket';
 

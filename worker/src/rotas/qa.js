@@ -38,8 +38,10 @@ export { lerAte, tipoDaImagem };
 import {
   cartaoDoTicketQa, ticketQaNaColuna, eIdDeColuna, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai,
   cartaoSaiComOTicket, cartaoVoltaComOTicket, passosDoCartaoNaColuna, chaveDe, numeroDaChave, passosDoPaiSegue, QA_NOVO, QA_RESOLVIDO, KAN_PRODUCAO,
-  KAN_PARA_DEPOIS, IDAS_DE_QUEM_TESTA, passosDeQuemTesta, sqlVeioDe, sqlEPaiVirtual, PAI_VIRTUAL,
+  KAN_PARA_DEPOIS, IDAS_DE_QUEM_TESTA, passosDeQuemTesta, sqlVeioDe, sqlEPaiVirtual, PAI_VIRTUAL, TETO_ANEXOS_CARTAO,
 } from '../lib/kanban.js';
+// o teto vive em lib/kanban.js (o scripts/kanban.mjs também o cumpre); sai daqui para quem já o lia cá
+export { TETO_ANEXOS_CARTAO };
 
 // A chave de um cartão nas rotas da pílula: KAN-N, ou KAN-N-X num subticket (KAN-162), sempre com o
 // prefixo (um id de ticket nunca tem esta forma).
@@ -78,8 +80,6 @@ const TETO_COMENTARIOS_HORA = 60;
 const TETO_COMENTARIOS = 500;
 // Anexos novos por pessoa e por hora (cada ficheiro conta um).
 const TETO_ANEXOS_HORA = 60;
-// Quantos anexos um cartão leva pela pílula, no máximo (os do kanban contam também).
-export const TETO_ANEXOS_CARTAO = 50;
 // Quantos ficheiros um ticket novo ou uma resposta levam de uma vez (o cliente
 // não deixa escolher mais; o comentário só de anexos diz quantos).
 export const TETO_ANEXOS_ENVIO = 10;

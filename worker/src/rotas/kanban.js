@@ -32,7 +32,7 @@
 import { json, err, body, badId, now, CSP_ANEXO } from '../lib/http.js';
 import { auditar } from '../lib/auditoria.js';
 import { PAPEIS, comoLista, catsDe } from '../lib/papeis.js';
-import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai, ticketSaiComOCartao, ticketVoltaComOCartao, passosDoPaiSegue, sqlEPaiVirtual, PAI_VIRTUAL } from '../lib/kanban.js';
+import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai, ticketSaiComOCartao, ticketVoltaComOCartao, passosDoPaiSegue, sqlEPaiVirtual, PAI_VIRTUAL, MAX_ANEXO, MAX_NOME_ANEXO, limpaNomeDoAnexo } from '../lib/kanban.js';
 import { lerAte, tipoDoFicheiro, TIPOS_DOS_ANEXOS, FRASE_DOS_TIPOS, nomePorOmissao, comExtensao, disposicaoDeDescarga } from '../lib/imagens.js';
 
 // O começo de todos os caminhos daqui.
@@ -47,10 +47,6 @@ const MAX_NOME_COLUNA = 60;
 const MAX_ETIQUETAS = 20;
 // Quantas colunas o quadro pode ter.
 const MAX_COLUNAS = 20;
-// Um anexo até 10 MB (uma FINE digitalizada passa dos 5): o lerAte desiste logo que passa, e um put do R2 leva muito mais.
-const MAX_ANEXO = 10 * 1024 * 1024;
-// O nome de um anexo guarda-se até aqui.
-const MAX_NOME_ANEXO = 120;
 // Quantos valores cada filtro do quadro aceita (tipo=erro,tarefa…).
 const MAX_FILTRO = 20;
 // O passo das posições numa coluna.
@@ -1177,13 +1173,13 @@ async function desligar(env, eu, id) {
 /* -------------------------------- os anexos -------------------------------- */
 
 /* O nome que veio no cabeçalho X-Nome (codificado com encodeURIComponent),
-   limpo: sem caracteres de controlo nem barras, até 120 caracteres.
+   limpo (lib/kanban.js:limpaNomeDoAnexo).
    Recebe: v — o valor do cabeçalho (ou null).
    Devolve: o nome ('' quando não veio nenhum). */
 function nomeLimpo(v) {
   let s = String(v || '');
   try { s = decodeURIComponent(s); } catch (e) { /* fica como veio */ }
-  return s.replace(/[\u0000-\u001f\u007f]/g, '').replace(/[\\/]+/g, '-').trim().slice(0, MAX_NOME_ANEXO);
+  return limpaNomeDoAnexo(s);
 }
 
 /* O nome de um anexo: o do X-Nome limpo (nomeLimpo) e, num ficheiro que não
