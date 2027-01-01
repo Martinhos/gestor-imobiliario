@@ -1,0 +1,46 @@
+# O que cada medida do Interface precisa antes de medir: o Chromium do
+# Playwright, a base local com as migrações e a app a responder em
+# http://127.0.0.1:8788. Corre depois do checkout e do setup-node. As partes do
+# percurso têm os mesmos passos no interface.yml, com o motor e o protocolo a
+# mudar; as razões de cada um estão lá.
+name: Levantar a app para medir
+description: Instala o browser, prepara a base local e levanta o wrangler dev
+inputs:
+  entrada:
+    description: O ficheiro que o wrangler corre, um dos servidor-*.mjs de testes/ui
+    required: true
+runs:
+  using: composite
+  steps:
+    - run: npm ci --no-audit --no-fund
+      shell: bash
+
+    - name: Cache do browser
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-chromium-${{ hashFiles('package-lock.json') }}
+
+    # com a cache a acertar, o install não descarrega nada e só repõe os pacotes do sistema
+    - name: Instalar o browser
+      shell: bash
+      run: |
+        for tentativa in 1 2 3; do
+          npx playwright install --with-deps chromium && exit 0
+          echo "o apt falhou (tentativa $tentativa) — a repetir"; sleep 15
+        done
+        exit 1
+
+    - name: Levantar a app
+      shell: bash
+      env:
+        ENTRADA: ${{ inputs.entrada }}
+      run: |
+        npx wrangler d1 migrations apply gestor-imobiliario --local
+        npx wrangler d1 migrations apply gestor-imobiliario-equipa --local
+        npx wrangler dev "$ENTRADA" --local --port 8788 --var ENV_NAME:percurso > /tmp/app.log 2>&1 &
+        for _ in $(seq 1 40); do
+          if curl -sf -o /dev/null http://127.0.0.1:8788/; then echo "a app respondeu"; exit 0; fi
+          sleep 2
+        done
+        echo "a app não arrancou"; tail -40 /tmp/app.log; exit 1

@@ -19,7 +19,8 @@ updates:
       prefix: "deps"
 
   - package-ecosystem: "github-actions"
-    directory: "/"
+    # o "/" só vê os workflows: uma action da casa tem de ser dita à parte
+    directories: ["/", "/.github/actions/levantar-a-app"]
     target-branch: "dev"
     schedule:
       interval: "monthly"

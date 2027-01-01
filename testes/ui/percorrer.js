@@ -10,6 +10,10 @@
                                               aberta (quem o chama é o
                                               telemovel.mjs; as regras estão no
                                               aparelho.js)
+     … --acessibilidade <axe.min.js> [--medir]
+                                              corre também o axe-core em cada
+                                              estado (acessibilidade.js); com o
+                                              --medir diz o que achou e não chumba
 
    Faz duas coisas de cada vez:
 
@@ -53,6 +57,7 @@ const invariantes = require('./invariantes.js');
 const { DIA, trocarRelogio, trocarAcaso, acertarServidor } = require('./relogio.js');
 const { HOST, Recusa, noAparelho } = require('./aparelho.js');
 const { lerCatalogo } = require('../lib/catalogo.cjs');
+const acessibilidade = require('./acessibilidade.js');
 
 const URL_BASE = process.argv.find((a, i) => a.startsWith('http') && process.argv[i - 1] !== '--cdp') || 'http://127.0.0.1:8788';
 const SEM_FOTOS = process.argv.includes('--sem-fotos');
@@ -62,6 +67,8 @@ const REFERENCIA = process.argv.includes('--referencia');
 const opcao = (nome) => { const i = process.argv.indexOf(nome); return i > 0 ? process.argv[i + 1] : undefined; };
 const BROWSER = opcao('--browser') || 'chromium';
 const CDP = opcao('--cdp');
+const AXE = opcao('--acessibilidade');
+const MEDIR = process.argv.includes('--medir');
 const SAIDA = path.resolve(opcao('--saida') || path.join(__dirname, 'relatorio'));
 
 /* Os ecrãs. O toque (hasTouch) é o que faz o Chromium responder a
@@ -78,6 +85,9 @@ const ECRAS = [
   { nome: 'computador', width: 1440, height: 900, toque: false, tema: 'dark' },
   { nome: 'telemovel-claro', width: 375, height: 812, toque: true, tema: 'light' },
 ];
+
+// Os ecrãs em que se mede a acessibilidade: os dois temas, e o computador, que tem outra navegação.
+const DO_AXE = ['telemovel', 'telemovel-claro', 'computador'];
 
 /* Os separadores que o percurso visita: os serviços do catálogo
    (web/app/servicos.js:SERVICOS, lido por testes/lib/catalogo.cjs, o mesmo
@@ -607,6 +617,9 @@ async function entrar(pagina, anotar, registar) {
   const EMAIL = 'percurso-ui@teste.local';
   const SENHA = 'Percurso#2026';
 
+  // estes ecrãs não passam pelo verificar(): só se lhes mede a acessibilidade
+  const comAxe = async (estado) => { if (AXE) { await repouso(pagina); registar({ estado, falhas: [], ...await medirAxe(pagina) }); } };
+
   await pagina.goto(URL_BASE, { waitUntil: 'networkidle' });
   // a app decide entre a sessão guardada e o formulário: espera-se por uma das duas
   await pagina.waitForFunction(() => !!(window.CW && window.CW.user) || !!document.getElementById('cwa_email'),
@@ -621,6 +634,7 @@ async function entrar(pagina, anotar, registar) {
     const g = await botaoGoogle(pagina);
     if (g) registar(g);
     else console.log('o botão da Google não carregou (sem rede, ou o servidor sem GOOGLE_CLIENT_ID): não se mede.');
+    await comAxe('entrada');
 
     await pagina.fill('#cwa_email', EMAIL);
     await pagina.fill('#cwa_pass', SENHA);
@@ -637,6 +651,7 @@ async function entrar(pagina, anotar, registar) {
         if (b) await b.click();
         await pagina.waitForSelector('#cwa_name', { timeout: 5000 });
       }
+      await comAxe('registo');
       await pagina.fill('#cwa_name', 'Percurso UI');
       await pagina.fill('#cwa_email', EMAIL);
       await pagina.fill('#cwa_pass', SENHA);
@@ -666,10 +681,10 @@ async function entrar(pagina, anotar, registar) {
 
   // fechar os avisos de primeira abertura, que não são o objeto deste percurso
   await pagina.evaluate(() => { try { CW.acceptLegal && CW.acceptLegal(); } catch (e) {} });
-  if (criada) await fecharBoasVindas(pagina);
+  if (criada) await fecharBoasVindas(pagina, comAxe);
   // a pergunta do rasto só vem depois do primeiro registo: primeiro os dados
   await preparar(pagina);
-  await responderAoRasto(pagina);
+  await responderAoRasto(pagina, comAxe);
   await repouso(pagina);
 }
 
@@ -685,9 +700,10 @@ async function entrar(pagina, anotar, registar) {
    (o percurso corrido outra vez, cá fora), que chegam com o estado, saem
    enquanto se espera por ela, como no limpar. Não chegar, a pergunta não vir,
    ou o Aceitar não gravar, é uma falha.
-   Recebe: pagina — a página, com sessão.
+   Recebe: pagina — a página, com sessão; comAxe(estado) — mede a
+   acessibilidade do que está aberto, quando se pediu.
    Devolve: nada — ou rebenta a dizer o que faltou. */
-async function responderAoRasto(pagina) {
+async function responderAoRasto(pagina, comAxe) {
   const h = await pagina.waitForFunction(() => (window.rstEscolha === undefined ? false : String(window.rstEscolha)),
     null, { timeout: 20000 }).catch(() => null);
   if (!h) throw new Error('a escolha do rasto não chegou do servidor (cloud/rasto.js:rstPedirEscolha, GET /api/rasto/escolha)');
@@ -699,6 +715,7 @@ async function responderAoRasto(pagina) {
   }
   if (!abriu) throw new Error('a conta por escolher não viu a pergunta do rasto (cloud/rasto.js:rstTentarPergunta)');
   await repouso(pagina);
+  await comAxe('pergunta-do-rasto');
   const botoes = await pagina.$$eval('.modal.open.rst-pergunta .foot .btn', (bs) => bs.map((b) => b.textContent.trim() + '|' + b.className));
   if (botoes.join() !== 'Recusar|btn,Aceitar|btn') throw new Error('a pergunta do rasto não tem Recusar e Aceitar do mesmo peso: ' + botoes.join(', '));
   // no primeiro segundo a pergunta não aceita respostas (rasto.js:rstAcabouDeAbrir)
@@ -729,11 +746,13 @@ async function responderAoRasto(pagina) {
    ✕ não as dar por vistas, é uma falha: é a única vez que o percurso passa
    por uma conta nova. Uma conta que já existia (o percurso corrido outra
    vez, cá fora) não as vê, e não passa por aqui.
-   Recebe: pagina — a página, com sessão.
+   Recebe: pagina — a página, com sessão; comAxe(estado) — mede a
+   acessibilidade do que está aberto, quando se pediu.
    Devolve: nada — ou rebenta a dizer o que faltou. */
-async function fecharBoasVindas(pagina) {
+async function fecharBoasVindas(pagina, comAxe) {
   const abriu = await pagina.waitForSelector('.modal.open.apr-boas-vindas', { timeout: 25000 }).catch(() => null);
   if (!abriu) throw new Error('a conta nova não viu as boas-vindas (cloud/apresentacao.js:aprTentar)');
+  await comAxe('boas-vindas');
   // fecha as boas-vindas pelo ✕ e espera pela pergunta; devolve se ela veio
   const fecharEPerguntar = async () => {
     await repouso(pagina);
@@ -894,6 +913,16 @@ async function semAcasos(pagina) {
   });
 }
 
+/* A acessibilidade do que está no ecrã, quando se corre com o --acessibilidade.
+   Recebe: pagina.
+   Devolve: promessa de {axe} (acessibilidade.js:dentroDaPagina, e os ms que levou), ou de {}. */
+async function medirAxe(pagina) {
+  if (!AXE) return {};
+  const t = Date.now();
+  const axe = await pagina.evaluate(acessibilidade.dentroDaPagina, acessibilidade.ETIQUETAS);
+  return { axe: { ...axe, ms: Date.now() - t } };
+}
+
 /* Mede um estado: confirma que se está dentro da app, espera que a página
    assente e corre as regras nela; guarda a captura.
    Recebe: pagina; estado — o nome do estado; ecra — o nome do ecrã; esperas —
@@ -911,7 +940,7 @@ async function verificar(pagina, estado, ecra, esperas) {
        captura vai logo ao fim dela */
     await pagina.screenshot({ path: path.join(SAIDA, nome + '.png'), fullPage: false, animations: REFERENCIA ? 'disabled' : 'allow' });
   }
-  return { estado, ecra, ...r };
+  return { estado, ecra, ...r, ...await medirAxe(pagina) };
 }
 
 /* Junta à lista os erros da página e da consola, com o estado em que apareceram.
@@ -1008,7 +1037,8 @@ async function noComputador({ resultados, erros, provocados, esperas }) {
   if (!MOTORES.includes(BROWSER)) throw new Error('o --browser é ' + MOTORES.join(', ') + ', e não «' + BROWSER + '»');
 
   const navegador = await playwright[BROWSER].launch();
-  const ecras = REFERENCIA ? ECRAS.filter((e) => DA_REFERENCIA.ecras.includes(e.nome)) : ECRAS;
+  const so = REFERENCIA ? DA_REFERENCIA.ecras : AXE ? DO_AXE : null;
+  const ecras = so ? ECRAS.filter((e) => so.includes(e.nome)) : ECRAS;
   const cenas = REFERENCIA ? DA_REFERENCIA.cenas.map((nome) => CENAS.find((c) => c.nome === nome)) : CENAS;
 
   /* um desvio só para a corrida inteira: a página e o servidor andam juntos, e
@@ -1027,9 +1057,11 @@ async function noComputador({ resultados, erros, provocados, esperas }) {
       hasTouch: ecra.toque,
       deviceScaleFactor: 1,
       ignoreHTTPSErrors: true,
+      bypassCSP: !!AXE,
       locale: 'pt-PT',
       timezoneId: 'Europe/Lisbon',
     });
+    if (AXE) await ctx.addInitScript({ path: AXE });
     if (fixo) {
       await ctx.addInitScript(trocarRelogio, desvio);
       await ctx.addInitScript(trocarAcaso, ecra.nome);
@@ -1062,6 +1094,7 @@ async function correr() {
   const { ecras, cabeca } = await (CDP ? noTelemovel : noComputador)({ resultados, erros, provocados, esperas });
 
   const { falhas, ruido } = veredicto(resultados, erros, provocados);
+  const acesso = AXE ? acessibilidade.conferir(acessibilidade.juntar(resultados), require('./acessibilidade-excecoes.js')) : null;
   const t = esperas.slice().sort((a, b) => a - b);
   const resumo = {
     ...cabeca,
@@ -1070,6 +1103,7 @@ async function correr() {
     errosDeConsola: erros,
     ruidoIgnorado: ruido,
     falhas,
+    ...(acesso ? { acessibilidade: acesso } : {}),
     repouso: { medianaMs: t[t.length >> 1] || 0, maximoMs: t[t.length - 1] || 0, noTeto: t.filter((x) => x >= 3000).length },
     medidas: resultados.map((r) => ({ ecra: r.ecra, estado: r.estado, ...r.medidas })),
   };
@@ -1081,6 +1115,14 @@ async function correr() {
     const conta = {};
     ruido.forEach((r) => { conta[r.porque] = (conta[r.porque] || 0) + 1; });
     console.log('\nruído conhecido, ignorado: ' + Object.keys(conta).map((k) => conta[k] + ' × ' + k).join('; ') + '.');
+  }
+  if (acesso) {
+    const soma = (campo) => resultados.reduce((s, r) => s + (r.axe ? r.axe[campo] : 0), 0);
+    console.log('\nacessibilidade: ' + acesso.novos.length + ' problemas novos, ' + acesso.aceites.length + ' já conhecidos (acessibilidade-excecoes.js), ' +
+      soma('porDecidir') + ' elementos que o axe não soube decidir; o axe levou ' + Math.round(soma('ms') / 1000) + ' s.');
+    acesso.semUso.forEach((x) => console.log('::warning::já não apanha nada, apaga-se do acessibilidade-excecoes.js: [' + x.regra + '] ' + x.alvo));
+    acesso.novos.forEach((p) => console.error('  ' + acessibilidade.porExtenso(p)));
+    if (acesso.novos.length && !MEDIR) process.exitCode = 1;
   }
   if (falhas.length) {
     const deErros = falhas.filter((f) => REGRAS_DE_ERRO.includes(f.regra));

@@ -9,6 +9,12 @@ name: Interface
 #   atualizacao                quem tem a versão publicada abre esta (testes/ui/atualizacao.mjs)
 #   ecras                      o que mudou no ecrã sem ninguém o dizer (testes/ui/referencia.mjs)
 # O check «percurso», que a ruleset do main pede, é o job do fim: junta-as.
+#
+# E as medidas, cada uma num job ao lado, a par das partes. Chumbam sozinhas e
+# não entram no «percurso»: uma medida nova não trava um promove antes de uma
+# semana verde. Para tornar uma obrigatória, o nome do job entra no needs do
+# «percurso», e o resultado dele no passo «Juntar as partes».
+#   acessibilidade             o axe-core em cada estado (testes/ui/acessibilidade.js)
 on:
   # Sem filtro de caminhos: a ruleset do main pede o check «percurso» a todos os
   # PRs, e um workflow que não dispara deixa-o à espera para sempre. Quem decide
@@ -23,7 +29,7 @@ on:
     # lê o estado: uma alteração ao registo, ao /api/state ou uma migração que
     # partisse o arranque passavam sem ele. A lista do passo «Ver se o que mudou
     # pede o percurso» é esta (testes/percurso-nos-pr.test.js).
-    paths: ['web/**', 'worker/**', 'migrations/**', 'migrations-equipa/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']
+    paths: ['web/**', 'worker/**', 'migrations/**', 'migrations-equipa/**', 'wrangler.toml', 'testes/ui/**', '.github/workflows/interface.yml', '.github/actions/**', 'package.json', 'package-lock.json']
   workflow_dispatch:
     inputs:
       avaliar:
@@ -32,6 +38,10 @@ on:
         default: false
       aceitar_ecras:
         description: Aceitar os ecrãs que mudaram sem estarem ditos num commit (testes/ui/referencia.mjs)
+        type: boolean
+        default: false
+      medir:
+        description: As medidas dizem os números e não chumbam, para se escreverem os limites
         type: boolean
         default: false
 
@@ -71,7 +81,7 @@ jobs:
           correr=sim
           partes='"chromium","webkit","firefox","atualizacao"'
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            if git diff --quiet HEAD^1 HEAD -- web worker migrations migrations-equipa wrangler.toml testes/ui .github/workflows/interface.yml package.json package-lock.json; then
+            if git diff --quiet HEAD^1 HEAD -- web worker migrations migrations-equipa wrangler.toml testes/ui .github/workflows/interface.yml .github/actions package.json package-lock.json; then
               correr=nao
               echo "Este PR não mexe na app nem no worker: o percurso não tem o que provar."
             fi
@@ -224,6 +234,45 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: interface-${{ matrix.parte }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: testes/ui/relatorio/
+          retention-days: 3
+          if-no-files-found: warn
+
+  # ---- as medidas ----
+
+  acessibilidade:
+    needs: caminhos
+    if: needs.caminhos.outputs.correr == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.18.0
+
+      - uses: ./.github/actions/levantar-a-app
+        with:
+          entrada: testes/ui/servidor-dia-fixo.mjs
+
+      # O axe-core (MPL-2.0) instala-se como o ESLint do testes.yml: aqui e só
+      # aqui, à versão, fora do package.json. Uma versão nova traz regras novas:
+      # antes de a mudar, mede-se com o medir=true e acerta-se a lista das
+      # exceções (testes/ui/acessibilidade-excecoes.js), que é desta.
+      - name: Medir a acessibilidade em cada estado
+        env:
+          MEDIR: ${{ inputs.medir && '--medir' || '' }}
+        run: |
+          npm install --prefix /tmp/axe --no-save --no-audit --no-fund axe-core@4.11.0
+          # shellcheck disable=SC2086 # sem nada para medir, não vai argumento nenhum
+          node testes/ui/percorrer.js --acessibilidade /tmp/axe/node_modules/axe-core/axe.min.js $MEDIR
+
+      - name: Guardar o resumo e as capturas
+        if: failure() || inputs.medir
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acessibilidade-${{ github.run_id }}-${{ github.run_attempt }}
           path: testes/ui/relatorio/
           retention-days: 3
           if-no-files-found: warn

@@ -101,8 +101,10 @@ describe('o «percurso» em todos os PRs', () => {
     assert.match(PASSOS[0].texto, /uses: actions\/checkout@[\s\S]*fetch-depth: 2\b/);
     assert.equal(PASSOS[1], DECIDE, 'decide-se logo a seguir');
     assert.equal(PASSOS.length, 2, 'o job que decide não faz mais nada');
-    assert.match(JOBS.partes, /^ {4}needs: caminhos\n {4}if: needs\.caminhos\.outputs\.correr == 'sim'$/m);
-    assert.deepEqual(Object.keys(JOBS).toSorted(), ['caminhos', 'partes', 'percurso'], 'um job novo tem de esperar pela decisão e entrar no percurso');
+    // as medidas correm ao lado e não entram no percurso, mas esperam pela mesma decisão
+    const medidas = ['acessibilidade'];
+    for (const j of ['partes', ...medidas]) assert.match(JOBS[j], /^ {4}needs: caminhos\n {4}if: needs\.caminhos\.outputs\.correr == 'sim'$/m, j);
+    assert.deepEqual(Object.keys(JOBS).toSorted(), ['caminhos', 'partes', 'percurso', ...medidas].toSorted(), 'um job novo tem de esperar pela decisão, e entrar no percurso ou nas medidas');
   });
 });
 
@@ -115,7 +117,7 @@ describe('o bash da decisão, corrido', { skip: BASH ? false : 'sem um bash com 
   });
 
   for (const f of ['web/app.js', 'worker/src/index.js', 'migrations/0001.sql', 'migrations-equipa/0001.sql', 'wrangler.toml',
-    'testes/ui/percorrer.js', '.github/workflows/interface.yml', 'package.json', 'package-lock.json']) {
+    'testes/ui/percorrer.js', '.github/workflows/interface.yml', '.github/actions/levantar-a-app/action.yml', 'package.json', 'package-lock.json']) {
     test('um PR que mexe em ' + f + ' corre-o', () => {
       assert.deepEqual((({ status, saida }) => ({ status, saida }))(decidir(['scripts/x.mjs', f])), { status: 0, saida: 'correr=sim' });
     });
