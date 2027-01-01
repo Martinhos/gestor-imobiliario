@@ -7621,6 +7621,7 @@ A 2027-01-01 o Martinho deu um acordo dele como exemplo: «Quero que o texto inc
 - **«Integralmente cumprido» só sem nada por pagar.** Com uma dívida ou rendas por vencer, o auto diz que não dá quitação delas, mesmo com o prazo antes da entrega: o papel imprime-se antes e não sabe se foram pagas.
 - **«Não existem outras dívidas» ressalva** a caução por devolver e o que a vistoria assinalar: sem isso, a frase servia para as negar.
 - **Num quarto entrega-se o quarto**, e não a casa, onde podem viver outras pessoas.
+- **O PDF abre, em vez de descarregar logo** («Está bom. Mas em vez de descarregar logo o PDF, deve abri-lo», e a seguir «O mesmo deve ser aplicado ao contrato em PDF»: KAN-578 e KAN-585). Abre na app de PDF do telemóvel, e não num visor nosso: é lá que se imprime, assina e envia, e um visor dentro da app era mais uma biblioteca. O Anexo F em PDF continua a guardar-se: é um «Exportar», para levar ao contabilista.
 - **O que fica da caução é um acerto por acordo**, e não o pagamento de danos nem de dívidas: uma dívida escreve-se já com esse acerto feito.
 
 ## 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)

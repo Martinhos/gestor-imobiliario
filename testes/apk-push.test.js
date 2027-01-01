@@ -65,8 +65,8 @@ describe('a APK 35.0 e o Firebase Cloud Messaging', () => {
     assert.equal(deps.length, 7, 'as seis de antes e o firebase-messaging');
   });
 
-  test('a versão sobe para a 37.0 (versionCode 33), a que segue a letra do telemóvel (KAN-413)', () => {
-    assert.match(GRADLE, /versionCode 33\n\s*versionName "37\.0"/);
+  test('a versão sobe para a 38.0 (versionCode 34), a que abre os PDF (KAN-578)', () => {
+    assert.match(GRADLE, /versionCode 34\n\s*versionName "38\.0"/);
   });
 
   test('os valores do Firebase vêm do ambiente, conferidos pela forma, e cada flavor tem a sua app', () => {

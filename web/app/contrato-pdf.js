@@ -194,17 +194,14 @@ const ROMANOS=['','PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉ
   'DÉCIMA PRIMEIRA','DÉCIMA SEGUNDA','DÉCIMA TERCEIRA','DÉCIMA QUARTA','DÉCIMA QUINTA','DÉCIMA SEXTA',
   'DÉCIMA SÉTIMA','DÉCIMA OITAVA','DÉCIMA NONA','VIGÉSIMA'];
 
-/* Gera e descarrega o PDF do contrato: valida (imóvel, pelo menos um inquilino e
+/* Gera e abre o PDF do contrato: valida (imóvel, pelo menos um inquilino e
    um senhorio, a morada do imóvel e as datas de início e de fim — é um contrato
    com prazo certo, e sem elas as cláusulas ficavam a meio) e o que o modelo
-   pede (ctPdfBloqueioDoModelo), lê o modelo
-   CONTRACT_XML, preenche os marcadores com contractData e percorre
-   cláusulas, secções e anexos a escrever no PDF — incluindo as fotografias
-   escolhidas, carregadas do IndexedDB e redimensionadas (daí ser assíncrona).
-   No Android entrega o ficheiro ao seletor nativo em vez de descarregar.
+   pede (ctPdfBloqueioDoModelo), lê o modelo CONTRACT_XML, escreve-o
+   (contratoPdf) e abre-o no aparelho (pdfGerar).
    Recebe: cid — o id do contrato.
-   Devolve: nada de útil (é assíncrona) — descarrega o PDF (ou entrega-o ao Android)
-   e avisa com um toast quando falta alguma coisa. */
+   Devolve: nada de útil (é assíncrona) — abre o PDF (ou descarrega-o, onde
+   não se abre) e avisa com um toast quando falta alguma coisa. */
 async function generateContractPdf(cid){
   if(soLeituraSemFicheiro())return;
   const c=contract(cid);if(!c)return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
@@ -218,6 +215,16 @@ async function generateContractPdf(cid){
   let doc;
   try{doc=new DOMParser().parseFromString(CONTRACT_XML,'application/xml')}
   catch(e){return avisoComAjuda('Não foi possível ler o modelo do contrato.','contrato-pdf')}
+  await pdfGerar(ctPdfNome(p),()=>contratoPdf(c,p,doc),'Contrato');
+}
+/* O contrato escrito em PDF: preenche os marcadores do modelo com
+   contractData e percorre cláusulas, secções e anexos — incluindo as
+   fotografias escolhidas, carregadas do IndexedDB e redimensionadas (daí ser
+   assíncrona).
+   Recebe: c — o contrato; p — o imóvel dele; doc — o modelo já lido (o
+   documento XML).
+   Devolve: Promise dos bytes (string latin-1). */
+async function contratoPdf(c,p,doc){
   /* as letras da app (pdfLetras); sem elas o PDF sai na Helvetica */
   await pdfLetras();
   const d=contractData(c),pdf=PDF();
@@ -275,11 +282,7 @@ async function generateContractPdf(cid){
     }
     if(tag==='destaque'){pdf.gap(6);pdf.caixa(T(el),{bold:true,cor:PDF_COR.cobaltoTexto,fundo:PDF_COR.cobaltoSuave,after:12});return}
   });
-  const name=ctPdfNome(p);
-  const bytes=pdf.build();
-  if(window.Android&&window.Android.saveAs)window.Android.saveAs(name,'application/pdf',b64Latin1(bytes));
-  else downloadBytes(name,'application/pdf',bytes);
-  toast('Contrato gerado.');
+  return pdf.build();
 }
 /* O nome do ficheiro do contrato: «contrato-<imóvel>-<hoje>.pdf», só com
    letras sem acento, algarismos e hífenes («T1 Graça» fica «t1-graca»: o
@@ -526,16 +529,16 @@ function ctPdfFicha(id){
   </div>`;
 }
 /* Abre a folha «Contrato em PDF»: diz o que vai e o que falta, e o
-   «Descarregar PDF» do rodapé gera-o. É uma ficha (componentes.js:abrirFicha):
-   completar um dado por cima dela (a ficha do imóvel, a de uma pessoa) e
+   «Abrir PDF» do rodapé gera-o (pdfRotulo). É uma ficha
+   (componentes.js:abrirFicha): completar um dado por cima dela (a ficha do imóvel, a de uma pessoa) e
    voltar deixa-a já com o que mudou.
    Recebe: id — o id do contrato.
    Devolve: nada — abre a janela (ou avisa, se o contrato já não existir). */
 function ctPdfJanela(id){
   if(!contract(id))return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
-  abrirFicha({titulo:'Contrato em PDF',corpo:()=>ctPdfFicha(id),editar:{rotulo:'Descarregar PDF',act:`ctPdfDescarregar('${jsq(id)}')`}});
+  abrirFicha({titulo:'Contrato em PDF',corpo:()=>ctPdfFicha(id),editar:{rotulo:pdfRotulo(),act:`ctPdfDescarregar('${jsq(id)}')`}});
 }
-/* O «Descarregar PDF» da folha: com o que falta para gerar, diz o primeiro e
+/* O «Abrir PDF» da folha: com o que falta para gerar, diz o primeiro e
    fica; senão fecha a folha e gera o contrato (generateContractPdf).
    Recebe: id — o id do contrato.
    Devolve: nada. */
@@ -614,6 +617,65 @@ function assinaturasBloco(pdf,titulo,gente){
 function b64Latin1(s){
   try{let out='';for(let i=0;i<s.length;i++)out+=String.fromCharCode(s.charCodeAt(i)&0xFF);return btoa(out)}
   catch(e){return ''}
+}
+
+/* ================= ABRIR UM PDF NO APARELHO =================
+   O contrato e o acordo em PDF abrem, em vez de descarregar logo (KAN-578,
+   KAN-585): na app para Android, na app de PDF do telemóvel (a ponte
+   abrirPdf, da APK 38.0 em diante); num browser com visor, num separador.
+   Onde não há como abrir — um browser sem visor, a app instalada no iPhone
+   (um separador de lá não lê o blob), uma APK anterior —, descarrega como
+   dantes, e o botão di-lo (pdfRotulo). Nada sai do aparelho. */
+/* A ponte da APK que abre um PDF, se esta a tem.
+   Devolve: a ponte ou null. */
+function pdfPonte(){const A=window.Android;return A&&typeof A.abrirPdf==='function'?A:null}
+/* Este aparelho abre um PDF a partir da app?
+   Devolve: true/false. */
+function pdfAbre(){
+  if(window.Android)return !!pdfPonte();
+  return navigator.pdfViewerEnabled===true&&navigator.standalone!==true;
+}
+/* O rótulo do botão que gera um PDF: diz o que vai acontecer neste aparelho.
+   Devolve: «Abrir PDF» ou «Descarregar PDF». */
+function pdfRotulo(){return pdfAbre()?'Abrir PDF':'Descarregar PDF'}
+/* O separador onde o PDF vai abrir. Abre-se logo no toque, ainda vazio: gerar
+   demora (as letras, as fotografias), e um separador aberto depois disso
+   trava-o o bloqueador de janelas.
+   Devolve: a janela, ou null (na APK, sem visor, ou travada na mesma). */
+function pdfSeparador(){
+  if(window.Android||!pdfAbre())return null;
+  let w=null;
+  try{w=window.open('','_blank')}catch(e){}
+  if(!w)return null;
+  try{w.document.title='A preparar o PDF';w.document.body.textContent='A preparar o PDF…'}catch(e){}
+  return w;
+}
+/* O object URL do último PDF aberto: revoga-se ao abrir o seguinte, e não
+   antes, porque o «Guardar» do visor volta a lê-lo. */
+let _urlPdf=null;
+/* Gera um PDF e abre-o (ou descarrega-o, onde não se abre). Chama-se no
+   próprio toque, sem nada à espera antes.
+   Recebe: nome — o do ficheiro; fazer — a função que o gera (devolve, ou
+   promete, os bytes numa string latin-1); diz — o começo do aviso
+   («Contrato», «Acordo»).
+   Devolve: Promise de 'aberto', 'descarregado' ou null (numa vista da
+   equipa); rejeita, com o separador fechado, se a geração falhar. */
+async function pdfGerar(nome,fazer,diz){
+  if(soLeituraSemFicheiro())return null;
+  const w=pdfSeparador();
+  let bytes;
+  try{bytes=await fazer()}
+  catch(e){if(w)try{w.close()}catch(x){}throw e}
+  const A=window.Android,ponte=pdfPonte();
+  if(ponte){ponte.abrirPdf(nome,b64Latin1(bytes));toast(diz+' gerado.');return 'aberto'}
+  if(w&&!w.closed){
+    if(_urlPdf){try{URL.revokeObjectURL(_urlPdf)}catch(e){}}
+    _urlPdf=URL.createObjectURL(new Blob([bytesDe(bytes)],{type:'application/pdf'}));
+    w.location.replace(_urlPdf);toast(diz+' gerado.');return 'aberto';
+  }
+  if(A&&A.saveAs)A.saveAs(nome,'application/pdf',b64Latin1(bytes));
+  else downloadBytes(nome,'application/pdf',bytes);
+  toast(diz+' gerado.');return 'descarregado';
 }
 
 /* ================= O MODELO DO CONTRATO =================
@@ -985,6 +1047,13 @@ function pdfLetras(){
 /* WinAnsi: mapeia o que precisamos e substitui o resto */
 const WIN={8364:128,8218:130,8222:132,8230:133,8224:134,8225:135,8216:145,8217:146,
   8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,8250:155};
+/* Um texto dos metadados do PDF, em UTF-16 (o título com os acentos todos).
+   Recebe: s — o texto.
+   Devolve: a string hexadecimal, com os <>. */
+function pdfHex(s){
+  let out='FEFF';for(let i=0;i<s.length;i++)out+=s.charCodeAt(i).toString(16).toUpperCase().padStart(4,'0');
+  return '<'+out+'>';
+}
 /* Prepara texto para uma string literal do PDF: converte os símbolos tipográficos
    via tabela WIN, reduz o resto do não-latin-1 à letra base (ou "?") e escapa
    parênteses e barra invertida.
@@ -1159,11 +1228,13 @@ function PDF(){
     P.y-=h+(o.after||0);
   };
   /* O título do documento: grande, na letra dos títulos, à esquerda, com um
-     traço cobalto curto por baixo — o dos títulos da app.
+     traço cobalto curto por baixo — o dos títulos da app. O primeiro dá o
+     nome ao documento (os metadados, no build).
      Recebe: s — o título; o (opcional) — {size (19), after (14)}.
      Devolve: nada. */
   P.titulo=(s,o)=>{
     o=o||{};const size=o.size||19;
+    P.nome=P.nome||String(s);
     P.text(s,{size,titulo:true,lead:size*1.14,cor:PDF_COR.tinta});
     P.y-=4;
     P.cur.push(`q ${pdfCor(PDF_COR.cobalto)} rg ${pdfArredondado(P.ML,P.y-4,36,4,2)} f Q`);
@@ -1365,13 +1436,15 @@ function PDF(){
       kids.push(pid);
     });
     objs[pagesId-1]=`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map(k=>k+' 0 R').join(' ')}] >>`;
-    const catId=push(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+    const catId=push(`<< /Type /Catalog /Pages ${pagesId} 0 R${P.nome?' /ViewerPreferences << /DisplayDocTitle true >>':''} >>`);
+    /* o título do documento é o nome do separador e da janela do visor */
+    const info=P.nome?` /Info ${push(`<< /Title ${pdfHex(P.nome)} >>`)} 0 R`:'';
     let out='%PDF-1.4\n';const offs=[];
     objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
     const xref=out.length;
     out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
     offs.forEach(o=>{out+=String(o).padStart(10,'0')+' 00000 n \n'});
-    out+=`trailer\n<< /Size ${objs.length+1} /Root ${catId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    out+=`trailer\n<< /Size ${objs.length+1} /Root ${catId} 0 R${info} >>\nstartxref\n${xref}\n%%EOF`;
     return out;
   };
   P.newPage();

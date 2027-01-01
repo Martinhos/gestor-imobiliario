@@ -166,6 +166,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
 
+        // os PDF abertos da ultima vez ja nao sao precisos (KAN-578)
+        if (state == null) FicheirosProvider.limpar(this);
+
         // Lembretes dos movimentos recorrentes: canal + autorizacao (Android 13+).
         Reminders.ensureChannel(this);
         // e o canal dos avisos do servidor (KAN-527-6)
@@ -1169,6 +1172,27 @@ public class MainActivity extends Activity {
             "f.readAsDataURL(b)})['catch'](function(){Android.toast('Não foi possível exportar o ficheiro. Tenta outra vez.')});return;}" +
             "}catch(e){}return c.apply(this,arguments)}})()";
 
+    /** Os bytes sao de um PDF? Comecam por "%PDF-". Funcao pura. */
+    static boolean ePdf(byte[] b) {
+        return b != null && b.length > 5 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F' && b[4] == '-';
+    }
+
+    /**
+     * O seletor "guardar em" do Android para os bytes em pendingBytes (o
+     * onActivityResult escreve-os no sitio escolhido). Na thread da interface.
+     */
+    private void pedirOndeGuardar(String name, String type) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType(type);
+        i.putExtra(Intent.EXTRA_TITLE, name == null || name.isEmpty() ? "ficheiro" : name);
+        try {
+            startActivityForResult(i, REQ_CREATE_DOC);
+        } catch (ActivityNotFoundException e) {
+            toast("Não há nenhuma app neste aparelho para guardar ficheiros.");
+        }
+    }
+
     private final class Bridge {
 
         /** shareReport() na pagina: window.Android.shareText(titulo, texto). */
@@ -1198,15 +1222,39 @@ public class MainActivity extends Activity {
             }
             final String type = (mime == null || mime.isEmpty()) ? "application/octet-stream"
                     : mime.split(";")[0].trim();
+            runOnUiThread(() -> pedirOndeGuardar(name, type));
+        }
+
+        /**
+         * Abre um PDF na app de PDF do telemovel (KAN-578, APK 38.0), sem
+         * passar pelo "guardar em". O ficheiro fica na cache da app, que so ela
+         * le, e a app de PDF recebe licenca para ler so esse
+         * (FicheirosProvider). Sem nenhuma app de PDF, ou se o ficheiro nao se
+         * escrever, cai no "guardar em" de sempre.
+         */
+        @JavascriptInterface
+        public void abrirPdf(final String name, final String base64) {
+            final byte[] bytes;
+            try {
+                bytes = Base64.decode(base64, Base64.DEFAULT);
+            } catch (Exception e) {
+                toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
+                return;
+            }
+            if (!ePdf(bytes)) {
+                toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
+                return;
+            }
             runOnUiThread(() -> {
-                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType(type);
-                i.putExtra(Intent.EXTRA_TITLE, name == null || name.isEmpty() ? "ficheiro" : name);
                 try {
-                    startActivityForResult(i, REQ_CREATE_DOC);
-                } catch (ActivityNotFoundException e) {
-                    toast("Não há nenhuma app neste aparelho para guardar ficheiros.");
+                    Uri u = FicheirosProvider.guardarPdf(MainActivity.this, name, bytes);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(u, "application/pdf");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(i);
+                } catch (Exception e) {  // sem app de PDF, ou sem espaco para o ficheiro
+                    pendingBytes = bytes;
+                    pedirOndeGuardar(name, "application/pdf");
                 }
             });
         }

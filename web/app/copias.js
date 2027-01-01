@@ -243,8 +243,14 @@ function download(name,mime,content){
    (um byte por carácter, 0–255).
    Devolve: nada — converte para Uint8Array e dispara a descarga. */
 function downloadBytes(name,mime,bin){
+  download(name,mime,bytesDe(bin));
+}
+/* Uma string binária em bytes.
+   Recebe: bin — a string (um byte por carácter).
+   Devolve: o Uint8Array. */
+function bytesDe(bin){
   const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i)&255;
-  download(name,mime,u);
+  return u;
 }
 /* Uma célula do CSV: entre aspas, com as aspas de dentro dobradas. E um texto
    que comece por = + - @, uma tabulação ou um retorno leva uma plica à frente:

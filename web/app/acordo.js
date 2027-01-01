@@ -178,7 +178,7 @@ function acordoJanela(id,dia){
   const c=id?contract(id):cForm;if(!c)return avisoComAjuda('Contrato não encontrado.','acordo-pdf');
   _acordoId=id||'';
   openModal('Acordo para acabar o contrato',acordoCorpo(c,dataExiste(dia)?dia:acordoDia(c)),
-    `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="camada" data-click="acordoDescarregar()">Descarregar PDF</button>`);
+    `<button type="button" class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button type="button" class="btn primary" data-toca="camada" data-click="acordoDescarregar()">${pdfRotulo()}</button>`);
 }
 /* Uma resposta da folha mudou: mostra os campos dela, com o rótulo do dia a
    acompanhar («Devolvida a», «A devolver até»), e a pergunta da vistoria só
@@ -233,8 +233,9 @@ function acordoErro(c,r){
   if(dep>0&&r.caucao==='devolver'&&porFazer(r.caucaoDia))return {id:'ac_caucaoDia',msg:'Este dia é antes de '+dPT(assina)+', quando se assina.'};
   return null;
 }
-/* «Descarregar PDF»: com alguma coisa em falta ou mal escrita, diz o quê e
-   fica; senão fecha a folha e gera o documento.
+/* «Abrir PDF» (ou «Descarregar PDF», onde não se abre: contrato-pdf.js:pdfRotulo):
+   com alguma coisa em falta ou mal escrita, diz o quê e fica; senão fecha a
+   folha, gera o documento e abre-o (contrato-pdf.js:pdfGerar).
    Devolve: nada de útil (é assíncrona). */
 async function acordoDescarregar(){
   if(soLeituraSemFicheiro())return;
@@ -243,11 +244,7 @@ async function acordoDescarregar(){
   const r=acordoRespostas(),e=acordoErro(c,r);if(e)return falhaCampo(e.id,e.msg);
   const doc=acordoDocumento(c,r),nome=ctPdfNome(prop(c.propertyId),'acordo');
   closeModal();
-  await pdfLetras();
-  const bytes=acordoPdf(doc);
-  if(window.Android&&window.Android.saveAs)window.Android.saveAs(nome,'application/pdf',b64Latin1(bytes));
-  else downloadBytes(nome,'application/pdf',bytes);
-  toast('Acordo gerado.');
+  await pdfGerar(nome,()=>pdfLetras().then(()=>acordoPdf(doc)),'Acordo');
 }
 
 /* Uma das partes escrita numa frase, no género e no número de quem é: «o

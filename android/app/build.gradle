@@ -70,8 +70,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 33
-        versionName "37.0"
+        versionCode 34
+        versionName "38.0"
         // o projeto Firebase das notificacoes, o mesmo nos dois flavors (ver acima)
         buildConfigField 'String', 'FIREBASE_PROJECT_ID', "\"${firebaseProjeto}\""
         buildConfigField 'String', 'FIREBASE_SENDER_ID', "\"${firebaseRemetente}\""
@@ -210,7 +210,7 @@ tasks.matching { it.name.startsWith('assemble') && it.name.contains('Release') }
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
-    implementation 'androidx.core:core:1.13.1'   // insets da barra de estado
+    implementation 'androidx.core:core:1.13.1'   // insets da barra de estado e o FileProvider (abrir um PDF)
     implementation 'androidx.browser:browser:1.8.0'   // Custom Tabs: a entrada com o Google pelo browser (a queda da nativa)
     // A escolha de conta Google nativa (KAN-189, APK 25.0): o Credential Manager do
     // Android, a ponte dele para os servicos da Google (credentials-play-services-auth:

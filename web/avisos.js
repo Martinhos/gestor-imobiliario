@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 155,
+    data: '2027-01-01',
+    titulo: 'O contrato em PDF abre logo',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O contrato em PDF e o acordo para acabar o contrato abrem logo, para os leres antes de os guardar ou enviar.',
+          'Na app para Android é preciso a versão 38.0, que se descarrega nas Definições. Num browser que não mostra PDF, o ficheiro continua a descarregar.',
+        ],
+      },
+    ],
+  },
+  {
     v: 154,
     data: '2027-01-01',
     titulo: 'O acordo para acabar o contrato, completo',
