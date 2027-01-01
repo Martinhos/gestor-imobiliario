@@ -285,13 +285,13 @@ describe('o bot do Discord', () => {
   test('um ticket de segurança por decidir não se conclui pelo /fechar nem pelo «Concluir»; decidido, conclui-se', async () => {
     const env = ambienteDoBot();
     await comPedido(env, { id: 'S1', categoria: 'seguranca' });
-    const r = await (await interagir(env, comando('d1', 'fechar', { id: 'S1' }))).json();
+    const r = await (await interagir(env, comando('a1', 'fechar', { id: 'S1' }))).json();
     assert.match(r.data.content, /resolução proposta/);
-    const r2 = await (await interagir(env, botao('d1', 'tk:fim:S1'))).json();
+    const r2 = await (await interagir(env, botao('a1', 'tk:fim:S1'))).json();
     assert.match(r2.data.content, /resolução proposta/);
     assert.equal(await estadoDo(env, 'S1'), 'criado', 'continua por decidir');
     await env.DB.prepare("UPDATE tickets SET accepted_at = 1, accepted_changes = 'Subir o limite' WHERE id = 'S1'").run();
-    await interagir(env, comando('d1', 'fechar', { id: 'S1' }));
+    await interagir(env, comando('a1', 'fechar', { id: 'S1' }));
     assert.equal(await estadoDo(env, 'S1'), 'concluido');
   });
 

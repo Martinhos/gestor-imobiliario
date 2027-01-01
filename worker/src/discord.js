@@ -512,18 +512,15 @@ async function cmdDocs(env, i, papeis) {
    do ambiente que responde (o EQUIPA_HOST do wrangler.toml,
    lib/endereco-unico.js:enderecoDaEquipa, KAN-467), por isso o bot de dev dá
    uma ligação para o equipa-dev e o de produção para o equipa.
-   Só a dá a quem tem um papel deste ambiente (lib/papeis.js:entraNoAmbiente,
-   KAN-509), e o bilhete leva todos os papéis da pessoa: um só-suporte no bot
-   do dev ouve onde pode entrar (lib/papeis.js:recusaDoAmbiente) e fica sem
-   ligação.
+   Quem não tem um papel deste ambiente não chega aqui (encaminhar), e o
+   bilhete leva todos os papéis da pessoa (KAN-509).
    Recebe: env — as variáveis de ambiente (a base do bilhete e o
    EQUIPA_HOST); i — a interação do Discord (traz quem chamou); papeis — a lista
    de papéis, do mais alto para o mais baixo; request — o pedido HTTP recebido
    (hoje fica por usar: o domínio sai do env).
    Devolve: promessa da resposta efémera com a ligação de uso único e o aviso
-   para não a partilhar, ou com a recusa que diz em que back office entra. */
+   para não a partilhar. */
 async function cmdEntrar(env, i, papeis, request) {
-  if (!entraNoAmbiente(env, papeis)) return reply(recusaDoAmbiente(env, papeis));
   const u = (i.member && i.member.user) || i.user || {};
   const pap = nomeDoPapel(papeis);
   const { criarBilhete } = await import('./equipa.js');
@@ -830,6 +827,9 @@ export async function handleInteraction(request, env, ctx) {
    Os botões de um pedido passam pelas mesmas exceções que os comandos que
    fazem o mesmo: o «Concluir» é o /fechar e o «Em resolução» é o /responder.
    Um /access que retirasse o /fechar e deixasse o botão não retirava nada.
+   Antes de qualquer um deles vem a regra dos ambientes (lib/papeis.js:
+   entraNoAmbiente, KAN-508), a mesma do back office: um só-dev no bot de
+   produção ouve onde pode entrar, e um acesso dado à mão não a contorna.
    Recebe: i — a interação do Discord, com a assinatura já verificada; env —
    as variáveis de ambiente; ctx — o contexto de execução do worker; request
    — o pedido HTTP recebido.
@@ -838,6 +838,8 @@ export async function handleInteraction(request, env, ctx) {
 async function encaminhar(i, env, ctx, request) {
   const papeis = papeisDe(env, i);
   if (!papeis.length) return json(reply('Não tens permissão para usar este bot.'));
+  // antes de tudo o resto, para um comando ou um botão novo não escapar
+  if (!entraNoAmbiente(env, papeis)) return json(reply(recusaDoAmbiente(env, papeis)));
   const pap = papeis;
   const quemSou = (i.member && i.member.user && i.member.user.id) || (i.user && i.user.id);
   const meusAcessos = await lerAcessos(env, quemSou);
