@@ -1295,11 +1295,6 @@ capturas só se prendem com a condição de a mensagem ter entrado
 (lib/anexos-pedidos.js:opsDePrender): sem ela, um pedido concluído a meio ficava
 com capturas sem mensagem.
 
-## O fs.cpSync recursivo do Node 22 rebenta no Windows com acentos no caminho
-
-O processo morre sem mensagem (código 127 no bash) quando o caminho de origem tem
-acentos. Copiar ficheiro a ficheiro (`readdirSync` e `copyFileSync`).
-
 ## O Git Bash deita fora o TZ ao lançar um programa do Windows
 
 `TZ=Atlantic/Azores node …` no Git Bash corre no fuso da máquina, calado (só
@@ -1327,3 +1322,36 @@ O que fica se o runner morrer a meio:
 | Em «Recuar» | Uma das duas a 100 %. O painel mostra qual. |
 | Em «Aplicar as rotinas» | A nova a 100 %, com as rotinas de antes ou de agora. Repetir o deploy acerta-as. |
 | Em «Marcar» | A nova a servir e a etiqueta na anterior. Repetir o deploy move-a. |
+
+## Um ecrã que muda de propósito diz-se no commit
+
+O Interface compara 66 ecrãs com o último commit que passou (`testes/ui/referencia.mjs`), sempre a 15 de outubro de
+2026, às 10:30 de Lisboa (`testes/ui/relogio.js`). Um ecrã diferente chumba, a não ser que um commit desde esse o
+diga no corpo: `Ecras: vista-dashboard, modal-*`, ou `Ecras: todos`. `node testes/ui/referencia.mjs` compara a
+árvore com o HEAD e imprime a linha pronta a colar. Uma linha esquecida aceita-se com
+`gh workflow run interface.yml --ref dev -f aceitar_ecras=true`.
+
+Uma captura que muda sozinha costuma ser um temporizador, e não o acaso. O anel do «?» parecia o foco do teclado e era
+o brilho da primeira visita (`web/app/navegacao.js:ajudaBrilhoTentar`).
+
+## O job que junta os outros corre sempre
+
+Um check obrigatório que salta conta como cumprido. O `percurso` do `interface.yml` e o `testes` do `testes.yml`
+têm `if: always()` e decidem pelo resultado dos outros jobs: sem isso, um motor vermelho saltava-os e o PR passava.
+Um job novo entra na lista deles.
+
+## O service worker não se regista em 127.0.0.1
+
+Nem em `localhost`. Para o ver a trabalhar nesta máquina, o endereço é `http://app.localhost:<porta>`: o Chromium
+resolve-o sozinho e trata-o como seguro. E o `wrangler dev` recarrega os ficheiros aos bocados: um
+`registration.update()` logo a seguir a mudar o `sw.js` pode receber o de antes. Pede-se até haver um em espera.
+
+## O que o Firefox e o WebKit fazem de outra maneira no percurso
+
+- O WebKit não aceita um cookie `Secure` em http, nem na própria máquina: o servidor vai por `--local-protocol https`.
+- O Firefox dá a um elemento em linha o `scrollWidth` do texto, com o `clientWidth` a 0. O Chromium e o WebKit dão 0
+  nos dois.
+- No WebKit, o Playwright põe uma `<style>` vazia antes de cada fotografia, e a CSP recusa-a. Está no
+  `RUIDO_DO_MOTOR` do `testes/ui/percorrer.js`, que leva o ruído de cada motor com a razão e o endereço.
+- Uma cena que abre um menu dentro de uma janela espera que a janela pare. No WebKit o corpo ainda rolava depois de o
+  menu se medir.

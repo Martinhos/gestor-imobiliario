@@ -320,6 +320,8 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
 - 2027-01-01 · Os registos do servidor voltaram (KAN-484)
 - 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
+- 2027-01-01 · A referência dos ecrãs é um commit, e não imagens no repositório (KAN-490)
+- 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7786,3 +7788,14 @@ Em vez disso a versão nova entra a 0 %. Só o deploy lhe chega, faz-lhe os pedi
 **A taxa vem de dois sítios.** Os pedidos por versão vêm do GraphQL e os erros por versão dos registos do servidor: um 500 que o worker apanha e responde não conta como erro no GraphQL. Não contam os relatos do browser nem os limites atingidos, senão alguém de fora fazia recuar um deploy.
 
 **Sem leitura.** Antes dos 100 %, não se publica (o `sem_taxa` passa à frente, à mão). Depois dos 100 %, a versão fica, porque passou nas provas, e a corrida acaba vermelha: recuar sem saber punha toda a gente numa versão antiga por causa de uma falha da Cloudflare.
+
+## 2027-01-01 · A referência dos ecrãs é um commit, e não imagens no repositório (KAN-490)
+
+Guardar as capturas engordava o histórico para sempre, dava conflitos binários nos cherry-picks do promove e caducava com cada imagem nova do runner. Um artefacto resolvia o primeiro e não o último. Levantar as duas versões na mesma máquina custa um job em paralelo e não guarda nada.
+
+- A referência é o antepassado mais próximo com o Interface verde. Contam as linhas `Ecras:` de todos os commits desde ele: um push vermelho não obriga o seguinte a repetir a linha.
+- Sem referência, diz-se e passa. Nos PRs para o main não se compara: o promove leva cartões à parte, e cada um já passou no dev.
+
+## 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
+
+Uma variável lida pelo worker era um caminho que a produção também tinha. A entrada `testes/ui/servidor-dia-fixo.mjs` embrulha o worker, e só os testes a passam ao wrangler. Um teste confere que o `wrangler.toml`, o `deploy.yml` e o worker não a conhecem.
