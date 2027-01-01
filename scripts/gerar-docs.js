@@ -76,7 +76,7 @@ const MAPA = [
       'worker/src/rotas/modelos.js', 'web/cloud/modelos.js', 'web/app/modelos-cenarios.js', 'scripts/modelos.mjs'] },
   { id: 'kanban', titulo: 'O kanban da equipa (só no dev)',
     ficheiros: ['worker/src/lib/kanban.js', 'worker/src/rotas/kanban.js', 'worker/src/equipa-kanban.js', 'worker/src/equipa-kanban-filtros.js',
-      'worker/src/equipa-kanban-arrasto.js', 'worker/src/equipa-kanban-janela.js', 'scripts/kanban.mjs',
+      'worker/src/equipa-kanban-arrasto.js', 'worker/src/equipa-kanban-janela.js', 'scripts/kanban.mjs', 'scripts/pontos-cegos.mjs',
       'worker/src/lib/imagens.js'] },
   { id: 'objetivos', titulo: 'Os objetivos e os roadmaps da equipa',
     ficheiros: ['worker/src/lib/objetivos.js', 'worker/src/rotas/objetivos.js', 'worker/src/equipa-objetivos.js',

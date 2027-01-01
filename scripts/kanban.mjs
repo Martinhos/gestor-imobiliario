@@ -20,7 +20,7 @@
 //   node scripts/kanban.mjs fila [--json] [--local]
 //   node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]
 //   node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]
-//   node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit)
+//   node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> --pontos-cegos <ficheiro.json> | --sem-commit)
 //        [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"]
 //        [--foto "nome=<imagem>"]… [--local]
 //   node scripts/kanban.mjs reabrir <KAN-N> [--local]
@@ -34,6 +34,13 @@
 // também para o comentar e o editar que escrevem um «O que testar». O que não
 // se percorre na app (um email, o Android) leva --sem-provas "razão", e a
 // razão fica escrita para quem testa.
+//
+// Os pontos cegos (KAN-483): com --commit, o resolver pede também o
+// --pontos-cegos <ficheiro.json>, as respostas à lista fixa do que costuma
+// ficar por testar (scripts/pontos-cegos.mjs: testado e a prova, ou não se
+// aplica e não se conseguiu, com o porquê). Recusa-o incompleto, antes de
+// tocar no cartão. No cartão fica só o que não se conseguiu testar, numa linha
+// por baixo do «O que testar» (ou da nota, sem ele); sem nada, nada se escreve.
 //
 // As fotografias (KAN-497): --foto, as vezes que forem precisas, no resolver e
 // no comentar. O nome diz o que se vê («depois-384-claro=C:/…/foto.png»); sem
@@ -169,6 +176,7 @@ import {
   configDoAlvo, comRepeticao, erroDoWrangler as erroDoWranglerTicket, lerJsonDoWrangler, ErroTicket, publicadoDev,
 } from './ticket.mjs';
 import { faltasDaProva, porPercorrer, testesDaProva } from './provas.mjs';
+import { faltasDosPontos, lerRespostas, porTestar } from './pontos-cegos.mjs';
 import { porResponder, comentariosPorExtenso, contextoLegivel, quemDoTicket, ticketDaLinha, notaDaResolucao } from './qa.mjs';
 import { tipoDaImagem, tipoDoFicheiro, TIPOS_DOS_ANEXOS } from '../worker/src/lib/imagens.js';
 
@@ -258,7 +266,7 @@ export const USO = [
   '  node scripts/kanban.mjs fila [--json] [--local]',
   '  node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]',
   '  node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]',
-  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--foto "nome=<imagem>"]… [--local]',
+  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> --pontos-cegos <ficheiro.json> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--foto "nome=<imagem>"]… [--local]',
   '  node scripts/kanban.mjs reabrir <KAN-N> [--local]',
   '  node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]',
   '',
@@ -266,6 +274,7 @@ export const USO = [
   'Com dois ou mais, o resolver (e o partir, num cartão já em Human Tests) cria um subticket por teste, KAN-N-1, KAN-N-2…,',
   'em Human Tests, e o pai segue-os (todos em Staging → Staging; algum em Adiado → Adiado; um comentado → A fazer).',
   'O que se dá a testar vem de um --provas: os passos percorridos na app com node testes/ui/passos.mjs <guião> --saida <pasta>. Sem elas, só com --sem-provas "razão", que fica escrita no cartão.',
+  'Com --commit, o --pontos-cegos diz o que se testou e o que não: node scripts/pontos-cegos.mjs modelo <ficheiro.json> escreve-o por preencher. No cartão fica só o que não se conseguiu testar.',
   'Cada --foto é uma imagem (PNG, JPEG ou WebP, até 10 MB) que fica como anexo; o nome diz o que se vê, por exemplo --foto "depois-384-claro=<caminho>". Sem nome, fica o do ficheiro.',
   'Tipos: ' + TIPOS.join(', ') + '. Prioridades: 1 (Mais alta) a 5 (Mais baixa), 3 é a Média.',
   'Sem --local é o kanban do dev na Cloudflare (gestor-imobiliario-dev); com --local, a base isolada do 8788 (.wrangler/state-revisao;',
@@ -528,7 +537,7 @@ const OPCOES = {
   fila: { sinais: ['--local', '--json'], valores: [], soltos: [] },
   anexo: { sinais: ['--local'], valores: ['--para'], soltos: ['a chave do cartão'], opcionais: ['o id do anexo'] },
   comecar: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'], varios: true },
-  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar', '--provas', '--sem-provas'], repetidos: ['--teste', '--foto'], soltos: ['a chave do cartão'] },
+  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--pontos-cegos', '--testar', '--provas', '--sem-provas'], repetidos: ['--teste', '--foto'], soltos: ['a chave do cartão'] },
   reabrir: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'] },
   partir: { sinais: ['--local'], valores: ['--provas', '--sem-provas'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
   listar: { sinais: ['--local', '--todos', '--json'], valores: ['--coluna', '--etiqueta'], soltos: [] },
@@ -559,7 +568,7 @@ function confereColunaDada(texto) {
    Recebe: argv — os argumentos depois do script (array de texto).
    Devolve: { comando, local, todos, json, numero, numeros, outro, coluna,
    etiqueta, ligacao, ficheiro, texto, campos, anexo, para, nota, commit,
-   semCommit, testar, testes, fotos, provas, semProvas } — campos tem só os campos dados (no criar, com os
+   semCommit, pontosCegos, testar, testes, fotos, provas, semProvas } — campos tem só os campos dados (no criar, com os
    valores de omissão); numeros só no comecar (as chaves, sem repetidas);
    lança ErroKanban (código 2) com a razão e o uso. */
 export function lerArgumentos(argv) {
@@ -571,7 +580,7 @@ export function lerArgumentos(argv) {
   const { sinais, valores, repetidos = [], soltos: pedidos, opcionais = [], varios = false } = OPCOES[comando];
   const r = {
     comando, local: false, todos: false, json: false, numero: null, numeros: null, outro: null, coluna: null, etiqueta: null,
-    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null, testes: [], fotos: [], provas: null, semProvas: null,
+    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, pontosCegos: null, testar: null, testes: [], fotos: [], provas: null, semProvas: null,
   };
   const dados = {};
   const varias = {};
@@ -631,6 +640,10 @@ export function lerArgumentos(argv) {
     if (tem('--commit') && r.semCommit) falha('Ou --commit ou --sem-commit, não os dois.');
     if (!tem('--commit') && !r.semCommit) falha('O resolver precisa de --commit <sha> (a mudança, publicada no dev) ou de --sem-commit (não houve código a mudar).');
     if (tem('--commit')) r.commit = confereCommit(dados['--commit']);
+    if (tem('--pontos-cegos')) r.pontosCegos = dados['--pontos-cegos'].trim();
+    if (r.commit && !r.pontosCegos) {
+      falha('Com --commit, o resolver precisa de --pontos-cegos <ficheiro.json>: o que se testou, o que não se aplica e o que não se conseguiu testar. Faz o ficheiro com node scripts/pontos-cegos.mjs modelo <ficheiro.json> e preenche-o.');
+    }
     if (tem('--testar')) r.testar = confereNota(dados['--testar'], '--testar');
     if (r.testar && r.testes.length) falha('Ou --testar (um teste só) ou --teste (um por coisa diferente a testar), não os dois.');
     // um --teste só é um teste só: vai como o --testar de sempre, sem subtickets
@@ -1438,7 +1451,7 @@ export function alvoDoPedido(origem, local) {
 export function comandoDaOrigem(origem, local, acao, chave) {
   if (origem.tipo === 'seguranca') return comandoDaSeguranca(origem, acao);
   if (origem.tipo === 'qa') {
-    const resto = acao === 'resolver' ? ' --nota "…" (--commit <sha> | --sem-commit) [--testar "…"]' : '';
+    const resto = acao === 'resolver' ? ' --nota "…" (--commit <sha> --pontos-cegos <ficheiro.json> | --sem-commit) [--testar "…"]' : '';
     return 'node scripts/kanban.mjs ' + acao + ' ' + chave + resto + (local ? ' --local' : '');
   }
   const resto = acao === 'resolver' ? ' --resposta "…" --nota "…" (--commit <sha> | --sem-commit)' : '';
@@ -2233,6 +2246,20 @@ function comProvas(o, d) {
   return r;
 }
 
+/* As opções com o que ficou por testar tirado do --pontos-cegos, já
+   conferido (scripts/pontos-cegos.mjs), antes de se chegar à base.
+   Recebe: o — as opções lidas; d — as dependências.
+   Devolve: as opções, com porTestar (a linha do cartão, ou ''); lança
+   ErroKanban (código 2) se o ficheiro não se ler ou estiver por responder. */
+function comPontosCegos(o, d) {
+  if (!o.pontosCegos) return o;
+  let dados;
+  try { dados = lerRespostas(d.lerFicheiro(o.pontosCegos)); } catch (e) { throw new ErroKanban('Não consegui ler os pontos cegos em ' + o.pontosCegos + ' (faz o ficheiro com node scripts/pontos-cegos.mjs modelo <ficheiro.json>).', 2); }
+  const chave = chaveDe(o.numero), faltas = faltasDosPontos(dados, chave);
+  if (faltas.length) throw new ErroKanban('Os pontos cegos do ' + chave + ' estão por responder, e não mexi em nada:\n' + faltas.map((x) => '  - ' + x).join('\n'), 2);
+  return Object.assign({}, o, { porTestar: porTestar(dados) });
+}
+
 /* As opções com as --foto lidas e conferidas, antes de se chegar à base: cada
    ficheiro existe, é mesmo uma imagem (lib/imagens.js:tipoDaImagem, pelos
    bytes) e cabe no teto. A mesma imagem dada duas vezes conta uma; o mesmo nome
@@ -2951,9 +2978,12 @@ function cmdResolver(o, d) {
   const resultado = !o.testes.length && vivos.length
     ? colunaDoPai(vivos.map((f) => (FILA.includes(f.coluna_id) ? destino.id : f.coluna_id))) : destino.id;
   const paraOPai = colunas.find((x) => x.id === resultado) || destino;
-  const nota = notaDoResolver(o.nota, o.commit);
+  // o que não se conseguiu testar, num bloco só dele, para não entrar no último passo (lib/kanban.js:passosDoTexto)
+  if (o.porTestar && testar) testar += '\n\n' + o.porTestar;
+  const textoDaNota = o.nota + (o.porTestar && !testar ? '\n\n' + o.porTestar : '');
+  const nota = notaDoResolver(textoDaNota, o.commit);
   const uuids = [d.uuid(), testar ? d.uuid() : null];
-  escreverComFotos(d, a, k.chave, fotos.novas, sqlDoTicketQa(det, paraOPai.id, agora, resolucaoDoTicketQa(o.nota, o.commit, testar))
+  escreverComFotos(d, a, k.chave, fotos.novas, sqlDoTicketQa(det, paraOPai.id, agora, resolucaoDoTicketQa(textoDaNota, o.commit, testar))
     .concat(filhosSql, sqlAnexarFotos(k, fotos.novas, agora + 1, null), sqlResolver(k, paraOPai, nota, testar, agora + 1, uuids)));
   const [ficou, coms, depois, imagens] = ler(d, a, [
     instrucao('SELECT coluna_id FROM kanban_cartoes WHERE numero = ?', [o.numero]),
@@ -3135,7 +3165,7 @@ export function principal(argv, deps, saida) {
   const err = (saida && saida.err) || ((t) => process.stderr.write(t));
   try {
     const d = dependencias(deps);
-    const o = comFotos(comProvas(lerArgumentos(argv), d), d);
+    const o = comFotos(comPontosCegos(comProvas(lerArgumentos(argv), d), d), d);
     const fazer = {
       listar: cmdListar, ver: cmdVer, criar: cmdCriar, editar: cmdEditar, mover: cmdMover, comentar: cmdComentar,
       ligar: cmdLigar, 'importar-jira': cmdImportarJira, sincronizar: cmdSincronizar,

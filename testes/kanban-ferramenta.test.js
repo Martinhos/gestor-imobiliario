@@ -27,6 +27,7 @@ import {
   msDoJira, dataValida, confereEtiquetas, erroDoWrangler, mensagemPorMigrar, planoDoJira, USO, COMANDOS, sqlFila, notaDoResolver,
 } from '../scripts/kanban.mjs';
 import { sqlDoCartao, acertarCartao, sqlNaColuna, sqlUm, notaDaResolucao } from '../scripts/qa.mjs';
+import { PONTOS } from '../scripts/pontos-cegos.mjs';
 
 const SCRIPT = fileURLToPath(new URL('../scripts/kanban.mjs', import.meta.url));
 const HOSTIL = "Não abre; DROP TABLE kanban_cartoes; --\nsegunda linha com 'plicas', \"aspas\", /* e */ \\ barra, um ? solto;\nBEGIN TRANSACTION; e COMMIT; no meio\u0000";
@@ -86,12 +87,16 @@ function executoresDe(bases) {
   };
 }
 
+// as respostas aos pontos cegos que o resolver pede com --commit, sem nada por testar (kanban-pontos-cegos.test.js)
+const PONTOS_CEGOS = ['--pontos-cegos', 'pontos.json'];
+const respostas = () => JSON.stringify({ pontos: Object.fromEntries(PONTOS.map((p) => [p.id, { estado: 'testado', prova: 'testes/' + p.id + '.test.js' }])) });
+
 // Recebe: argv — os argumentos; bases — { dev, local, prod }; extra (opcional) — dependências a juntar.
 // Devolve: { codigo, out, err, chamadas } do principal, com o relógio e os ids previsíveis.
 function corre(argv, bases, extra = {}) {
   let out = '', err = '';
   const ex = executoresDe(bases);
-  const deps = Object.assign({ ler: ex.ler, escrever: ex.escrever, agora: () => (relogio += 1000), uuid: () => 'u-' + String(++seq).padStart(5, '0') }, extra);
+  const deps = Object.assign({ ler: ex.ler, escrever: ex.escrever, agora: () => (relogio += 1000), uuid: () => 'u-' + String(++seq).padStart(5, '0'), lerFicheiro: respostas }, extra);
   const codigo = principal(argv, deps, { out: (x) => { out += x; }, err: (x) => { err += x; } });
   return { codigo, out, err, chamadas: ex.chamadas };
 }
@@ -782,7 +787,7 @@ describe('fila, anexo, comecar, resolver e reabrir: os argumentos', () => {
       assert.ok(COMANDOS.includes(c), c);
       assert.match(USO, new RegExp('node scripts/kanban\\.mjs ' + c + ' '));
     }
-    assert.ok(USO.includes('node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--foto "nome=<imagem>"]… [--local]'));
+    assert.ok(USO.includes('node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> --pontos-cegos <ficheiro.json> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--foto "nome=<imagem>"]… [--local]'));
     assert.ok(USO.includes('node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]'));
     assert.ok(USO.includes('node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]'));
   });
@@ -798,7 +803,7 @@ describe('fila, anexo, comecar, resolver e reabrir: os argumentos', () => {
   });
 
   test('resolver: a nota, um de --commit e --sem-commit, e o --testar', () => {
-    const r = lerArgumentos(['resolver', 'KAN-5', '--nota', '  Feito.  ', '--commit', 'ABC1234', '--testar=Abre o quadro.', '--sem-provas', 'só no telemóvel']);
+    const r = lerArgumentos(['resolver', 'KAN-5', '--nota', '  Feito.  ', '--commit', 'ABC1234', ...PONTOS_CEGOS, '--testar=Abre o quadro.', '--sem-provas', 'só no telemóvel']);
     assert.deepEqual([r.numero, r.nota, r.commit, r.semCommit, r.testar], [5, 'Feito.', 'abc1234', false, 'Abre o quadro.']);
     const s = lerArgumentos(['resolver', 'KAN-5', '--nota=Sem código.', '--sem-commit', '--local']);
     assert.deepEqual([s.commit, s.semCommit, s.testar, s.local], [null, true, null, true]);
@@ -1077,7 +1082,7 @@ describe('resolver', () => {
     poeCartao(dev, 5, 'auto-tests');
     poeCartao(dev, 6, 'human-tests', { posicao: 3 });
     const pub = publicadoSim();
-    const r = corre(['resolver', 'KAN-5', '--nota', "Feito; com 'plicas'.", '--commit', SHA, '--testar', 'Abre o quadro e arrasta.', '--sem-provas', 'só no telemóvel.'], { dev }, { publicadoDev: pub });
+    const r = corre(['resolver', 'KAN-5', '--nota', "Feito; com 'plicas'.", '--commit', SHA, ...PONTOS_CEGOS, '--testar', 'Abre o quadro e arrasta.', '--sem-provas', 'só no telemóvel.'], { dev }, { publicadoDev: pub });
     assert.equal(r.codigo, 0, r.err);
     assert.equal(r.out, 'KAN-5: «Auto Tests» → «Human Tests» (no topo) no dev (gestor-imobiliario-dev), com a nota (commit abc1234) e o que testar, como comentários do Claude.\n');
     assert.deepEqual(pub.vezes, [SHA], 'o publicadoDev correu, com o sha');
@@ -1096,7 +1101,7 @@ describe('resolver', () => {
   test('resolver --commit por publicar: recusa com «POR PUBLICAR: <razão>» e não escreve nada', () => {
     const dev = novaBase();
     poeCartao(dev, 5, 'a-fazer');
-    const r = corre(['resolver', 'KAN-5', '--nota', 'Feito.', '--commit', 'abc1234'], { dev },
+    const r = corre(['resolver', 'KAN-5', '--nota', 'Feito.', '--commit', 'abc1234', ...PONTOS_CEGOS], { dev },
       { publicadoDev: (sha) => ({ publicado: false, sha, razao: 'em curso: Deploy em abc1234.' }) });
     assert.equal(r.codigo, 1);
     assert.equal(r.err, 'kanban: O commit abc1234 ainda não está publicado no dev, e não mexi no KAN-5. POR PUBLICAR: em curso: Deploy em abc1234.\n');
@@ -1114,7 +1119,7 @@ describe('resolver', () => {
     assert.deepEqual(dev.prepare('SELECT texto FROM kanban_comentarios').all().map((m) => m.texto), ['Não era código: era uma conta.']);
     const local = novaBase();
     poeCartao(local, 5, 'auto-tests');
-    const l = corre(['resolver', 'KAN-5', '--nota', 'Feito.', '--commit', 'abc1234', '--local'], { local }, { publicadoDev: () => assert.fail('a base isolada não tem deploy') });
+    const l = corre(['resolver', 'KAN-5', '--nota', 'Feito.', '--commit', 'abc1234', ...PONTOS_CEGOS, '--local'], { local }, { publicadoDev: () => assert.fail('a base isolada não tem deploy') });
     assert.equal(l.codigo, 0, l.err);
     assert.equal(cartaoN(local, 5).coluna_id, 'human-tests');
     assert.equal(local.prepare('SELECT texto FROM kanban_comentarios').get().texto, 'Feito.\n\nCommit: abc1234');
@@ -1139,7 +1144,7 @@ describe('resolver', () => {
       ['KAN-6', /KAN-6 está em «Adiado»: .+reabre-o primeiro: node scripts\/kanban\.mjs reabrir KAN-6/],
     ];
     for (const [chave, re] of casos) {
-      const r = corre(['resolver', chave, '--nota', 'x', '--commit', 'abc1234'], { dev }, { publicadoDev: () => assert.fail('o CI só se vê depois de o cartão poder ir') });
+      const r = corre(['resolver', chave, '--nota', 'x', '--commit', 'abc1234', ...PONTOS_CEGOS], { dev }, { publicadoDev: () => assert.fail('o CI só se vê depois de o cartão poder ir') });
       assert.equal(r.codigo, 1, chave);
       assert.match(r.err, re, chave);
       assert.ok(!r.chamadas.some((c) => c.tipo === 'escrever'), chave);
@@ -1152,7 +1157,7 @@ describe('resolver', () => {
     dev.exec("INSERT INTO qa_tickets (id, user_id, body, status, resolution, created_at, updated_at) VALUES ('q-9', 'U1', 'Falha', 'auto-tests', 'Antiga.', 1, 1)");
     poeCartao(dev, 3, 'auto-tests', { origem_tipo: 'qa', origem_id: 'q-9', origem_estado: 'auto-tests' });
     const pub = publicadoSim();
-    const r = corre(['resolver', 'KAN-3', '--nota', 'O Guardar já grava.', '--commit', SHA, '--testar', '1. Abre a renda. 2. Guarda.', '--sem-provas', 'só no telemóvel'], { dev }, { publicadoDev: pub });
+    const r = corre(['resolver', 'KAN-3', '--nota', 'O Guardar já grava.', '--commit', SHA, ...PONTOS_CEGOS, '--testar', '1. Abre a renda. 2. Guarda.', '--sem-provas', 'só no telemóvel'], { dev }, { publicadoDev: pub });
     assert.equal(r.codigo, 0, r.err);
     assert.match(r.out, /^KAN-3: «Auto Tests» → «Human Tests» \(no topo\) no dev .+como comentários do Claude\. O ticket de QA q-9 foi com ele, com a resolução\.\n$/);
     const q = dev.prepare("SELECT status, resolution, resolved_at FROM qa_tickets WHERE id = 'q-9'").get();

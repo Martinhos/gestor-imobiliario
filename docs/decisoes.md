@@ -7735,3 +7735,8 @@ ligação «relaciona-se com» e as etiquetas do aceite, menos a `qa`. Num subti
 tem por isso três formas, na pílula e no back office: «Adiar a produção», «Aceitar e pedir mais» e «Enviar para produção», o
 primário, no fim. Um formulário que se abre depois de uma ação já feita diz na primeira linha que ela está feita («O KAN-12 já está
 aceite.») e fecha-se com «Fechar», não com «Cancelar».
+
+## 2027-01-01 · O resolver pede as respostas aos pontos cegos (KAN-483)
+
+Com `--commit`, o `kanban.mjs resolver` exige um ficheiro com as respostas aos 12 pontos cegos (`--pontos-cegos`). No cartão fica
+só o que não se conseguiu testar. A lista vive só em `scripts/pontos-cegos.mjs`.
