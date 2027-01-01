@@ -10,6 +10,7 @@ import {
 } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
 import { enderecoDaEquipa } from './lib/endereco-unico.js';
+import { publicarErro } from './lib/erros-de-producao.js';
 /* Os papéis e o envio pelo bot vivem em lib/, porque são lidos de mais do que
    um lado (o back office, o notify.js, o gerador de docs) e daqui faziam
    ciclos de importação. Saem na mesma por aqui, para quem já os importava
@@ -234,6 +235,8 @@ async function mudarEstado(env, ref, estado, resposta, quem, ctx) {
     { discordId: (quem && quem.id) || 'discord', nome: (quem && quem.nome) || '', papeis: [(quem && quem.papel) || 'bot'] },
     'pedido.' + (estado === 'concluido' ? 'fechar' : resposta ? 'responder' : 'estado'),
     t.id, resposta ? String(resposta).slice(0, 120) : estado);
+  // um erro de produção que muda aqui muda também no back office do dev (KAN-507)
+  if (t.category !== 'user') await publicarErro(env, ctx, t.id);
   // responder pelo Discord também avisa a pessoa por email (só pedidos de gente)
   if (resposta && t.category === 'user') {
     const dono = await env.DB.prepare('SELECT email FROM users WHERE id = ? AND deleted_at IS NULL')

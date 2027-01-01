@@ -252,6 +252,19 @@ export default {
         } catch (e) {
           await registarOp(env, 'vistas', false, String((e && e.message) || e));
         }
+        /* Na produção, os erros que o dev vê no back office dele: aplica o que
+           lá se pediu e acerta as linhas da base da equipa
+           (lib/erros-de-producao.js, KAN-507). Só deixa linha no op_log quando
+           mexeu ou falhou. */
+        try {
+          const { acertarErrosDeProducao } = await import('./lib/erros-de-producao.js');
+          const a = await acertarErrosDeProducao(env, event.scheduledTime || Date.now());
+          if (a && (a.acertos || a.tirados || a.falhas)) {
+            await registarOp(env, 'erros-do-dev', !a.falhas, a.acertos + ' acertados, ' + a.tirados + ' removidos, ' + a.falhas + ' por acertar');
+          }
+        } catch (e) {
+          await registarOp(env, 'erros-do-dev', false, String((e && e.message) || e));
+        }
         return;
       }
       let copiaOk = false;

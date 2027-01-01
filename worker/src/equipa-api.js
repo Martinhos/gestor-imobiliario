@@ -17,7 +17,8 @@
    género de atalho que só se nota quando já ninguém sabe o que se passou. */
 
 import { json, err, body, now, badId, CATEGORIAS } from './lib/http.js';
-import { catsDe, podeNosDados, vePedido, sqlDosPedidos } from './lib/papeis.js';
+import { catsDe, podeNosDados, vePedido, sqlDosPedidos, ambienteDaEquipa } from './lib/papeis.js';
+import { ESTADOS_A_PEDIR, errosDeProducao, erroDeProducao, pedirEstado, publicarErro } from './lib/erros-de-producao.js';
 import { auditar, registarOp } from './lib/auditoria.js';
 import { registarErro } from './lib/relatos.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
@@ -776,12 +777,46 @@ export async function rotasEquipaApi(c) {
     ).bind(...vals).all()).results;
     const agora = now();
     const pedidos = rows.map((r) => (r.category === 'user' ? Object.assign(r, vezDoPedido(r, agora)) : r));
+    /* No dev, os erros de produção entram na mesma lista, pela ordem dela
+       (lib/erros-de-producao.js, KAN-507): estão na base da equipa, e se ela não
+       responder a lista sai na mesma e diz que faltam. Não têm dono nem filtro dele. */
+    const comProducao = ambienteDaEquipa(env) !== 'producao' && tipo !== 'pessoas' && !url.searchParams.get('dono');
+    const daProducao = comProducao ? await errosDeProducao(env, { cats, estado, procura, porId }) : { erros: [], falhou: false };
+    if (daProducao.erros.length) {
+      pedidos.push(...daProducao.erros);
+      pedidos.sort((a, b) => (a.status === 'concluido') - (b.status === 'concluido') || b.updated_at - a.updated_at);
+    }
     // a data-limite dos que são sobre os dados pessoais, e quantos a têm perto ou já a passaram
     rows.forEach((r) => { if (r.prazo_at) Object.assign(r, { prazo: diaDoPrazo(r.prazo_at), prazoAviso: avisoDoPrazo(r.prazo_at, agora) }); });
     return json({
       pedidos: tipo === 'pessoas' ? ordenarCaixa(pedidos) : pedidos, papel: eu.papel, categorias: cats,
       dadosAAcabar: tipo === 'pessoas' && veDados ? await prazosAAcabar(env, agora) : 0,
+      comProducao, semProducao: daProducao.falhou,
     });
+  }
+
+  /* ---- um erro de produção, visto do dev (KAN-507) ----
+     O GET lê-o; o POST deixa escrito o estado que se pede, com o rasto
+     primeiro, e é a produção que o aplica. Na produção esta rota não existe:
+     lá o erro é um pedido como os outros. */
+  const mDeProducao = /^\/api\/equipa\/erros-de-producao\/([^/]+)$/.exec(path);
+  if (mDeProducao && (method === 'GET' || method === 'POST')) {
+    if (ambienteDaEquipa(env) === 'producao') return err(404, 'Rota desconhecida.');
+    const id = decodeURIComponent(mDeProducao[1]);
+    if (badId(id)) return err(400, 'Id inválido.');
+    const r = await erroDeProducao(env, id, cats);
+    if (r.falhou) return err(503, 'A base da equipa não respondeu. Tenta de novo.');
+    if (!r.erro) return err(404, 'Esse erro de produção não existe, ou já saiu daqui.');
+    if (method === 'GET') return json({ erro: r.erro });
+    const b = await body(request);
+    const novo = String((b && b.estado) || '');
+    if (!Object.prototype.hasOwnProperty.call(ESTADOS_A_PEDIR, novo)) return err(400, 'Estado desconhecido.');
+    if (novo === r.erro.status) return err(409, 'Este erro já está assim: abre-o de novo.');
+    if (!(await auditar(env, eu, 'erro-de-producao.' + ESTADOS_A_PEDIR[novo], r.erro.id, r.erro.status + ' → ' + novo))) {
+      return err(500, 'A auditoria não está a escrever: sem rasto não se mexe no erro.');
+    }
+    if (!(await pedirEstado(env, eu, id, novo))) return err(404, 'Esse erro de produção já saiu daqui.');
+    return json({ erro: (await erroDeProducao(env, id, cats)).erro });
   }
 
   /* ---- um pedido, com o fio e a ficha de quem escreveu ---- */
@@ -1309,6 +1344,8 @@ export async function rotasEquipaApi(c) {
     if (t.status !== 'concluido') await fecharVistasDoConcluido(env, novo);
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
+    // na produção, o que muda num erro muda também na lista do dev (KAN-507)
+    if (t.category !== 'user') await publicarErro(env, ctx, id);
     return json({ pedido: novo, msgs: await fioDoPedido(env, id) });
   }
 

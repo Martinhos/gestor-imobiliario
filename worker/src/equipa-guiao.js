@@ -154,7 +154,7 @@ var duracao = function (ms) {
   return Math.round(ms / 60000) + ' min';
 };
 // o começo de um id, como se diz ao telefone: #1A2B3C4D
-var curto = function (id) { return String(id || '').replace(/-/g, '').slice(0, 8).toUpperCase(); };
+var curto = function (id) { return String(id || '').replace(/^prod-/, '').replace(/-/g, '').slice(0, 8).toUpperCase(); };
 // as iniciais de um nome ou de um email, para o avatar: "Maria Costa" → MC
 var iniciais = function (t) {
   return String(t || '').trim().split(/[\s@._-]+/).filter(Boolean).slice(0, 2)
@@ -746,7 +746,7 @@ function verLista(tipo, e, q, dono) {
   return pedir(url).then(function (d) {
     var pedidos = d.pedidos || [];
     if (e === 'abertos' && !q && !dono) { contagens[tipo] = pedidos.length; pintarNav(); }
-    listaAtual = { tipo: tipo, e: e, q: q, dono: dono, pedidos: pedidos, aAcabar: d.dadosAAcabar || 0 };
+    listaAtual = { tipo: tipo, e: e, q: q, dono: dono, pedidos: pedidos, aAcabar: d.dadosAAcabar || 0, comProducao: !!d.comProducao, semProducao: !!d.semProducao };
     pintarPedidos('', '');
   }).catch(falha);
 }
@@ -781,6 +781,11 @@ function prazoDosDados(prazo, a) {
   return 'responder até ' + esc(prazo.split('-').reverse().join('/')) + (a.aviso ? ' · <b class="rq-atraso">' + falta + '</b>' : '');
 }
 
+/* No dev, de onde é um erro: da produção ou daqui (KAN-507).
+   Recebe: p — o erro, como vem da lista (origem: 'producao', ou nada).
+   Devolve: o HTML da marca. */
+function deOnde(p) { return p.origem === 'producao' ? badge('dg', 'Produção') : badge('', 'Dev'); }
+
 /* Uma linha da lista: o estado, o tipo, quando, o assunto e quem escreveu. Num
    pedido de ajuda por concluir, o quando é o tempo de espera, e uma primeira
    resposta fora do prazo diz-se por palavras e pela cor (KAN-532).
@@ -791,11 +796,13 @@ function linhaPedido(p, ativo) {
   var quem = p.pessoas > 1 ? p.pessoas + ' pessoas' : esc(p.nome || p.email || p.user_id || '');
   return '<button type="button" class="rq"' + (ativo ? ' aria-current="true"' : '') + comAcao('verPedido', [p.id]) + '>' +
     '<span class="rq-topo">' + selo(p) + badge('', esc(tecnico ? (CATS[p.category] || p.category) : (KINDS[p.kind] || p.kind || 'Pedido'))) +
+    (tecnico && listaAtual && listaAtual.comProducao ? deOnde(p) : '') +
     '<span class="sub n rq-quando' + (p.atrasado ? ' rq-atraso' : '') + '">' + (p.vez ? haQuantoEspera(p.desde) : quando(p.updated_at || p.created_at)) + '</span></span>' +
     '<span class="rq-tit">' + esc(p.subject) + '</span>' +
     '<span class="sub n">' + quem +
     (p.n > 1 ? ' · ' + esc(p.n) + ' vezes' : '') +
     (p.versao ? ' · versão ' + esc(p.versao) : '') +
+    (p.pedido ? ' · à espera da produção' : '') +
     (p.category === 'seguranca' ? (p.refused_at ? ' · recusado' : p.status === 'concluido' ? '' : p.accepted_at ? ' · aceite' : ' · por decidir')
       : tecnico || p.status === 'concluido' && !p.refused_at ? ''
       : p.prazo ? ' · ' + prazoDosDados(p.prazo, p.prazoAviso)
@@ -845,6 +852,8 @@ function pintarPedidos(detalhe, ativo) {
     // o aviso da última semana, em qualquer filtro (KAN-525)
     (l.aAcabar && l.dono !== 'dados' ? '<button type="button" class="pd-faixa"' + comAcao('filtrarDono', [l.tipo, 'dados']) + '>' +
       (l.aAcabar === 1 ? '1 pedido sobre dados pessoais tem' : l.aAcabar + ' pedidos sobre dados pessoais têm') + ' o prazo a acabar ou já passado</button>' : '') + '</div>';
+  // a base da equipa não respondeu: diz-se, para ninguém ler a lista como completa (KAN-507)
+  if (l.semProducao) topo += '<p class="sub rq-atraso" role="status">Não deu para ler os erros de produção. Aqui estão só os do dev.</p>';
   var linhas = l.pedidos.length
     ? linhasDaLista(l, ativo)
     : '<div class="pd-vazio">' + vazioHtml(
@@ -869,6 +878,7 @@ function pintarPedidos(detalhe, ativo) {
    (opcional) — o que se estava a escrever, para voltar à caixa.
    Devolve: nada — redesenha a vista com o detalhe. */
 function verPedido(id, texto) {
+  if (/^prod-/.test(id)) { verErroDeProducao(id); return; }
   // no telemóvel o pedido toma o lugar da lista: começa-se a lê-lo do cimo
   if (typeof matchMedia === 'function' && matchMedia('(max-width: 1199px)').matches && typeof scrollTo === 'function') scrollTo(0, 0);
   if (listaAtual) pintarPedidos('<section class="card pd-det">' + esperaHtml() + '</section>', id);
@@ -1438,6 +1448,72 @@ function recusarSeguranca(id) {
     return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/recusar', { texto: v.justificacao })
       .then(function () { avisar('Ticket recusado e concluído.'); verPedido(id); });
   }, { texto: 'O ticket fica concluído, sem nada a fazer. Se voltar a acontecer, reabre-se por decidir.', botao: 'Recusar', perigo: true });
+}
+/* Um erro de produção, aberto no dev (KAN-507): o que a produção deixou na
+   base da equipa, sem dados de ninguém, e os botões do estado. O estado que se
+   pede aqui é a produção que o aplica; até lá, diz-se que está à espera.
+   Recebe: id — o id, com o «prod-» à frente.
+   Devolve: nada — redesenha a vista com o detalhe. */
+function verErroDeProducao(id) {
+  if (typeof matchMedia === 'function' && matchMedia('(max-width: 1199px)').matches && typeof scrollTo === 'function') scrollTo(0, 0);
+  var comLista = !!listaAtual && listaAtual.tipo === 'erros';
+  if (comLista) pintarPedidos('<section class="card pd-det">' + esperaHtml() + '</section>', id);
+  else aCarregar();
+  pedidoAberto = id;
+  pedir('/api/equipa/erros-de-producao/' + encodeURIComponent(id)).then(function (d) {
+    nav('erros');
+    marcarEndereco('erros', id);
+    pintarErroDeProducao(d.erro);
+  }).catch(falha);
+}
+/* Pinta um erro de produção, ao lado da lista ou sozinho, e acerta a linha dela.
+   Recebe: p — o erro, como vem do servidor.
+   Devolve: nada. */
+function pintarErroDeProducao(p) {
+  var comLista = !!listaAtual && listaAtual.tipo === 'erros';
+  if (comLista) listaAtual.pedidos = listaAtual.pedidos.map(function (x) { return x.id === p.id ? p : x; });
+  var html = detalheDaProducao(p, comLista);
+  if (comLista) pintarPedidos(html, p.id);
+  else el('conteudo').innerHTML = html;
+}
+/* O HTML de um erro de produção.
+   Recebe: p — o erro; comLista — true quando a lista está ao lado.
+   Devolve: string HTML com o cartão. */
+function detalheDaProducao(p, comLista) {
+  var acao = function (estado, rotulo, classe) {
+    return '<button type="button" class="btn' + classe + '"' + comAcao('pedirEstadoDoErro', [p.id, estado]) + '>' + rotulo + '</button>';
+  };
+  var facto = function (rotulo, valor) { return valor ? '<p class="sub pd-contexto"><span class="lbl">' + rotulo + '</span><span>' + valor + '</span></p>' : ''; };
+  var fechado = p.status === 'concluido';
+  return '<section class="card pd-det" aria-label="Erro de produção aberto"><div class="pd-det-cab">' +
+    '<button type="button" class="btn sm ghost pd-voltar' + (comLista ? '' : ' sempre') + '"' + comAcao('verLista', ['erros', comLista ? listaAtual.e : 'abertos']) + '>' +
+    ic('voltar') + 'Voltar aos erros</button>' +
+    '<div class="pd-det-tit"><div class="rq-topo">' + selo(p) + deOnde(p) + '</div><h2>' + esc(p.subject) + '</h2>' +
+    '<p class="sub n">#' + esc(curto(p.id)) + ' · ' + esc(CATS[p.category] || p.category) + '</p></div></div>' +
+    '<div class="pd-det-corpo"><div class="pd-fio">' +
+    facto('Onde', p.ficheiro ? esc(p.ficheiro) + ', linha ' + esc(p.linha) : '') +
+    facto('Versão', esc(p.versao)) +
+    facto('Aconteceu', esc(p.n) + (p.n === 1 ? ' vez' : ' vezes') + (p.pessoas ? ', a ' + esc(p.pessoas) + (p.pessoas === 1 ? ' pessoa' : ' pessoas') : '')) +
+    facto('Primeira vez', data(p.created_at)) + facto('Última mudança', data(p.updated_at)) +
+    '<div class="pd-decisao"><p><span class="pd-decisao-tit">' + (p.pedido ? 'À espera da produção' : fechado ? 'Concluído' : 'O estado deste erro') + '</span>' +
+    '<span class="sub">' + (p.pedido
+      ? 'Passou de «' + esc(ESTADOS[p.pedido.antes] || p.pedido.antes) + '» a «' + esc(ESTADOS[p.pedido.estado] || p.pedido.estado) + '», por ' + esc(p.pedido.por || 'alguém da equipa') + ' · ' + data(p.pedido.em) +
+        '. A produção aplica-o dentro de uma hora, ou logo que o erro volte a acontecer.'
+      : fechado ? 'Se voltar a acontecer, reabre-se sozinho.'
+      : 'O que mudares aqui muda também na produção, dentro de uma hora.') + '</span></p>' +
+    '<div class="pd-decisao-botoes">' + (fechado ? acao('criado', 'Reabrir', '')
+      : (p.status === 'resolucao' ? '' : acao('resolucao', 'Passar a em resolução', '')) + acao('concluido', 'Concluir', ' primary')) + '</div></div>' +
+    '<p class="sub">A mensagem chega aqui sem nomes, moradas, emails nem números de pessoas. O texto completo está no back office de produção.</p>' +
+    '</div></div></section>';
+}
+/* Pede à produção que mude o estado de um erro.
+   Recebe: id — o id do erro; estado — 'resolucao', 'concluido' ou 'criado'.
+   Devolve: nada — grava no servidor e pinta o erro de novo. */
+function pedirEstadoDoErro(id, estado) {
+  enviar('/api/equipa/erros-de-producao/' + encodeURIComponent(id), { estado: estado }).then(function (d) {
+    avisar(d.erro.pedido ? 'Pedido à produção. Aplica-se dentro de uma hora.' : 'Ficou como estava na produção.');
+    if (pedidoAberto === id) pintarErroDeProducao(d.erro);
+  }).catch(function (e) { avisar(e.message, 'erro'); });
 }
 // muda a categoria de um erro para a do chip e reabre o detalhe
 // Recebe: id — o id do pedido (string); categoria — a categoria nova (string, uma das TECNICAS).
@@ -4309,6 +4385,7 @@ var ACOES = {
   verPedido: function (d) { verPedido(d.arg); },
   agir: function (d) { agir(d.arg, d.arg2); },
   mudarCategoria: function (d) { mudarCategoria(d.arg, d.arg2); },
+  pedirEstadoDoErro: function (d) { pedirEstadoDoErro(d.arg, d.arg2); },
   aceitarPedido: function (d) { aceitarPedido(d.arg); },
   recusarPedido: function (d) { recusarPedido(d.arg); },
   aceitarSeguranca: function (d) { aceitarSeguranca(d.arg); },
