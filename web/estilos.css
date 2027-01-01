@@ -170,10 +170,14 @@ header.top .sub{color:var(--muted);font-size:14px;margin-top:4px}
 /* a página no computador: 24px em cima, clamp(16px,3vw,36px) aos lados e no
    máximo 1240px (o contrato); no telemóvel, 16px aos lados (a @media de baixo) */
 .wrap{padding:24px calc(clamp(16px,3vw,36px) + var(--inset-right)) calc(44px + var(--inset-bottom)) calc(clamp(16px,3vw,36px) + var(--inset-left));max-width:1240px;width:100%}
+/* fechada, a gaveta sai do ecrã e também do Tab e do leitor de ecrã: sem o
+   visibility, o teclado percorria os vinte destinos escondidos antes de
+   chegar ao cabeçalho. Só no fim da saída, para se ver a gaveta a fechar */
 @media(max-width:900px){
-  aside{position:fixed;left:0;top:0;transform:translateX(-100%);width:var(--rail);flex-basis:var(--rail)}
-  body.open aside{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.3);
-    transition:width var(--medio) var(--curva-entra),flex-basis var(--medio) var(--curva-entra),transform var(--medio) var(--curva-entra)}
+  aside{position:fixed;left:0;top:0;transform:translateX(-100%);width:var(--rail);flex-basis:var(--rail);visibility:hidden;
+    transition:width var(--medio) var(--curva-entra),flex-basis var(--medio) var(--curva-entra),transform var(--medio) var(--curva-sai),visibility 0s var(--medio)}
+  body.open aside{transform:none;box-shadow:8px 0 32px rgba(0,0,0,.3);visibility:visible;
+    transition:width var(--medio) var(--curva-entra),flex-basis var(--medio) var(--curva-entra),transform var(--medio) var(--curva-entra),visibility 0s}
   body.open .scrim{opacity:1;visibility:visible;transition:opacity var(--medio) var(--curva-entra),visibility 0s}
   .burger{display:inline-flex;align-items:center;justify-content:center}
   .wrap{padding:4px calc(16px + var(--inset-right)) calc(44px + var(--inset-bottom)) calc(16px + var(--inset-left))}
@@ -441,6 +445,8 @@ button,.tap,.selbtn,.selopt,.fold-head{-webkit-user-select:none;user-select:none
    desenho. Sem legenda (.so), o lugar fica sozinho no canto. */
 .chartcab{display:grid;grid-template-columns:minmax(0,1fr) fit-content(58%);gap:10px 12px;align-items:start;margin-bottom:10px}
 .chartcab>.legend{margin-top:0;grid-column:1;grid-row:1}
+/* sem legenda não há com quem repartir: a leitura tem a largura que precisar */
+.chartcab.so{grid-template-columns:minmax(0,1fr) auto}
 .chartlugar{grid-column:2;grid-row:1;align-self:end;position:relative;min-width:0}
 /* Empilhado (graficos.js:cabecaEmpilha — nomes compridos ou mais de quatro
    séries): a legenda toma a largura toda e parte os nomes em linhas, que é
@@ -502,7 +508,8 @@ nav .cnt.u-bg-v-warn{background:#9fb4ff!important;color:#0e1830} /* o azul infor
    cortar o traço do ativo (nav a.on::before, a -10px); o anel de foco dos
    itens passa para dentro pela mesma razão. Recolhida, o visibility tira os
    itens do Tab e do leitor de ecrã — só no FIM da transição, para se verem a
-   encolher; a abrir, logo no início. Sem movimento (prefers-reduced-motion)
+   encolher; a abrir, logo no início. Aberta, herda: um visible escrito aqui
+   furava o hidden da gaveta fechada do telemóvel. Sem movimento (prefers-reduced-motion)
    a regra geral desliga as transições, e tudo acontece de uma vez. */
 .navsec{display:grid;min-width:0}
 /* o espaço que separa a secção da de cima é MARGEM e não enchimento: com os
@@ -521,7 +528,7 @@ nav .cnt.u-bg-v-warn{background:#9fb4ff!important;color:#0e1830} /* o azul infor
 .navsec-tit:focus-visible{outline:2px solid var(--side-ink);outline-offset:-2px}
 .navsec-corpo{display:grid;grid-template-rows:1fr;transition:grid-template-rows var(--medio) var(--curva-entra)}
 .navsec.fechada>.navsec-corpo{grid-template-rows:0fr;transition-timing-function:var(--curva-sai)}
-.navsec-itens{display:grid;gap:2px;min-height:0;overflow:hidden;margin:0 -10px;padding:0 10px;visibility:visible;transition:visibility 0s}
+.navsec-itens{display:grid;gap:2px;min-height:0;overflow:hidden;margin:0 -10px;padding:0 10px;transition:visibility 0s}
 .navsec.fechada .navsec-itens{visibility:hidden;transition:visibility 0s var(--medio)}
 .navsec-itens a:focus-visible{outline-offset:-2px}
 @media(pointer:coarse){.navsec-tit{min-height:44px}}
@@ -580,9 +587,6 @@ nav .cnt.u-bg-v-warn{background:#9fb4ff!important;color:#0e1830} /* o azul infor
   .tag button{min-width:28px;min-height:28px;display:inline-flex;align-items:center;justify-content:center}
   .qclear{min-width:36px;min-height:36px}
   .fold-head{min-height:44px}
-  /* o «Anular» de um aviso é a única saída de uma ação já feita, e o aviso
-     sai do ecrã ao fim de segundos: não é sítio para falhar a pontaria */
-  .toast .toastbtn{min-height:44px}
 }
 /* um campo com erro aponta para si próprio, em vez de só um toast longe dele */
 /* O erro de um campo: contorno de 2px no vermelho (o segundo pixel é a
@@ -799,8 +803,11 @@ body.sel-on #hdrSec{display:none}
 /* três no telemóvel (Inquilinos, Proprietários, Colaboradores — navegacao.js:PESSOAS):
    aos 375px, com os 18px e os 15px, o terceiro passava da margem. Abaixo dos
    420px o intervalo e a letra encolhem um pouco; e, num ecrã ainda mais
-   estreito, cada um pode encolher (flex:0 1 auto: corta-se o fim, nunca rola de lado) */
-@media(max-width:420px){.segm.abas-pessoas{gap:14px}.segm.abas-pessoas>a{font-size:14px}}
+   estreito ou com a letra do telemóvel maior, o que não cabe passa para a
+   linha de baixo (as escolhas que iam justas, mais abaixo): nunca se corta nem
+   rola de lado */
+@media(max-width:420px){.segm.abas-pessoas{gap:0 14px}.segm.abas-pessoas>a{font-size:14px}}
+@media(max-width:374px){.segm.abas-pessoas{gap:0 8px}}
 @media(min-width:901px){#abasArea,.abas>.abas-area{display:none}}
 /* A casa das abas da área (index.html:#abasArea, navegacao.js:abasAssentar):
    por cima do #view e fora dele, para ficar parada enquanto o painel desliza.
@@ -900,6 +907,7 @@ main.sep-arrasto{overflow-x:clip}
 .atencao-acoes{flex:1 0 100%}
 .atencao-pedido{display:flex;flex-direction:column;gap:8px}
 .atencao-pedido p{margin:0}
+@media(pointer:coarse){.atencao .btn.sm{min-height:44px}}
 .donut{display:flex;gap:14px;align-items:center;flex-wrap:wrap;min-width:0}
 .donut .pie{flex:0 0 132px;max-width:132px}
 .donut .leg{flex:1 1 160px;min-width:0}
@@ -1046,6 +1054,13 @@ input[type=checkbox],input[type=radio]{width:18px;height:18px;min-height:0;paddi
   border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);display:flex;align-items:center;justify-content:center;
   box-shadow:0 8px 22px rgba(0,0,0,.24);cursor:pointer;opacity:0;visibility:hidden}
 .totop.on{opacity:1;visibility:visible;transform:translateX(-50%)}
+/* O fim da página reserva a altura do círculo, por baixo do último conteúdo:
+   com a página no fim, um botão largo («Terminar sessão») ficava com ele em
+   cima, e o toque no meio subia ao topo em vez de fazer o que o botão diz.
+   Soma-se ao enchimento de baixo de cada modo (a barra, a seleção). E o
+   círculo sai enquanto há um aviso no fundo do ecrã, no mesmo sítio dele. */
+#view::after{content:"";display:block;height:52px}
+body:has(#toast.on) .totop{opacity:0;visibility:hidden}
 .qwrap{position:relative;width:100%}
 .qwrap .txq{width:100%;padding-right:36px}
 .qclear{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:28px;height:28px;border:0;border-radius:50%;
@@ -1198,6 +1213,9 @@ html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
    alvo que se acerta sem pontaria. */
 .toast .toastbtn{margin:0 -6px 0 0;background:var(--toast-btn);border:0;color:var(--toast-ink);font:inherit;font-weight:600;font-size:14px;
   cursor:pointer;padding:0 14px;border-radius:10px;min-height:36px;flex:0 0 auto}
+/* o aviso sai do ecrã ao fim de segundos: não é sítio para falhar a pontaria
+   (aqui, e não com os outros alvos do dedo, para vir depois dos 36px) */
+@media(pointer:coarse){.toast .toastbtn{min-height:44px}}
 /* só com rato: num ecrã tátil o :hover ficava agarrado ao botão depois do toque */
 @media(hover:hover) and (pointer:fine){.toast .toastbtn:hover{filter:brightness(1.12)}}
 
@@ -1213,6 +1231,7 @@ html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
 .chip .n{color:var(--muted);font-variant-numeric:tabular-nums}
 .chip.on .n{color:inherit}
 .chip svg{flex:0 0 auto}
+@media(pointer:coarse){.chip{min-height:44px}}
 .chips-fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 /* O segmentado: duas a cinco escolhas curtas, uma ligada (tipo de movimento,
    tema, pago por, imóvel inteiro ou por quartos, e os separadores das áreas no
@@ -1221,6 +1240,7 @@ html.kb-aberto .sheet .body{scroll-padding-bottom:12px}
 .segm>button,.segm>a{flex:1 1 0;min-width:0;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 8px;border:0;border-radius:9px;background:transparent;color:var(--muted);font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;text-decoration:none}
 .segm>.on,.segm>[aria-checked="true"],.segm>[aria-current="page"],.segm>[aria-selected="true"]{background:var(--card);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(16,24,40,.14)}
 .segm .n{color:var(--muted);font-weight:500;font-variant-numeric:tabular-nums}
+@media(pointer:coarse){.segm>button,.segm>a{min-height:44px}}
 /* O segmentado que desliza (imovel.js:imvSegmentado, imovel.js:imvSegDeslizar):
    o realce da escolha é uma peça à parte, por baixo dos botões, com a largura
    de um deles (duas escolhas: o que sobra do enchimento e do espaço, a meias)
@@ -1602,7 +1622,9 @@ nav a:focus-visible,.railbtn:focus-visible{outline-color:var(--side-ink)}
 @supports (container-type:inline-size){
   .cw-cont{container-type:inline-size;container-name:vista}
   @container vista (max-width:559px){.cw-dash{gap:11px}.cw-dash>.cw-wide,.cw-dash>.cw-terco{grid-column:1/-1}}
-  @container vista (max-width:559px){.cw-dash .grid{grid-template-columns:repeat(2,1fr);gap:11px}}
+  /* dois por linha; e um, quando a letra do telemóvel é maior e o valor não
+     cabe em metade (o ch cresce com ela; os 34% não deixam passar a três) */
+  @container vista (max-width:559px){.cw-dash .grid{grid-template-columns:repeat(auto-fit,minmax(max(34%,13.9ch),1fr));gap:11px}}
   @container vista (min-width:560px){.cw-dash .grid{grid-template-columns:repeat(4,1fr);gap:11px}}
   @container vista (min-width:760px){.cw-dash .grid{gap:14px}}
   /* as metades a partir de 560px; os terços só a partir de 900px — abaixo
@@ -1948,10 +1970,6 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
   /* uma ligação no canto acaba o texto na margem do conteúdo (o padding dela
      é de 4px; os 8px eram do botão de ícone) */
   .vg-card-cab:has(>.vg-cab-acao)>.vg-ligacao.vg-cab-acao{margin-right:-4px}
-  /* o «Topo» flutuante (index.html:#toTop) fica centrado por cima da barra de
-     baixo, à altura do «Personalizar painel» no fim da página: o padding (as
-     utilidades do botão ganham à margem) sobe o botão para fora dele */
-  #dashPersonalizar:not(:empty){padding-bottom:64px}
 }
 
 /* --- Pede atenção --- */
@@ -1966,7 +1984,8 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
 @media(hover:hover) and (pointer:fine){.vg-atencao-linhas .linha:hover{background:var(--tint)}}
 .vg-atencao-linhas .linha:active{background:var(--press)}
 .vg-atencao-linhas .linha:focus-visible{outline-offset:-2px}
-.vg-atencao-linhas .txt>*{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* o total de rendas em atraso vem no fim da segunda linha: com a letra grande, passa para baixo em vez de se cortar */
+.vg-atencao-linhas .txt>*{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .vg-atencao-linhas .txt b{font-weight:650}
 @media(min-width:901px){
   .vg-atencao{display:flex;flex-direction:column;gap:12px;margin:0 0 22px}
@@ -1989,8 +2008,9 @@ body.sel-on #hdrFilt.mov-hdr-sel{display:none}
   .vg-atencao-cab h2{font-family:var(--letra);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
   .vg-atencao-cab .small{display:none}
   .vg-atencao-grade{display:none}
-  /* os convites de ligação não estão no sino, e por isso não têm linha: o
-     cartão dos pedidos fica à vista quando os traz (cloud/painel.js) */
+  /* o cartão dos pedidos fica à vista quando traz convites para ligar as
+     contas (cloud/painel.js), e a linha dos pedidos, que diria o mesmo, sai */
+  .vg-atencao:has(.com-convites) .linha[data-click="notifModal('pedidos')"]{display:none}
   .vg-atencao-grade:has(.com-convites){display:block;padding:4px 14px 14px}
   .vg-atencao-grade:has(.com-convites)>:not(.vg-atencao-pilha),.vg-atencao-pilha>:not(.com-convites){display:none}
 }
@@ -2022,6 +2042,8 @@ button.vg-item-abrir:active{background:var(--press)}
 .vg-kpi{display:flex;flex-direction:column;gap:6px}
 .vg-kpi .kic{display:none}
 .vg-kpi .label{font-size:14px;gap:8px;padding-right:52px}
+/* sem a silhueta (não há movimentos do ano passado), o rótulo fica com a linha toda: «Fluxo de caixa» partia em duas */
+.vg-kpi:not(:has(.ksilhueta)) .label{padding-right:0}
 .kdot{width:10px;height:10px;border-radius:3px;flex:0 0 10px}
 /* 30px no ecrã largo, a encolher com o CARTÃO (cqi — o cartão é o
    contentor): logo acima do corte da casca (900px) a barra lateral come 264px
@@ -2059,7 +2081,7 @@ button.vg-item-abrir:active{background:var(--press)}
 :root.dark .vg-kpi.cf .ksilhueta{color:var(--accent)}
 @media(max-width:900px){
   .vg-kpi{gap:4px}
-  .vg-kpi .label{font-size:13px;gap:6px;padding-right:40px}
+  .vg-kpi .label{font-size:13px;gap:6px;padding-right:37px}
   .vg-kpi .kdot{width:8px;height:8px;border-radius:2px;flex-basis:8px}
   .vg-kpi .value{font-size:min(21px,15cqi)}
   .vg-kpi .kserie .kvar,.vg-kpi .kserie .kvsub,.vg-kpi-extra{font-size:12px}
@@ -2190,9 +2212,14 @@ button.vg-item-abrir:active{background:var(--press)}
 .imv-topo>.badge{flex:0 0 auto}
 #raiz .card .imv-topo>div:first-child>.imv-nome{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
   font-family:var(--letra-titulo);font-size:17px;font-weight:650;letter-spacing:-.015em;line-height:1.25}
-.imv-morada{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.imv-nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-variant-numeric:tabular-nums}
-.imv-kv{display:flex;flex-direction:column;min-width:0}
+/* Quando o nome e o selo não cabem lado a lado (a letra do telemóvel maior), o
+   selo desce; e nenhum valor fica mais estreito do que o seu número. A morada
+   não conta para a largura (width:0), senão uma comprida descia o selo. */
+.card .imv-topo{flex-wrap:wrap}
+#raiz .card .imv-topo>div:first-child{flex:1 1 0;min-width:min-content}
+.imv-morada{width:0;min-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.imv-nums{display:flex;flex-wrap:wrap;gap:6px;font-variant-numeric:tabular-nums}
+.imv-kv{display:flex;flex:1 1 0;flex-direction:column;min-width:min-content}
 .imv-kv>span{font-size:11.5px;color:var(--muted)}
 .imv-kv b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .imv-selos{display:flex;flex-wrap:wrap;gap:6px}
@@ -2291,7 +2318,7 @@ button.vg-item-abrir:active{background:var(--press)}
 /* O seguro e o mês dele: no telemóvel uma coluna só, porque o valor por
    omissão do menu («O mês em que o guardares») não cabe em meia coluna. */
 @media(max-width:480px){.imv-2col.imv-2col-largo{grid-template-columns:1fr}}
-/* As dobras do formulário (fotos, dados registais, anúncio): o título numa
+/* As dobras do formulário (fotos, dados oficiais, anúncio): o título numa
    linha inteira e o resumo por baixo, como o canvas — lado a lado, no
    telemóvel, o resumo comia o título («Dados re…»). O resumo é uma nota e
    pode ficar com reticências. Só no formulário do imóvel: as dobras das
@@ -2394,6 +2421,12 @@ button.vg-item-abrir:active{background:var(--press)}
 .segm.mov-tipo-segm>button{font-size:13px;padding-left:3px;padding-right:3px}
 .segm.ct-at-segm>button[type="button"]{font-size:13px;padding-left:1px;padding-right:1px}
 .segm.abas-area>a{padding-left:6px;padding-right:6px}
+/* Com a letra do telemóvel maior (a APK segue-a até 130%, MainActivity.java:
+   zoomDaLetra), as escolhas que já iam justas passam para uma segunda linha em
+   vez de perderem as pontas: nenhuma fica mais estreita do que o seu texto. Com
+   a letra normal cabem todas numa linha, em colunas iguais. */
+.mov-tipo-segm,.ct-at-segm,.def-tema .segm,.abas-pessoas,.def-abas{flex-wrap:wrap}
+.mov-tipo-segm>button,.ct-at-segm>button,.def-tema .segm>button,.abas-pessoas>a,.def-abas>button{min-width:min-content}
 /* O que desliza (imovel.js:imvSegmentado): o contorno e o fundo vão na peça
    que corre por baixo (.segm-polegar), e o botão aceso fica só com o texto.
    Os dois seletores, para o :root.dark da secção de cima não ganhar no escuro. */
@@ -2426,9 +2459,11 @@ button.vg-item-abrir:active{background:var(--press)}
    à direita; as linhas num cartão. */
 .list.ct-lista{display:flex;flex-direction:column;gap:16px}
 .ct-grupo{display:flex;flex-direction:column;gap:8px;min-width:0}
-.ct-grupo-cab{display:flex;align-items:baseline;gap:8px;min-width:0;padding:4px 2px 0}
+/* quando não cabe tudo numa linha (um nome comprido, a letra grande), o tipo e a
+   renda passam para a de baixo: «por quartos · 2/4» lê-se sempre inteiro */
+.ct-grupo-cab{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;min-width:0;padding:4px 2px 0}
 .ct-grupo-nome{margin:0;min-width:0;font-family:var(--letra-titulo);font-size:16px;font-weight:650;letter-spacing:-.015em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ct-grupo-desc{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ct-grupo-desc{flex:0 0 auto;white-space:nowrap}
 .ctrenda{flex:0 0 auto;margin-left:auto;font-size:13px;color:var(--muted);white-space:nowrap}
 .list.ct-linhas{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
 .ct-linha{position:relative;min-width:0}
@@ -2445,6 +2480,8 @@ button.vg-item-abrir:active{background:var(--press)}
 .ct-nome{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ct-selos{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+/* um selo comprido («Aviso de não renovação tem de chegar até 31/10») parte em duas linhas */
+.ct-selos>.badge,.ct-c-at>.badge{max-width:100%;white-space:normal}
 .ct-c-renda{flex:0 0 auto;display:flex;flex-direction:column;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums}
 .ct-c-renda b{font-weight:600;white-space:nowrap}
 .ct-c-per,.ct-c-imp,.ct-c-liq,.ct-c-at,.ct-c-seta,.ct-cab{display:none}
@@ -3057,7 +3094,9 @@ label.mov-interr{display:flex;align-items:center;gap:12px;min-height:44px;paddin
 .mov-repor{flex:0 0 auto}
 /* a data e o imóvel lado a lado (o canvas); a data com menos folga de lado,
    para o dia e o ícone do calendário caberem a 390px */
-.mov-par{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:10px}
+/* o ch cresce com a letra: com a do telemóvel maior, a data não cabe em meia
+   linha, e os dois ficam um por baixo do outro */
+.mov-par{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13ch),1fr));gap:10px}
 .mov-par input[type=date]{padding-left:12px;padding-right:10px}
 @media(max-width:340px){.mov-par{grid-template-columns:1fr}}
 .mov-grp-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:15px}
@@ -3245,6 +3284,16 @@ body.sel-on #hdrFilt.lst-hdr-sel{display:none}
   .plan-pend-cab{padding:14px}
   .plan-pend-linhas.list{padding:0 14px}
   .plan-pend-dica{padding:10px 14px 14px}
+}
+/* as ações de uma renda por confirmar, no telemóvel (o sino e os Planeados):
+   o Confirmar, o Rever e o Silenciar em colunas iguais, de ponta a ponta, e o
+   «Confirmar e emiti o recibo», que é o comprido, a toda a largura por baixo.
+   Soltos, cada um tinha a largura do seu texto e o Rever caía sozinho na
+   segunda linha, sem alinhar com nada (KAN-408) */
+@media(max-width:520px){
+  .acoes-renda{flex:1 0 100%;margin-left:0}
+  .acoes-renda>.btn{flex:1 1 0;min-width:0;padding-inline:8px}
+  .acoes-renda>.btn.com-recibo{flex:1 0 100%;order:1}
 }
 /* num cartão estreito (a coluna da Visão geral) as ações descem para a linha
    de baixo antes de o nome ficar cortado: o quarto é o que distingue duas rendas */
@@ -3770,6 +3819,8 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .fis-qr-nome b{display:block;font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
 .fis-qr-nome .small{display:block;overflow-wrap:anywhere}
 .fis-qr-falta{display:block;margin-top:4px}
+/* «NIF ou país do inquilino…» não cabe numa linha a 384 px: o selo parte, em vez de tapar o valor */
+.fis-qr-falta .badge{white-space:normal;max-width:100%;text-align:left}
 .fis-qr-num{flex:0 0 auto;text-align:right;font-variant-numeric:tabular-nums}
 .fis-qr-num b{display:block;font-weight:600}
 .fis-qr-num .small{display:block}
@@ -3864,6 +3915,8 @@ button.ava-barra-bloco:focus-visible,.ava-pct-btn:focus-visible{outline:2px soli
 .def-linha .txt b{font-weight:600}
 .def-linha .txt .small{display:block}
 .def-cracha{flex:0 0 auto}
+/* na página «Comunicações», por baixo dos emails: os que não se desligam */
+.hint.def-emails{margin:-4px 4px 18px}
 .def-sair{width:100%}
 @media(min-width:1100px){
   .def-raiz{display:block;columns:2 360px;column-gap:24px}
@@ -4068,6 +4121,8 @@ button.def-cat-abre:active{background:var(--press)}
 .card.grp-partilhado:has(.grp-pedido){border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
 .btn.grp-perigo{color:var(--danger)}
 /* a janela do grupo privado: o erro de um grupo sem membros na caixa deles */
+/* no dedo, o «+ Adicionar» dos membros tem os 44px do dos inquilinos (#c_tenants .tagadd) */
+@media(pointer:coarse){#g_membros .tagadd{min-height:44px}}
 #g_membros.err{box-shadow:none}
 #g_membros.err>.tagbox{border:2px solid var(--danger)}
 /* Colaboradores e cargos (D-Colaboradores) */
@@ -4635,6 +4690,11 @@ button.aj-pedido>.az-marca-pede{border-color:var(--warn);color:var(--ink)}
 .tk-junto{display:flex;gap:10px;padding:12px 14px;border-radius:12px;background:var(--chip);color:var(--muted);font-size:13.5px}
 .tk-junto svg{flex:0 0 auto;margin-top:1px}
 .tk-junto p{margin:0}
+/* o pedido que já está em aberto sobre o mesmo erro (ajuda.js:ajDizPedidoAberto): vazio, não ocupa lugar */
+.tk-ja-caixa:empty{display:none}
+.tk-ja a{color:var(--accent-text);font-weight:600}
+@media(pointer:coarse){.tk-ja a{display:inline-flex;align-items:center;min-height:44px}}
+.aj-fr.aj-fr-janela{padding:0;font-size:15px}
 #tk_e:empty{display:none}
 @media(pointer:coarse){.segm.tk-tipo>button{min-height:44px}}
 /* A caixa do que aconteceu começa com 130px e cresce com o texto. Com o
@@ -6024,6 +6084,9 @@ p.qa-quem{margin:0}
 .qa-p5{color:var(--muted)}
 .qa-linha-txt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;line-height:1.4;overflow-wrap:anywhere}
 .qa-desatual{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:10px 12px;border-radius:12px;background:var(--warn-soft);color:var(--warn);font-size:13.5px;font-weight:600}
+/* a faixa da versão antiga também vai por cima do vazio e de um ticket, que não têm o gap da lista */
+.qa-versao{margin-bottom:12px}
+.qa-lista>.qa-versao{margin-bottom:0}
 /* Um ticket: o texto inteiro com as mudanças de linha, a captura, a
    resolução (verde) ou a resolução anterior (neutra), o contexto dobrado */
 .qa-ver-cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -6442,7 +6505,7 @@ label.fine-lido>input,label.fine-lido .selbtn{border-color:var(--accent);box-sha
    de 36px, mas acerta-se em 46px, como os outros da fila (.mov-chip). */
 .mov-seccao-campos{display:flex;flex-direction:column;gap:16px}
 .mov-seccao+.mov-seccao{padding-top:16px;border-top:1px solid var(--line)}
-@media(pointer:coarse){.mov-chips>.chip.limpar{position:relative}.mov-chips>.chip.limpar::after{content:"";position:absolute;inset:-5px 0}}
+@media(pointer:coarse){.mov-chips>.chip.limpar{position:relative;min-height:36px}.mov-chips>.chip.limpar::after{content:"";position:absolute;inset:-5px 0}}
 /* === fim: o painel dos filtros em secções sem nome === */
 /* os valores a copiar para o Portal (formato.js:fmtCopiavel): os separadores dos
    milhares e o € desenham-se aqui, e o que se copia sai limpo (N107) */
@@ -6704,6 +6767,8 @@ label.check:has(>input[type=checkbox][role=switch]:disabled){cursor:not-allowed}
    parte em duas linhas no máximo e corta com reticências. A janela de um
    ticket tem a regra dela (uma linha só, estilos.css:.qa-janela-ticket) */
 .modal:not(.qa-janela-ticket) .sheet .head h2{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+/* a pergunta sobre melhorar o Rendorium lê-se inteira, também com a letra do telemóvel a 130% */
+.modal.rst-pergunta .sheet .head h2{-webkit-line-clamp:4;line-clamp:4}
 /* === fim: kanban-11-30 leaf-1.3 === */
 /* === kanban-11-30 leaf-1.4: os quartos em cartões e o «É só meu» ocupado === */
 /* Cada quarto do formulário do imóvel num cartão (KAN-152-5, imovel.js:propBody):

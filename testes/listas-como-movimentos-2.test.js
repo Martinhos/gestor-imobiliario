@@ -125,7 +125,7 @@ describe('as pessoas', () => {
   test('inquilinos: o chip do contrato, com quantos há em cada escolha; ligado diz o valor curto e o × limpa-o', () => {
     let h = app.vTenants();
     assert.match(h, /aria-label="Filtros dos inquilinos"><span class="mov-chip"><div class="sel" id="sel_lfc_lten_ct">[\s\S]*?<span id="lab_lfc_lten_ct">Contrato<\/span>/);
-    assert.match(h, /id="pop_lfc_lten_ct"[\s\S]*?<span>Com contrato ativo · 1<\/span>[\s\S]*?<span>Com contrato por começar · 1<\/span>[\s\S]*?<span>Sem contrato · 1<\/span>/);
+    assert.match(h, /id="pop_lfc_lten_ct"[\s\S]*?<span>Com contrato em vigor · 1<\/span>[\s\S]*?<span>Com contrato por começar · 1<\/span>[\s\S]*?<span>Sem contrato · 1<\/span>/);
     assert.match(h, /<span class="mov-chip mov-so-largo"><div class="sel" id="sel_lfc_lten_sb">/, 'a ordenação, só no ecrã largo');
     app.render = () => {};
     app.lfMudar('lten', 'ct', 'fut');

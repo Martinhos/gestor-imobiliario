@@ -357,7 +357,7 @@ describe('uma vez por atraso', () => {
     await correr(env, AGORA + 2 * DIA);
     assert.equal(enviados.length, 2);
     const t = enviados[1].text;
-    assert.match(enviados[1].subject, /Tens 2 movimentos em atraso$/);
+    assert.match(enviados[1].subject, /Falta confirmar 2 movimentos, desde \d\d\/\d\d\/\d{4}$/);
     assert.ok(t.indexOf('Novo em atraso') < t.indexOf('Renda') && t.indexOf('Renda') < t.indexOf('Continua em atraso') &&
       t.indexOf('Continua em atraso') < t.indexOf('Condomínio'), 'o novo em «Novo», o antigo em «Continua»');
 
@@ -463,12 +463,12 @@ describe('a carta', () => {
 
   test('o assunto no singular e no plural, por tu, sem «!» nem «(s)»', () => {
     const um1 = cartaAtrasos(dev, [renda], []);
-    assert.equal(um1.assunto, 'Tens um movimento em atraso');
-    assert.match(um1.texto, /^Tens um movimento em atraso\n\nEste movimento planeado passou a data e ainda não está confirmado na app\./);
+    assert.equal(um1.assunto, 'Falta confirmar 1 recebimento de 01/10/2026');
+    assert.match(um1.texto, /^Falta confirmar 1 recebimento de 01\/10\/2026\n\nA data deste movimento planeado já passou, e a app ainda não sabe se aconteceu\./);
     assert.match(um1.texto, /\nNovo em atraso\n/);
     const tres = cartaAtrasos(dev, [renda, imi], [seguro]);
-    assert.equal(tres.assunto, 'Tens 3 movimentos em atraso');
-    assert.match(tres.texto, /Estes movimentos planeados passaram a data e ainda não estão confirmados na app\./);
+    assert.equal(tres.assunto, 'Falta confirmar 3 movimentos, desde 30/09/2026');
+    assert.match(tres.texto, /A data destes movimentos planeados já passou, e a app ainda não sabe se aconteceram\./);
     assert.match(tres.texto, /\nNovos em atraso\n/);
     assert.match(tres.texto, /\nContinua em atraso\n/);
     assert.match(cartaAtrasos(dev, [renda], [imi, seguro]).texto, /\nContinuam em atraso\n/);
@@ -489,7 +489,7 @@ describe('a carta', () => {
     assert.match(c.texto, /Não queres estes avisos\? Desliga-os nas Definições: https:\/\/dev\.rendorium\.com\/\?avisos$/);
     // o html
     assert.match(c.html, /^<!doctype html>/);
-    assert.match(c.html, /<title>Tens 4 movimentos em atraso<\/title>/);
+    assert.match(c.html, /<title>Falta confirmar 4 movimentos, desde 30\/09\/2026<\/title>/);
     assert.equal(c.html.split('>Casa Soure<').length - 1, 1, 'a casa uma vez, com as duas linhas por baixo');
     assert.match(c.html, />Sem imóvel</);
     assert.match(c.html, /Previsto para 01\/10\/2026/);
@@ -529,7 +529,7 @@ describe('a carta', () => {
     assert.equal(enviados.length, 1);
     const e = enviados[0];
     assert.equal(e.from, 'Rendorium <no-reply@rendorium.com>');
-    assert.equal(e.subject, '[teste] Tens 4 movimentos em atraso');
+    assert.equal(e.subject, '[teste] Falta confirmar 4 movimentos, desde ' + dataDoAviso(dia(-9)));
     assert.ok(e.html && e.text);
     const t = e.text;
     const ordem = ['Apartamento Aveiro', '- IMI · previsto para ' + dataDoAviso(dia(-9)), '- Juros · previsto para ' + dataDoAviso(dia(-2)),

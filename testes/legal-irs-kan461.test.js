@@ -110,8 +110,8 @@ describe('o RSAA num contrato celebrado antes de 1/9/2026', () => {
     app.db.contracts.push(c);
     assert.notEqual(app.irsTaxa(app.contract('C1'), 2026).motivo, 'isento');
     const m = app.irsIsencaoMotivo(app.contract('C1'), 2026);
-    assert.match(m, /^celebrado antes de 01\/09\/2026, a isenção do RSAA está por confirmar: o DL 97\/2026 não limita o regime aos contratos celebrados desde então/);
-    assert.match(m, /ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com a AT antes de entregar$/);
+    assert.match(m, /^celebrado antes de 01\/09\/2026, a isenção do Regime Simplificado de Arrendamento Acessível \(RSAA\) está por confirmar: o DL 97\/2026 não limita o regime aos contratos celebrados desde então/);
+    assert.match(m, /ainda não tem texto escrito; se o registaste na plataforma «Incentivos ao Arrendamento», confirma com as Finanças antes de entregar$/);
     assert.doesNotMatch(m, /só vale para contratos celebrados desde/);
   });
 });
@@ -125,8 +125,8 @@ describe('o PAA num imóvel subarrendado', () => {
     assert.equal(r.quadro5[0].taxa, t.taxa);
     assert.equal(r.quadro5[0].isencao, null);
     assert.equal(r.totais.imposto, 450);
-    assert.match(app.irsIsencaoMotivo(c, 2025), /só é do programa quando o imóvel foi arrendado para subarrendar pelo IHRU, por um município ou por outra entidade pública \(DL 68\/2019, art\. 2\.º n\.º 1 b\) e c\), na redação do DL 81\/2020\)/);
-    assert.ok(r.avisos.some(a => /pelo IHRU, por um município ou por outra entidade pública.*quadro 5 com imposto/.test(a.texto)));
+    assert.match(app.irsIsencaoMotivo(c, 2025), /só é do programa quando o imóvel foi arrendado para subarrendar pelo Instituto da Habitação e da Reabilitação Urbana \(IHRU\), por um município ou por outra entidade pública \(DL 68\/2019, art\. 2\.º n\.º 1 b\) e c\), na redação do DL 81\/2020\)/);
+    assert.ok(r.avisos.some(a => /pelo Instituto da Habitação e da Reabilitação Urbana \(IHRU\), por um município ou por outra entidade pública.*quadro 5 com imposto/.test(a.texto)));
     assert.doesNotMatch(app.fiscoTexto(r), /6E/);
   });
 });

@@ -1,12 +1,13 @@
 /* O email das alterações aos Termos e à Política de Privacidade (KAN-364,
    decisão do Martinho a 2026-12-25).
    ------------------------------------------------------------------------
-   A app já pede a aceitação de uma versão nova a quem a abre (o
-   termos_por_aceitar do api.js). Quem não a abre só o sabia semanas depois;
-   este email diz-lho, com o que mudou (web/legal.js, a lista MUDA). Vai a
-   quem aceitou uma versão mais antiga do que a TERMS_VERSION e tem o email
-   confirmado, uma vez por versão, e só em produção: o texto do dev muda
-   muitas vezes antes de lá chegar.
+   A app avisa de uma versão nova quem a abre (lib/termos.js). Quem não a abre
+   só o sabia semanas depois; este email diz-lho, com o que mudou depois da
+   versão que vale para a pessoa (web/legal.js: mudaDesde): a quem ainda tem de
+   aceitar com um toque pede-lho, e aos outros diz o dia em que a nova passa a
+   valer, 30 dias depois do primeiro aviso. Vai a quem aceitou uma versão mais antiga do
+   que a TERMS_VERSION e tem o email confirmado, uma vez por versão, e só em
+   produção: o texto do dev muda muitas vezes antes de lá chegar.
 
    Corre no cron de hora a hora (index.js), só de manhã (horaDosTermos),
    depois dos avisos dos planeados em atraso (avisos-atraso.js). Uma versão
@@ -22,6 +23,7 @@
    email repetido do que alguém que nunca soube. */
 
 import { TERMS_VERSION } from './http.js';
+import { termosDaPessoa } from './termos.js';
 import { emailTermos } from './correio.js';
 import { emLisboa } from './avisos-atraso.js';
 
@@ -55,12 +57,13 @@ const espera = (ms) => (ms > 0 ? new Promise((fim) => setTimeout(fim, ms)) : nul
    hora: quem chama decide (horaDosTermos). Nunca lança.
    Recebe: env — o ambiente do worker; agora — ms de época; maximo — quantos
    emails esta execução ainda pode mandar; opcoes (opcional) — { pausa: ms
-   entre dois emails (PAUSA_ENTRE_EMAILS_MS por omissão) }.
+   entre dois emails (PAUSA_ENTRE_EMAILS_MS por omissão); versao: a versão
+   publicada (a TERMS_VERSION por omissão) }.
    Devolve: promessa de { ok, tentados, enviados, detalhe } — tentados é a
    quantas pessoas se tentou mandar (0 fora de produção, sem RESEND_API_KEY,
    com o teto gasto ou sem ninguém por avisar), e detalhe a linha do op_log. */
 export async function avisarTermos(env, agora, maximo, opcoes) {
-  const pausa = opcoes && opcoes.pausa != null ? opcoes.pausa : PAUSA_ENTRE_EMAILS_MS;
+  const { pausa = PAUSA_ENTRE_EMAILS_MS, versao = TERMS_VERSION } = opcoes || {};
   const falhas = [], avisados = [];
   let tentados = 0;
   if (env.ENV_NAME || !env.RESEND_API_KEY || !(maximo > 0)) return { ok: true, tentados, enviados: 0, detalhe: '' };
@@ -70,19 +73,23 @@ export async function avisarTermos(env, agora, maximo, opcoes) {
         WHERE id IN (
           SELECT id FROM users
            WHERE terms_version < ?1 AND (termos_avisados IS NULL OR termos_avisados < ?1)
+             AND (termos_usados IS NULL OR termos_usados < ?1)
              AND (termos_avisados_em IS NULL OR termos_avisados_em <= ?5)
              AND email_verified_at IS NOT NULL AND deleted_at IS NULL AND suspended_at IS NULL AND test_owner IS NULL
            ORDER BY termos_avisados_em IS NOT NULL, id
            LIMIT MAX(0, MIN(?3, ?4 - (SELECT COUNT(*) FROM users WHERE termos_avisados_em > ?5))))
-        RETURNING id, email`
-    ).bind(TERMS_VERSION, agora, maximo, MAX_TERMOS_POR_DIA, agora - DIA_MS).all();
+        RETURNING id, email, terms_version, termos_vistos, termos_vistos_em, termos_usados`
+    ).bind(versao, agora, maximo, MAX_TERMOS_POR_DIA, agora - DIA_MS).all();
     for (const p of results || []) {
       if (tentados++) await espera(pausa);
-      const chave = 'termos/' + TERMS_VERSION + '/' + p.id;
-      let r = await emailTermos(env, p.email, chave);
+      const chave = 'termos/' + versao + '/' + p.id;
+      // o email que vai agora é o primeiro aviso, se ela ainda não o viu na app
+      const { aviso } = termosDaPessoa(p, agora, versao);
+      const mandar = () => emailTermos(env, p.email, chave, aviso ? aviso.desde : p.terms_version, aviso ? aviso.vale : '');
+      let r = await mandar();
       if (r.incerto) {
         await espera(pausa);
-        r = await emailTermos(env, p.email, chave);
+        r = await mandar();
       }
       if (r.enviado) avisados.push(p.id);
       else falhas.push(r.motivo || 'não enviado');
@@ -93,7 +100,7 @@ export async function avisarTermos(env, agora, maximo, opcoes) {
   if (avisados.length) {
     const gravar = () => env.DB.prepare(
       'UPDATE users SET termos_avisados = ?1 WHERE deleted_at IS NULL AND id IN (SELECT value FROM json_each(?2))'
-    ).bind(TERMS_VERSION, JSON.stringify(avisados)).run();
+    ).bind(versao, JSON.stringify(avisados)).run();
     try {
       await gravar().catch(gravar);
     } catch (e) {
@@ -102,7 +109,7 @@ export async function avisarTermos(env, agora, maximo, opcoes) {
   }
   const enviados = avisados.length;
   const ok = !falhas.length;
-  return { ok, tentados, enviados, detalhe: 'versão ' + TERMS_VERSION + ': ' + tentados + (tentados === 1 ? ' pessoa, ' : ' pessoas, ') +
+  return { ok, tentados, enviados, detalhe: 'versão ' + versao + ': ' + tentados + (tentados === 1 ? ' pessoa, ' : ' pessoas, ') +
     enviados + (enviados === 1 ? ' email enviado' : ' emails enviados') +
     (ok ? '' : '; ' + falhas.length + (falhas.length === 1 ? ' falha: ' : ' falhas: ') + falhas[0]) };
 }

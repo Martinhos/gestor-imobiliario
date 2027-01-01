@@ -100,7 +100,7 @@ describe('KAN-127-5 · o + com o filtro num só imóvel nasce nele, com o contra
     assert.equal(app.tForm.contractId, null, 'a despesa não liga contrato');
   });
 
-  test('nos Créditos filtrados, o Pagamento de crédito nasce no imóvel e na hipoteca dele; sem «Editar a ficha», sem imóvel', () => {
+  test('nos Créditos filtrados, o Pagamento da hipoteca nasce no imóvel e na hipoteca dele; sem «Editar a ficha», sem imóvel', () => {
     doisImoveis(app);
     app.tab = 'credits';
     app.lf('lcred').p = 'p2';
@@ -108,7 +108,7 @@ describe('KAN-127-5 · o + com o filtro num só imóvel nasce nele, com o contra
     assert.equal(app.tForm.propertyId, 'p2');
     assert.equal(app.tForm.loanId, 'l2', 'a única hipoteca viva');
     const real = app.motivoCredito;
-    app.motivoCredito = () => 'Registar pagamentos de crédito precisa de poder editar a ficha do imóvel — pede ao dono.';
+    app.motivoCredito = () => 'Para registar pagamentos da hipoteca, precisas de poder editar a ficha do imóvel. Pede ao dono.';
     try { app.txModal({ kind: 'loan' }); } finally { app.motivoCredito = real; }
     assert.equal(app.tForm.propertyId, null, 'a hipoteca não baixava: não se escolhe por ele');
   });

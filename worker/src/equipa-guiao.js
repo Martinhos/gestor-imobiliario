@@ -2748,6 +2748,7 @@ var SUBPAGINAS_RASTO = {
   groups: 'Grupos', filtros: 'Filtros comuns', dados: 'Importar e cópias', novidades: 'Novidades', cloud: 'Segurança',
   legal: 'Aviso legal', ajuda: 'Ajuda e sugestões', faq: 'Perguntas frequentes', termos: 'Termos e Condições',
   privacidade: 'Política de Privacidade', calendario: 'Calendário do telemóvel',
+  comunicacoes: 'Comunicações',
 };
 // as páginas da montra, dos documentos e dos guias, pelo caminho; cada guia pelo nome curto do caminho dele
 // (worker/src/guias/indice.js, e um guia novo entra aqui também: o testes/rasto-dicionario.test.js confere)
@@ -2799,9 +2800,9 @@ var ACOES_RASTO = {
   delFileConfirm: 'Remover o anexo', pesEscolherDocs: 'Adicionar documentos',
   // contratos
   ctModal: 'Adicionar ou editar contrato', ctView: 'Abrir o contrato', ctAbrirDaLista: 'Abrir o contrato',
-  ctFiltroRapido: 'Ver terminados', delContract: 'Apagar o contrato', reactivateContract: 'Reativar o contrato',
-  ctPdfJanela: 'Gerar contrato em PDF', ctPdfDescarregar: 'Descarregar o PDF', ctRenovar: 'Renovar', ctRenovarOk: 'Renovar',
-  endContract: 'Terminar', ctTerminarOk: 'Terminar o contrato com o dia e o motivo',
+  ctFiltroRapido: 'Ver terminados', delContract: 'Apagar o contrato', reactivateContract: 'Retomar o contrato',
+  ctPdfJanela: 'Gerar contrato em PDF', ctPdfDescarregar: 'Abrir o contrato em PDF', acordoJanela: 'Acordo para acabar em PDF', acordoDoTerminar: 'Fazer o acordo em PDF', acordoDescarregar: 'Abrir o acordo em PDF', ctRenovar: 'Renovar', ctRenovarOk: 'Renovar',
+  endContract: 'Terminar', ctTerminarOk: 'Terminar o contrato com o dia e o motivo', ctNaoTermina: 'Desistir do fim marcado',
   ctDevolucaoCaucao: 'Registar a devolução da caução', ctDevolucaoCaucaoOk: 'Registar a devolução da caução',
   ctResolverComunicacao: 'Responder se comunicou a duração do contrato', ctComunicadaPergunta: 'Marcar a comunicação da duração como feita',
   imvPropostaForaEConta: 'Confirmar que o dono de fora é esta conta', imvAbrirQuotas: 'Indicar as quotas',
@@ -2809,10 +2810,10 @@ var ACOES_RASTO = {
   fiscoSitMudar: 'Mudar a situação fiscal', fisExplicar: 'Explicar', defCatExplicar: 'Explicar', imvExplicarParte: 'Explicar a parte da casa de cada quarto', fiscoSitAbrir: 'Abrir a situação fiscal',
   fiscoAvMarcarRecibos: 'Marcar os recibos como emitidos', pzMarcarRecibos: 'Marcar como emitido',
   fiscoAvEIndemnizacao: 'É uma indemnização', fiscoAvConfirmarNaoAceites: 'Confirmar as despesas que não contam',
-  fiscoAvJaVi: 'Já vi', fiscoAvMostrarVistos: 'Mostrar os avisos vistos', fiscoAvNaoE: 'Não é uma indemnização',
+  fiscoAvJaVi: 'Fechar um aviso', fiscoAvMostrarVistos: 'Mostrar os avisos fechados', fiscoAvNaoE: 'Não é uma indemnização',
   fichaPassar: 'Movimento anterior ou seguinte',
   recConfirmarComRecibo: 'Confirmar e emiti o recibo', imvAbrirNoCampo: 'Preencher o campo do imóvel',
-  imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu',
+  imvTerminarDoFormulario: 'Terminar o contrato', imvSoMeu: 'É só meu', imvMovimentosEscolher: 'Escolher o que acontece aos movimentos antigos',
   txConfirmarDia: 'Confirmar o dia em que entrou', txAbrirRetencao: 'O inquilino reteve IRS?',
   txParte: 'Dizer se é o total da casa ou só a minha parte', goMovimentos: 'Ver os movimentos', txNovaDespesaCom: 'Adicionar a despesa',
   pessoaRetemAbrir: 'Este inquilino retém IRS?', pessoaRetem: 'Responder se o inquilino retém IRS',
@@ -2830,7 +2831,7 @@ var ACOES_RASTO = {
   doInvBulk: 'Adicionar', togCtPhoto: 'Selecionar uma fotografia', allCtPhotos: 'Selecionar todas',
   delKey: 'Remover tipo de chave', delKeySelected: 'Remover selecionadas', addKey: 'Adicionar tipo de chave',
   addKeyBulk: 'Adicionar várias', doKeyBulk: 'Adicionar', delRenov: 'Remover renovação', addRenov: 'Adicionar renovação',
-  newTenantFromCt: 'Criar inquilino novo', pzSilencia: 'Silenciar o prazo', ctIrParaAt: 'Ver na ficha (Perante a AT)',
+  newTenantFromCt: 'Adicionar inquilino', pzSilencia: 'Silenciar o prazo', ctIrParaAt: 'Ver na ficha (Finanças)',
   // pessoas
   personModal: 'Adicionar ou editar pessoa', personView: 'Abrir a pessoa', delPerson: 'Apagar a pessoa',
   abrirFicha: 'Abrir a ficha', settleModal: 'Acertar contas', doSettle: 'Registar pagamentos',
@@ -2841,7 +2842,7 @@ var ACOES_RASTO = {
   clearTxFilters: 'Limpar', txLimparFiltro: 'Limpar o filtro', txPorEtiqueta: 'Filtrar por etiqueta', txFilterFechar: 'Fechar',
   txPorTipo: 'Filtrar por tipo', txVerTipo: 'Ver o tipo', onTxNoPayer: 'Só os sem pagador', txqLimpar: 'Limpar a pesquisa',
   txFiltrosAlternar: 'Filtros', txEtiqAbrir: 'Etiquetas', aplicarFiltroComum: 'Aplicar um filtro comum',
-  newTplForTx: 'Criar modelo novo', newTagFromTx: 'Criar etiqueta nova', setKind: 'Escolher o tipo de movimento',
+  newTplForTx: 'Adicionar modelo', newTagFromTx: 'Adicionar etiqueta', setKind: 'Escolher o tipo de movimento',
   txMudaTipo: 'Mudar o tipo', txPagoPor: 'Escolher quem pagou', setPayType: 'Escolher a forma de pagamento',
   onAmtReset: 'Repor', onLoanReset: 'Repor', pagarCredor: 'Pagar', 'CW.kpiToTx': 'Ver nos movimentos',
   dashVerSemImovel: 'Ver movimentos sem imóvel', podesFechar: 'Fechar «O que podes fazer»',
@@ -2855,6 +2856,8 @@ var ACOES_RASTO = {
   // a confirmação do email (a faixa dos 7 dias e o ecrã depois deles)
   'CW.reenviarConfirmacao': 'Reenviar', 'CW.jaConfirmei': 'Já confirmei', 'CW.sairSemConfirmar': 'Sair', 'CW.pedirAjudaSemConfirmar': 'Pedir ajuda',
   'CW.protegerNoPortao': 'Terminar as outras sessões ou mudar a palavra-passe',
+  // o «Não fui eu» do email de confirmar
+  'CW.verNaoFuiEu': 'Tentar outra vez', 'CW.apagarNaoFuiEu': 'Apagar a conta («Não fui eu»)', 'CW.fecharNaoFuiEu': 'Fui eu, manter a conta, ou Abrir o Rendorium',
   // visitas e calendário
   visitModal: 'Adicionar ou editar visita', visView: 'Abrir a visita', visLimparChip: 'Limpar o filtro',
   calNav: 'Mudar de mês', calSel: 'Escolher um dia', calMarcarVisita: 'Marcar visita', calNovoPlaneado: 'Recorrente',
@@ -2868,7 +2871,7 @@ var ACOES_RASTO = {
   // visão geral, avaliação, projeções e IRS
   kpiModal: 'Ver a evolução', kpiPorque: 'Como se calcula', repFoco: 'Abrir a avaliação do imóvel', donutDrill: 'Abrir ou voltar no gráfico',
   anaChipFocar: 'Escolher o imóvel', repAnaLimpar: 'Voltar a todos os imóveis', projAnaLimpar: 'Voltar a todos os imóveis',
-  dashPersonalizarPainel: 'Personalizar painel', 'CW.backToDash': 'Visão geral', 'CW.resetDashOrder': 'Repor ordem',
+  dashPersonalizarPainel: 'Personalizar a Visão geral', 'CW.backToDash': 'Visão geral', 'CW.resetDashOrder': 'Repor ordem',
   'CW.exitEdit': 'Concluir', limparAmbito: 'Limpar o titular',
   hdrFiltToggle: 'Filtros', fiscoPartilha: 'Partilhar', fiscoCsv: 'Exportar folha de cálculo',
   fiscoPdf: 'Exportar PDF',
@@ -2887,7 +2890,7 @@ var ACOES_RASTO = {
   tfEditarTarefa: 'Editar a tarefa', tfRemoverTarefa: 'Remover a tarefa', tfNovaSeccao: 'Nova secção',
   tfRemoverSeccao: 'Remover a secção', tfMudarNomeSeccao: 'Mudar o nome da secção',
   // notificações
-  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifTransfVer: 'Ver', notifContaVer: 'Ver o pedido da equipa para ver a conta',
+  notifModal: 'Abrir as notificações', notifLido: 'Marcar tudo como lido', notifAbrir: 'Abrir uma atualização do sino', notifVerMais: 'Ver mais atualizações do sino', notifTransfVer: 'Ver', notifContaVer: 'Ver o pedido da equipa para ver a conta',
   notifTransfAceitar: 'Aceitar', notifTransfRecusar: 'Recusar', notifTransfCancelar: 'Cancelar',
   // definições
   addCat: 'Nova categoria', delCat: 'Apagar a categoria', addSub: 'Nova subcategoria', delSub: 'Apagar a subcategoria',
@@ -2899,11 +2902,11 @@ var ACOES_RASTO = {
   temaEscolher: 'Escolher o tema', setTheme: 'Escolher o tema', exportarSoMeu: 'Guardar cópia', driveOpen: 'Repor uma cópia',
   bkPasteBox: 'Colar cópia', bkReporColado: 'Repor', undoImport: 'Desfazer a importação', swEscolherFicheiro: 'Escolher ficheiro',
   swPasteBox: 'Colar o texto do CSV', swParseColado: 'Continuar', swDo: 'Importar', swEscreverQuotas: 'Escrever as quotas', wipe: 'Apagar todos os dados',
-  aveMudarNasDefinicoes: 'Mudar os avisos por email', rstMudarNasDefinicoes: 'Mudar nas Definições',
+  aveMudarNasDefinicoes: 'Mudar os avisos por email', nveMudarNasDefinicoes: 'Mudar as novidades por email', rstMudarNasDefinicoes: 'Mudar nas Definições',
   // ajuda, apresentações, tutorial, novidades e QA
   aprResponder: 'Não mostrar mais ou voltar à apresentação', aprPassar: 'Anterior', aprSeguinte: 'Seguinte',
   aprRever: 'Rever uma apresentação', aprMarcarTodasVistas: 'Marcar todas como vistas',
-  'CW.guiaAbrir': 'Abrir o tutorial', 'CW.guiaFechar': 'Fechar o tutorial', 'CW.guiaAnterior': 'Anterior',
+  'CW.guiaAbrir': 'Abrir o «Como se faz»', 'CW.guiaFechar': 'Fechar o «Como se faz»', 'CW.guiaAnterior': 'Anterior',
   'CW.guiaSeguinte': 'Seguinte', 'CW.passosFora': 'Dispensar os primeiros passos', 'CW.novToggle': 'Abrir ou fechar uma novidade',
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
@@ -2932,11 +2935,11 @@ var ACOES_RASTO = {
   'CW.verPalavraPasse': 'Mostrar a palavra-passe', 'CW.esqueci': 'Esqueci-me da palavra-passe', fecharRepor: 'Cancelar',
   'CW.reporConfirmar': 'Guardar a palavra-passe nova', 'CW.naoSouEu': 'Não sou eu', 'CW.chegadaDepois': 'Agora não',
   'CW.logout': 'Terminar sessão', 'CW.deleteAccount': 'Apagar a conta', 'CW.doDeleteAccount': 'Apagar definitivamente',
-  'CW.savePassword': 'Guardar a palavra-passe', 'CW.editProfile': 'Editar o perfil', 'CW.removerFoto': 'Remover a foto de perfil', 'CW.copyId': 'Copiar o id',
+  'CW.savePassword': 'Guardar a palavra-passe', 'CW.editProfile': 'Editar o perfil', 'CW.removerFoto': 'Remover a foto de perfil', 'CW.copyId': 'Copiar o código de partilha',
   'CW.readDoc': 'Ler os Termos ou a Privacidade', 'CW.closeDoc': 'Voltar', 'CW.acceptLegal': 'Começar',
-  'CW.acceptTerms': 'Aceitar e continuar', 'CW.copiaNosTermos': 'Guardar uma cópia (ecrã dos termos)', 'CW.anexosNosTermos': 'Descarregar as fotos e os documentos (recusa dos termos)', 'CW.refuseTerms': 'Recusar e apagar a conta', 'CW.doRefuseTerms': 'Apagar definitivamente',
+  'CW.acceptTerms': 'Aceitar e continuar', 'CW.termosVistos': 'Fechar (aviso dos termos)', 'CW.copiaNosTermos': 'Guardar uma cópia (ecrã dos termos)', 'CW.anexosNosTermos': 'Descarregar as fotos e os documentos (recusa dos termos)', 'CW.refuseTerms': 'Recusar e apagar a conta', 'CW.doRefuseTerms': 'Apagar definitivamente',
   // partilha, proprietários, colaboradores e grupos
-  'CW.addConn': 'Ligar', 'CW.acceptConn': 'Aceitar a ligação', 'CW.delConn': 'Recusar ou cancelar a ligação',
+  'CW.addConn': 'Ligar', notifLigacaoAceitar: 'Aceitar o convite para ligar as contas', notifLigacaoRecusar: 'Recusar o convite para ligar as contas', 'CW.acceptConn': 'Aceitar o convite para ligar as contas', 'CW.delConn': 'Recusar, cancelar ou remover das contas ligadas',
   'CW.sharesModal': 'Casas partilhadas', 'CW.shareResponder': 'Responder à proposta de divisão',
   'CW.answerProposal': 'Responder à proposta de divisão', 'CW.proposeShares': 'Propor nova divisão',
   'CW.shareProporAbrir': 'Propor nova divisão', 'CW.shareProporFechar': 'Não propor',
@@ -2946,7 +2949,7 @@ var ACOES_RASTO = {
   'CW.apagarCargo': 'Apagar o cargo', 'CW.conviteModal': 'Convidar', 'CW.conviteCargo': 'Escolher o cargo do convite',
   'CW.conviteGrupo': 'Escolher o grupo do convite', 'CW.criarConvite': 'Criar ligação de convite',
   'CW.partilharLigacao': 'Partilhar…', 'CW.copiar': 'Copiar ligação', 'CW.mudarColaborador': 'Mudar cargo ou imóveis',
-  cwGerirColaboradores: 'Gerir', 'CW.removerColaborador': 'Remover', 'CW.revogarConvite': 'Revogar', 'CW.sairDeImovel': 'Deixar de colaborar',
+  'CW.quotasVer': 'Ver as novas quotas', 'CW.quotasResponder': 'Responder às novas quotas', cwGerirColaboradores: 'Gerir', 'CW.removerColaborador': 'Remover', imvPartilhar: 'Partilhar o imóvel', imvPartilharCom: 'Escolher com quem partilhar', 'CW.revogarConvite': 'Apagar o convite', 'CW.verOndeColaboro': 'Ver os imóveis', 'CW.sairDeImovel': 'Deixar de colaborar', imvFixasAbrir: 'Abrir as despesas fixas',
   'CW.aceitarConvite': 'Aceitar convite', 'CW.enviarPedido': 'Enviar pedido', 'CW.entrarNoGrupo': 'Pedir para entrar',
   'CW.grupoModal': 'Abrir o grupo', 'CW.grupoPartilhar': 'Partilhar este grupo', 'CW.grupoImoveis': 'Adicionar imóveis ao grupo',
   'CW.grupoRemoverImovel': 'Remover o imóvel do grupo', 'CW.grupoRemoverMembro': 'Remover do grupo', 'CW.grupoSair': 'Sair do grupo',

@@ -122,8 +122,8 @@ describe('o formulário do contrato: a secção Fisco', () => {
     const dobra = dobraFisco(app.ctBody());
     assert.doesNotMatch(dobra, /id="c_fnum"/);
     assert.doesNotMatch(dobra, /id="c_ffin"|id="c_fcel"|id="c_fren"|id="c_fces"/);
-    assert.match(dobra, /fica fora do resumo do Anexo F e dos prazos da AT\./);
-    assert.match(app.ctAjudaTexto('at', app.cForm), /fica fora do resumo do Anexo F e dos prazos da AT\. Podes mudar isto quando quiseres\./);
+    assert.match(dobra, /fica fora do resumo do Anexo F e dos prazos das Finanças\./);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /fica fora do resumo do Anexo F e dos prazos das Finanças\. Podes mudar isto quando quiseres\./);
     assert.doesNotMatch(dobra, /class="[^"]*\b(danger|neg|amber|warn|late)\b/, 'sem cor de perigo nem de aviso');
     assert.doesNotMatch(dobra, /ilegal|obrigat|coima|multa|risco/i, 'sem ameaça');
     assert.match(dobra, /aria-checked="true" class="on"[^>]*>Não vou declarar</);
@@ -232,8 +232,8 @@ describe('setFiscoEstado, addRenov, delRenov e collectCt', () => {
 });
 
 describe('a ficha do contrato diz o estado fiscal', () => {
-  // o cartão «Perante a AT» da ficha (o desenho de 2026-10): o título com o selo do estado
-  const cab = (h) => (/<div class="ct-sec-cab"><h3>Perante a AT<\/h3>(<span class="badge[^"]*">[^<]*<\/span>)<\/div>/.exec(h) || [])[1] || '';
+  // o cartão «Finanças» da ficha (o desenho de 2026-10): o título com o selo do estado
+  const cab = (h) => (/<div class="ct-sec-cab"><h3>Finanças<\/h3>(<span class="badge[^"]*">[^<]*<\/span>)<\/div>/.exec(h) || [])[1] || '';
 
   test('por indicar: o selo cobalto e a frase do que muda ao indicar', () => {
     monta();
@@ -269,7 +269,7 @@ describe('a ficha do contrato diz o estado fiscal', () => {
     app.db.transactions[1].recibo = true;
     assert.match(app.ctFicha('C1'), new RegExp('<b>todos emitidos em ' + ANO + '</b>'));
     app.db.settings.irs = { dispensaRecibos: true };
-    assert.match(app.ctFicha('C1'), /<span>Recibos eletrónicos<\/span><b>dispensado · Modelo 44<\/b>/);
+    assert.match(app.ctFicha('C1'), /<span>Recibos eletrónicos<\/span><b>com dispensa · Modelo 44<\/b>/);
   });
 
   test('não declarado: um selo cinzento como os outros, sem cor de aviso nem nota', () => {
@@ -284,7 +284,7 @@ describe('a ficha do contrato diz o estado fiscal', () => {
     const longo = { start: ANO + '-01-01', end: (ANO + 6) + '-12-31' };
     monta({ estado: 'declarado' }, longo);
     const h = app.ctFicha('C1');
-    assert.match(h, /taxa reduzida de 15 %/);
+    assert.match(h, /taxa reduzida de 15%/);
     assert.match(h, /quadro 4\.2 do Anexo F/);
     assert.match(h, /15 de fevereiro/);
     monta({ estado: 'declarado', finalidade: 'nh' }, longo);
@@ -308,7 +308,7 @@ describe('o formulário do movimento', () => {
     let html = app.txBody();
     assert.match(html, new RegExp('id="t_periodo" type="month" value="' + ANO + '-09"'));
     assert.match(html, /id="t_retencao"[^>]*inputmode="decimal"[^>]*value="12,5"/);
-    assert.match(html, /O montante é a renda do recibo menos o retido na fonte\. No retido entra só o IRS que o inquilino reteve e entregou à AT por ti/);
+    assert.match(html, /O montante é a renda do recibo menos o retido na fonte\. No retido entra só o IRS que o inquilino reteve e entregou às Finanças por ti/);
     assert.doesNotMatch(html, /id="t_recibo"/, 'por indicar: sem recibo');
     // e vem logo a seguir ao contrato
     assert.ok(html.indexOf('id="t_ct"') < html.indexOf('id="t_periodo"'));

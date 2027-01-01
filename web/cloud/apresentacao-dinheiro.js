@@ -425,7 +425,7 @@ function aprDRetro(alvo) {
   var m = APR_EXEMPLO.aMao[0], v = Math.abs(m.valor), datas = [-3, -2, -1].map(function (k) { return aprDNoMes(k, m.dia); });
   var falta = typeof recRetroMeses === 'function' ? recRetroMeses(datas, 'month') : 'faltam ' + datas.length + ' meses';
   return '<div class="apr-d-retro"><b>«' + esc(m.nome) + '» vem de trás</b>' +
-    '<span>Começa a ' + esc(dPT(datas[0])) + ': ' + esc(falta) + '. Registamos ' + datas.length + ' movimentos de ' + esc(aprDinheiro(v)) +
+    '<span>Começa a ' + esc(dPT(datas[0])) + ': ' + esc(falta) + '. Registar ' + datas.length + ' movimentos de ' + esc(aprDinheiro(v)) +
       ' (' + esc(aprDinheiro(v * datas.length)) + '), com a etiqueta «Estimativa»?</span>' +
     '<span class="apr-d-retro-acoes">' + aprBotao('Registar os ' + datas.length, { primario: true, pequeno: true, alvo: alvo }) + aprBotao('Agora não', { pequeno: true }) + '</span></div>';
 }
@@ -634,7 +634,7 @@ function aprDDuo(cima, baixo) {
    Devolve: o HTML da imagem. */
 function aprDMovimentosCriar() {
   var ex = APR_EXEMPLO, lote = aprDMovimentosDoMes(-1).filter(function (m) { return m.lote; })[0];
-  var tipos = [['up', 'in', 'Receita'], ['dn', 'out', 'Despesa'], ['bank', 'loan', 'Pagamento de crédito'], ['users', 'amber', 'Dívida'], ['swap', '', 'Transferência entre proprietários']];
+  var tipos = [['up', 'in', 'Receita'], ['dn', 'out', 'Despesa'], ['bank', 'loan', 'Pagamento da hipoteca'], ['users', 'amber', 'Empréstimo recebido'], ['swap', '', 'Transferência entre proprietários']];
   var modelos = servicoLigado('recurring') ? '<span class="apr-m-rot apr-m-maiusc">A partir de um modelo</span><div class="apr-m-chips apr-d-fila">' + ex.modelos.map(function (m) {
     return '<span class="apr-m-chip">' + esc(m.nome) + (m.imovel ? '<span class="apr-d-n2">· ' + esc(ex.imovel(m.imovel).nome) + '</span>' : '') + '</span>';
   }).join('') + '</div>' : '';
@@ -850,7 +850,7 @@ function aprDCreditosCapitalTexto() {
    Devolve: o HTML (de confiança). */
 function aprDCreditosNovaTexto() {
   if (!aprCComCasas('house.edit')) {
-    return 'Uma hipoteca fica na ficha de um imóvel: cria primeiro o imóvel, em <b>Casas → Imóveis</b>, e ' +
+    return 'Uma hipoteca fica na ficha de um imóvel: adiciona primeiro o imóvel, em <b>Casas → Imóveis</b>, e ' +
       (aprCLargo() ? 'o <b>Nova hipoteca</b> passa a estar no cabeçalho.' : 'a <b>Hipoteca</b> passa a estar no <b>+</b>.');
   }
   return (aprCLargo() ? '<b>Nova hipoteca</b>, no cabeçalho, pergunta primeiro o imóvel'

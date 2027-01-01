@@ -402,7 +402,7 @@ describe('o que se esconde', () => {
     const cartao = (id) => { const i = html.indexOf('data-lp="prop:' + id + '"'), j = html.indexOf('data-lp="prop:', i + 1); return html.slice(i, j < 0 ? undefined : j); };
     const t3 = cartao('P3');
     // os números do cartão são pares <span>rótulo</span><b>valor</b> (lista-imoveis.js:imvNumeros)
-    assert.doesNotMatch(t3, /<span>(Yield|Valor|Renda|Dívida)<\/span>|Arrendado|Vago/);
+    assert.doesNotMatch(t3, /<span>(Rentabilidade|Valor|Renda|Dívida)<\/span>|Arrendado|Vago/);
     assert.match(t3, /de Rui · Gestor de visitas/);
     assert.match(t3, /cw-shared/, 'a nuvem não pendura outro selo por cima');
     const t2 = cartao('P2');
@@ -638,13 +638,13 @@ describe('o que um colaborador faz — e o ecrã não desmente', () => {
   test('pagar crédito num imóvel onde colaboro pede «Editar a ficha do imóvel»', () => {
     tresCasas();
     app.db.properties[1].loans = [app.normLoan({ id: 'L1', name: 'Aquisição', outstanding: 100000, rate: 3 })];
-    const FRASE = 'Registar pagamentos de crédito precisa de poder editar a ficha do imóvel — pede ao dono.';
+    const FRASE = 'Para registar pagamentos da hipoteca, precisas de poder editar a ficha do imóvel. Pede ao dono.';
     assert.equal(app.motivoCredito('P2'), FRASE, 'contabilista: tx.add e loan.view, sem house.edit');
     assert.equal(app.motivoCredito('P1'), '', 'no meu imóvel posso');
     assert.equal(app.motivoCredito(null), '', 'sem imóvel é meu');
     assert.equal(app.motivoCredito('P3'), app.fraseSemPerm('tx.add'), 'sem tx.add é essa a falta');
     const menu = menuDe('prop:P2');
-    assert.ok(menu.includes('Registar despesa') && !menu.includes('Pagamento de crédito') && !menu.includes('Amortização'), menu.join(', '));
+    assert.ok(menu.includes('Registar despesa') && !menu.includes('Pagamento da hipoteca') && !menu.includes('Amortização'), menu.join(', '));
     assert.deepEqual(Array.from(menuDe('mort:P2:L1')), []);
     // a prestação planeada da hipoteca também abate capital: não se confirma
     const r = app.normRec({ id: 'R1', name: 'Prestação', next: '2000-01-01', tx: { kind: 'loan', propertyId: 'P2', loanId: 'L1', amount: 400 } });
@@ -671,7 +671,7 @@ describe('o que um colaborador faz — e o ecrã não desmente', () => {
     app.window.CW.cargos.P2.perms = CONTAB.concat(['house.edit']);
     assert.equal(app.motivoCredito('P2'), '');
     assert.equal(app.recusaConfirmar(r), '');
-    assert.ok(menuDe('prop:P2').includes('Pagamento de crédito'));
+    assert.ok(menuDe('prop:P2').includes('Pagamento da hipoteca'));
     assert.ok(menuDe('mort:P2:L1').includes('Amortização'));
   });
 
@@ -759,7 +759,7 @@ describe('o que um colaborador faz — e o ecrã não desmente', () => {
     assert.ok(app.window.__sel.t_prop.options.some((o) => o.label === 'T2 Rui'), 'o seletor tem o imóvel onde tenho rec.add');
     Object.assign(app.tForm, { label: 'IMI 2026', amount: 520, propertyId: 'P2' });
     app.onSave();
-    assert.equal(msg, 'Movimento recorrente atualizado.');
+    assert.equal(msg, 'Movimento recorrente guardado.');
     assert.equal(app.db.recurring[0].tx.amount, 520);
     assert.equal(app.db.recurring[0].name, 'IMI 2026');
     // um planeado novo: o seletor lista P1 e P2 (rec.add), enquanto um movimento novo só lista P1 (tx.add)

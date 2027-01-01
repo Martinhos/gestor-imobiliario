@@ -103,7 +103,7 @@ describe('D115, D114 — as rendas abaixo da do contrato com o recibo emitido', 
     const a = avisos(/abaixo da renda/);
     assert.equal(a.length, 1);
     assert.match(a[0].texto, /^Contrato C1: a renda de maio de 2026 ficou abaixo da renda \(800 € em vez de 1 000 €\), com o recibo emitido\. Foi pela renda inteira\? /);
-    assert.match(a[0].texto, /o quadro 4\.1 vai abaixo do recibo e da declaração que a empresa inquilina entrega à AT: regista a renda do recibo,/);
+    assert.match(a[0].texto, /o quadro 4\.1 vai abaixo do recibo e da declaração que a empresa inquilina entrega às Finanças: regista a renda do recibo,/);
     assert.match(a[0].texto, /Se o inquilino descontou um encargo \(condomínio ou IMI\), não o confirmes também como despesa\./);
     assert.equal(a[0].abrir, `txView('${t.id}')`);
   });
@@ -154,8 +154,8 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     const a = avisos(/quadro 6A/);
     assert.equal(a.length, 1);
     assert.match(a[0].texto, /^Contrato C1: o quadro 6A \(imóvel reabilitado\) está marcado, mas não conta em 2026 — compraste o imóvel depois de 6 de outubro de 2023/);
-    assert.match(a[0].texto, /Sem ele, as rendas vão a \d+ %, e não a 5 %\./);
-    assert.match(a[0].texto, /É a posição mais recente da AT \(informação vinculativa 28153\); confirma-a antes de entregar$/);
+    assert.match(a[0].texto, /Sem ele, as rendas vão a \d+%, e não a 5%\./);
+    assert.match(a[0].texto, /É a posição mais recente das Finanças \(informação vinculativa 28153\); confirma-a antes de entregar$/);
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "propView('v1')");
   });
@@ -178,7 +178,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(1000);
     const a = avisos(/^Quadro 6A/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /^Quadro 6A \(imóvel reabilitado\), contrato C1: os 5 % seguem a posição mais recente da AT \(informação vinculativa 28153/);
+    assert.match(a[0].texto, /^Quadro 6A \(imóvel reabilitado\), contrato C1: os 5% seguem a posição mais recente das Finanças \(informação vinculativa 28153/);
     assert.match(a[0].texto, /Confirma antes de entregar$/);
     assert.equal(a[0].nivel, 'info');
     assert.equal(avisos(/está marcado, mas não conta/).length, 0);
@@ -191,7 +191,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(500);
     const a = avisos(/quadro 6C/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /só vale num prédio rústico\. Sem ele, as rendas contam por inteiro, e não a 50 %$/);
+    assert.match(a[0].texto, /só vale num prédio rústico\. Sem ele, as rendas contam por inteiro, e não a 50%$/);
     assert.equal(a[0].abrir, "propView('v1')");
   });
 
@@ -200,7 +200,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     rendas(1000);
     const a = avisos(/quadro 6B/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /as obras dos 24 meses antes do arrendamento contam a 100 %, e não a 110 %$/);
+    assert.match(a[0].texto, /as obras dos 24 meses antes do arrendamento contam a 100%, e não a 110%$/);
     assert.doesNotMatch(a[0].texto, /informação vinculativa/);
   });
 
@@ -219,7 +219,7 @@ describe('D117, D119, D121 — os benefícios do quadro 6', () => {
     app.db.properties[0].reabilitacao = Object.assign({}, reab, { tipo: 'outro' }); // um registo de fora, por normalizar
     const a = avisosMao(r, /quadro 6A/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /falta dizer se a reabilitação foi numa área de reabilitação urbana ou no NRAU\. Sem ele, as rendas vão a 25 %, e não a 5 %$/);
+    assert.match(a[0].texto, /falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano \(NRAU\)\. Sem ele, as rendas vão a 25%, e não a 5%$/);
   });
 });
 
@@ -234,7 +234,7 @@ describe('D122 — as despesas do Splitwise com a quota já cortada', () => {
     const a = avisos(/Splitwise/);
     assert.equal(a.length, 1);
     assert.equal(a[0].texto, 'Despesa de 2026 importada do Splitwise com o valor já cortado pela tua quota: Condomínio março, 250 €. '
-      + 'A Declaração volta a aplicá-la, e deduzes menos do que pagaste. Repor põe-lhe o custo total, 500 €, pela quota de hoje no imóvel — confirma-o no Splitwise');
+      + 'No IRS a quota volta a aplicar-se, e deduzes menos do que pagaste. Repor devolve-lhe o custo total, 500 €, pela quota de hoje no imóvel — confirma-o no Splitwise');
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "fiscoAvReporSplitwise(2026,'ana')");
     assert.equal(a[0].toca, 'camada');
@@ -334,9 +334,9 @@ describe('D136, D135 — o código da freguesia', () => {
   test('fora do formato da AT (um 0302 cortado por uma versão antiga): falta; o 0302FI com letras não', () => {
     imovel({ freguesiaCodigo: '0302' }); contrato();
     rendas(1000);
-    const a = avisos(/formato da AT/);
+    const a = avisos(/não tem o formato certo/);
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Imóvel T2 Arroios: o código da freguesia, «0302», não tem o formato da AT — são 6 caracteres, 4 algarismos e 2 algarismos ou letras, como na caderneta. Corrige-o na ficha do imóvel');
+    assert.equal(a[0].texto, 'Imóvel T2 Arroios: o código da freguesia, «0302», não tem o formato certo: são 6 caracteres, 4 algarismos e 2 algarismos ou letras, como na caderneta. Corrige-o na ficha do imóvel');
     assert.equal(a[0].nivel, 'falta');
     assert.equal(a[0].abrir, "propView('v1')");
     app.db.properties[0].freguesiaCodigo = '0302FI';
@@ -394,7 +394,7 @@ describe('D120 — o direito real de habitação duradoura', () => {
     rendas(500, [1, 2, 3, 4, 5, 6]);
     const g = avisos(/acabou por acordo das partes/);
     assert.equal(g.length, 1);
-    assert.match(g[0].texto, /^Contrato C1: o direito real de habitação duradoura acabou por acordo das partes \(o motivo 01 do quadro 4\.3\)\. Os 5 % caem desde o início do contrato \(CIRS art\. 72\.º n\.º 20\)/);
+    assert.match(g[0].texto, /^Contrato C1: o direito real de habitação duradoura acabou por acordo das partes \(o motivo 01 do quadro 4\.3\)\. Os 5% caem desde o início do contrato \(CIRS art\. 72\.º n\.º 20\)/);
     assert.match(g[0].texto, /a app estima [\d ]+(,\d+)? € sem os juros \(2025: /);
     assert.equal(g[0].nivel, 'falta');
     assert.equal(avisos(/acabou antes do prazo por motivo do senhorio/).length, 0, 'não é o texto do quadro 10');

@@ -84,7 +84,7 @@ describe('o direito real de habitação duradoura (D120)', () => {
     /* KAN-161: a explicação no «?» da finalidade, que só existe no DHD */
     assert.match(h, /<button type="button" class="ct-ajuda" id="c_aj_fin"[^>]*aria-label="Explicar: Finalidade"[^>]*>/);
     assert.doesNotMatch(h, /id="c_aj_fin"[^>]* hidden/);
-    assert.equal(app.ctAjudaTexto('fin', app.cForm), 'O direito real de habitação duradoura (DL 1/2020) vai ao quadro 4.3 do Anexo F, e não ao 4.1: a prestação mensal paga 5 %. A data da escritura é o início do contrato, e o valor da caução é a caução do contrato.');
+    assert.equal(app.ctAjudaTexto('fin', app.cForm), 'O direito real de habitação duradoura (DL 1/2020) vai ao quadro 4.3 do Anexo F, e não ao 4.1: a prestação mensal paga 5%. A data da escritura é o início do contrato, e o valor da caução é a caução do contrato.');
     domCom(app, { c_rent: '600', c_ffin: 'dhd' });
     app.collectCt();
     assert.equal(app.cForm.fisco.finalidade, 'dhd');
@@ -148,9 +148,9 @@ describe('o direito real de habitação duradoura (D120)', () => {
     assert.equal(ms[0].regulariza, true);
     app.endContract('C1');
     const folha = ecra.abertas.pop();
-    assert.match(folha.b, /O quadro 4\.3 do Anexo F e a comunicação da cessação à AT pedem-no\./);
+    assert.match(folha.b, /O quadro 4\.3 do Anexo F e a comunicação da cessação às Finanças pedem-no\./);
     assert.match(folha.b, /Morte do morador/);
-    assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do DHD tira a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
+    assert.match(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '01'), /^Por acordo das partes, a cessação do direito real de habitação duradoura \(DHD\) faz perder a taxa reduzida desde o início \(CIRS art\. 72\.º n\.º 20\)/);
     assert.equal(app.ctCessacaoAviso(app.contract('C1'), '2026-10-31', '02'), 'Vai ao quadro 4.3 do Anexo F dos rendimentos de 2026, com a data e o motivo.');
     assert.deepEqual(copia(app.ctCessacaoErro(app.contract('C1'), '2026-10-31', '', true)), { id: 'c_cesMot', msg: 'Escolhe o motivo: o quadro 4.3 do Anexo F pede-o.' });
     assert.equal(app.ctTerminar('C1', '2026-10-31', '03'), '');
@@ -166,7 +166,7 @@ describe('o direito real de habitação duradoura (D120)', () => {
     const m = doTipo('2026-11-17', 'modelo2');
     assert.equal(m.length, 1);
     assert.match(m[0].sub, /É esse registo que dá o n\.º do contrato que o quadro 4\.3 do Anexo F pede\./);
-    assert.doesNotMatch(m[0].sub, /10 % de uma renda/);
+    assert.doesNotMatch(m[0].sub, /10 ?% de uma renda/);
   });
 });
 
@@ -174,10 +174,10 @@ describe('o prédio rústico arrendado a uma entidade de gestão florestal (D119
   test('num rústico, o interruptor da EGF/UGF com o quadro 6C; num urbano, não', () => {
     monta(app, { start: '2019-03-01', end: '2031-02-28', fisco: { finalidade: 'nh', celebracao: '2019-02-20' } }, { tipoPredio: 'R' });
     const h = form(app);
-    assert.match(h, /<b>Arrendado a entidade de gestão florestal reconhecida \(EGF\/UGF\)<\/b><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_fegf" data-change="liveNet\(\)">/);
+    assert.match(h, /<b>Arrendado a uma entidade ou unidade de gestão florestal reconhecida<\/b><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_fegf" data-change="liveNet\(\)">/);
     assert.match(h, /id="c_aj_egf"[^>]*aria-label="Explicar: Entidade de gestão florestal"/);
     assert.match(h, /<div class="hint ct-colado ct-caso" id="c_fegfCaso" hidden><\/div>/, 'desligada: nenhuma frase do caso');
-    assert.equal(app.ctAjudaTexto('egf', app.cForm), 'Prédio rústico florestal arrendado até 31 de dezembro de 2020 a uma entidade ou unidade de gestão florestal reconhecida: as rendas contam 50 %, durante 12 anos a contar do ano do contrato. Declara-se no quadro 6C do Anexo F, que aponta para a linha do contrato no quadro 4.1.');
+    assert.equal(app.ctAjudaTexto('egf', app.cForm), 'Prédio rústico florestal arrendado até 31 de dezembro de 2020 a uma entidade ou unidade de gestão florestal reconhecida: as rendas contam 50%, durante 12 anos a contar do ano do contrato. Declara-se no quadro 6C do Anexo F, que aponta para a linha do contrato no quadro 4.1.');
     domCom(app, { c_rent: '300', c_fegf: true });
     app.collectCt();
     assert.equal(app.cForm.fisco.egf, true);
@@ -193,10 +193,10 @@ describe('o prédio rústico arrendado a uma entidade de gestão florestal (D119
     // por baixo do interruptor fica só porque não conta (KAN-161)
     assert.match(h, /<div class="hint ct-colado ct-caso" id="c_fegfCaso">Atenção: em 2026 não conta — só vale para os arrendamentos celebrados até 31 de dezembro de 2020\.<\/div>/);
     const t = texto(app.ctAtDaFicha(c));
-    assert.match(t, /Gestão florestal arrendado a uma EGF ou UGF/);
+    assert.match(t, /Gestão florestal arrendado a uma entidade ou unidade de gestão florestal/);
     assert.match(t, /o quadro 6C não conta em 2026: só vale para os arrendamentos celebrados até 31 de dezembro de 2020\./);
     const c2 = monta(app, { start: '2019-03-01', end: '2031-02-28', fisco: { finalidade: 'nh', celebracao: '2019-02-20', egf: true } }, { tipoPredio: 'R' });
-    assert.match(texto(app.ctAtDaFicha(c2)), /as rendas contam 50 %, e o quadro 6C do Anexo F aponta para a linha do contrato\./);
+    assert.match(texto(app.ctAtDaFicha(c2)), /as rendas contam 50%, e o quadro 6C do Anexo F aponta para a linha do contrato\./);
   });
 });
 
@@ -245,7 +245,7 @@ describe('o imóvel fora de Portugal (D133)', () => {
     monta(app, { start: '2024-01-01', end: '2033-12-31', rent: 1500 }, paris);
     const h = form(app);
     assert.match(h, /id="c_aj_at"[^>]*aria-label="Explicar: Vais declarar estas rendas no IRS\?"/);
-    assert.match(app.ctAjudaTexto('at', app.cForm), /Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações à AT\. Declaram-se no Anexo J/);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações às Finanças\. Declaram-se no Anexo J/);
     assert.match(h, /id="c_aj_ie"/);
     assert.match(app.ctAjudaTexto('ie', app.cForm), /crédito de imposto \(CIRS art\. 81\.º\)/);
     assert.match(h, /<div class="hint">Em branco: nada pago lá\.<\/div>/, 'o valor por omissão fica à vista');

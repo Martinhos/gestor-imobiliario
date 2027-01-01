@@ -5,7 +5,8 @@
    no-reply@rendorium.com   o que a máquina diz sozinha (reset de password,
                             avisos) — com Reply-To para o support, porque
                             as pessoas respondem na mesma e alguém tem de ler
-   support@rendorium.com    respostas a pedidos de ajuda
+   support@rendorium.com    os pedidos de ajuda, e qualquer email que peça
+                            para responder: quem vê «no-reply» não responde
    general@rendorium.com    o resto (contacto, anúncios)
 
    Sem RESEND_API_KEY definido, tudo isto é um no-op que diz que não enviou
@@ -62,10 +63,8 @@ const COR_ESCURO = {
 };
 const LETRA = "'Geist',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const LETRA_TITULO = "'Bricolage Grotesque'," + LETRA;
-// O aviso do fim por omissão: quem tem conta e não pediu nada.
-const RODAPE_CONTA = 'Recebeste este email porque tens uma conta no Rendorium. Se não foste tu, ignora — nada acontece sem o teu clique.';
-// O aviso do fim dos emails de pedidos: o no-reply e o support respondem ambos para o suporte.
-const RODAPE_PEDIDO = 'Se responderes a este email, a resposta também chega ao suporte.';
+// O aviso do fim dos emails de pedidos, que saem todos do support@.
+const RODAPE_PEDIDO = 'Se responderes a este email, a resposta chega ao suporte.';
 // Quanto da resposta da equipa vai no email (o resto lê-se na app).
 const RESPOSTA_MAX = 1500;
 
@@ -91,6 +90,7 @@ const ESTILO = '<style>' +
   '.rd-rodape{color:' + COR_ESCURO.terciario + '!important;border-color:' + COR_ESCURO.contorno + '!important}' +
   '.rd-rodape a,.rd-lig{color:' + COR_ESCURO.cobalto + '!important}' +
   '.rd-caixa{border-color:' + COR_ESCURO.contorno + '!important}' +
+  '.rd-botao-sec{border-color:' + COR_ESCURO.terciario + '!important}' +
   '.rd-cit{background:' + COR_ESCURO.suave + '!important;color:' + COR_ESCURO.suaveTinta + '!important}' +
   '.rd-botao{background:' + COR_ESCURO.cobalto + '!important}' +
   '.rd-botao a{color:' + COR_ESCURO.sobreCobalto + '!important}}' +
@@ -171,6 +171,19 @@ function botao(href, rotulo) {
     escaparHtml(rotulo) + '</a></td></tr></table>';
 }
 
+/* O botão secundário: só o contorno e a letra na cor da tinta, com a altura do
+   outro (13 + 20 + 13, mais o contorno), para não se confundir com o que se
+   pede. Hoje é o «Não fui eu» do email de confirmar.
+   Recebe: href — o endereço (é escapado aqui); rotulo — o texto do botão.
+   Devolve: a tabela do botão. */
+function botaoSecundario(href, rotulo) {
+  return '<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;border-spacing:0">' +
+    '<tr><td class="rd-botao-sec" style="border:1px solid ' + COR.terciario + ';border-radius:12px;mso-padding-alt:13px 21px">' +
+    '<a class="rd-tinta" href="' + escaparHtml(href) + '" target="_blank" style="display:inline-block;padding:13px 21px;border-radius:12px;font-family:' + LETRA +
+    ';font-size:15px;line-height:20px;font-weight:600;color:' + COR.tinta + ';text-decoration:none">' +
+    escaparHtml(rotulo) + '</a></td></tr></table>';
+}
+
 /* A marca: o quadrado cobalto de 28 px, raio 8, com dois arcos brancos em
    cantos opostos. Na app é um radial-gradient; aqui é uma tabela 2×2 de
    células de 14 px, e cada arco é um quarto de círculo feito de contorno (3
@@ -197,8 +210,9 @@ function marca() {
    rodapé pequeno. A versão em texto escreve-a quem chama (textoDoEmail).
    Recebe: opcoes — { assunto: o assunto do email (vai para o <title>);
    titulo: o título dentro do cartão; blocos: array de HTML (parágrafos,
-   citação, caixa, botão; os falsos saltam-se); rodape (opcional): o texto
-   pequeno do fim, por omissão o aviso de quem tem conta; rodapeHtml
+   citação, caixa, botão; os falsos saltam-se); rodape: o texto
+   pequeno do fim, que cada email escreve à sua medida: o que fazer se não foi
+   a pessoa, ou porque o recebeu; rodapeHtml
    (opcional): o mesmo rodapé já em HTML (escapado por quem chama), para
    quando leva uma ligação — ganha ao rodape }.
    Devolve: o HTML completo do email, como texto. */
@@ -228,7 +242,7 @@ export function molde({ assunto, titulo, blocos, rodape, rodapeHtml }) {
     ';font-size:22px;line-height:1.25;font-weight:700;letter-spacing:-0.015em;color:' + COR.tinta + '">' + escaparHtml(titulo) + '</h1></td></tr>' +
     linhas + '</table></td></tr>' +
     '<tr><td class="rd-rodape" style="padding:16px 28px 22px;border-top:1px solid ' + COR.contorno + ';font-family:' + LETRA +
-    ';font-size:12.5px;line-height:1.5;color:' + COR.terciario + '">' + (rodapeHtml || escaparHtml(rodape || RODAPE_CONTA)) + '</td></tr>' +
+    ';font-size:12.5px;line-height:1.5;color:' + COR.terciario + '">' + (rodapeHtml || escaparHtml(rodape)) + '</td></tr>' +
     '</table>' +
     '<!--[if mso]></td></tr></table><![endif]-->' +
     '</td></tr></table></body></html>';
@@ -255,10 +269,11 @@ export function dominioDaCasa(email) {
    em HTML; texto (opcional) — o corpo em texto simples; remetente (opcional)
    — chave de REMETENTES ('maquina' por omissão); chave (opcional) — a
    Idempotency-Key: durante 24 horas, o Resend não manda outra vez o que já
-   aceitou com ela.
+   aceitou com ela; cabecalhos (opcional) — outros cabeçalhos do email, como o
+   List-Unsubscribe das novidades.
    Devolve: promessa de { enviado, motivo } — o motivo só vem quando não foi —,
    com incerto: true quando ficou sem resposta (o email pode ter saído). */
-export async function enviarEmail(env, { para, assunto, html, texto, remetente, chave }) {
+export async function enviarEmail(env, { para, assunto, html, texto, remetente, chave, cabecalhos }) {
   if (!env.RESEND_API_KEY) return { enviado: false, motivo: 'sem RESEND_API_KEY' };
   /* O correio de uma conta de teste não vai para o endereço dela (não
      existe, só daria bounces): vai para o email do DEV que a criou — o que
@@ -299,6 +314,7 @@ export async function enviarEmail(env, { para, assunto, html, texto, remetente, 
         subject: prefixo + String(assunto).slice(0, 200),
         html: html || undefined,
         text: texto || undefined,
+        headers: cabecalhos || undefined,
       }),
       signal: corta ? corta.signal : undefined,
     });
@@ -340,7 +356,7 @@ export function cartaPedidoRecebido(env, id, assunto) {
   const app = enderecoDaApp(env);
   const titulo = 'Recebemos o teu pedido';
   const registado = 'Ficou registado com o número ' + num + '. Vamos responder-te por email.';
-  const naApp = 'Podes acompanhar na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
+  const naApp = 'Podes acompanhar na app, em Definições → Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
   return {
     assunto: titulo + ' ' + num,
     texto: textoDoEmail([titulo, pedido && '«' + pedido + '»', registado, naApp, 'Abrir a app: ' + app, RODAPE_PEDIDO]),
@@ -359,13 +375,13 @@ export function cartaPedidoRecebido(env, id, assunto) {
 }
 
 // A confirmação automática de que um pedido de ajuda ficou registado (a
-// cartaPedidoRecebido), enviada do no-reply. Devolve o resultado do enviarEmail.
+// cartaPedidoRecebido), enviada do support@ porque pede para responder. Devolve o resultado do enviarEmail.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; id — o id do
 // pedido (dá o número); assunto — o assunto que a pessoa escreveu.
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailPedidoRecebido(env, para, id, assunto) {
   const c = cartaPedidoRecebido(env, id, assunto);
-  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
 /* O email de repor a palavra-passe: entrega a `ligacao` já pronta, no botão e
@@ -376,11 +392,11 @@ export async function emailPedidoRecebido(env, para, id, assunto) {
 export function cartaReporPassword(ligacao) {
   const titulo = 'Repor a tua palavra-passe';
   const pedido = 'Alguém pediu para repor a palavra-passe desta conta. A ligação vale 1 hora e serve uma vez.';
-  const ignora = 'Se não pediste isto, ignora.';
+  const ignora = 'Se não pediste isto, ignora este email: a palavra-passe fica como está.';
   const url = String(ligacao || '');
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, pedido, 'Definir palavra-passe nova:\n' + url, ignora, RODAPE_CONTA]),
+    texto: textoDoEmail([titulo, pedido, 'Definir palavra-passe nova:\n' + url, ignora]),
     html: molde({
       assunto: titulo,
       titulo,
@@ -389,9 +405,8 @@ export function cartaReporPassword(ligacao) {
         botao(url, 'Definir palavra-passe nova'),
         paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
-        paragrafo(escaparHtml(ignora)),
       ],
-      rodape: RODAPE_CONTA,
+      rodape: ignora,
     }),
   };
 }
@@ -428,8 +443,8 @@ export function cartaRecuperarEquipa(ligacao) {
         botao(url, 'Criar a chave de acesso nova'),
         paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
-        paragrafo(escaparHtml(ignora)),
       ],
+      rodape: ignora,
     }),
   };
 }
@@ -445,12 +460,17 @@ export async function emailRecuperarEquipa(env, para, ligacao) {
 
 /* O email «Confirma o teu email», no molde do repor: o botão com a ligação,
    a ligação por extenso por baixo para quem a tiver de copiar, a validade
-   (7 dias, a mesma janela em que a conta funciona sem confirmar) e o rodapé
-   da conta. O «vale 7 dias e serve uma vez» é garantido por quem a criou
+   (7 dias, a mesma janela em que a conta funciona sem confirmar) e, à parte, o
+   «Não fui eu» para quem não criou a conta (KAN-394): um segundo botão, com a
+   mesma chave da ligação de confirmar, que abre a página onde a conta se apaga
+   (web/cloud/entrada.js:pintarNaoFuiEu). Abrir essa página não apaga nada. O
+   «vale 7 dias e serve uma vez» é garantido por quem a criou
    (rotas/auth.js:pedirConfirmacao) — aqui só se escreve o envelope.
    Quando o email da conta foi mudado pela equipa (a ação «Mudar email» do
-   back office, equipa-api.js), a carta diz isso e não «criaste uma conta»;
-   e, como a conta já passou dos 7 dias, a app pede a confirmação logo.
+   back office, equipa-api.js), a carta diz isso e não «criaste uma conta», e
+   não leva o «Não fui eu»: a conta é de outra pessoa, com os dados dela, e
+   quem recebeu o email por engano responde. Como a conta já passou dos 7
+   dias, a app pede a confirmação logo.
    Recebe: ligacao — o URL de confirmação, completo (…/?confirmar=<token>);
    mudou (opcional) — true quando o email acabou de mudar.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
@@ -464,10 +484,16 @@ export function cartaConfirmarEmail(ligacao, mudou) {
   const validade = mudou
     ? 'A ligação vale 7 dias e serve uma vez. Até confirmares, a app pede-te para o fazer antes de continuar.'
     : 'A ligação vale 7 dias e serve uma vez. Passados os 7 dias, a app pede-te para confirmar antes de continuar.';
+  const naoFoste = mudou
+    ? 'Se não pediste esta mudança, responde a este email. A equipa revê a mudança e fala contigo.'
+    : 'Se não foste tu a criar esta conta, toca em «Não fui eu». Abre-se uma página onde podes apagá-la logo.';
   const url = String(ligacao || '');
+  const urlNao = mudou ? '' : url.replace('?confirmar=', '?nao-fui-eu=');
+  const ajuda = mudou ? '' : 'Se os botões não abrirem, responde a este email e a equipa ajuda-te.';
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, pedido, 'Confirmar o email:\n' + url, validade, RODAPE_CONTA]),
+    texto: textoDoEmail([titulo, pedido, 'Confirmar o email:\n' + url, validade, naoFoste, urlNao && 'Não fui eu:\n' + urlNao,
+      ajuda && 'Se as ligações não abrirem, responde a este email e a equipa ajuda-te.']),
     html: molde({
       assunto: titulo,
       titulo,
@@ -477,13 +503,16 @@ export function cartaConfirmarEmail(ligacao, mudou) {
         paragrafo('Se o botão não abrir, copia esta ligação:<br><span class="rd-tinta" style="color:' + COR.tinta +
           ';word-break:break-all">' + escaparHtml(url) + '</span>', 'sub'),
         paragrafo(escaparHtml(validade)),
+        urlNao && paragrafo(escaparHtml(naoFoste)),
+        urlNao && botaoSecundario(urlNao, 'Não fui eu'),
       ],
-      rodape: RODAPE_CONTA,
+      rodape: ajuda || naoFoste,
     }),
   };
 }
 
-// O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do no-reply.
+// O email «Confirma o teu email» (a cartaConfirmarEmail), enviado do support@: pede
+// para responder a quem não consegue abrir os botões, ou recebeu a mudança por engano.
 // Uma conta de teste recebe-o no email do dev que a criou (enviarEmail).
 // Recebe: env — o ambiente do worker; para — o email da conta; ligacao — o
 // URL de confirmação, completo; mudou (opcional) — true quando o email
@@ -491,14 +520,14 @@ export function cartaConfirmarEmail(ligacao, mudou) {
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailConfirmarEmail(env, para, ligacao, mudou) {
   const c = cartaConfirmarEmail(ligacao, mudou);
-  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
 /* O aviso ao endereço ANTIGO quando a equipa muda o email de uma conta (a
    ação «Mudar email» do back office, KAN-457): diz para onde passou, e que,
    se não foi a pessoa a pedir, responde a este email. É a única coisa que o
    dono verdadeiro recebe se alguém enganar o suporte, por isso não diz
-   «ignora»: diz o que fazer. Sai do no-reply, que responde para o suporte.
+   «ignora»: diz o que fazer. Sai do support@, porque pede para responder.
    Recebe: novo — o email novo da conta.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
 export function cartaEmailMudou(novo) {
@@ -525,39 +554,48 @@ export function cartaEmailMudou(novo) {
 }
 
 // O aviso de que o email da conta mudou (a cartaEmailMudou), enviado do
-// no-reply para o endereço antigo; a resposta chega ao suporte.
+// support@ para o endereço antigo; a resposta chega ao suporte.
 // Recebe: env — o ambiente do worker; para — o email ANTIGO da conta; novo — o email novo.
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
 export async function emailEmailMudou(env, para, novo) {
   const c = cartaEmailMudou(novo);
-  return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto });
+  return enviarEmail(env, { para, remetente: 'suporte', assunto: c.assunto, html: c.html, texto: c.texto });
 }
 
-/* O aviso de que os Termos e a Política mudaram (KAN-364), a quem ainda não
-   aceitou a versão nova (lib/avisos-termos.js). O que mudou é a lista que a
-   app mostra no ecrã que pede a aceitação (web/legal.js: MUDA), e a data é a
-   da versão: o email não tem texto legal próprio. É um aviso do serviço, e
+/* O aviso de que os Termos e a Política mudaram (KAN-364, lib/avisos-termos.js).
+   O que mudou é a lista que a app mostra no ecrã que o diz, com as linhas de
+   todas as versões depois da que vale para a pessoa (web/legal.js: mudaDesde),
+   e a data é a da versão nova: o email não tem texto legal próprio. A quem já
+   aceitou a regra do uso (KAN-582) diz o dia em que a nova passa a valer; aos
+   outros, que a app lhes vai pedir que a aceitem. É um aviso do serviço, e
    por isso não traz como o desligar.
-   Recebe: env — o ambiente do worker (dá o endereço da app).
+   Recebe: env — o ambiente do worker (dá o endereço da app); aceite
+   (opcional) — a versão que vale para a pessoa; sem ela vão as linhas todas;
+   vale (opcional) — o dia em que a nova passa a valer para ela (AAAA-MM-DD);
+   vazio quando tem de a aceitar com um toque.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
-export function cartaTermos(env) {
+export function cartaTermos(env, aceite, vale) {
   const L = globalThis.LEGAL;
-  const titulo = 'Os Termos do Rendorium mudaram';
-  const data = L.version.split('-').reverse().join('/');
-  const intro = 'Há uma nova versão dos Termos e da Política de Privacidade, de ' + data +
-    '. Da próxima vez que abrires a app, pedimos-te que a aceites para continuares.';
+  const muda = L.mudaDesde(aceite);
+  const dia = (iso) => iso.split('-').reverse().join('/');
+  const titulo = vale ? 'Os Termos do Rendorium mudam a ' + dia(vale) : 'Os Termos do Rendorium mudaram';
+  const intro = 'Há uma nova versão dos Termos e da Política de Privacidade, de ' + dia(L.version) + '. ' + (vale
+    ? 'Se continuares a usar a app a partir de ' + dia(vale) + ', passa a valer para ti. Até lá, vale a versão anterior.'
+    : 'Da próxima vez que abrires a app, pedimos-te que a aceites para continuares.');
   const mudou = 'O que muda';
   const app = enderecoDaApp(env);
   const termos = 'https://' + DOMINIO + '/termos';
   const politica = 'https://' + DOMINIO + '/privacidade';
-  const naoAceitas = 'Se não aceitares, podes guardar uma cópia dos teus dados no ecrã que pede a aceitação e apagar a conta.';
-  const rodape = 'Recebeste este email porque tens uma conta no Rendorium e ainda não aceitaste a nova versão. ' +
+  const naoAceitas = vale
+    ? 'Se não concordares, guarda uma cópia dos teus dados em Definições → Importar e cópias e apaga a conta em Definições → Segurança. Não tem custos.'
+    : 'Se não aceitares, podes guardar uma cópia dos teus dados no ecrã que pede a aceitação e apagar a conta.';
+  const rodape = 'Recebeste este email porque tens uma conta no Rendorium' + (vale ? '. ' : ' e ainda não aceitaste a nova versão. ') +
     'É um aviso sobre o serviço, e não publicidade.';
   const lig = (href, rotulo) => '<a class="rd-lig" href="' + escaparHtml(href) + '" target="_blank" style="color:' + COR.cobalto +
     ';text-decoration:underline">' + escaparHtml(rotulo) + '</a>';
   return {
     assunto: titulo,
-    texto: textoDoEmail([titulo, intro, mudou + '\n' + L.muda.map((m) => '- ' + m).join('\n'), 'Abrir a app: ' + app,
+    texto: textoDoEmail([titulo, intro, mudou + '\n' + muda.map((m) => '- ' + m).join('\n'), 'Abrir a app: ' + app,
       'Os textos completos:\nTermos e Condições: ' + termos + '\nPolítica de Privacidade: ' + politica, naoAceitas, rodape]),
     html: molde({
       assunto: titulo,
@@ -567,7 +605,7 @@ export function cartaTermos(env) {
         '<h2 class="rd-tinta" style="margin:0 0 8px;font-family:' + LETRA_TITULO + ';font-size:16px;line-height:1.3;font-weight:700;color:' +
           COR.tinta + '">' + mudou + '</h2>' +
           '<ul class="rd-tinta" style="margin:0;padding:0 0 0 20px;font-family:' + LETRA + ';font-size:15px;line-height:1.5;color:' + COR.tinta + '">' +
-          L.muda.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>',
+          muda.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>',
         botao(app, 'Abrir a app'),
         paragrafo('Lê os textos completos: ' + lig(termos, 'Termos e Condições') + ' e ' + lig(politica, 'Política de Privacidade') + '.'),
         paragrafo(escaparHtml(naoAceitas)),
@@ -579,11 +617,93 @@ export function cartaTermos(env) {
 
 // O aviso da versão nova dos Termos (a cartaTermos), enviado do no-reply.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; chave — a
-// Idempotency-Key deste envio.
+// Idempotency-Key deste envio; aceite e vale — os da cartaTermos.
 // Devolve: promessa de { enviado, motivo, incerto } — o que o enviarEmail disser.
-export async function emailTermos(env, para, chave) {
-  const c = cartaTermos(env);
+export async function emailTermos(env, para, chave, aceite, vale) {
+  const c = cartaTermos(env, aceite, vale);
   return enviarEmail(env, { para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto, chave });
+}
+
+// Quantos pontos de novidades um email leva por extenso; o resto vai só pelo
+// título, para o email se ler de uma vez.
+const MAX_PONTOS_DE_NOVIDADES = 12;
+
+/* As novidades que vão por extenso e as que vão só pelo título: das mais
+   recentes para trás, versões inteiras até MAX_PONTOS_DE_NOVIDADES. A mais
+   recente vai sempre por extenso, mesmo que passe.
+   Recebe: novas — as entradas, da mais recente para trás (avisos-novidades.js:
+   novidadesDesde).
+   Devolve: { inteiras, titulos } — duas listas de entradas. */
+function partirNovidades(novas) {
+  let pontos = 0, n = 0;
+  for (const a of novas) {
+    pontos += a.seccoes.reduce((s, x) => s + x.itens.length, 0);
+    if (n && pontos > MAX_PONTOS_DE_NOVIDADES) break;
+    n++;
+  }
+  return { inteiras: novas.slice(0, n), titulos: novas.slice(n) };
+}
+
+/* O email das novidades de uma versão (KAN-581): o que mudou na app desde o
+   último, com o texto das Definições → Novidades (web/avisos.js), o botão para
+   abrir a app e, à vista e não só no rodapé, porque se recebe, quem o envia e
+   como deixar de o receber. Só leva novidades: nada de preços, convites nem
+   parceiros. O texto novo dos Termos tem o email dele (cartaTermos).
+   Recebe: env — o ambiente do worker (dá o endereço da app); novas — as
+   entradas, da mais recente para trás; chave — a chave da ligação de saída
+   (users.novidades_chave).
+   Devolve: { assunto, html, texto, sair } — sair é o endereço de saída. */
+export function cartaNovidades(env, novas, chave) {
+  const { inteiras, titulos } = partirNovidades(novas);
+  const titulo = 'O que há de novo no Rendorium';
+  const app = enderecoDaApp(env);
+  const sair = app + '/sem-novidades?c=' + chave;
+  const intro = 'A app tem uma versão nova. Isto é o que mudou:';
+  const outras = 'Mais novidades';
+  const resto = 'Lê-as por extenso na app, em Definições → Novidades.';
+  const porque = 'Recebes este email porque tens uma conta no Rendorium. Quem envia é ' + globalThis.LEGAL.operador + ', ' + globalThis.LEGAL.email + '.';
+  const naoQueres = 'Não queres receber as novidades?';
+  const deixar = 'Deixar de receber';
+  const semCusto = 'Não precisas de iniciar sessão. Os avisos sobre a tua conta continuam a chegar.';
+  const seccoes = inteiras.flatMap((a) => a.seccoes);
+  const h2 = (t) => '<h2 class="rd-tinta" style="margin:0 0 8px;font-family:' + LETRA_TITULO + ';font-size:16px;line-height:1.3;font-weight:700;color:' +
+    COR.tinta + '">' + escaparHtml(t) + '</h2>';
+  const lista = (itens) => '<ul class="rd-tinta" style="margin:0;padding:0 0 0 20px;font-family:' + LETRA + ';font-size:15px;line-height:1.5;color:' + COR.tinta + '">' +
+    itens.map((m) => '<li style="margin:0 0 8px">' + escaparHtml(m) + '</li>').join('') + '</ul>';
+  return {
+    assunto: titulo + ': ' + novas[0].titulo.charAt(0).toLowerCase() + novas[0].titulo.slice(1),
+    sair,
+    texto: textoDoEmail([titulo, intro, ...seccoes.map((s) => s.titulo + '\n' + s.itens.map((i) => '- ' + i).join('\n')),
+      titulos.length && outras + '\n' + titulos.map((a) => '- ' + a.titulo).join('\n') + '\n' + resto,
+      'Abrir a app: ' + app, porque, naoQueres + ' ' + deixar + ': ' + sair + '\n' + semCusto]),
+    html: molde({
+      assunto: titulo,
+      titulo,
+      blocos: [
+        paragrafo(escaparHtml(intro)),
+        ...seccoes.map((s) => h2(s.titulo) + lista(s.itens)),
+        titulos.length && h2(outras) + lista(titulos.map((a) => a.titulo)) + paragrafo(escaparHtml(resto)),
+        botao(app, 'Abrir a app'),
+        paragrafo(escaparHtml(naoQueres) + ' <a class="rd-lig" href="' + escaparHtml(sair) + '" target="_blank" style="color:' + COR.cobalto +
+          ';font-weight:600;text-decoration:underline">' + deixar + '</a>. ' + escaparHtml(semCusto)),
+      ],
+      rodape: porque,
+    }),
+  };
+}
+
+// O email das novidades (a cartaNovidades), enviado do no-reply. Os dois
+// cabeçalhos põem o «Anular subscrição» do Gmail e de outros ao lado do
+// remetente, e um toque lá faz o POST à página de saída (RFC 8058).
+// Recebe: env — o ambiente do worker; para — o email da pessoa; chaveDoEnvio —
+// a Idempotency-Key; novas — as entradas; chave — a chave de saída da conta.
+// Devolve: promessa de { enviado, motivo, incerto } — o que o enviarEmail disser.
+export async function emailNovidades(env, para, chaveDoEnvio, novas, chave) {
+  const c = cartaNovidades(env, novas, chave);
+  return enviarEmail(env, {
+    para, remetente: 'maquina', assunto: c.assunto, html: c.html, texto: c.texto, chave: chaveDoEnvio,
+    cabecalhos: { 'List-Unsubscribe': '<' + c.sair + '>', 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
+  });
 }
 
 /* A resposta da equipa a um pedido: o número e o assunto por cima, a
@@ -603,8 +723,8 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
   const corpo = inteira.length > RESPOSTA_MAX ? inteira.slice(0, RESPOSTA_MAX).trimEnd() + '…' : inteira;
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const titulo = 'Respondemos ao teu pedido';
-  const naApp = 'Podes ver o histórico na app, em Definições › Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
-  const oAssunto = titulo + (num ? ' ' + num + ' ' : ': ') + String(assunto || '').slice(0, 120);
+  const naApp = 'Podes ver o histórico na app, em Definições → Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
+  const oAssunto = titulo + (num ? ' ' + [num, pedido.slice(0, 120)].filter(Boolean).join(' · ') : pedido && ': ' + pedido.slice(0, 120));
   return {
     assunto: oAssunto,
     texto: textoDoEmail([titulo, referencia, corpo, naApp, 'Ver na app: ' + app, RODAPE_PEDIDO]),
@@ -655,7 +775,7 @@ export function cartaPedidoVerConta(env, id, assunto, motivo) {
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const oQue = 'Para resolver este pedido, a equipa do Rendorium pede para ver a tua conta, só para ler: não pode mudar nem apagar nada, nem ver a tua palavra-passe.';
   const prazo = 'Se autorizares, vale enquanto o pedido estiver aberto, até 7 dias, e podes remover a autorização quando quiseres. Nada acontece sem a tua resposta.';
-  const onde = 'Autorizas ou recusas no próprio pedido, na app, em Definições › Ajuda e sugestões.';
+  const onde = 'Autorizas ou recusas no próprio pedido, na app, em Definições → Ajuda e sugestões.';
   // um email «a equipa pede para ver a tua conta» é um molde que se imita
   const nunca = 'Nunca te pedimos a palavra-passe nem códigos por email.';
   const oAssunto = titulo + ' ' + num;
@@ -740,17 +860,36 @@ function porCasa(lista) {
   return grupos;
 }
 
-/* Uma linha de atraso em texto: a descrição, a data e o montante com o sentido.
-   Recebe: a — o atraso ({ descricao, data, montante, fluxo }).
+/* As datas por confirmar de um atraso, uma por período (três rendas do mesmo
+   contrato são três).
+   Recebe: a — o atraso ({ data, datas? }).
+   Devolve: array de 'AAAA-MM-DD', com pelo menos uma. */
+function datasDoAviso(a) {
+  return a.datas && a.datas.length ? a.datas : [a.data];
+}
+
+/* As datas de um atraso escritas: até três por extenso, e daí em diante a
+   primeira e quantas faltam.
+   Recebe: a — o atraso.
+   Devolve: «01/10/2026», «01/10/2026, 01/11/2026 e 01/12/2026» ou «01/10/2026 e mais 4 datas». */
+function datasEscritas(a) {
+  const ds = datasDoAviso(a).map(dataDoAviso);
+  if (ds.length > 3) return ds[0] + ' e mais ' + (ds.length - 1) + ' datas';
+  return ds.length > 1 ? ds.slice(0, -1).join(', ') + ' e ' + ds[ds.length - 1] : ds[0];
+}
+
+/* Uma linha de atraso em texto: a descrição, as datas e o montante com o
+   sentido. Com várias datas, o montante é o total, e diz-se quanto é cada uma.
+   Recebe: a — o atraso ({ descricao, data, datas?, montante, fluxo }).
    Devolve: a linha, ex.: «- Renda · previsto para 01/10/2026 · 750,00 € a receber». */
 function linhaDoAviso(a) {
-  const sentido = sentidoDoAviso(a.fluxo);
-  return '- ' + String(a.descricao || '') + ' · previsto para ' + dataDoAviso(a.data) + ' · ' +
-    montanteDoAviso(a.montante) + (sentido ? ' ' + sentido : '');
+  const sentido = sentidoDoAviso(a.fluxo), n = datasDoAviso(a).length;
+  return '- ' + String(a.descricao || '') + ' · previsto para ' + datasEscritas(a) + ' · ' +
+    montanteDoAviso(a.montante * n) + (sentido ? ' ' + sentido : '') + (n > 1 ? ' (' + n + ' × ' + montanteDoAviso(a.montante) + ')' : '');
 }
 
 /* Uma casa da lista dos atrasos, em HTML: o nome por cima e uma linha por
-   atraso — a descrição e a data à esquerda, o montante e o sentido à direita
+   atraso — a descrição e as datas à esquerda, o montante e o sentido à direita
    —, numa caixa com contorno como a da resposta da equipa.
    Recebe: grupo — { casa, itens } (o de porCasa).
    Devolve: a tabela da casa. */
@@ -758,14 +897,15 @@ function casaDoAviso(grupo) {
   const sec = 'font-family:' + LETRA + ';font-size:13px;line-height:1.5;color:' + COR.secundario;
   const linhas = grupo.itens.map((a, i) => {
     const filete = i ? 'border-top:1px solid ' + COR.contorno + ';' : '';
-    const sentido = sentidoDoAviso(a.fluxo);
+    const sentido = sentidoDoAviso(a.fluxo), n = datasDoAviso(a).length;
+    const pequeno = (t) => (t ? '<br><span class="rd-sec" style="' + sec + ';font-weight:400">' + escaparHtml(t) + '</span>' : '');
     return '<tr><td class="rd-caixa rd-tinta" valign="top" style="' + filete + 'padding:10px 16px;font-family:' + LETRA +
       ';font-size:15px;line-height:1.4;color:' + COR.tinta + ';overflow-wrap:anywhere;word-break:break-word">' +
-      escaparHtml(a.descricao) + '<br><span class="rd-sec" style="' + sec + '">Previsto para ' + escaparHtml(dataDoAviso(a.data)) + '</span></td>' +
+      escaparHtml(a.descricao) + '<br><span class="rd-sec" style="' + sec + '">Previsto para ' + escaparHtml(datasEscritas(a)) + '</span></td>' +
       '<td class="rd-caixa rd-tinta" valign="top" align="right" style="' + filete + 'padding:10px 16px 10px 0;font-family:' + LETRA +
       ';font-size:15px;line-height:1.4;font-weight:600;color:' + COR.tinta + ';white-space:nowrap;font-variant-numeric:tabular-nums">' +
-      escaparHtml(montanteDoAviso(a.montante)) +
-      (sentido ? '<br><span class="rd-sec" style="' + sec + ';font-weight:400">' + escaparHtml(sentido) + '</span>' : '') + '</td></tr>';
+      escaparHtml(montanteDoAviso(a.montante * n)) + pequeno(sentido) +
+      pequeno(n > 1 ? n + ' × ' + montanteDoAviso(a.montante) : '') + '</td></tr>';
   }).join('');
   return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="rd-caixa" style="border-collapse:separate;border-spacing:0;border:1px solid ' +
     COR.contorno + ';border-radius:12px">' +
@@ -777,28 +917,37 @@ function casaDoAviso(grupo) {
    foram num email a esta pessoa) e, quando os há, os que continuam em atraso,
    cada secção agrupada por casa, com a descrição, a data em que devia ter
    acontecido e o montante; o botão «Abrir os Planeados» e, no rodapé, a
-   ligação para desligar os avisos nas Definições. Os títulos das secções
-   concordam com o número («Novo em atraso» / «Novos em atraso»).
+   ligação para desligar os avisos nas Definições. O assunto diz o que falta
+   confirmar e desde quando («Falta confirmar 3 recebimentos, desde
+   01/10/2026»), e nunca «tens … em atraso»: numa renda, quem se atrasou é o
+   inquilino. Conta as datas, e não os planeados. Os títulos das secções
+   concordam com esse número («Novo em atraso» / «Novos em atraso»).
    Recebe: env — o ambiente do worker (dá o endereço da app); novos e
    continuam — arrays de { casa (o nome a mostrar), casaId (opcional: agrupa
    por ele), descricao, data
-   (AAAA-MM-DD), montante (número), fluxo ('in', 'out' ou outro) }, já
+   (AAAA-MM-DD), datas (opcional: as datas por confirmar, uma por período),
+   montante (o de cada período, número), fluxo ('in', 'out' ou outro) }, já
    ordenados.
    Devolve: { assunto, html, texto } — o email pronto a enviar. */
 export function cartaAtrasos(env, novos, continuam) {
   const lnovos = novos || [];
   const lcont = continuam || [];
-  const n = lnovos.length + lcont.length;
-  const assunto = n === 1 ? 'Tens um movimento em atraso' : 'Tens ' + n + ' movimentos em atraso';
+  const quantos = (lista) => lista.reduce((s, a) => s + datasDoAviso(a).length, 0);
+  const todos = [...lnovos, ...lcont];
+  const n = quantos(todos);
+  const sentidos = new Set(todos.map((a) => a.fluxo));
+  const nome = sentidos.size !== 1 ? 'movimento' : sentidos.has('in') ? 'recebimento' : sentidos.has('out') ? 'pagamento' : 'movimento';
+  const desde = dataDoAviso(todos.flatMap(datasDoAviso).sort()[0]);
+  const assunto = 'Falta confirmar ' + n + ' ' + nome + (n === 1 ? ' de ' : 's, desde ') + desde;
   const app = enderecoDaApp(env);
   const planeados = app + '/?planeados';
   const avisos = app + '/?avisos';
   const intro = n === 1
-    ? 'Este movimento planeado passou a data e ainda não está confirmado na app.'
-    : 'Estes movimentos planeados passaram a data e ainda não estão confirmados na app.';
+    ? 'A data deste movimento planeado já passou, e a app ainda não sabe se aconteceu. Se já foi recebido ou pago, confirma-o nos Planeados.'
+    : 'A data destes movimentos planeados já passou, e a app ainda não sabe se aconteceram. Confirma nos Planeados os que já foram recebidos ou pagos.';
   const seccoes = [
-    { titulo: lnovos.length === 1 ? 'Novo em atraso' : 'Novos em atraso', grupos: porCasa(lnovos) },
-    { titulo: lcont.length === 1 ? 'Continua em atraso' : 'Continuam em atraso', grupos: porCasa(lcont) },
+    { titulo: quantos(lnovos) === 1 ? 'Novo em atraso' : 'Novos em atraso', grupos: porCasa(lnovos) },
+    { titulo: quantos(lcont) === 1 ? 'Continua em atraso' : 'Continuam em atraso', grupos: porCasa(lcont) },
   ].filter((s) => s.grupos.length);
   const pergunta = 'Não queres estes avisos?';
   const desliga = 'Desliga-os nas Definições';

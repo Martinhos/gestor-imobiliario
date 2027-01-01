@@ -126,8 +126,8 @@
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.ok && j && typeof j.codigo === 'string') { pronto(j.codigo); return; }
-        // um token recusado traz a razão técnica da verificação (em inglês): a página diz o que fazer
-        var msg = r.status === 401 ? 'A Google não confirmou a tua conta. Tenta outra vez.'
+        // um token recusado: a frase do servidor fala do botão da app; aqui o botão é o do Google
+        var msg = r.status === 401 ? 'O Google não confirmou a tua conta. Tenta outra vez.'
           : (j && j.error) || 'Não foi possível entrar com o Google. Tenta outra vez.';
         if (r.status === 409 || r.status === 400) {
           dizer(null, 'Volta à app e toca outra vez em «Continuar com o Google».', msg);
@@ -168,7 +168,7 @@
     if (!desafioValido(desafio)) {
       dizer('Entrar com o Google',
         'Esta página abre-se a partir da app Rendorium para Android, quando tocas em «Continuar com o Google» no ecrã de entrada.');
-      acao('Abrir a Rendorium no browser', '/', false);
+      acao('Abrir o Rendorium no browser', '/', false);
       return;
     }
     fetch('/api/auth/config', { credentials: 'same-origin' })

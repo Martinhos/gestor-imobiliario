@@ -72,7 +72,7 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
     imovel();
     reembolso('Devolução Seguro', 1215);
     const [a] = doSeguro();
-    assert.equal(a.texto, 'Reembolso do seguro de 2026: Devolução Seguro, 1 215 €. A app não sabe o que o seguro pagou, e isso muda a Declaração. '
+    assert.equal(a.texto, 'Reembolso do seguro de 2026: Devolução Seguro, 1 215 €. A app não sabe o que o seguro pagou, e isso muda o IRS. '
       + 'Se pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se (natureza 05): '
       + 'toca em «É uma indemnização», que lhe muda a Categoria para Rendas e a Subcategoria para Indemnização, e liga-a ao contrato. '
       + 'Se pagou uma despesa (uma reparação), não é rendimento: toca em «Fechar» e abate o reembolso a essa despesa (diminui-lhe o valor) — só conta o que pagaste de facto (CIRS art. 41.º n.º 1)');
@@ -100,7 +100,7 @@ describe('KAN-183 — o aviso diz primeiro porque pergunta, com as duas hipótes
     imovel();
     const a1 = reembolso('Seguradora A', 500), a2 = reembolso('Seguradora B', 300, { date: '2026-07-10' });
     const [a] = doSeguro();
-    assert.match(a.texto, /^2 reembolsos do seguro de 2026 \(800 €\): Seguradora A, 500 €; Seguradora B, 300 €\. A app não sabe o que o seguro pagou, e isso muda a Declaração\. /);
+    assert.match(a.texto, /^2 reembolsos do seguro de 2026 \(800 €\): Seguradora A, 500 €; Seguradora B, 300 €\. A app não sabe o que o seguro pagou, e isso muda o IRS\. /);
     assert.match(a.texto, /Os que pagaram rendas que não recebeste \(um seguro de renda\) são indemnizações e declaram-se \(natureza 05\): muda-lhes a Categoria para Rendas e a Subcategoria para Indemnização \(Editar, na ficha de cada um\) e liga-os ao contrato\. /);
     assert.match(a.texto, /Os que pagaram uma despesa \(uma reparação\) não são rendimento: abate cada um à despesa que pagou \(diminui-lhe o valor\) — só conta o que pagaste de facto \(CIRS art\. 41\.º n\.º 1\)\. Se nenhum é uma indemnização, toca em «Fechar»$/);
     assert.equal(a.acao, undefined, 'com vários, sem o «É uma indemnização»');
@@ -144,7 +144,7 @@ describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve
     assert.equal(b.acao, undefined); assert.equal(b.acao2, undefined);
     const h = cartao();
     assert.doesNotMatch(h, /Devolução Seguro/, 'sai da lista');
-    assert.match(h, /1 aviso visto<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
+    assert.match(h, /1 aviso fechado<\/span><button[^>]*data-click="fiscoAvMostrarVistos\(2026\)">Mostrar</);
     ultimo.o.fn();
     assert.deepEqual(Object.keys(app.db.settings.avisosVistos), []);
     assert.match(cartao(), /Devolução Seguro/, 'o Anular repõe');
@@ -174,7 +174,7 @@ describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve
     const h = cartao();
     assert.match(h, /Seguradora B/);
     assert.doesNotMatch(h, /Seguradora A/);
-    assert.match(h, /1 aviso visto/);
+    assert.match(h, /1 aviso fechado/);
   });
 
   test('com vários, esconde todos os que o aviso lista e diz quantos; o Anular repõe-nos', () => {
@@ -200,7 +200,7 @@ describe('KAN-183 — «Fechar» esconde, «Anular» repõe, «Mostrar» devolve
     assert.deepEqual(Object.keys(app.db.settings.avisosVistos), ['2026:nao_' + t.id]);
   });
 
-  test('as marcas de mais de três anos saem; as do «Já vi» ficam', () => {
+  test('as marcas de mais de três anos saem; as dos cinzentos ficam', () => {
     imovel();
     app.db.settings.avisosVistos = { '2020:nao_velho': true, '2025:id_00000000bbbbbbbb': true };
     const t = reembolso('Seguradora', 500);
@@ -217,7 +217,7 @@ describe('KAN-183 — os botões no cartão', () => {
     assert.deepEqual(rotulos(h, 'Devolução Seguro'), ['É uma indemnização', 'Fechar', 'Abrir movimento']);
     assert.match(h, new RegExp(`<button type="button" class="btn sm" data-toca="dados" aria-label="Fechar o aviso: não é uma indemnização" data-click="fiscoAvNaoE\\(2026,'${t.id}'\\)">Fechar</button>`));
     assert.match(h, /class="btn sm primary"[^>]*>É uma indemnização</);
-    assert.doesNotMatch(h, />Já vi</, 'um aviso com respostas não leva o «Já vi»');
+    assert.equal((h.match(/fiscoAvJaVi/g) || []).length, 0, 'um aviso com respostas só tem o «Fechar» dele');
   });
 
   test('sem o «É uma indemnização» (vários, ou uma receita de outra pessoa), o «Fechar» fica sozinho, à frente do que abre', () => {

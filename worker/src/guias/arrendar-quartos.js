@@ -108,8 +108,8 @@ export const GUIA = {
     'artigos 2.º e 3.º|dl160a3}). Para um estudante, o contrato pode durar menos de um ano, se o motivo estiver ' +
     'escrito, e não se renova sozinho, salvo acordo ({artigo 1095.º, n.º 3|cc1095}; {artigo 1096.º, n.º 2|cc1096}). As ' +
     'rendas são da categoria F do IRS; se prestas serviços de alojamento temporário, como num alojamento local, ' +
-    'passam à categoria B ({artigo 8.º do Código do IRS|cirs8}; {informação vinculativa da AT, processo ' +
-    '24206|piv24206}).',
+    'passam à categoria B ({artigo 8.º do Código do IRS|cirs8}; {informação vinculativa da Autoridade ' +
+    'Tributária (AT), processo 24206|piv24206}).',
   perguntas: [
     { p: 'Como fazer um contrato de arrendamento de um quarto?',
       r: 'Por escrito, um por quarto, com a identificação das partes, a do quarto, os sítios da casa de uso comum, o fim, ' +
@@ -191,12 +191,12 @@ export const GUIA = {
           'uma coima ao senhorio não inferior a um ano de renda ({artigo 5.º, n.os 1 e 5|dl160a5}).' },
       ] },
       { grupo: 'Se a casa não é tua', blocos: [
-        { p: 'Se és inquilino e queres arrendar um quarto da casa onde moras, isso é um subarrendamento: precisas da ' +
+        { p: 'Se moras numa casa arrendada e queres arrendar um quarto dela, isso é um subarrendamento: precisas da ' +
           'autorização do senhorio, por escrito, e de lhe comunicar o subarrendamento em 15 dias ({artigo 1038.º, ' +
           'alíneas f) e g), do Código Civil|cc1038}; {artigo 1088.º, n.º 1|cc1088}). Sem cláusula em contrário, a lei deixa ' +
           'o inquilino ter até três hóspedes, pessoas a quem dá habitação e presta serviços ou alimentos, mediante ' +
           'retribuição ({artigo 1093.º|cc1093}).' },
-        { p: 'Então és tu, como sublocador, quem comunica o subarrendamento à AT e paga o imposto do selo ({artigo ' +
+        { p: 'Então és tu, que subarrendas, quem comunica o subarrendamento à AT e paga o imposto do selo ({artigo ' +
           '60.º, n.º 1, do Código do Imposto do Selo|cis60}; {verba 2 da Tabela Geral do Código do Imposto do Selo|tgis2}), e o contrato diz que ' +
           'arrendas com base no teu próprio contrato de arrendamento ({Decreto-Lei n.º 160/2006, artigo 3.º, n.º 1, ' +
           'alínea b)|dl160a3}). No IRS, a renda é só a diferença entre o que recebes e o que pagas ao senhorio, sem ' +
@@ -242,7 +242,7 @@ export const GUIA = {
           'Um terço do prazo, num prazo de menos de 6 meses.',
         ] },
         { p: 'A carta é assinada e vai registada com aviso de receção, ou entregue em mão, com o inquilino a assinar a ' +
-          'cópia ({artigo 9.º, n.os 1 e 6, do NRAU|nrau9}). Num contrato que se renova, a oposição do senhorio à primeira ' +
+          'cópia ({artigo 9.º, n.os 1 e 6, do Novo Regime do Arrendamento Urbano, o NRAU|nrau9}). Num contrato que se renova, a oposição do senhorio à primeira ' +
           'renovação só produz efeitos três anos depois da celebração, salvo para habitação do próprio ou dos filhos ' +
           '({artigo 1097.º, n.os 3 e 4|cc1097}). A lei não separa os contratos de estudante desta regra: se combinares a ' +
           'renovação, conta que ela se pode aplicar, e confirma com um advogado ou um solicitador antes de contares ' +
@@ -301,7 +301,7 @@ export const GUIA = {
       // KAN-430 (2026-12-19): o selo do RSAA. O Código do Imposto do Selo isenta os contratos do Programa de Apoio ao
       // Arrendamento, e o DL 97/2026 manda ler essa referência como feita ao RSAA; diz-se «se cumprir», porque o envio
       // ao IHRU pode ser depois do selo
-      { p: 'Se o contrato do quarto cumprir o RSAA, que vês em {O IRS dos quartos|#irs}, não paga este selo: a lei ' +
+      { p: 'Se o contrato do quarto cumprir o Regime Simplificado de Arrendamento Acessível (RSAA), que vês em {O IRS dos quartos|#irs}, não paga este selo: a lei ' +
         'isenta os contratos do Programa de Apoio ao Arrendamento ({artigo 7.º, n.º 1, alínea y), do Código do Imposto ' +
         'do Selo|cis7}), e manda ler essa referência como feita ao RSAA ({Decreto-Lei n.º 97/2026, artigo 14.º, alínea ' +
         'a)|dl97a14}). Comunicas o contrato às Finanças na mesma. Se o contrato não chegar a entrar no RSAA, o selo é ' +
@@ -362,7 +362,7 @@ export const GUIA = {
           'Um contrato de pelo menos 3 meses.',
           'A renda até ao limite do concelho para aquele quarto, uma parte do limite da casa pela área do quarto ' +
             '({Portaria n.º 454/2026/1, artigo 2.º, n.º 2|portaria454a2}).',
-          'A cópia do contrato e o comprovativo da comunicação às Finanças enviados ao IHRU, na plataforma dele, até 15 ' +
+          'A cópia do contrato e o comprovativo da comunicação às Finanças enviados ao Instituto da Habitação e da Reabilitação Urbana (IHRU), na plataforma dele, até 15 ' +
             'de janeiro do ano seguinte ao da celebração.',
         ] },
         { p: 'Esse contrato também não paga o imposto do selo ({artigo 7.º, n.º 1, alínea y), do Código do Imposto do ' +
@@ -388,7 +388,7 @@ export const GUIA = {
           'contabilista.' },
       ] },
       { app: { titulo: 'A parte de cada quarto no resumo do Anexo F', texto: 'No Rendorium, indicas a parte da casa ' +
-        'de cada quarto, já com a sua parte das zonas comuns. Na página Declaração, os gastos da casa contam só na ' +
+        'de cada quarto, já com a sua parte das zonas comuns. Na página do IRS, os gastos da casa contam só na ' +
         'parte que estava arrendada, e a água, a luz e o gás só nos contratos que os têm incluídos na renda. O resumo ' +
         'do Anexo F sai com essa conta; quem declara és tu.' } },
       { fonte: 'cirs41', texto: 'Fonte principal: artigos 8.º e 41.º do Código do IRS, Diário da República.' },
@@ -443,8 +443,8 @@ export const GUIA = {
       { minuta: {
         tipo: 'contrato',
         titulo: 'Contrato de arrendamento de um quarto',
-        remetente: 'Senhorio: [nome completo]\nCartão de cidadão [número] · NIF [número]\nData de nascimento [data], natural de [naturalidade], [estado civil]\nMorada: [morada completa]',
-        destinatario: 'Inquilino: [nome completo]\nCartão de cidadão [número] · NIF [número]\nData de nascimento ' +
+        remetente: 'Senhorio: [nome completo]\nCartão de Cidadão [número] · NIF [número]\nData de nascimento [data], natural de [naturalidade], [estado civil]\nMorada: [morada completa]',
+        destinatario: 'Inquilino: [nome completo]\nCartão de Cidadão [número] · NIF [número]\nData de nascimento ' +
           '[data], natural de [naturalidade], [estado civil]',
         data: '[Localidade], [dia] de [mês] de [ano]',
         assunto: 'Contrato de arrendamento urbano de parte de casa para habitação',
@@ -465,7 +465,7 @@ export const GUIA = {
           '6. A renda. A renda é de [valor] € por mês, paga até ao dia [dia] de cada mês, por transferência para o ' +
             'IBAN [IBAN].',
           '7. As despesas. A água, a eletricidade, o gás e a Internet [estão incluídas na renda e ficam a cargo do ' +
-            'senhorio, ou são pagas pelo inquilino na parte de Ex: um terço]. A parte do inquilino paga-se com a renda ' +
+            'senhorio, ou são pagas em parte pelo inquilino]. A parte do inquilino, [parte, se houver, Ex: um terço], paga-se com a renda ' +
             'do mês seguinte ao da comunicação do senhorio, contra o comprovativo do pagamento.',
           '8. A caução. O inquilino entrega [valor] € de caução, até ao valor de duas rendas, para garantir o ' +
             'cumprimento das suas obrigações, que o senhorio devolve no fim do contrato, descontado o que for devido.',

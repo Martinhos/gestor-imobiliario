@@ -170,6 +170,9 @@ function contractData(c){
     'contrato.modelo':ctPdfModelo(c),
     'contrato.renova':pzRenovaSe(ctPdfComCelebracao(c))?'sim':'nao',
     'contrato.motivo':ctPdfMotivo(c),
+    /* a atividade do não habitacional; sem ela sai a frase do fim não
+       habitacional, a de sempre */
+    'contrato.atividade':ctPdfAtividade(c),'contrato.semAtividade':ctPdfAtividade(c)?'':'sim',
     'contrato.cincoAnos':ctPdfCelebracao(c)>=PZ_LEI_13_2019?'sim':'',
     /* o «Celebrado … no dia» escreve a celebração do bloco fiscal, ou o dia
        de hoje; a renovação e os cinco anos decidem-se por essa mesma data
@@ -191,20 +194,17 @@ const ROMANOS=['','PRIMEIRA','SEGUNDA','TERCEIRA','QUARTA','QUINTA','SEXTA','SÉ
   'DÉCIMA PRIMEIRA','DÉCIMA SEGUNDA','DÉCIMA TERCEIRA','DÉCIMA QUARTA','DÉCIMA QUINTA','DÉCIMA SEXTA',
   'DÉCIMA SÉTIMA','DÉCIMA OITAVA','DÉCIMA NONA','VIGÉSIMA'];
 
-/* Gera e descarrega o PDF do contrato: valida (imóvel, pelo menos um inquilino e
+/* Gera e abre o PDF do contrato: valida (imóvel, pelo menos um inquilino e
    um senhorio, a morada do imóvel e as datas de início e de fim — é um contrato
    com prazo certo, e sem elas as cláusulas ficavam a meio) e o que o modelo
-   pede (ctPdfBloqueioDoModelo), lê o modelo
-   CONTRACT_XML, preenche os marcadores com contractData e percorre
-   cláusulas, secções e anexos a escrever no PDF — incluindo as fotografias
-   escolhidas, carregadas do IndexedDB e redimensionadas (daí ser assíncrona).
-   No Android entrega o ficheiro ao seletor nativo em vez de descarregar.
+   pede (ctPdfBloqueioDoModelo), lê o modelo CONTRACT_XML, escreve-o
+   (contratoPdf) e abre-o no aparelho (pdfGerar).
    Recebe: cid — o id do contrato.
-   Devolve: nada de útil (é assíncrona) — descarrega o PDF (ou entrega-o ao Android)
-   e avisa com um toast quando falta alguma coisa. */
+   Devolve: nada de útil (é assíncrona) — abre o PDF (ou descarrega-o, onde
+   não se abre) e avisa com um toast quando falta alguma coisa. */
 async function generateContractPdf(cid){
   if(soLeituraSemFicheiro())return;
-  const c=contract(cid);if(!c)return toast('Contrato não encontrado.');
+  const c=contract(cid);if(!c)return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
   const p=prop(c.propertyId);
   if(!p)return toast('O contrato não tem imóvel.');
   if(!ctTenants(c).length)return toast('Adiciona pelo menos um inquilino antes de gerar o contrato.');
@@ -214,7 +214,17 @@ async function generateContractPdf(cid){
   const bloqueio=ctPdfBloqueioDoModelo(c);if(bloqueio)return toast(bloqueio+'.');
   let doc;
   try{doc=new DOMParser().parseFromString(CONTRACT_XML,'application/xml')}
-  catch(e){return toast('Não foi possível ler o modelo do contrato.')}
+  catch(e){return avisoComAjuda('Não foi possível ler o modelo do contrato.','contrato-pdf')}
+  await pdfGerar(ctPdfNome(p),()=>contratoPdf(c,p,doc),'Contrato');
+}
+/* O contrato escrito em PDF: preenche os marcadores do modelo com
+   contractData e percorre cláusulas, secções e anexos — incluindo as
+   fotografias escolhidas, carregadas do IndexedDB e redimensionadas (daí ser
+   assíncrona).
+   Recebe: c — o contrato; p — o imóvel dele; doc — o modelo já lido (o
+   documento XML).
+   Devolve: Promise dos bytes (string latin-1). */
+async function contratoPdf(c,p,doc){
   /* as letras da app (pdfLetras); sem elas o PDF sai na Helvetica */
   await pdfLetras();
   const d=contractData(c),pdf=PDF();
@@ -272,18 +282,17 @@ async function generateContractPdf(cid){
     }
     if(tag==='destaque'){pdf.gap(6);pdf.caixa(T(el),{bold:true,cor:PDF_COR.cobaltoTexto,fundo:PDF_COR.cobaltoSuave,after:12});return}
   });
-  const name=ctPdfNome(p);
-  const bytes=pdf.build();
-  if(window.Android&&window.Android.saveAs)window.Android.saveAs(name,'application/pdf',b64Latin1(bytes));
-  else downloadBytes(name,'application/pdf',bytes);
-  toast('Contrato gerado.');
+  return pdf.build();
 }
 /* O nome do ficheiro do contrato: «contrato-<imóvel>-<hoje>.pdf», só com
-   letras sem acento, algarismos e hífenes.
-   Recebe: p — o imóvel do contrato.
+   letras sem acento, algarismos e hífenes («T1 Graça» fica «t1-graca»: o
+   acento sai e a letra fica). O acordo de revogação (acordo.js) usa o mesmo
+   nome com outro começo.
+   Recebe: p — o imóvel do contrato; tipo (opcional) — o começo do nome
+   («contrato» por omissão).
    Devolve: o nome (texto). */
-function ctPdfNome(p){
-  return ('contrato-'+((p&&p.name)||'imovel')+'-'+today()).replace(/[^\w\-]+/g,'-').toLowerCase()+'.pdf';
+function ctPdfNome(p,tipo){
+  return ((tipo||'contrato')+'-'+((p&&p.name)||'imovel')+'-'+today()).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^\w]+/g,'-').toLowerCase()+'.pdf';
 }
 /* O prazo de um contrato em palavras curtas, para a folha do PDF: «2 anos»,
    «6 meses». O PDF escreve-o por extenso (prazoTexto).
@@ -321,6 +330,13 @@ function ctPdfModelo(c){
    Devolve: o texto; '' sem motivo. */
 function ctPdfMotivo(c){
   return String(fiscoDe(c).motivoTransitoriedade||'').replace(/\s+/g,' ').trim().replace(/[.;,\s]+$/,'');
+}
+/* A atividade de um contrato não habitacional (fisco.atividade), como o motivo
+   acima: sem os espaços e o ponto final das pontas (KAN-561).
+   Recebe: c — o contrato.
+   Devolve: o texto; '' sem atividade e nas outras finalidades. */
+function ctPdfAtividade(c){
+  return ctPdfModelo(c)!=='nh'?'':String(fiscoDe(c).atividade||'').replace(/\s+/g,' ').trim().replace(/[.;,\s]+$/,'');
 }
 /* Um elemento do modelo é deste contrato? Os que dizem modelo="hp hnp" só
    saem nesses modelos, e os que dizem renova="sim" ou renova="nao" só com a
@@ -414,11 +430,13 @@ function ctPdfVerificar(c){
   if(ts.length&&p&&fullAddress(p)&&c.start&&c.end)
     vai.push({txt:(ts.length>1?'Inquilinos':'Inquilino')+', morada, prazo de '+ctPdfPrazoCurto(c.start,c.end)+' e renda',sub:''});
   /* o modelo e o que a cláusula da renovação diz (KAN-459) */
-  if(!bloqueio)vai.push({txt:CT_PDF_MODELOS[modelo].nome+(modelo==='hnp'?', com o motivo da transitoriedade':''),
+  if(!bloqueio)vai.push({txt:CT_PDF_MODELOS[modelo].nome+(modelo==='hnp'?', com o motivo da transitoriedade':ctPdfAtividade(c)?', com a atividade':''),
     sub:pzRenovaSe(ctPdfComCelebracao(c))?'A cláusula da renovação diz que se renova no fim do prazo.':'A cláusula da renovação diz que não se renova no fim do prazo.'});
   /* só onde o formulário pergunta a finalidade (contrato.js:fiscoSect) */
   const F=fiscoDe(c);
   if(!F.finalidade&&F.estado!=='naoDeclarado'&&!pzForaDePortugal(pid))avisos.push({txt:'Finalidade por indicar',sub:'Sai o modelo de habitação permanente. Se o contrato é de habitação não permanente ou não habitacional, indica-o no contrato.',act:editaCt});
+  /* o não habitacional sem a atividade escrita: o fim fica aberto (KAN-561) */
+  if(modelo==='nh'&&!ctPdfAtividade(c))avisos.push({txt:'Sem a atividade',sub:'Sem ela escrita, o inquilino pode ter no imóvel qualquer atividade lícita que a licença permita, menos habitação e alojamento local (Código Civil, arts. 1027.º e 1067.º, n.º 2).',act:editaCt});
   /* a caução e as rendas antecipadas acima do que a lei deixa (contrato.js:ctAvisoCaucao) */
   const caucao=ctAvisoCaucao(c);
   if(caucao)avisos.push({txt:'A caução ou as rendas antecipadas passam do que a lei deixa',sub:caucao,act:editaCt});
@@ -511,21 +529,21 @@ function ctPdfFicha(id){
   </div>`;
 }
 /* Abre a folha «Contrato em PDF»: diz o que vai e o que falta, e o
-   «Descarregar PDF» do rodapé gera-o. É uma ficha (componentes.js:abrirFicha):
-   completar um dado por cima dela (a ficha do imóvel, a de uma pessoa) e
+   «Abrir PDF» do rodapé gera-o (pdfRotulo). É uma ficha
+   (componentes.js:abrirFicha): completar um dado por cima dela (a ficha do imóvel, a de uma pessoa) e
    voltar deixa-a já com o que mudou.
    Recebe: id — o id do contrato.
    Devolve: nada — abre a janela (ou avisa, se o contrato já não existir). */
 function ctPdfJanela(id){
-  if(!contract(id))return toast('Contrato não encontrado.');
-  abrirFicha({titulo:'Contrato em PDF',corpo:()=>ctPdfFicha(id),editar:{rotulo:'Descarregar PDF',act:`ctPdfDescarregar('${jsq(id)}')`}});
+  if(!contract(id))return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
+  abrirFicha({titulo:'Contrato em PDF',corpo:()=>ctPdfFicha(id),editar:{rotulo:pdfRotulo(),act:`ctPdfDescarregar('${jsq(id)}')`}});
 }
-/* O «Descarregar PDF» da folha: com o que falta para gerar, diz o primeiro e
+/* O «Abrir PDF» da folha: com o que falta para gerar, diz o primeiro e
    fica; senão fecha a folha e gera o contrato (generateContractPdf).
    Recebe: id — o id do contrato.
    Devolve: nada. */
 function ctPdfDescarregar(id){
-  const c=contract(id);if(!c)return toast('Contrato não encontrado.');
+  const c=contract(id);if(!c)return avisoComAjuda('Contrato não encontrado.','contrato-pdf');
   const f=ctPdfVerificar(c).falta;
   if(f.length)return toast(f[0].txt+'.');
   closeModal();
@@ -555,25 +573,32 @@ function tabela(pdf,el,c,p,d,imgs){
     metas.forEach((f,i)=>{
       const im=(imgs||{})[f.id],cap=`${i+1}. ${f.name||'Fotografia '+(i+1)}`;
       if(im)pdf.photo(im.n,im.w,im.h,cap,300);
-      else pdf.text(cap+' (imagem não disponível neste dispositivo)',{size:9.5,after:6,cor:PDF_COR.secundario});
+      else pdf.text(cap+' (fotografia não incluída)',{size:9.5,after:6,cor:PDF_COR.secundario});
     });
     pdf.gap(4);return;
   }
   if(!rows.length){pdf.text('(sem elementos registados)',{size:9.5,after:4,cor:PDF_COR.secundario});return}
   pdf.tabela(cols,widths,rows,{size:9.5,direita:fonte==='chaves'?[1]:(fonte==='inventario'?[2]:[]),after:10});
 }
-// Blocos de assinatura de uma das partes, dois por linha: o traço, o nome a forte e o papel ajustado ao género (Senhoria/Senhorio, Inquilina/Inquilino) a cinzento, sem quebrar a meio da página; o título da parte fica com a primeira linha de assinaturas.
+// Blocos de assinatura de uma das partes do contrato (assinaturasBloco), com o papel ajustado ao género (Senhoria/Senhorio, Inquilina/Inquilino).
 // Recebe: pdf — o documento em construção; parte — 'senhorios' ou 'inquilinos'; c — o contrato; p — o imóvel.
 // Devolve: nada — escreve os blocos de assinatura no PDF.
 function assinaturas(pdf,parte,c,p){
   const gente=parte==='senhorios'?ownersOfProp(p).map(owner).filter(Boolean):ctTenants(c);
+  const papel=g=>parte==='senhorios'?(g.gender==='f'?'Senhoria':'Senhorio'):(g.gender==='f'?'Inquilina':'Inquilino');
+  assinaturasBloco(pdf,parte==='senhorios'?'OS SENHORIOS':'OS INQUILINOS',gente.map(g=>({nome:g.name||'',papel:papel(g)})));
+}
+// Os blocos de assinatura, dois por linha: o traço, o nome a forte e o papel a cinzento, sem quebrar a meio da página; o título fica com a primeira linha de assinaturas. É o desenho do contrato e do acordo de revogação (acordo.js:acordoPdf).
+// Recebe: pdf — o documento em construção; titulo — o título do grupo; gente — [{nome, papel}] (nome vazio: só o traço e o papel).
+// Devolve: nada — escreve os blocos no PDF (nada sem ninguém).
+function assinaturasBloco(pdf,titulo,gente){
   if(!gente.length)return;
-  const sep=24,col=(pdf.W-pdf.ML-pdf.MR-sep)/2,papel=g=>parte==='senhorios'?(g.gender==='f'?'Senhoria':'Senhorio'):(g.gender==='f'?'Inquilina':'Inquilino');
+  const sep=24,col=(pdf.W-pdf.ML-pdf.MR-sep)/2;
   pdf.gap(10);
   pdf.need(14+34+40);
-  pdf.text(parte==='senhorios'?'OS SENHORIOS':'OS INQUILINOS',{size:10,titulo:true,after:2});
+  pdf.text(titulo,{size:10,titulo:true,after:2});
   for(let i=0;i<gente.length;i+=2){
-    const par=gente.slice(i,i+2).map(g=>({g,ls:pdf.linhas(g.name||'',9.5,true,col)}));
+    const par=gente.slice(i,i+2).map(g=>({g,ls:pdf.linhas(g.nome,9.5,true,col)}));
     const h=34+Math.max.apply(null,par.map(x=>x.ls.length))*12+24;
     pdf.need(h);
     pdf.gap(34);
@@ -581,7 +606,7 @@ function assinaturas(pdf,parte,c,p){
       const x0=pdf.ML+j*(col+sep);
       pdf.traco(x0,pdf.y,x0+col);
       x.ls.forEach((ln,k)=>pdf.escreve(ln,x0,pdf.y-13-k*12,9.5,'forte',PDF_COR.tinta));
-      pdf.escreve(papel(x.g),x0,pdf.y-13-x.ls.length*12,8.5,'texto',PDF_COR.secundario);
+      pdf.escreve(x.g.papel,x0,pdf.y-13-x.ls.length*12,8.5,'texto',PDF_COR.secundario);
     });
     pdf.gap(h-34);
   }
@@ -592,6 +617,65 @@ function assinaturas(pdf,parte,c,p){
 function b64Latin1(s){
   try{let out='';for(let i=0;i<s.length;i++)out+=String.fromCharCode(s.charCodeAt(i)&0xFF);return btoa(out)}
   catch(e){return ''}
+}
+
+/* ================= ABRIR UM PDF NO APARELHO =================
+   O contrato e o acordo em PDF abrem, em vez de descarregar logo (KAN-578,
+   KAN-585): na app para Android, na app de PDF do telemóvel (a ponte
+   abrirPdf, da APK 38.0 em diante); num browser com visor, num separador.
+   Onde não há como abrir — um browser sem visor, a app instalada no iPhone
+   (um separador de lá não lê o blob), uma APK anterior —, descarrega como
+   dantes, e o botão di-lo (pdfRotulo). Nada sai do aparelho. */
+/* A ponte da APK que abre um PDF, se esta a tem.
+   Devolve: a ponte ou null. */
+function pdfPonte(){const A=window.Android;return A&&typeof A.abrirPdf==='function'?A:null}
+/* Este aparelho abre um PDF a partir da app?
+   Devolve: true/false. */
+function pdfAbre(){
+  if(window.Android)return !!pdfPonte();
+  return navigator.pdfViewerEnabled===true&&navigator.standalone!==true;
+}
+/* O rótulo do botão que gera um PDF: diz o que vai acontecer neste aparelho.
+   Devolve: «Abrir PDF» ou «Descarregar PDF». */
+function pdfRotulo(){return pdfAbre()?'Abrir PDF':'Descarregar PDF'}
+/* O separador onde o PDF vai abrir. Abre-se logo no toque, ainda vazio: gerar
+   demora (as letras, as fotografias), e um separador aberto depois disso
+   trava-o o bloqueador de janelas.
+   Devolve: a janela, ou null (na APK, sem visor, ou travada na mesma). */
+function pdfSeparador(){
+  if(window.Android||!pdfAbre())return null;
+  let w=null;
+  try{w=window.open('','_blank')}catch(e){}
+  if(!w)return null;
+  try{w.document.title='A preparar o PDF';w.document.body.textContent='A preparar o PDF…'}catch(e){}
+  return w;
+}
+/* O object URL do último PDF aberto: revoga-se ao abrir o seguinte, e não
+   antes, porque o «Guardar» do visor volta a lê-lo. */
+let _urlPdf=null;
+/* Gera um PDF e abre-o (ou descarrega-o, onde não se abre). Chama-se no
+   próprio toque, sem nada à espera antes.
+   Recebe: nome — o do ficheiro; fazer — a função que o gera (devolve, ou
+   promete, os bytes numa string latin-1); diz — o começo do aviso
+   («Contrato», «Acordo»).
+   Devolve: Promise de 'aberto', 'descarregado' ou null (numa vista da
+   equipa); rejeita, com o separador fechado, se a geração falhar. */
+async function pdfGerar(nome,fazer,diz){
+  if(soLeituraSemFicheiro())return null;
+  const w=pdfSeparador();
+  let bytes;
+  try{bytes=await fazer()}
+  catch(e){if(w)try{w.close()}catch(x){}throw e}
+  const A=window.Android,ponte=pdfPonte();
+  if(ponte){ponte.abrirPdf(nome,b64Latin1(bytes));toast(diz+' gerado.');return 'aberto'}
+  if(w&&!w.closed){
+    if(_urlPdf){try{URL.revokeObjectURL(_urlPdf)}catch(e){}}
+    _urlPdf=URL.createObjectURL(new Blob([bytesDe(bytes)],{type:'application/pdf'}));
+    w.location.replace(_urlPdf);toast(diz+' gerado.');return 'aberto';
+  }
+  if(A&&A.saveAs)A.saveAs(nome,'application/pdf',b64Latin1(bytes));
+  else downloadBytes(nome,'application/pdf',bytes);
+  toast(diz+' gerado.');return 'descarregado';
 }
 
 /* ================= O MODELO DO CONTRATO =================
@@ -661,7 +745,8 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   <clausula titulo="FINALIDADE E OCUPAÇÃO">
     <n modelo="hp">O imóvel destina-se exclusivamente à habitação permanente dos INQUILINOS.</n>
     <n modelo="hnp" opcional="contrato.motivo">O imóvel destina-se à habitação não permanente dos INQUILINOS, pelo seguinte motivo transitório: {{contrato.motivo}}.</n>
-    <n modelo="nh">O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
+    <n modelo="nh" opcional="contrato.atividade">O imóvel destina-se exclusivamente ao exercício da atividade de {{contrato.atividade}}, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
+    <n modelo="nh" opcional="contrato.semAtividade">O imóvel destina-se exclusivamente a fim não habitacional, compatível com a utilização para que se encontra licenciado ou autorizado.</n>
     <n modelo="hp hnp">É proibida a utilização para alojamento local, hospedagem, atividade profissional aberta ao público ou outra finalidade distinta da habitação, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
     <n modelo="nh">É proibida a utilização para habitação, alojamento local ou outra finalidade distinta da prevista no número anterior, salvo autorização prévia e escrita dos SENHORIOS e desde que legalmente admissível.</n>
     <n modelo="hp hnp">Os INQUILINOS não poderão subarrendar, ceder, emprestar ou dar em comodato, total ou parcialmente, o imóvel, nem permitir a sua ocupação habitual por terceiros não identificados no contrato, sem autorização prévia e escrita dos SENHORIOS.</n>
@@ -797,13 +882,13 @@ const CONTRACT_XML=`<?xml version="1.0" encoding="utf-8"?>
   </secao>
 
   <secao titulo="ASSINATURA E FORMALIZAÇÃO">
-    <p>Celebrado em {{local}}, no dia {{data.hoje}}, em exemplares destinados a cada uma das partes.</p>
+    <p>Celebrado em {{local}}, no dia {{data.hoje}}, em tantos exemplares quantas as pessoas que o assinam, ficando um com cada uma.</p>
     <assinaturas parte="senhorios"/>
     <assinaturas parte="inquilinos"/>
   </secao>
 
   <anexo titulo="ANEXO I — INVENTÁRIO E ESTADO DE CONSERVAÇÃO">
-    <p>O inventário identifica os bens, equipamentos e principais elementos fixos entregues com o imóvel. O estado deverá ser confirmado na entrega{{#fotos}} e complementado pelo registo fotográfico anexo{{/}}. A indicação “Novo” significa que o elemento é entregue sem uso anterior; “Usado” identifica um elemento já utilizado, prevalecendo sempre o estado efetivamente documentado na data da entrega.</p>
+    <p>O inventário identifica os bens, equipamentos e principais elementos fixos entregues com o imóvel. O estado deverá ser confirmado na entrega{{#fotos}} e complementado pelo registo fotográfico anexo{{/}}. A indicação «Novo» significa que o elemento é entregue sem uso anterior; «Usado» identifica um elemento já utilizado, prevalecendo sempre o estado efetivamente documentado na data da entrega.</p>
     <tabela fonte="inventario" colunas="N.º|Elemento / equipamento|Qt.|Estado"/>
   </anexo>
 
@@ -962,6 +1047,13 @@ function pdfLetras(){
 /* WinAnsi: mapeia o que precisamos e substitui o resto */
 const WIN={8364:128,8218:130,8222:132,8230:133,8224:134,8225:135,8216:145,8217:146,
   8220:147,8221:148,8226:149,8211:150,8212:151,732:152,8482:153,8250:155};
+/* Um texto dos metadados do PDF, em UTF-16 (o título com os acentos todos).
+   Recebe: s — o texto.
+   Devolve: a string hexadecimal, com os <>. */
+function pdfHex(s){
+  let out='FEFF';for(let i=0;i<s.length;i++)out+=s.charCodeAt(i).toString(16).toUpperCase().padStart(4,'0');
+  return '<'+out+'>';
+}
 /* Prepara texto para uma string literal do PDF: converte os símbolos tipográficos
    via tabela WIN, reduz o resto do não-latin-1 à letra base (ou "?") e escapa
    parênteses e barra invertida.
@@ -1136,11 +1228,13 @@ function PDF(){
     P.y-=h+(o.after||0);
   };
   /* O título do documento: grande, na letra dos títulos, à esquerda, com um
-     traço cobalto curto por baixo — o dos títulos da app.
+     traço cobalto curto por baixo — o dos títulos da app. O primeiro dá o
+     nome ao documento (os metadados, no build).
      Recebe: s — o título; o (opcional) — {size (19), after (14)}.
      Devolve: nada. */
   P.titulo=(s,o)=>{
     o=o||{};const size=o.size||19;
+    P.nome=P.nome||String(s);
     P.text(s,{size,titulo:true,lead:size*1.14,cor:PDF_COR.tinta});
     P.y-=4;
     P.cur.push(`q ${pdfCor(PDF_COR.cobalto)} rg ${pdfArredondado(P.ML,P.y-4,36,4,2)} f Q`);
@@ -1342,13 +1436,15 @@ function PDF(){
       kids.push(pid);
     });
     objs[pagesId-1]=`<< /Type /Pages /Count ${kids.length} /Kids [${kids.map(k=>k+' 0 R').join(' ')}] >>`;
-    const catId=push(`<< /Type /Catalog /Pages ${pagesId} 0 R >>`);
+    const catId=push(`<< /Type /Catalog /Pages ${pagesId} 0 R${P.nome?' /ViewerPreferences << /DisplayDocTitle true >>':''} >>`);
+    /* o título do documento é o nome do separador e da janela do visor */
+    const info=P.nome?` /Info ${push(`<< /Title ${pdfHex(P.nome)} >>`)} 0 R`:'';
     let out='%PDF-1.4\n';const offs=[];
     objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
     const xref=out.length;
     out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`;
     offs.forEach(o=>{out+=String(o).padStart(10,'0')+' 00000 n \n'});
-    out+=`trailer\n<< /Size ${objs.length+1} /Root ${catId} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    out+=`trailer\n<< /Size ${objs.length+1} /Root ${catId} 0 R${info} >>\nstartxref\n${xref}\n%%EOF`;
     return out;
   };
   P.newPage();

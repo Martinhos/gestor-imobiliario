@@ -207,7 +207,7 @@ describe('os prazos da AT', () => {
     assert.ok(!app.prazosDe('2026-09-12').find((p) => p.tipo === 'recibos'), 'sem contrato não se sabe de que contrato é o recibo');
   });
 
-  test('o IRS avisa de abril a junho quando houve rendas no ano anterior, e abre a página Declaração', () => {
+  test('o IRS avisa de abril a junho quando houve rendas no ano anterior, e abre a página do IRS', () => {
     monta({});                                       // por indicar conta: é renda a declarar
     renda('R1', '2025-06-05');
     const i = app.prazosDe('2026-04-01').find((p) => p.tipo === 'irs');
@@ -216,7 +216,7 @@ describe('os prazos da AT', () => {
     assert.equal(i.dias, 90);
     assert.match(i.titulo, /Anexo F de 2025/);
     assert.match(i.sub, /1 de abril a 30 de junho/);
-    assert.match(i.sub, /página Declaração/);
+    assert.match(i.sub, /página do IRS/);
     assert.equal(i.abrir, "go('fisco')");
     assert.equal(i.chave, 'irs:2025');
     assert.ok(!app.prazosDe('2026-03-31').find((p) => p.tipo === 'irs'), 'a 31 de março ainda não');
@@ -277,7 +277,7 @@ describe('os prazos da AT', () => {
 
   test('o aumento de um contrato declarado diz o que se comunica (só o combinado, pelo Modelo 2); o de um por indicar não', () => {
     monta({ increase: 2.5, fisco: { estado: 'declarado' } });
-    assert.match(app.prazosDe('2027-01-20').find((p) => p.tipo === 'aumento').sub, /atualização pelo coeficiente legal não se comunica à AT.*aumento combinado com o inquilino comunica-se pelo Modelo 2/);
+    assert.match(app.prazosDe('2027-01-20').find((p) => p.tipo === 'aumento').sub, /atualização pelo coeficiente legal não se comunica às Finanças.*aumento combinado com o inquilino comunica-se pelo Modelo 2/);
     monta({ increase: 2.5 });
     assert.doesNotMatch(app.prazosDe('2027-01-20').find((p) => p.tipo === 'aumento').sub, /Modelo 2/);
   });
@@ -335,12 +335,12 @@ describe('o cartão «Prazos legais e fiscais»', () => {
     assert.match(h, new RegExp('data-toca="camada" data-click="notifModal\\(\'prazos\'\\)">Ver os ' + lista.length + '<'));
     assert.equal((h.match(/<div class="vg-item">/g) || []).length, 4, 'quatro linhas');
     assert.equal((h.match(/data-click="pzSilencia\('/g) || []).length, 4, 'cada uma com o seu ✕');
-    assert.match(h, /aria-label="Silenciar: Cartão de cidadão"/, 'o ✕ diz o que silencia');
+    assert.match(h, /aria-label="Silenciar: Cartão de Cidadão"/, 'o ✕ diz o que silencia');
     assert.ok(h.indexOf('Passou há 3 dias') > -1 && h.indexOf('Passou há 3 dias') < h.indexOf('Faltam 5 dias'), 'pela ordem da urgência');
     assert.doesNotMatch(h, /Faltam 50 dias|Faltam 80 dias/, 'os menos urgentes ficam para o «Ver os N»');
     assert.match(h, /<span class="badge red">Passou há 3 dias<\/span>/);
     assert.match(h, /<span class="badge amber">Faltam 20 dias<\/span>/);
-    assert.match(h, /<b>Cartão de cidadão<\/b><span class="small">Rui · /, 'o quê, e de quem com a data');
+    assert.match(h, /<b>Cartão de Cidadão<\/b><span class="small">Rui · /, 'o quê, e de quem com a data');
     assert.match(h, /<button type="button" class="vg-item-abrir" data-toca="camada" data-click="personView\('owner','O1'\)">/, 'a linha abre a ficha da pessoa');
     assert.doesNotMatch(h, /\sstyle=|\son[a-z]+=/);
   });

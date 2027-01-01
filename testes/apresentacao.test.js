@@ -343,7 +343,7 @@ describe('as boas-vindas', () => {
     assert.ok(!im[4].texto.includes('à mão') && !im[4].html.includes('à mão'), 'nem o texto nem a maquete dizem «à mão»');
     assert.match(im[5].texto, /movimento guardado para copiar/);
     assert.match(im[5].texto, /A partir de um modelo/);
-    assert.equal(im[6].titulo, 'Cria o teu primeiro imóvel');
+    assert.equal(im[6].titulo, 'Adiciona o teu primeiro imóvel');
     const L = app.aprAbrir('boas-vindas', { marcar: true });
     app.aprIr(L.apr, 6);
     assert.equal(L.pecas.seg.textContent, 'Ir para os imóveis');

@@ -143,10 +143,14 @@ function irsFimEfetivo(c){
 }
 /* A cessação de um contrato, lida com cuidado: o dia em que acabou mesmo e o
    código do motivo do quadro 10 (fisco.cessacao, que o «Terminar contrato»
-   escreve). Um contrato antigo, ou um bloco com lixo, dá os dois vazios.
-   Recebe: c — o contrato (aguenta null).
+   escreve). Um contrato antigo, ou um bloco com lixo, dá os dois vazios. Um
+   fim marcado para um dia que ainda não passou (registos.js:ctFimMarcado)
+   também: até lá o contrato está em vigor, e nada acabou.
+   Recebe: c — o contrato (aguenta null); h (opcional) — o hoje de quem
+   pergunta ('AAAA-MM-DD'); sem ele, o dia real.
    Devolve: {data:'AAAA-MM-DD'|'', motivo:'01'…|''} (objeto novo). */
-function irsCessacao(c){
+function irsCessacao(c,h){
+  if(ctFimMarcado(c,h))return {data:'',motivo:''};
   const x=fiscoDe(c).cessacao,o=x&&typeof x==='object'&&!Array.isArray(x)?x:{};
   return {data:/^\d{4}-\d{2}-\d{2}$/.test(String(o.data||''))?String(o.data):'',
     motivo:/^\d{2}$/.test(String(o.motivo||''))?String(o.motivo):''};
@@ -352,7 +356,7 @@ function irsReducao(c,ano){
 /* Os textos de cada campo do contrato que uma isenção pode pedir
    confirmado (o `pede` da versão), para o meio de uma frase. */
 const IRS_PEDE_TEXTO={
-  nrau3536:'sem confirmares que o contrato está sujeito aos arts. 35.º ou 36.º do NRAU, a isenção não conta',
+  nrau3536:'sem confirmares que o contrato está sujeito aos arts. 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU), a isenção não conta',
   alRegistado2022:'sem confirmares que o alojamento local estava registado e afeto a esse fim a 31/12/2022, e a inscrição do contrato nos prazos da lei, a isenção não conta'};
 /* A isenção de um contrato num ano, condição a condição. A isenção é a que o
    bloco fiscal indica (fisco.isencao), se a versão desse ano a tem na lista
@@ -433,8 +437,8 @@ function irsIsencaoAvaliada(c,ano){
   if(is.pedeIhru||is.prazoIhru){
     const env=/^\d{4}-\d{2}-\d{2}$/.test(String(f.ihru||''))?String(f.ihru):'';
     const prazo=/^\d{2}-\d{2}$/.test(String(is.prazoIhru||''))&&/^\d{4}-/.test(cel)?(Number(cel.slice(0,4))+1)+'-'+is.prazoIhru:'';
-    if(env&&prazo&&env>prazo)return falha('o contrato foi ao IHRU depois de '+dia(prazo)+': a isenção não conta');
-    if(!env&&(!prazo||today()>prazo))return falha('sem a data do envio ao IHRU, a isenção não conta');
+    if(env&&prazo&&env>prazo)return falha('o contrato foi ao Instituto da Habitação e da Reabilitação Urbana (IHRU) depois de '+dia(prazo)+': a isenção não conta');
+    if(!env&&(!prazo||today()>prazo))return falha('sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a isenção não conta');
   }
   return {is:is,motivo:'',aviso:aviso};
 }
@@ -511,7 +515,7 @@ function irsBeneficiosAvaliados(c,ano){
       if(p&&String(p.pais||'').trim())return 'o imóvel fica fora de Portugal: '+Q;
       if(b.vigenteAte&&a>Number(String(b.vigenteAte).slice(0,4)))return 'a lei só o tem em vigor até '+dia(b.vigenteAte)+': sem nova prorrogação, '+Q+' em '+a;
       if(b.taxa!=null&&irsIsencao(c,a))return 'o contrato já está isento de IRS';
-      if(b.tipos&&[].concat(b.tipos).indexOf(String(R.tipo||''))<0)return 'falta dizer se a reabilitação foi numa área de reabilitação urbana ou no NRAU';
+      if(b.tipos&&[].concat(b.tipos).indexOf(String(R.tipo||''))<0)return 'falta dizer se a reabilitação foi numa área de reabilitação urbana ou no Novo Regime do Arrendamento Urbano (NRAU)';
       if(b.certificado&&R.certificado!==true)return 'sem o certificado da câmara (o início e a conclusão da reabilitação), '+Q;
       if(b.inicioDesde||b.inicioAte){
         const ini=data(R.inicio);
@@ -523,12 +527,12 @@ function irsBeneficiosAvaliados(c,ano){
         if(!con)return 'sem a data de conclusão da reabilitação, '+Q;
         if(con>a+'-12-31')return 'a reabilitação só ficou concluída a '+dia(con)+': '+Q+' em '+a;
         const des=irsInicioDaReabilitacao(con);
-        if(des>a+'-12-31')return 'a reabilitação só ficou concluída a '+dia(con)+': os '+dec(b.taxa)+' % começam nas rendas de janeiro de '+des.slice(0,4)+', e as de '+a+' ficam fora do quadro '+b.quadro;
+        if(des>a+'-12-31')return 'a reabilitação só ficou concluída a '+dia(con)+': os '+dec(b.taxa)+'% começam nas rendas de janeiro de '+des.slice(0,4)+', e as de '+a+' ficam fora do quadro '+b.quadro;
       }
       if(b.donoEm){
         const pd=data(p&&p.purchaseDate);
-        if(!pd)return 'sem a data de compra do imóvel não se sabe se já eras dono a '+dia(b.donoEm);
-        if(pd>b.donoEm)return 'compraste o imóvel depois de '+dia(b.donoEm)+', e o benefício é só de quem já era dono nesse dia';
+        if(!pd)return 'sem a data de compra do imóvel não se sabe se já era teu a '+dia(b.donoEm);
+        if(pd>b.donoEm)return 'compraste o imóvel depois de '+dia(b.donoEm)+', e o benefício é só de quem já o tinha nesse dia';
       }
       if(b.tipoPredio&&(!p||p.tipoPredio!==b.tipoPredio))return 'só vale num prédio '+(b.tipoPredio==='R'?'rústico':'urbano');
       if(b.finalidade){
@@ -1085,12 +1089,12 @@ function irsTaxaPorque(c,ano){
 function irsTaxasTexto(ano){
   const a=anoIrs(ano),T=irsAno(a).taxas,atual=(T.duracao||[]).find(r=>!r.ate);
   const es=atual?atual.escaloes.slice().sort((x,y)=>x.meses-y.meses):[];
-  let t='A taxa especial de IRS sobre rendas de habitação é '+dec(T.habitacional)+' % ('+dec(T.naoHabitacional)+' % no não habitacional)';
-  if(es.length)t+=', e desce na habitação permanente pela duração: '+es.map(e=>dec(e.taxa)+' % com '+Math.round(e.meses/12)+' anos').join(', ')+' ou mais';
+  let t='A taxa especial de IRS sobre rendas de habitação é '+dec(T.habitacional)+'% ('+dec(T.naoHabitacional)+'% no não habitacional)';
+  if(es.length)t+=', e desce na habitação permanente pela duração: '+es.map(e=>dec(e.taxa)+'% com '+Math.round(e.meses/12)+' anos').join(', ')+' ou mais';
   t+='.';
-  (irsAno(a).beneficios||[]).filter(b=>b&&b.taxa!=null&&b.taxaTexto).forEach(b=>{t+=' '+b.taxaTexto+', a taxa é '+dec(b.taxa)+' % (quadro '+b.quadro+').'});
+  (irsAno(a).beneficios||[]).filter(b=>b&&b.taxa!=null&&b.taxaTexto).forEach(b=>{t+=' '+b.taxaTexto+', a taxa é '+dec(b.taxa)+'% (quadro '+b.quadro+').'});
   const m=T.rendaModerada;
-  if(m&&a<=m.ate)t+=' Até '+m.ate+', as rendas de habitação até '+euro(m.limiteMensal)+' por mês pagam '+dec(m.taxa)+' %, se a duração não der menos.';
+  if(m&&a<=m.ate)t+=' Até '+m.ate+', as rendas de habitação até '+euro(m.limiteMensal)+' por mês pagam '+dec(m.taxa)+'%, se a duração não der menos.';
   return t;
 }
 /* a taxa de imposto que se aplica à renda de um contrato num ano: a que foi escrita; em

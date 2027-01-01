@@ -102,7 +102,7 @@ describe('a conta e a ligação a outro utilizador', () => {
     const conta = a.comproprietariosHtml();   // o campo de ligar vive por baixo da lista dos Proprietários
     const cs = conferir('ligar', conta, { obrigatorios: ['cw_peer'], deixados: ['cw_lig_'] });
     assert.equal(cs.find((c) => c.id === 'cw_peer').placeholder, EX + 'A7KQ2MPX');
-    assert.match(conta, /<label class="u-fx-1 u-minw-0">O id do outro utilizador <span class="req">\*<\/span><input id="cw_peer"/);
+    assert.match(conta, /<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">\*<\/span><input id="cw_peer"/);
     const convite = a.corpoDoConvite({});   // a janela do convite (CW.conviteModal)
     conferir('convite', convite, { obrigatorios: [], exemplos: { cw_inv_label: EX + 'Para a Ana, contabilidade' } });
     assert.match(convite, /<p class="flabel" id="cw_inv_cl">Cargo <span class="req">\*<\/span><\/p>/);
@@ -255,10 +255,10 @@ describe('o resto da base', () => {
     try { app.prjOpcoes(); app.avaOpcoes(); } finally { app.openModal = abrir; }
     const html = app.vReports() + app.vProjections() + janelas;
     const ph = [...html.matchAll(/placeholder="([^"]*)"/g)].map((m) => m[1]);
-    assert.ok(ph.filter((p) => p === 'Opcional').length >= 4, 'o yield, o horizonte, o aumento e a inflação');
+    assert.ok(ph.filter((p) => p === 'Opcional').length >= 4, 'a rentabilidade, o horizonte, o aumento e a inflação');
     for (const p of ph) assert.ok(p === 'Opcional' || p.startsWith(EX) || p === 'Pesquisar…', 'placeholder «' + p + '»');
-    assert.match(html, /em branco: 5 %/);
-    assert.match(html, /Em branco: 1 ano, e 0 % de aumento e de inflação\./);
+    assert.match(html, /em branco, conta 5%/);
+    assert.match(html, /Em branco: 1 ano, e 0% de aumento e de inflação\./);
   });
 });
 
@@ -283,17 +283,17 @@ describe('os erros da Segurança e do campo de ligar junto do campo', () => {
     a.api = () => { pedidos++; return Promise.resolve({}); };
     a.document.getElementById('cw_peer').value = '   ';
     a.CW.addConn();
-    assert.deepEqual(falhas, [['cw_peer', 'Escreve o id que o outro utilizador te deu.']]);
+    assert.deepEqual(falhas, [['cw_peer', 'Escreve o código que a outra pessoa te deu.']]);
     assert.equal(pedidos, 0);
   });
 
   test('o que o servidor recusa ao ligar (o próprio id) diz-se no campo', async () => {
     const { a, falhas } = comFalhas();
-    a.api = () => Promise.reject(new Error('Não te podes ligar a ti próprio.'));
+    a.api = () => Promise.reject(new Error('Esse código é o teu. Escreve o da pessoa com quem queres partilhar.'));
     a.document.getElementById('cw_peer').value = 'eu123456';
     a.CW.addConn();
     await new Promise((r) => setTimeout(r, 5));
-    assert.deepEqual(falhas, [['cw_peer', 'Não te podes ligar a ti próprio.']]);
+    assert.deepEqual(falhas, [['cw_peer', 'Esse código é o teu. Escreve o da pessoa com quem queres partilhar.']]);
   });
 
   test('mudar a palavra-passe: a fraca diz-se na nova, o desencontro na confirmação, e o fundo fica para o servidor', () => {

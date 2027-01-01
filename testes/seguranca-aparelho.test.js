@@ -304,7 +304,7 @@ describe('o tempo não diz quem tem conta (KAN-455, «Só o que não se vê»)',
     assert.deepEqual([reg.status, reg.json && reg.json.error], [409, 'Já existe uma conta com este email.']);
     await env.DB.prepare("UPDATE users SET pass_hash = '', pass_salt = '' WHERE id = ?").bind(A.id).run();
     const g = await entrar(env, A.email, 'Qualquer#2026');
-    assert.deepEqual([g.status, g.json && g.json.error], [401, 'Esta conta entra com Google — usa esse botão.']);
+    assert.deepEqual([g.status, g.json && g.json.error], [401, 'Esta conta entra com o Google. Toca em «Continuar com o Google».']);
     const n = await entrar(env, 'ninguem@exemplo.pt', 'Qualquer#2026');
     assert.deepEqual([n.status, n.json && n.json.error], [401, 'Email ou palavra-passe errados.']);
   });

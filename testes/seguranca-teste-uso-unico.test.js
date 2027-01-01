@@ -2,9 +2,8 @@
 // ligação não cria sessão; com a porta do dev fechada é o 404 seco
 // das outras recusas, e com ela aberta uma página a dizer que já foi usada.
 // O 302 vai para «/» só com o cookie: o token da sessão nunca vai no
-// endereço (a marca dos dados de exemplo vai à parte, sem ele). A assinatura
-// antiga (só exp:dados) já não vale; o formato assinado que a produção ainda
-// emite vale, também uma vez só. Duas ligações pedidas no mesmo instante
+// endereço (a marca dos dados de exemplo vai à parte, sem ele). Uma
+// ligação assinada, com os campos à vista, já não vale. Duas ligações pedidas no mesmo instante
 // são ligações diferentes, e a pré-visualização de uma ligação não a gasta.
 
 import { test, describe } from 'node:test';
@@ -126,22 +125,23 @@ describe('o token da sessão nunca vai no endereço', () => {
   });
 });
 
-describe('a assinatura antiga já não vale', () => {
+describe('uma ligação assinada já não vale (KAN-540)', () => {
   test('uma ligação assinada só sobre exp:dados é recusada, e não cria nada', async () => {
     const env = dev();
     const exp = String(Date.now() + 300000);
     const sig = createHmac('sha256', 'teste:' + CHAVE).update(exp + ':0').digest('hex');
     const r = await abrir(env, ORIGEM + '/t/entrar?exp=' + exp + '&dados=0&sig=' + sig);
-    assert.equal(r.status, 403);
+    assert.equal(r.status, 400);
     assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()).n, 0);
   });
 
-  test('a ligação de um /test que ainda não sabe o acaso (todos os campos, sem ele) continua a valer, uma vez', async () => {
+  test('uma ligação assinada com todos os campos, e uma assinatura boa, é inválida; a cifrada entra', async () => {
     const env = dev();
     const exp = String(Date.now() + 300000);
     const sig = createHmac('sha256', 'teste:' + CHAVE).update(exp + ':0:0:aud:0:').digest('hex');
     const lig = ORIGEM + '/t/entrar?exp=' + exp + '&dados=0&m=0&l=0&q=aud&sig=' + sig;
-    assert.equal((await abrir(env, lig)).status, 302);
-    assert.equal((await abrir(env, lig)).status, 410);
+    assert.equal((await abrir(env, lig)).status, 400, 'o formato que saiu');
+    assert.equal((await env.DB.prepare('SELECT COUNT(*) AS n FROM users').first()).n, 0, 'e não criou nada');
+    assert.equal((await abrir(env, await ligacaoTeste(env, ORIGEM, false, false, 'aud'))).status, 302, 'controlo: a cifrada entra');
   });
 });

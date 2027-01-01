@@ -103,6 +103,7 @@ describe('N062 · «Confirmar e emiti o recibo» no Confirmar da renda (D8, maqu
     assert.equal(r.next, '2026-03-08');
     const linha = app.pendLinha(r);
     assert.match(linha, /data-click="recConfirmarComRecibo\('[^']+'\)">Confirmar e emiti o recibo<\/button>/);
+    assert.match(linha, /class="plan-acoes acoes-renda"[\s\S]*class="btn sm com-recibo"/, 'no telemóvel alinham em colunas (KAN-408)');
     assert.match(linha, /data-click="quickConfirmRec\('[^']+'\)">.*Confirmar<\/button>/, 'o Confirmar continua');
     app.recConfirmarComRecibo(r.id);
     const t = app.db.transactions.at(-1);
@@ -118,6 +119,7 @@ describe('N062 · «Confirmar e emiti o recibo» no Confirmar da renda (D8, maqu
     const r = app.ctRecOf(c);
     const corpo = app.atencaoCorpo().corpo;
     assert.ok(corpo.includes(`data-click="recConfirmarComRecibo('${r.id}');notifModal('')">Confirmar e emiti o recibo</button>`));
+    assert.match(corpo, /class="chips-fila atencao-acoes acoes-renda"[\s\S]*class="btn sm com-recibo"/, 'no telemóvel alinham em colunas (KAN-408)');
     assert.ok(corpo.includes(`data-click="quickConfirmRec('${r.id}');notifModal('')">Confirmar</button>`), 'o Confirmar continua');
   });
 
@@ -338,10 +340,10 @@ describe('N081 · a retenção na fonte chega ao planeado', () => {
     app.syncAllContractRecs();
     assert.equal(app.recPropoeRetencaoDoInquilino('t1'), true);
     assert.equal(janelas.at(-1).t, 'O inquilino retém IRS: e a renda planeada?');
-    assert.match(janelas.at(-1).b, /Reter 25 %/);
+    assert.match(janelas.at(-1).b, /Reter 25%/);
     let anular = null;
     app.comDesfazer = (m, f) => { anular = f; };
-    escolher(app, janelas, /^Reter 25 %$/);
+    escolher(app, janelas, /^Reter 25%$/);
     igual({ amount: app.ctRecOf(c).tx.amount, retencao: app.ctRecOf(c).tx.retencao }, { amount: 750, retencao: 250 });
     anular();
     igual({ amount: app.ctRecOf(c).tx.amount, retencao: app.ctRecOf(c).tx.retencao }, { amount: 1000, retencao: 0 });
@@ -412,9 +414,9 @@ describe('N079 · as rendas por estimativa dizem que são da Declaração e que 
     let corpo = '';
     tudo.openModal = (t, b) => { corpo = t + '|' + b; };
     tudo.CW.fillMissed(r.id);
-    assert.match(corpo, /entra na Declaração do IRS como rendas recebidas/);
+    assert.match(corpo, /entra no IRS como rendas recebidas/);
     assert.match(corpo, /Confere-as com os recibos: o valor \(antes da última atualização a renda era outra\), o dia em que entrou e os meses que não foram pagos/);
-    assert.match(corpo, /tira-a de cada uma depois de a conferires/);
+    assert.match(corpo, /remove-a de cada uma depois de a conferires/);
     tudo.contract('C1').increase = null;
     tudo.CW.fillMissed(r.id);
     assert.match(corpo, /Confere-as com os recibos: o valor, o dia em que entrou/, 'sem atualização anual, sem a frase dela');

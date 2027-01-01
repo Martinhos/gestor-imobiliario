@@ -144,7 +144,7 @@ describe('KAN-343: o fecho do guia do IMI não põe o AIMI entre os gastos', () 
 });
 
 describe('KAN-429: sem coimas nem dispensas nos cinco anos anteriores, a falta não leva coima', () => {
-  const DISPENSA = /não há coima se, nos cinco anos anteriores, não foste condenado por uma infração tributária nem tiveste uma coima dispensada ou paga com redução \(\{artigo 29\.º, n\.º 1, do mesmo regime\|rgit29\}\)/;
+  const DISPENSA = /não há coima se, nos cinco anos anteriores, não tiveste nenhuma condenação por uma infração tributária nem uma coima dispensada ou paga com redução \(\{artigo 29\.º, n\.º 1, do mesmo regime\|rgit29\}\)/;
 
   test('a pergunta frequente diz a dispensa e a notificação antes da coima reduzida', () => {
     const r = texto(COM.perguntas.find((q) => /não comunicar o contrato/.test(q.p)).r);
@@ -338,7 +338,7 @@ describe('KAN-354: os 10 % de retenção dos recibos dizem o fim aprovado e aind
   test('a lista das taxas já não diz só o que o Orçamento «pode mudar»', () => {
     const t = texto(REC);
     assert.doesNotMatch(t, /o que o Orçamento do Estado para 2027 pode mudar/);
-    assert.match(t, /explica que rendas são essas\. O Parlamento aprovou o fim desta retenção no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\); a 19 de dezembro de 2026, a lei ainda não estava publicada\./);
+    assert.match(t, /explica que rendas são essas e o que é o RSAA, o Regime Simplificado de Arrendamento Acessível\. O Parlamento aprovou o fim desta retenção no Orçamento do Estado para 2027 \(\{votações do Parlamento de 20 de novembro de 2026\|vot20\}\); a 19 de dezembro de 2026, a lei ainda não estava publicada\./);
   });
 
   test('a data do guia acompanha a frase de 19 de dezembro de 2026', () => {

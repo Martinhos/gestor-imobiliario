@@ -5,7 +5,8 @@
 // (ofícios-circulados, informações vinculativas, instruções, folhetos, o
 // Portal) liga à AT. Desde os guias de 2026-12-02 também valem as outras
 // fontes oficiais que eles citam: o INE (os índices de preços), o Portal da
-// Habitação do IHRU e o Parlamento (as propostas de lei); desde o KAN-224, a
+// Habitação do IHRU e o Parlamento (as propostas de lei); desde o KAN-282, a
+// Presidência da República (a promulgação de uma lei); desde o KAN-224, a
 // entrada do Portal das Finanças, a que leva o passo de entrar num serviço. Este módulo diz o
 // que conta como referência e onde cada ligação pode levar; usa-o o
 // testes/guia-ligacoes.test.js, em todos os guias. Não é um teste (não acaba
@@ -17,6 +18,7 @@ export const DOMINIOS_AT = ['info.portaldasfinancas.gov.pt', 'irs.portaldasfinan
 export const DOMINIOS_INE = ['www.ine.pt', 'ine.pt'];
 export const DOMINIOS_IHRU = ['www.portaldahabitacao.pt', 'portaldahabitacao.pt'];
 export const DOMINIOS_PARLAMENTO = ['www.parlamento.pt', 'parlamento.pt', 'app.parlamento.pt'];
+export const DOMINIOS_PRESIDENCIA = ['www.presidencia.pt', 'presidencia.pt'];
 // a entrada do Portal das Finanças, a que leva um passo dos guias (KAN-224): o «Iniciar Sessão» da página inicial do
 // Portal, que pede a entrada (acesso.gov.pt) e abre a área pessoal; o passo diz o caminho no menu e o que escrever na
 // pesquisa do Portal. As ligações diretas aos serviços (imoveis. e oa.portaldasfinancas.gov.pt) davam uma página de
@@ -67,6 +69,7 @@ const DA_AT = /[Ii]nstru[çc]|[Oo]f[ií]cio|[Ii]nforma[çc]|processo|folheto|pos
 const DA_LEI = /artigo|Decreto-Lei|\bLei\b|Portaria|Código|Estatuto|Regime|\bAviso\b|^\d+\.º/;
 // as outras fontes oficiais, decididas antes das duas de cima: uma proposta de lei é do Parlamento, e não do DR
 const DO_PARLAMENTO = /Proposta de Lei|Projeto de Lei|Assembleia da República|\bParlamento\b/;
+const DA_PRESIDENCIA = /Presidência da República/;
 const DO_INE = /\bINE\b|Instituto Nacional de Estatística/;
 const DO_IHRU = /\bIHRU\b|Instituto da Habitação|Portal da Habitação/;
 // a entrada do Portal das Finanças, decidida antes de todos (o «Portal das Finanças» também diria AT): no texto, a
@@ -152,10 +155,11 @@ export function guiasSemLigacao(html, guias, proprio) {
 
 /* O sítio a que uma ligação tem de levar, pelo texto dela.
    Recebe: texto — o texto da ligação.
-   Devolve: 'portal', 'servico', 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */
+   Devolve: 'portal', 'servico', 'presidencia', 'parlamento', 'ine', 'ihru', 'at', 'dr' ou null (não se sabe). */
 export function tipoDaLigacao(texto) {
   if (DO_PORTAL.test(texto)) return 'portal';
   if (DE_UM_SERVICO.test(texto)) return 'servico';
+  if (DA_PRESIDENCIA.test(texto)) return 'presidencia';
   if (DO_PARLAMENTO.test(texto)) return 'parlamento';
   if (DO_INE.test(texto)) return 'ine';
   if (DO_IHRU.test(texto)) return 'ihru';
@@ -165,10 +169,10 @@ export function tipoDaLigacao(texto) {
 }
 
 // os domínios onde cada tipo de fonte pode estar
-const DOMINIOS_DO_TIPO = { dr: [DOMINIO_DR], at: DOMINIOS_AT, ine: DOMINIOS_INE, ihru: DOMINIOS_IHRU, parlamento: DOMINIOS_PARLAMENTO,
+const DOMINIOS_DO_TIPO = { dr: [DOMINIO_DR], at: DOMINIOS_AT, ine: DOMINIOS_INE, ihru: DOMINIOS_IHRU, parlamento: DOMINIOS_PARLAMENTO, presidencia: DOMINIOS_PRESIDENCIA,
   portal: DOMINIOS_PORTAL, servico: [] };
 const NOME_DO_TIPO = { dr: 'legislação fora do Diário da República', at: 'da AT fora da AT', ine: 'do INE fora do INE',
-  ihru: 'do IHRU fora do Portal da Habitação', parlamento: 'do Parlamento fora do Parlamento',
+  ihru: 'do IHRU fora do Portal da Habitação', parlamento: 'do Parlamento fora do Parlamento', presidencia: 'da Presidência da República fora dela',
   portal: 'a entrada do Portal das Finanças fora da entrada do Portal',
   servico: 'um serviço do Portal das Finanças ligado (o passo leva à entrada do Portal e diz o caminho)' };
 

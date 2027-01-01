@@ -228,9 +228,10 @@ describe('N084 — a devolução da caução no «Terminar contrato» e na ficha
     monta({ deposit: 2000 });
     app.endContract('C1');
     const f = ultima(o);
-    assert.match(f.b, /<b>Já devolvi a caução<\/b><span class="small">Caução de 2\s000,00\s€: a devolução é um gasto do ano em que a devolves\.<\/span><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_cesDev"/);
+    assert.match(f.b, /<b>Já devolvi a caução<\/b><span class="small">A devolução é um gasto do ano em que a devolves\.<\/span><\/span><input type="checkbox" role="switch" class="ct-sw" id="c_cesDev"/);
     assert.match(f.b, /<div id="c_devBox" hidden>/);
     assert.equal(valorDe(f.b, 'c_devValor'), '2000');
+    assert.doesNotMatch(f.b, /Caução de/, 'o valor vem no campo, e o título não o repete');
     assert.equal(valorDe(f.b, 'c_devDia'), '2026-09-10');
     conferir('terminar com caução', f.b, { obrigatorios: ['c_cesData', 'c_devDia', 'c_devValor'] });
     monta({ deposit: 0 });
@@ -326,7 +327,7 @@ describe('N100 — o motivo da cessação: obrigatório num declarado, e o quadr
     app.endContract('C1');
     const f = ultima(o);
     assert.match(f.b, /Motivo <span class="req">\*<\/span>/);
-    assert.doesNotMatch(f.b, /quadro 10 do Anexo F e a comunicação da cessação à AT pedem-no/);
+    assert.doesNotMatch(f.b, /quadro 10 do Anexo F e a comunicação da cessação às Finanças pedem-no/);
     assert.match(f.b, /Fica registado no contrato\. Só vai ao quadro 10 do Anexo F quando o contrato tem redução da taxa pela duração ou isenção, e este não tem nenhuma das duas em 2026\./);
     const e = copia(app.ctCessacaoErro(c, '2026-08-31', '', app.ctMotivoExigido(c)));
     assert.deepEqual(e, { id: 'c_cesMot', msg: 'Escolhe o motivo por que o contrato acabou.' });
@@ -336,7 +337,7 @@ describe('N100 — o motivo da cessação: obrigatório num declarado, e o quadr
     const o = semEcra();
     const c = monta({ start: '2024-03-01', end: '2029-02-28' });
     app.endContract('C1');
-    assert.match(ultima(o).b, /O quadro 10 do Anexo F e a comunicação da cessação à AT pedem-no\./);
+    assert.match(ultima(o).b, /O quadro 10 do Anexo F e a comunicação da cessação às Finanças pedem-no\./);
     assert.deepEqual(copia(app.ctCessacaoErro(c, '2026-08-31', '', true)), { id: 'c_cesMot', msg: 'Escolhe o motivo: o quadro 10 do Anexo F pede-o.' });
   });
 
@@ -363,7 +364,7 @@ describe('N034 — o inquilino empresa: só a identificação de quem lá mora (
     assert.match(f, /<label>O contrato identifica pelo nome quem lá mora\?<div class="sel" id="sel_c_femp">/);
     assert.doesNotMatch(f, /sublocação|sublocar/);
     assert.doesNotMatch(app.ctAjudaTexto('emp', app.cForm), /sublocação|sublocar/);
-    assert.match(app.ctAjudaTexto('emp', app.cForm), /a AT só trata a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora/);
+    assert.match(app.ctAjudaTexto('emp', app.cForm), /as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora/);
   });
 
   test('a resposta vai a fisco.empresaMorador; um «Não» antigo da pergunta junta volta a «por confirmar»', () => {
@@ -391,8 +392,8 @@ describe('N034 — o inquilino empresa: só a identificação de quem lá mora (
   test('com «Não», a ficha diz que a Declaração o conta como não habitacional, e a linha vai assim', () => {
     comNif('503504564', { empresaMorador: false });
     const h = app.ctFicha('C1');
-    assert.match(h, /<span>Inquilino empresa<\/span><b>não identifica quem lá mora: para a AT é não habitacional<\/b>/);
-    assert.match(h, /A Declaração conta este contrato como não habitacional: natureza 06, 28 %, sem a redução pela duração\./);
+    assert.match(h, /<span>Inquilino empresa<\/span><b>não identifica quem lá mora: para as Finanças é não habitacional<\/b>/);
+    assert.match(h, /No IRS, este contrato conta como não habitacional: natureza 06, 28%, sem a redução pela duração\./);
     rendas(2026, 1000, [1, 2, 3]);
     const l = linha(app.resumoFiscal(2026, 'O1'), 'C1');
     assert.equal(l.natureza, '06');
@@ -411,7 +412,7 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     app.delContract('C1');
     const b = ultima(o).b;
     assert.equal(ultima(o).t, 'Apagar contrato');
-    assert.match(b, /As rendas de 2026 deste contrato \(7\s200,00\s€\) ficam sem contrato, e a Declaração do IRS desse ano, ainda por entregar, perde a linha dele: a taxa e as datas\./);
+    assert.match(b, /As rendas de 2026 deste contrato \(7\s200,00\s€\) ficam sem contrato, e o IRS desse ano, ainda por entregar, perde a linha dele: a taxa e as datas\./);
     assert.match(b, /Se o contrato acabou, termina-o em vez de o apagar/);
     assert.match(b, /data-click="closeModal\(\);endContract\('C1'\)">Terminar contrato<\/button>/);
   });
@@ -421,7 +422,7 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     monta({ start: '2024-01-01', end: '2026-12-31', rent: 900, active: false, fisco: { cessacao: { data: '2026-08-31', motivo: '02' } } });
     rendas(2026, 900, [1, 2, 3, 4, 5, 6, 7, 8]);
     app.delContract('C1');
-    assert.match(ultima(o).b, /perde a linha dele: a taxa, as datas e a cessação\. Já está terminado: assim, fica na Declaração com o dia em que acabou\./);
+    assert.match(ultima(o).b, /perde a linha dele: a taxa, as datas e a cessação\. Já está terminado: assim, fica no IRS com o dia em que acabou\./);
     assert.doesNotMatch(ultima(o).b, /endContract/);
     monta({ fisco: { estado: 'naoDeclarado' } });
     rendas(2026, 900, [1, 2]);
@@ -435,13 +436,13 @@ describe('N036 — apagar um contrato ou um inquilino com rendas por entregar', 
     rendas(2026, 900, [1, 2, 3, 4, 5, 6, 7, 8]);
     app.delPerson('tenant', 'T1');
     const b = ultima(o).b;
-    assert.match(b, /^Apagar “Ana”\? Sai de 1 contrato, que se mantém\. /);
-    assert.match(b, /A Declaração do IRS de 2026, ainda por entregar, tem rendas do contrato «Ana · T2» \(7\s200,00\s€\): sem esta ficha, a linha dele fica sem este inquilino, e o Anexo F pede o NIF dele\. Guarda-a até entregares essa declaração\./);
+    assert.match(b, /^Apagar «Ana»\? Sai de 1 contrato, que se mantém\. /);
+    assert.match(b, /O IRS de 2026, ainda por entregar, tem rendas do contrato «Ana · T2» \(7\s200,00\s€\): sem esta ficha, a linha dele fica sem este inquilino, e o Anexo F pede o NIF dele\. Guarda-a até entregares essa declaração\./);
     assert.match(b, /data-click="closeModal\(\);endContract\('C1'\)">Terminar contrato<\/button>/);
     // sem rendas por entregar, só a frase de sempre
     monta();
     app.delPerson('tenant', 'T1');
-    assert.equal(ultima(o).b, 'Apagar “Ana”? Sai de 1 contrato, que se mantém.');
+    assert.equal(ultima(o).b, 'Apagar «Ana»? Sai de 1 contrato, que se mantém.');
   });
 });
 
@@ -449,7 +450,7 @@ describe('N097 — o prazo da cessação só dos anos que ainda pesam', () => {
   test('um contrato terminado em 2021 sem o dia da cessação não acende o prazo; a ficha diz, sem alarme, que se comunica', () => {
     monta({ start: '2019-01-01', end: '2021-12-31', active: false });
     assert.deepEqual(copia(app.prazosDe('2026-09-10').filter((p) => p.tipo === 'cessacao')), []);
-    assert.match(app.ctAtDaFicha(app.contract('C1')), /O contrato acabou a 31\/12\/2021: a cessação comunica-se à AT até ao fim do mês seguinte \(o Modelo 2 também serve\)\. Se nunca a comunicaste, ainda o deves fazer\./);
+    assert.match(app.ctAtDaFicha(app.contract('C1')), /O contrato acabou a 31\/12\/2021: a cessação comunica-se às Finanças até ao fim do mês seguinte \(o Modelo 2 também serve\)\. Se nunca a comunicaste, ainda o deves fazer\./);
   });
 
   test('o mesmo limite com o dia da cessação; a do ano anterior continua', () => {
@@ -470,7 +471,7 @@ describe('N003 — a comunicação por confirmar responde-se na ficha: o dia ant
     const c = comMarcaAntiga();
     assert.deepEqual(copia(c.fisco.comunicacoesPorConfirmar), { 2025: '2026-03-10' }, 'a migração deixou-a por confirmar');
     const h = app.ctAtDaFicha(c);
-    assert.match(h, /Comunicaste a duração do contrato no Portal das Finanças até 15\/02\/2026\? A app antiga marcou-a a 10\/03\/2026, mas essa marca não diz quando a comunicaste\./);
+    assert.match(h, /Comunicaste a duração do contrato no Portal das Finanças até 15\/02\/2026\? Uma versão anterior do Rendorium marcou-a a 10\/03\/2026, mas essa marca não diz quando a comunicaste\./);
     assert.match(h, /data-click="ctResolverComunicacao\('C1',2025,1\)">Comuniquei a 10\/03\/2026<\/button>/);
     assert.match(h, /data-click="ctComunicadaPergunta\('C1',2025\)">Noutro dia<\/button>/);
     assert.match(h, /data-click="ctResolverComunicacao\('C1',2025,0\)">Não comuniquei<\/button>/);
@@ -484,7 +485,7 @@ describe('N003 — a comunicação por confirmar responde-se na ficha: o dia ant
     const c = app.contract('C1');
     assert.equal(c.fisco.comunicacoesPorConfirmar, undefined);
     assert.deepEqual(copia(c.fisco.comunicacoes), {});
-    assert.match(o.avisos.pop(), /^Fica por comunicar: no quadro 4\.2A a resposta é NÃO\./);
+    assert.match(o.avisos.pop(), /^Fica por comunicar: no quadro 4\.2A a resposta é «Não»\./);
     const h = app.ctAtDaFicha(c);
     assert.match(h, /A duração do contrato está por comunicar no Portal das Finanças: o prazo era 15\/02\/2026\./);
     assert.match(h, />Marcar como comunicada</);
@@ -497,7 +498,7 @@ describe('N003 — a comunicação por confirmar responde-se na ficha: o dia ant
     let c = app.contract('C1');
     assert.deepEqual(copia(c.fisco.comunicacoes), { 2025: '2026-03-10' });
     assert.equal(c.fisco.comunicacoesPorConfirmar, undefined);
-    assert.match(o.avisos.pop(), /^Comunicação marcada a 10\/03\/2026, depois do prazo: no quadro 4\.2A a resposta é NÃO\.$/);
+    assert.match(o.avisos.pop(), /^Comunicação marcada a 10\/03\/2026, depois do prazo: no quadro 4\.2A a resposta é «Não»\.$/);
     assert.match(app.ctAtDaFicha(c), /A duração do contrato foi comunicada no Portal das Finanças a 10\/03\/2026, depois do prazo \(15\/02\/2026\)/);
     comMarcaAntiga();
     domCom({ c_comdia: '2026-02-01' });

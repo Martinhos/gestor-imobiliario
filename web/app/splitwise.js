@@ -110,9 +110,9 @@ function parseCsv(text,d){
 function swParse(text){
   const bruto=String(text||'').trim();
   text=swRepararCodificacao(bruto);swReparado=text!==bruto;
-  if(!text)return toast('Não recebi nenhum texto.');
+  if(!text)return avisoComAjuda('O CSV está vazio. Escolhe o ficheiro que guardaste do Splitwise, ou cola o texto todo.','splitwise-ler');
   const rows=parseCsv(text,splitDelim(text.split('\n')[0]));
-  if(rows.length<2)return toast('Não consegui ler linhas neste ficheiro.');
+  if(rows.length<2)return avisoComAjuda('Não há despesas para ler. Usa o CSV inteiro do Splitwise, com a linha dos títulos.','splitwise-ler');
   swHead=rows[0].map(h=>String(h).trim());swRows=rows.slice(1);swEuros={};swGrupo={resp:'',nao:{}};
   swEscolha=Object.assign({head:swHead},swAdivinhar());closeAllModals();swMapModal();
 }
@@ -336,7 +336,7 @@ function swAnoEntregue(ano){
 /* Uma percentagem para ler: «50 %», «33,33 %».
    Recebe: f — a fração (0–1).
    Devolve: o texto. */
-const swPct=f=>String(Math.round(f*10000)/100).replace('.',',')+' %';
+const swPct=f=>String(Math.round(f*10000)/100).replace('.',',')+'%';
 /* A linha da quota na janela da importação (D122): a app lança o custo de
    cada despesa — o total, ou a parte dos donos quando o grupo tem quem não é
    dono (D11, swParteDosDonos) —, e a Declaração conta a tua quota do imóvel,
@@ -354,15 +354,15 @@ function swQuotaHtml(pid,nPessoas){
   const p=pid?prop(pid):null;if(!p)return '';
   const donos=ownersOfProp(p),fora=quotasForaNaData(p,today()),eu=meuId()||(donos.length===1?donos[0]:'');
   const q=eu?Number(quotasFiscais(p,today())[eu]):NaN;
-  const conta=isFinite(q)&&q>0?(q>=1-1e-9?' Na tua Declaração conta por inteiro: és o único dono.':` Na tua Declaração conta a tua quota deste imóvel, ${swPct(q)}.`)
-    :' A Declaração reparte-o pelas quotas da ficha do imóvel.';
+  const conta=isFinite(q)&&q>0?(q>=1-1e-9?' No teu IRS conta por inteiro: o imóvel é só teu.':` No teu IRS conta a tua quota deste imóvel, ${swPct(q)}.`)
+    :' No IRS reparte-se pelas quotas da ficha do imóvel.';
   const nao=swGrupo.resp==='1'?Object.keys(swGrupo.nao).filter(k=>swGrupo.nao[k]).length:0;
   const donosNoGrupo=swGrupo.resp==='0'?nPessoas:swGrupo.resp==='1'?Math.max(0,nPessoas-nao):0;
   const so=donos.length<=1&&!fora.length&&donosNoGrupo>=2;
   const custo=nao?'A app lança a parte dos donos de cada despesa: o custo menos a parte de quem não é dono, pelos saldos do Splitwise.'
     :'A app lança o custo total de cada despesa, como o Splitwise o exporta.';
   return `<div class="hint">${custo}${conta}</div>`+
-    (so?`<p class="small amber">Disseste que o grupo do Splitwise tem ${donosNoGrupo} donos, e na app este imóvel só tem um. Escreve na ficha do imóvel as quotas dos outros donos, também dos que não têm conta: a Declaração conta só a tua parte.</p>`+
+    (so?`<p class="small amber">Disseste que o grupo do Splitwise tem ${donosNoGrupo} donos, e na app este imóvel só tem um. Escreve na ficha do imóvel as quotas dos outros donos, também dos que não têm conta: no IRS conta só a tua parte.</p>`+
       (servicoLigado('properties')?`<div class="def-botoes"><button class="btn sm" data-toca="camada" data-click="swEscreverQuotas()">Escrever as quotas</button></div>`:''):'');
 }
 /* As colunas das pessoas do grupo que não são donas do imóvel (D11): as
@@ -436,7 +436,7 @@ function swEscreverQuotas(){
 function swMapModal(){
   const c=swColunas(),pid=(db.properties[0]||{}).id||'',desde=swDesdeOmissao(pid);
   openModal('Importar do Splitwise',`<div class="form">
-    <div class="hint">Encontrei <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Escolhe a coluna do CSV de cada campo: as despesas entram com estes campos.</div>
+    <div class="hint">O ficheiro tem <b>${swRows.length}</b> ${swRows.length===1?'linha':'linhas'}. Escolhe a coluna do CSV de cada campo: as despesas entram com estes campos.</div>
     ${swReparado?'<div class="hint">O ficheiro vinha com os acentos estragados (gravado duas vezes, como acontece quando passa por algumas apps de mensagens): a app corrigiu-os.</div>':''}
     ${swCamposHtml(c)}
     <div id="swCampoAviso"></div>
@@ -686,7 +686,7 @@ function swPrevHtml(prep){
     if(tirado>0)ps.push(`<p class="small">Já sem a parte de quem não é dono, que sai do custo: ${euro2(tirado)} no total.</p>`);
     ps.push(swPorAnoHtml(imp,'importar muda'));
     const conf=imp.filter(l=>l.col==='confirmar');
-    if(conf.length)ps.push(`<p class="small amber">${conf.length===1?'1 fica':conf.length+' ficam'} «a confirmar»: só ${conf.length===1?'conta':'contam'} na Declaração quando escolheres a coluna na ficha da despesa.</p>`);
+    if(conf.length)ps.push(`<p class="small amber">${conf.length===1?'1 fica':conf.length+' ficam'} «a confirmar»: só ${conf.length===1?'conta':'contam'} no IRS quando escolheres a coluna na ficha da despesa.</p>`);
     const grupos={};
     imp.forEach(l=>{const k=l.category+(l.sub?' › '+l.sub:''),g=grupos[k]||(grupos[k]={n:0,v:0,col:l.col});g.n++;g.v+=l.amount});
     ps.push(`<div class="tablewrap"><table class="table"><thead><tr><th>Categoria</th><th>Coluna no Anexo F</th><th>Despesas</th><th>Total</th></tr></thead><tbody>
@@ -748,7 +748,7 @@ function swPrevHtml(prep){
    Recebe: nada (lê a janela e o swRows).
    Devolve: nada — grava, fecha o modal, redesenha a vista e avisa por toast. */
 function swDo(){
-  if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   const c=swColunas();
   if(c.data<0)return falhaCampo('sw_col_data','Escolhe a coluna da data.');
   if(c.custo<0)return falhaCampo('sw_col_custo','Escolhe a coluna do montante.');

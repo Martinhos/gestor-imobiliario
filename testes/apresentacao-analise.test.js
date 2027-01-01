@@ -105,7 +105,7 @@ describe('a Visão geral, cara a cara', () => {
   test('sem movimentos é a jornada: os primeiros passos, os números que vêm aí e a dica de dispensar', () => {
     montar();
     assert.equal(app.aprACaraDoPainel(), 'jornada');
-    igual(titulos('dashboard'), ['Primeiros passos, um de cada vez', 'Os números saem dos movimentos', 'Os tutoriais ficam na Ajuda']);
+    igual(titulos('dashboard'), ['Primeiros passos, um de cada vez', 'Os números saem dos movimentos', 'O «Como se faz» fica na Ajuda']);
   });
 
   test('com os passos dispensados e ainda sem movimentos é o vazio: os números que vêm aí e o «Pede atenção», com o vazio por baixo', () => {
@@ -130,11 +130,11 @@ describe('a Visão geral, cara a cara', () => {
     assert.match(sem.texto, /O serviço Imóveis está desligado nesta conta\. O suporte pode ligá-lo quando quiseres\./);
   });
 
-  test('com movimentos são os números: os indicadores, o «Pede atenção», os gráficos e o «Personalizar painel»', () => {
+  test('com movimentos são os números: os indicadores, o «Pede atenção», os gráficos e o «Personalizar a Visão geral»', () => {
     montar();
     comMovimentos();
     assert.equal(app.aprACaraDoPainel(), 'numeros');
-    igual(titulos('dashboard'), ['O teu ano num relance', 'No cimo, o que pede atenção', 'Um gráfico lê-se com o dedo', 'O painel arruma-se à tua maneira']);
+    igual(titulos('dashboard'), ['O teu ano num relance', 'No cimo, o que pede atenção', 'Um gráfico lê-se com o dedo', 'Arruma a Visão geral à tua maneira']);
     assert.match(app.aprImagensDe('dashboard')[1].html, /Prestações/, 'por baixo do «Pede atenção», os indicadores');
   });
 
@@ -152,7 +152,7 @@ describe('a Visão geral, cara a cara', () => {
     soColabora(['tx.view']);
     assert.equal(app.aprACaraDoPainel(), 'numeros');
     igual(titulos('dashboard'), ['O teu ano num relance', 'No cimo, o que pede atenção', 'Um gráfico lê-se com o dedo'],
-      'sem tx.add não há «Personalizar painel» (painel-geral.js:dashDepois)');
+      'sem tx.add não há «Personalizar a Visão geral» (painel-geral.js:dashDepois)');
     montar();
     soColabora(['tx.view', 'tx.add']);
     assert.equal(titulos('dashboard').length, 4);
@@ -162,7 +162,7 @@ describe('a Visão geral, cara a cara', () => {
     montar();
     const e = app.estadoDosPassos(), atual = e.ps[e.atual];
     const html = app.aprImagensDe('dashboard')[0].html;
-    assert.match(html, /Olá, Maria\. Vamos adicionar as tuas casas à app\./);
+    assert.match(html, /Olá, Maria\. Adiciona as tuas casas à app\./);
     assert.ok(html.includes(app.esc(atual.titulo)) && html.includes(app.esc(atual.botao)), 'o passo de agora: ' + atual.titulo);
     assert.match(html, new RegExp(e.nFeitos + ' de ' + e.ps.length + ' feitos'));
     app.db.properties.push(app.normProp({ id: 'P9', name: 'T2 Paranhos', use: 'proprio' }));
@@ -236,8 +236,8 @@ describe('os textos', () => {
     const rotulo = (id) => app.TABS.find((x) => x.id === id).label;
     const texto = IDS.map((id) => app.APRESENTACOES[id].imagens.map((x) => app.aprTexto(x.texto)).join(' ')).join(' ');
     for (const id of ['reports', 'projections', 'fisco']) assert.ok(texto.includes('<b>Análise → ' + rotulo(id) + '</b>'), 'Análise → ' + rotulo(id));
-    assert.ok(texto.includes('<b>Ajuda → Apresentações</b>') && /cabecaDaAjuda\('Apresentações'/.test(fonte), 'a secção da Ajuda');
-    assert.ok(texto.includes('<b>Ajuda → Como se faz</b>') && /cabecaDaAjuda\('Como se faz'/.test(fonte));
+    assert.ok(texto.includes('<b>Definições → Ajuda e sugestões → Apresentações</b>') && /cabecaDaAjuda\('Apresentações'/.test(fonte), 'a secção da Ajuda');
+    assert.ok(texto.includes('<b>Definições → Ajuda e sugestões → Como se faz</b>') && /cabecaDaAjuda\('Como se faz'/.test(fonte));
   });
 });
 

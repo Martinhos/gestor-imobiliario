@@ -105,10 +105,10 @@ describe('o PDF do Anexo F', () => {
     const T = r.totais;
     assert.ok(t.includes(app.fiscoPdfEuro(T.liquido)), 'o líquido da página');
     // o valor parte em linhas no cartão: lê-se junto; com a ressalva dos Açores (N120)
-    assert.ok(t.join(' ').includes(app.fiscoPdfEuro(T.imposto) + ' · sem englobamento · taxas do continente; nos Açores a AT aplica menos 30 %'), 'o imposto estimado da página');
+    assert.ok(t.join(' ').includes(app.fiscoPdfEuro(T.imposto) + ' · sem englobamento · taxas do continente; nos Açores as Finanças aplicam menos 30%'), 'o imposto estimado da página');
     // o 4.1, campo a campo, e o total dele
     const q41 = junto.slice(junto.indexOf('Quadro 4.1 ·'), junto.indexOf('Quadro 4.2 ·'));
-    for (const s of ['Arroios · T2 Arroios', '111', '01/01/2020', '25 % · taxa base', '110623', 'U', '4651', 'A',
+    for (const s of ['Arroios · T2 Arroios', '111', '01/01/2020', '25% · taxa base', '110623', 'U', '4651', 'A',
       'Tiago · NIF 123456789', '07 · arrendamento habitacional', '12 500,00 €', '500,00 €', '300,00 €', 'Total do quadro 4.1']) {
       assert.ok(q41.split('\n').includes(s), 'no 4.1: ' + s);
     }
@@ -142,7 +142,7 @@ describe('o PDF do Anexo F', () => {
     const t = textos(guardado.bytes);
     assert.ok(t.includes('Titular: Ana Simões, na quota-parte'));
     assert.ok(t.includes('6 250,00 €'), 'metade das rendas do Arroios');
-    assert.ok(t.includes('50 %'), 'a quota-parte na linha');
+    assert.ok(t.includes('50%'), 'a quota-parte na linha');
     assert.ok(!t.some((s) => s.startsWith('Benfica longo')), 'o T1 Benfica não é da Ana');
   });
 

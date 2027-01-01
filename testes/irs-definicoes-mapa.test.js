@@ -119,7 +119,7 @@ describe('D19 — a categoria renomeada antes da migração', () => {
     assert.equal(falta.candidatos[0].cat, 'Arrendamento');
     assert.equal(falta.candidatos[0].forte, true, 'tem «Renda mensal» e «Caução»');
     const h = pagina('cats');
-    assert.match(h, /que a Declaração não reconhece/);
+    assert.match(h, /que a página do IRS não reconhece/);
     assert.match(h, /data-click="catIrsEscolher\('catsIn','rendas'\)"/);
     // o ⋯ da categoria candidata pergunta «Esta categoria é a das Rendas?»
     assert.match(pagina('catsIn'), /É a categoria das Rendas/);
@@ -137,7 +137,7 @@ describe('D19 — a categoria renomeada antes da migração', () => {
     assert.equal(app.catIrsId('catsIn', 'Arrendamento', 'Caução'), 'rendas/caucao');
     assert.equal(papel(r), 'renda');
     assert.equal(papel(c), 'caucao');
-    assert.match(dito.toast, /A Declaração já reconhece «Arrendamento» como a categoria das Rendas/);
+    assert.match(dito.toast, /A página do IRS já reconhece «Arrendamento» como a categoria das Rendas/);
     assert.doesNotMatch(pagina('cats'), /catIrsEscolher\('catsIn','rendas'\)/, 'e o cartão sai');
     app.fillCats(app.db.settings);
     assert.equal(app.catIrsId('catsIn', 'Arrendamento'), 'rendas', 'fica depois da leitura seguinte');
@@ -188,7 +188,7 @@ describe('D19 — a categoria renomeada antes da migração', () => {
     delete st.cats['Devoluções ao inquilino'];
     st.cats['Jardim'] = [];
     app.fillCats(st);
-    assert.doesNotMatch(pagina('cats'), /que a Declaração não reconhece/);
+    assert.doesNotMatch(pagina('cats'), /que a página do IRS não reconhece/);
   });
 });
 
@@ -204,8 +204,8 @@ describe('D19 — o «Fora dos totais» nas categorias que o IRS lê', () => {
     app.toggleExc('catsIn', 'Reembolsos');
     /* nos Reembolsos, o do inquilino continua como renda e os que devolvem um gasto continuam a abater-lhe (N078, D12) */
     const explica = (tk, cat) => app.defCatExplica(tk, cat, '').join(' ');
-    assert.match(pagina('catsIn'), /Sai dos totais e dos gráficos\. Na Declaração fica só uma parte\./, 'à vista, curto; o resto no «?»');
-    assert.match(explica('catsIn', 'Reembolsos'), /Sai dos totais e dos gráficos; na Declaração, «Inquilino» continua a declarar-se como renda, e «Seguro», «Condomínio» e «Estado» continuam a abater ao gasto que devolvem \(o do condomínio ligado a um contrato é renda; o do Estado, só num imóvel: o do IRS fica fora\)\. Um reembolso sem subcategoria sai da Declaração\./);
+    assert.match(pagina('catsIn'), /Sai dos totais e dos gráficos\. No IRS fica só uma parte\./, 'à vista, curto; o resto no «?»');
+    assert.match(explica('catsIn', 'Reembolsos'), /Sai dos totais e dos gráficos; no IRS, «Inquilino» continua a declarar-se como renda, e «Seguro», «Condomínio» e «Estado» continuam a abater ao gasto que devolvem \(o do condomínio ligado a um contrato é renda; o do Estado, só num imóvel: o do IRS fica fora\)\. Um reembolso sem subcategoria deixa de contar no IRS\./);
     assert.equal(app.defForaDeclara('catsIn', 'Rendas', 'Caução'), 'tudo');
     assert.equal(app.defForaDeclara('catsIn', 'Reembolsos', 'Inquilino'), 'tudo');
     for (const s of ['Condomínio', 'Seguro', 'Estado']) assert.equal(app.defForaDeclara('catsIn', 'Reembolsos', s), 'abate', s);
@@ -213,13 +213,13 @@ describe('D19 — o «Fora dos totais» nas categorias que o IRS lê', () => {
     app.toggleExc('cats', 'Devoluções ao inquilino');
     app.toggleExc('cats', 'Impostos');
     const h = pagina('cats');
-    assert.match(h, /Sai dos totais e dos gráficos, mas as devoluções continuam na Declaração\./);
-    assert.match(h, /Sai dos totais e dos gráficos\. Na Declaração fica só uma parte\./);
+    assert.match(h, /Sai dos totais e dos gráficos, mas as devoluções continuam a contar no IRS\./);
+    assert.match(h, /Sai dos totais e dos gráficos\. No IRS fica só uma parte\./);
     assert.match(explica('cats', 'Devoluções ao inquilino'), /Sai dos totais e dos gráficos; no Anexo F, «Devolução da caução» e «Devolução de renda» continuam a declarar-se\./);
     assert.match(explica('cats', 'Impostos'), /Sai dos totais e dos gráficos; no Anexo F, «IMI» e «Imposto do selo» continuam a declarar-se\./);
     app.toggleExc('cats', 'Seguros');
     assert.equal((pagina('cats').match(/Sai dos totais e dos gráficos[.,]/g) || []).length, 2, 'nos Seguros nada continua');
-    assert.match(pagina('cats'), /Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração\./, 'e diz-se que saem do Anexo F (N042)');
+    assert.match(pagina('cats'), /Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam no IRS\./, 'e diz-se que saem do Anexo F (N042)');
   });
 
   test('e é verdade no resumo: as rendas e a devolução de renda fora dos totais continuam no Anexo F', () => {
@@ -244,7 +244,7 @@ describe('D19 — o «Fora dos totais» nas categorias que o IRS lê', () => {
   });
 
   test('a nota da página diz que fora dos totais sai do Anexo F, salvo o que fica', () => {
-    assert.match(pagina('catsIn'), /«Fora dos totais» tira-os do Anexo F — salvo as rendas e os reembolsos, que continuam na Declaração: o do inquilino como renda, os do seguro, do condomínio e do Estado a abater ao gasto que devolvem — e deixa-os na lista, mas não somam\./);
+    assert.match(pagina('catsIn'), /«Fora dos totais» deixa-os fora do Anexo F — salvo as rendas e os reembolsos, que continuam a contar no IRS: o do inquilino como renda, os do seguro, do condomínio e do Estado a abater ao gasto que devolvem — e deixa-os na lista, mas não somam\./);
     assert.match(pagina('cats'), /salvo o IMI, o imposto do selo do contrato e as devoluções da caução e de renda, que continuam a declarar-se/);
   });
 });
@@ -445,7 +445,7 @@ describe('D75 e D34 — o cartão Exportar', () => {
   test('com um imóvel só de colaboração, a nota já não diz que o Anexo F fica sem ele', () => {
     app.casasDeColaboracao = () => [{ id: 'X' }];
     const h = app.vImport();
-    assert.match(h, /ficam de fora da cópia e da folha de cálculo dos movimentos; a do Anexo F é a mesma da Declaração/);
+    assert.match(h, /ficam de fora da cópia e da folha de cálculo dos movimentos; a do Anexo F é a mesma da página do IRS/);
   });
 });
 

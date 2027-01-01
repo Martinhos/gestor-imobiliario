@@ -119,7 +119,7 @@ function credCartao(x,sel){
         <div><p class="small cred-rot">Prestação</p><p class="cred-v">${euro2(c.total)}<span class="small">/mês</span></p>${depois?`<p class="small cred-sub">depois: ${euro2(depois)}</p>`:''}</div>
         <div class="cred-hp-div"><p class="small cred-rot">Em dívida</p><p class="cred-v">${euro(l.outstanding)}</p><p class="small cred-sub">${c.esgotado?'Prazo esgotado':c.n+(c.n===1?' prestação':' prestações')+' por pagar'}</p></div></div>
       <div class="cred-barra" role="img" aria-label="${Math.round(pct)}% do capital do início já pago"><i data-largura="${pct.toFixed(1)}"></i></div>`
-      :'<p class="small">Crédito liquidado: já não há capital em dívida.</p>'}</div>
+      :'<p class="small">Hipoteca paga: já não há capital em dívida.</p>'}</div>
     ${acoes?`<div class="cred-hp-acoes">${acoes}</div>`:''}</div>`;
 }
 /* As linhas do plano de amortização: o primeiro ano mês a mês e o resto por
@@ -207,8 +207,8 @@ function credProdutosNomes(l){
 function credProdutosFrase(l){
   const nomes=credProdutosNomes(l);if(!nomes)return '';
   const red=produtosReducoes(l.type),partes=[];
-  if(red.tan)partes.push((l.type==='mista'?'taxa fixa de ':'TAN de ')+dec(taxa3(taxaFixaEmVigor(l)))+' %');
-  if(red.spread)partes.push('spread de '+dec(taxa3(spreadEmVigor(l)))+' %');
+  if(red.tan)partes.push((l.type==='mista'?'taxa fixa de ':'TAN de ')+dec(taxa3(taxaFixaEmVigor(l)))+'%');
+  if(red.spread)partes.push('spread de '+dec(taxa3(spreadEmVigor(l)))+'%');
   return 'Com '+nomes+': '+partes.join(' e ')+'.';
 }
 /* O painel da hipoteca aberta, ao lado da lista no computador (o canvas
@@ -236,7 +236,7 @@ function credDetalhe(x){
     +(viva?`<button type="button" class="btn sm" data-toca="camada" data-click="amortModal('${id}','${lid}')">Plano</button>`:'')
     +(pode(p.id,'house.edit')?`<button type="button" class="btn sm" data-toca="camada" data-click="mortModal('${id}','${lid}')">Editar</button>`:'');
   const cab=`<div class="cred-det-cab"><div class="cred-det-nome"><h2>${esc(loanName(l))} · ${esc(p.name)}</h2><p class="small num">${esc(meta)}</p></div>${acoes?`<div class="cred-det-acoes">${acoes}</div>`:''}</div>`;
-  if(!viva)return `<section class="card cred-det" id="credDetalhe">${cab}<p class="hint cred-det-nada">Crédito liquidado: já não há capital em dívida nem plano por cumprir.</p></section>`;
+  if(!viva)return `<section class="card cred-det" id="credDetalhe">${cab}<p class="hint cred-det-nada">Hipoteca paga: já não há capital em dívida nem plano por cumprir.</p></section>`;
   const c=loanCalc(l),a=amort(l),mud=credProximaMudanca(l),depois=mud?mud.row.pay+mud.row.st:null;
   const prox=credPrimeiraData(l);
   const mes=d=>(MES[Number(String(d).slice(5,7))-1]||'')+(String(d).slice(0,4)!==today().slice(0,4)?' '+String(d).slice(0,4):'');
@@ -308,7 +308,7 @@ function vCredits(){
      imóvel: um caminho que acaba num aviso não é um caminho. E sem hipotecas
      não há o que pesquisar nem filtrar: fica o vazio com o seu botão */
   if(!rows.length)return esperaDoServidor()||`<div class="empty"><b>Sem hipotecas</b>${db.properties.length
-    ?'Uma hipoteca está sempre associada a um imóvel.'+(adiciona?' Cria a primeira aqui ou na ficha do imóvel.'+saida('Nova hipoteca','newMort()','camada'):'')
+    ?'Uma hipoteca está sempre associada a um imóvel.'+(adiciona?' Adiciona a primeira aqui ou na ficha do imóvel.'+saida('Nova hipoteca','newMort()','camada'):'')
     :'Uma hipoteca está sempre associada a um imóvel, e ainda não há nenhum.'+saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`;
   /* os imóveis do âmbito com hipotecas, e o escolhido mesmo que já não tenha */
   const comHipotecas=scope().filter(p=>loansOf(p).length||p.id===s.p);
@@ -324,7 +324,7 @@ function vCredits(){
   /* os pagamentos sem crédito são movimentos: sem o serviço dos Movimentos nesta conta não há aviso a mostrar */
   const aviso=(servicoLigado('transactions')?creditosOrfaos():[]).filter(x=>!motivoCredito(x.p.id)).map(({p,l,txs})=>`<div class="cred-aviso">
     <span class="cred-aviso-ic">${ic('bank',20)}</span>
-    <p><b>${txs.length===1?'1 pagamento sem crédito associado':txs.length+' pagamentos sem crédito associado'}</b> em ${esc(p.name)} (${euro2(sum(txs.map(t=>t.amount||0)))}): ${txs.length===1?'não abateu':'não abateram'} capital nenhum a «${esc(loanName(l))}». Associar dá a cada um os juros, o selo e o capital do plano na sua data.</p>
+    <p><b>${txs.length===1?'1 pagamento sem hipoteca associada':txs.length+' pagamentos sem hipoteca associada'}</b> em ${esc(p.name)} (${euro2(sum(txs.map(t=>t.amount||0)))}): ${txs.length===1?'não abateu':'não abateram'} capital nenhum a «${esc(loanName(l))}». Associar dá a cada um os juros, o selo e o capital do plano na sua data.</p>
     <button type="button" class="btn sm" data-toca="dados" data-click="associarOrfaos('${jsq(p.id)}','${jsq(l.id)}')" aria-label="${esc('Associar à hipoteca '+loanName(l))}">Associar</button></div>`).join('');
   const act=shown.filter(viva),paid=shown.filter(x=>!viva(x));
   /* as liquidadas à vista: abertas pelo botão por baixo das ativas, ou as
@@ -337,7 +337,7 @@ function vCredits(){
   const col=`<div class="plan-cab cred-cab"><h2>${act.length?'Ativas':'Liquidadas'}</h2></div>`
     +(act.length?`<div class="cred-ativas">${emLista('creditos-ativos',act)}</div>`:'')
     +(paid.length&&act.length?`<button type="button" class="btn cred-liq" aria-expanded="${verPagas?'true':'false'}" data-toca="vista" data-click="credPagasAlternar()"><span>Liquidadas <span class="small">· ${paid.length}</span></span><span class="cred-liq-chev${verPagas?' aberto':''}">${ic('chevD',20)}</span></button>`:'')
-    +(paid.length?`<div class="cred-pagas">${emLista('creditos-pagos',paid)}<p class="hint">Se editares um pagamento e a dívida voltar a subir, o crédito volta para as ativas.</p></div>`:'');
+    +(paid.length?`<div class="cred-pagas">${emLista('creditos-pagos',paid)}<p class="hint">Se editares um pagamento e a dívida voltar a subir, a hipoteca volta para as ativas.</p></div>`:'');
   return resumo+aviso+head+`<div class="cred-corpo${verPagas?' abertas':''}"><div class="cred-col">${col}</div>${credDetalhe(x)}</div>`;
 }
 /* Os pagamentos de crédito de um imóvel que estão à espera de hipoteca: os que
@@ -383,14 +383,14 @@ function creditosOrfaos(){
    Recebe: pid — o id do imóvel; lid — o id da hipoteca.
    Devolve: nada — pede confirmação e, com o sim, grava e redesenha. */
 function associarOrfaos(pid,lid){
-  if(!servicoLigado('transactions'))return toast(hintServicoDesligado('transactions'));   /* o applyLoan é dos Movimentos */
-  const recusa=motivoCredito(pid);if(recusa)return toast(recusa);
+  if(!servicoLigado('transactions'))return avisoComAjuda(hintServicoDesligado('transactions'),'servico-desligado');   /* o applyLoan é dos Movimentos */
+  const recusa=motivoCredito(pid);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const p=prop(pid),l=p?findLoan(p,lid):null;if(!l)return;
   const txs=orfaosDe(pid);
   if(!txs.length)return toast('Já não há pagamentos por associar.');
   const antes=l.outstanding,copias={};txs.forEach(t=>{copias[t.id]=JSON.parse(JSON.stringify(t))});
   const recsAntes=JSON.parse(JSON.stringify(db.recurring||[]));
-  confirmModal('Associar à hipoteca',`${txs.length===1?'1 pagamento de crédito':txs.length+' pagamentos de crédito'} de ${esc(p.name)} (${euro2(sum(txs.map(t=>t.amount||0)))} no total) ${txs.length===1?'ficou':'ficaram'} sem hipoteca associada e nunca ${txs.length===1?'abateu':'abateram'} capital. Associar a “${esc(loanName(l))}”? Cada um fica com os juros, o selo e o capital do plano na sua data, e o capital em dívida desce a partir dos <b>${euro2(antes)}</b> de agora.`,()=>{
+  confirmModal('Associar à hipoteca',`${txs.length===1?'1 pagamento da hipoteca':txs.length+' pagamentos da hipoteca'} de ${esc(p.name)} (${euro2(sum(txs.map(t=>t.amount||0)))} no total) ${txs.length===1?'ficou':'ficaram'} sem hipoteca associada e nunca ${txs.length===1?'abateu':'abateram'} capital. Associar a «${esc(loanName(l))}»? Cada um fica com os juros, o selo e o capital do plano na sua data, e o capital em dívida desce a partir dos <b>${euro2(antes)}</b> de agora.`,()=>{
     /* o capital do início fica gravado antes de estes pagamentos passarem a contar nele */
     fixarCapitalInicio(l,db.transactions);
     const capital=l.capitalInicio,feitos=[];
@@ -406,10 +406,10 @@ function associarOrfaos(pid,lid){
       feitos.push(t);
     }
     const fora=txs.length-feitos.length;
-    if(!feitos.length)return toast('Só faltam '+euro2(antes)+' de capital em “'+loanName(l)+'”: o pagamento de '+euro2(txs[0].amount||0)+' não cabe. Associa-o à mão, ajustando a distribuição.');
+    if(!feitos.length)return toast('Só faltam '+euro2(antes)+' de capital em «'+loanName(l)+'»: o pagamento de '+euro2(txs[0].amount||0)+' não cabe. Associa-o à mão, ajustando a distribuição.');
     if(servicoLigado('recurring'))syncLoanRec(p,l);   /* a prestação planeada é dos Planeados */
     save();buildNav();render();
-    const frase=(feitos.length===1?'Pagamento associado a “'+loanName(l)+'”.':feitos.length+' pagamentos associados a “'+loanName(l)+'”.')
+    const frase=(feitos.length===1?'Pagamento associado a «'+loanName(l)+'».':feitos.length+' pagamentos associados a «'+loanName(l)+'».')
       +(fora?' '+(fora===1?'1 ficou':fora+' ficaram')+' de fora: o capital em dívida acabou.':'');
     comDesfazer(frase,()=>{
       db.transactions=db.transactions.map(t=>copias[t.id]?normTx(JSON.parse(JSON.stringify(copias[t.id]))):t);
@@ -435,9 +435,9 @@ function distribuicaoBate(t){
    Devolve: nada — abre o seletor de imóvel e depois o modal da hipoteca nova
    (ou um toast, quando ainda não há imóveis ou nenhum que eu possa editar). */
 function newMort(){
-  if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   const casas=casasComo('house.edit');
-  if(!casas.length)return toast(fraseSemPerm('house.edit'));
+  if(!casas.length)return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
   pickModal('Hipoteca de que imóvel?',casas.map(p=>({v:p.id,label:p.name,sub:loansOf(p).length?loansOf(p).length+(loansOf(p).length===1?' hipoteca':' hipotecas'):'sem hipotecas',icon:'building'})),
     o=>{closeAllModals();
       pForm=normProp(JSON.parse(JSON.stringify(prop(o.v))));
@@ -470,7 +470,7 @@ function mortFicha(pid,lid){
   const fimRed=a?fimDaReducaoMes(l):0,semRed=fimRed?a.rows[fimRed-loanMes(l)]:null;
   return ficha([
     pode(pid,'house.edit')?null:{tipo:'nota',valor:'Hipoteca de <b>'+esc(p.name)+'</b>, um imóvel onde colaboras — a ficha é só de leitura.'},
-    viva?null:{tipo:'nota',valor:'Crédito liquidado: já não há capital em dívida.'},
+    viva?null:{tipo:'nota',valor:'Hipoteca paga: já não há capital em dívida.'},
     viva?{rotulo:'Em dívida',valor:euro(l.outstanding)}:null,
     c?{rotulo:'Prestação mensal',valor:euro2(c.total)}:null,
     /* é o que explica porque é que a dívida desce tão devagar */
@@ -489,7 +489,7 @@ function mortFicha(pid,lid){
     l.autoRec===false?{tipo:'nota',valor:'Não cria o movimento recorrente da prestação.'}:null,
   ]);
 }
-/* O «Pagamento de crédito» da ficha de uma hipoteca: abre o formulário do
+/* O «Pagamento da hipoteca» da ficha de uma hipoteca: abre o formulário do
    movimento com o imóvel e a hipoteca já escolhidos. Era um objeto literal
    escrito no atributo, que a gramática das ações não tem; faz o mesmo.
    Recebe: pid — o id do imóvel; lid — o id da hipoteca.
@@ -517,7 +517,7 @@ function mortView(pid,lid){
          conta; a tabela da amortização é da hipoteca, e fica */
       const viva=Number(x.outstanding)>0&&!motivoCredito(pid);
       if(viva&&servicoLigado('transactions'))it.push(
-        {label:'Pagamento de crédito',icon:'bank',toca:'camada',act:`pagarCreditoDaHipoteca('${jsq(pid)}','${jsq(lid)}')`});
+        {label:'Pagamento da hipoteca',icon:'bank',toca:'camada',act:`pagarCreditoDaHipoteca('${jsq(pid)}','${jsq(lid)}')`});
       if(viva)it.push({label:'Amortização',icon:'trend',toca:'camada',act:`amortModal('${jsq(pid)}','${jsq(lid)}')`});
       if(pode(pid,'house.edit'))it.push({label:'Apagar hipoteca',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delMortFrom('${jsq(pid)}','${jsq(lid)}')`});
       return it.length?menu('fichaMort',it):''},
@@ -550,7 +550,7 @@ function mortOpen(lid,isNew){
   onSave=()=>{
     /* o propModal testa isto antes de gravar e este não testava: escondia-se
        o «Editar» e ficava o buraco, para quem lá chegasse por outro caminho */
-    if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return toast(fraseSemPerm('house.edit'));
+    if(pForm.id&&prop(pForm.id)&&!pode(pForm.id,'house.edit'))return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
     collectProp();
     const l=findLoan(pForm,lid);
     /* o capital tem o asterisco dos obrigatórios (imovel.js:loanSect), e por
@@ -588,7 +588,7 @@ function mortBody(lid){
   if(!l)return '<div class="hint">Hipoteca não encontrada.</div>';
   return `<div class="form">
     <div class="hint u-m-n2px-0-0">Imóvel: <b>${esc(pForm.name)}</b></div>
-    ${loanSect(l,i)}</div>`;
+    ${loanSect(l,i,true)}</div>`;
 }
 // Apagar a partir da lista, onde ainda não há pForm: carrega o imóvel e delega no delMort.
 // Recebe: pid — o id do imóvel; lid — o id da hipoteca.
@@ -608,7 +608,7 @@ function delMortFrom(pid,lid){pForm=normProp(JSON.parse(JSON.stringify(prop(pid)
    Devolve: nada — pede confirmação e, com o sim, grava, fecha e repinta. */
 function delMort(lid){
   const l=findLoan(pForm,lid),used=db.transactions.filter(t=>t.loanId===lid).length;
-  confirmModal('Apagar hipoteca',`Apagar “${esc(loanName(l))}”?${used?` ${used} prestação(ões) ficam sem hipoteca associada.`:''}`,()=>{
+  confirmModal('Apagar hipoteca',`Apagar «${esc(loanName(l))}»?${used?` ${used===1?'1 prestação fica':used+' prestações ficam'} sem hipoteca associada.`:''}`,()=>{
     db.transactions.forEach(t=>{if(t.loanId===lid){t.loanId=null;t.loanOff=true}});
     (db.recurring||[]).forEach(r=>{if(!r.auto&&r.tx&&r.tx.loanId===lid){r.tx.loanId=null;r.loanOff=true}});
     ((l||{}).files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
@@ -652,7 +652,7 @@ function perguntarPrestacoesEmFalta(p,antes){
     const {l,lista}=x,n=lista.length,de=lista[0].date,a=lista[n-1].date;
     /* o capital em dívida desce o capital destas — as que já estavam registadas também o abateram */
     const fim=Math.max(0,r2((Number(l.outstanding)||0)-sum(lista.map(x2=>x2.principal))));
-    confirmModal('Prestações em falta',`“${esc(loanName(l))}” começou a ${esc(mesPt(de))} e não tem ${n===1?'a prestação de '+esc(mesPt(de))+' registada':n+' prestações registadas, de '+esc(mesPt(de))+' a '+esc(mesPt(a))} (${euro2(sum(lista.map(x2=>x2.amount)))} no total). Inserir agora? Ficam com os juros, o selo e o capital do plano, e o capital em dívida desce de <b>${euro2(l.outstanding)}</b> para <b>${euro2(fim)}</b>${fim>0?'':' — o crédito fica liquidado'}.`,
+    confirmModal('Prestações em falta',`«${esc(loanName(l))}» começou a ${esc(mesPt(de))} e não tem ${n===1?'a prestação de '+esc(mesPt(de))+' registada':n+' prestações registadas, de '+esc(mesPt(de))+' a '+esc(mesPt(a))} (${euro2(sum(lista.map(x2=>x2.amount)))} no total). Inserir agora? Ficam com os juros, o selo e o capital do plano, e o capital em dívida desce de <b>${euro2(l.outstanding)}</b> para <b>${euro2(fim)}</b>${fim>0?'':', e a hipoteca fica paga'}.`,
       ()=>{inserirPrestacoesEmFalta(p,l,lista);seguinte()});
   };
   seguinte();
@@ -679,7 +679,7 @@ function inserirPrestacoesEmFalta(p,l,lista){
   if(servicoLigado('recurring'))syncLoanRec(p,l);
   save();buildNav();render();
   const ids=novos.map(t=>t.id);
-  comDesfazer(novos.length===1?'Prestação inserida.':novos.length+' prestações inseridas.',()=>{
+  comDesfazer(novos.length===1?'Prestação adicionada.':novos.length+' prestações adicionadas.',()=>{
     db.transactions=db.transactions.filter(t=>ids.indexOf(t.id)<0);
     /* volta a procurar a hipoteca: um sync entretanto pode ter trocado os objetos da db (como o delTx faz) */
     const x=anyLoan(l.id);if(!x)return;
@@ -798,7 +798,7 @@ function lpHipoteca(a){
   const pid=a[1],lid=a[2],p=prop(pid),l=findLoan(p,lid);if(!l)return;
   const opts=pode(pid,'house.edit')?[{label:'Editar hipoteca',icon:'pen',act:()=>mortModal(pid,lid)}]:[];
   const viva=Number(l.outstanding)>0&&!motivoCredito(pid);
-  if(viva&&servicoLigado('transactions'))opts.push({label:'Pagamento de crédito',icon:'bank',act:()=>chamarServico('transactions','txModal',{kind:'loan',propId:pid,preset:{loanId:lid}})});
+  if(viva&&servicoLigado('transactions'))opts.push({label:'Pagamento da hipoteca',icon:'bank',act:()=>chamarServico('transactions','txModal',{kind:'loan',propId:pid,preset:{loanId:lid}})});
   if(viva)opts.push({label:'Amortização',icon:'trend',act:()=>amortModal(pid,lid)});
   lpExtrasDe('mort',a).forEach(o=>opts.push(o));
   if(pode(pid,'house.edit'))opts.push({label:'Apagar hipoteca',icon:'trash',act:()=>delMortFrom(pid,lid)});
@@ -816,7 +816,7 @@ function lpHipoteca(a){
 function lpExtrasCreditosImovel(a){
   const id=a[1],p=prop(id);if(!p)return [];
   if(!liveLoans(p).length||motivoCredito(id))return [];
-  return (servicoLigado('transactions')?[{label:'Pagamento de crédito',icon:'bank',act:()=>chamarServico('transactions','txModal',{kind:'loan',propId:id})}]:[])
+  return (servicoLigado('transactions')?[{label:'Pagamento da hipoteca',icon:'bank',act:()=>chamarServico('transactions','txModal',{kind:'loan',propId:id})}]:[])
     .concat([{label:'Amortização',icon:'trend',act:()=>amortModal(id)}]);
 }
 registarServico({id:'credits',vistas:{credits:'vCredits'},lp:{mort:'lpHipoteca'},lpExtras:{prop:'lpExtrasCreditosImovel'}});

@@ -350,7 +350,7 @@ describe('a Visão geral', () => {
     const k = [...html.matchAll(/<div class="card kpi evo vg-kpi( custo| cf)?" id="k\d+"[^>]*>[\s\S]*?<div class="label"><i class="kdot" data-fundo="([^"]+)" aria-hidden="true"><\/i>([^<]+)<\/div><div class="value ">/g)]
       .map((m) => [m[3], m[2], (m[1] || '').trim()]);
     igual(k, [['Receita', app.COR_SERIE.receita, ''], ['Despesas', app.COR_SERIE.despesa, 'custo'],
-      ['Prestações', app.COR_SERIE.prestacao, 'custo'], ['Cashflow', app.COR_SERIE_ESCURO.cashflow, 'cf']],
+      ['Prestações', app.COR_SERIE.prestacao, 'custo'], ['Fluxo de caixa', app.COR_SERIE_ESCURO.cashflow, 'cf']],
     'pela ordem, cada uma com a sua cor; os custos marcados (a variação deles é neutra); o Cashflow com a cor do tema escuro, porque o cartão é escuro');
     assert.match(html, /<div class="foot">O que entrou este ano\. Cauções e empréstimos não contam\.<\/div>/);
     assert.match(html, /<div class="vg-kpi-extra num">\+300,00 € amortizados<\/div>/, 'a amortização à parte, numa linha da Prestações');
@@ -388,7 +388,7 @@ describe('a Visão geral', () => {
     let html = vista();
     const ultimos12 = janela(ANO, MES);
     assert.equal(ultimos12[0], app.MES[MES % 12] + ' ' + (ANO - 1), 'começa no mesmo mês do ano passado, a seguir ao corrente');
-    igual(rotulos(html, 'Cashflow acumulado ' + ANO), ultimos12.slice(12 - MES), 'o acumulado vai de janeiro ao mês corrente');
+    igual(rotulos(html, 'Fluxo de caixa acumulado ' + ANO), ultimos12.slice(12 - MES), 'o acumulado vai de janeiro ao mês corrente');
     igual(rotulos(html, 'Entradas e saídas'), ultimos12, 'as entradas e saídas também, sem previstos');
     assert.doesNotMatch(html, /· previsto/);
     const abertas = janelasFalsas(app, 'render', 'toast');
@@ -397,7 +397,7 @@ describe('a Visão geral', () => {
     // um movimento com data futura leva os gráficos até ele
     mov({ kind: 'income', category: 'Rendas', amount: 50, propertyId: 'casa', date: ANO + '-12-10' });
     html = app.vDashboard();
-    igual(rotulos(html, 'Cashflow acumulado ' + ANO), janela(ANO, 12), 'até dezembro, onde está o movimento');
+    igual(rotulos(html, 'Fluxo de caixa acumulado ' + ANO), janela(ANO, 12), 'até dezembro, onde está o movimento');
     igual(rotulos(html, 'Entradas e saídas'), janela(ANO, 12));
   });
 
@@ -439,7 +439,7 @@ describe('a Visão geral', () => {
     assert.match(html, /<strong class="num">1 despesa de 2026 sem imóvel · 50,00 €\.<\/strong>/);
     assert.match(html, /data-click="dashVerSemImovel\(\)">Ver movimentos sem imóvel<\/button>/);
     const filas = html.slice(iCols).split('<div class="cols">').slice(1).map((f) => [...f.matchAll(/<h3 class="title vg-tit">([^<]+)<\/h3>/g)].map((m) => m[1]));
-    igual(filas, [['Entradas e saídas', 'Cashflow acumulado ' + ANO], ['Despesas por categoria', 'Cashflow por imóvel', 'Renda por contrato'], ['Portefólio', 'Contas entre proprietários']]);
+    igual(filas, [['Entradas e saídas', 'Fluxo de caixa acumulado ' + ANO], ['Despesas por categoria', 'Fluxo de caixa por imóvel', 'Renda por contrato'], ['Portefólio', 'Contas entre proprietários']]);
     assert.match(html, /id="donutCard"/, 'o donut guarda o id por onde se redesenha');
     assert.doesNotMatch(html, /class="gdestaque"/, 'nenhum mês aceso nas entradas e saídas');
     assert.equal((html.match(/<div class="chartler fixa"/g) || []).length, 2, 'as duas leituras começam num mês (o corrente)');
@@ -447,7 +447,7 @@ describe('a Visão geral', () => {
 
   test('o Portefólio é a grelha de números, com o que o telemóvel junta e o que deixa de fora marcado', () => {
     const html = vista();
-    assert.match(html, /<div class="vg-port"><div class="stat vg-so-estreito"><span>Imóveis · contratos ativos<\/span><b>2 · 0<\/b><\/div><div class="stat vg-so-largo"><span>Imóveis<\/span><b>2<\/b><\/div>/);
+    assert.match(html, /<div class="vg-port"><div class="stat vg-so-estreito"><span>Imóveis · contratos em vigor<\/span><b>2 · 0<\/b><\/div><div class="stat vg-so-largo"><span>Imóveis<\/span><b>2<\/b><\/div>/);
     assert.match(html, /<div class="stat vg-so-largo"><span>Valor de aquisição<\/span>/);
     assert.match(html, /<div class="stat"><span>Património líquido<\/span><b>300 000 €<\/b><\/div>/);
     assert.match(html, /data-click="go\('reports'\)">Avaliação<\/button>/, 'a porta da Avaliação no canto');
@@ -487,7 +487,7 @@ describe('a Visão geral', () => {
       assert.equal((d.match(/<div class="vg-saldo zero">/g) || []).length, 2);
       assert.match(d, /Em dia/);
       assert.doesNotMatch(d, /Acertar contas|vg-plano/);
-      assert.match(d, /Está tudo liquidado/);
+      assert.match(d, /Está tudo acertado/);
     } finally { app.window.CW = undefined; }
   });
 
@@ -510,17 +510,17 @@ describe('a Visão geral', () => {
     assert.match(h, /<\/section><!--fim-pedidos-->/, 'a marca do fim dos pedidos fecha o bloco');
     assert.equal((h.match(/<!--fim-pedidos-->/g) || []).length, 1);
     assert.match(h, /data-click="notifModal\('pedidos'\)"><span class="ic"><svg[\s\S]*?<b>1 pedido por responder<\/b>/, 'e a linha do telemóvel');
-    // um convite de ligação não está no sino: o cartão fica à vista no telemóvel
+    // com um convite de ligação, o cartão fica à vista também no telemóvel
     tudo.CW.state.connections = [{ id: 'K1', status: 'pending', incoming: true, peer: { id: 'u2', name: 'Rui' } }];
     h = tudo.vDashboard();
     assert.match(h, /<div class="vg-atencao-pedidos com-convites">/);
-    // sem o «Pede atenção» (nada a pedir atenção a não ser o pedido), os pedidos voltam à cabeça
+    // só com um convite, que o sino também conta (KAN-381): o «Pede atenção» existe, com o cartão lá dentro
     tudo.CW.state.connections = [];
     tudo.db.properties[0].energyValid = '';
     tudo.CW.state.shareRequests.incoming = [];
     tudo.CW.state.connections = [{ id: 'K1', status: 'pending', incoming: true, peer: { id: 'u2', name: 'Rui' } }];
     h = tudo.vDashboard();
-    assert.ok(h.startsWith('<div class="card"><div><div class="title">Pedidos por responder'), 'só com um convite (que o sino não conta), o cartão vai à cabeça como antes');
+    assert.match(h, /<section class="vg-atencao"[\s\S]*<b>1 pedido por responder<\/b>[\s\S]*com-convites"><div class="card"><div><div class="title">Pedidos por responder/);
   });
 
   test('o nome curto nas frases das contas: o primeiro nome, ou o inteiro quando dois donos o partilham', () => {

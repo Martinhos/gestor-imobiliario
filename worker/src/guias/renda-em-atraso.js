@@ -38,8 +38,8 @@
      n.º 291/2003 (os juros legais de 4 %), o Código de Processo Civil
      (artigos 1.º, 864.º e 865.º), o Código Penal (artigo 190.º) e o
      Decreto-Lei n.º 269/98 (a injunção);
-   - o Parlamento: a Proposta de Lei n.º 103/XVII (os dois meses), ainda na
-     especialidade a 3 de dezembro de 2026. Se a lei sair, a parte
+   - o Parlamento: a Proposta de Lei n.º 103/XVII (os dois meses), numa
+     comissão, à espera da especialidade, a 26 de dezembro de 2026. Se a lei sair, a parte
      «acabar-o-contrato», a secção «o-que-mudou», a resposta curta e a
      primeira pergunta são as primeiras coisas a rever.
    A carta (minuta) é a do montante em dívida (NRAU, artigo 14.º-A), e não a
@@ -91,13 +91,13 @@ export const GUIA = {
     'Dá-te outros direitos: uma indemnização, a carta com a dívida e, a partir de certo ponto, acabar o contrato e ' +
     'pedir o despejo a quem o pode fazer. Este guia segue a ordem em que as coisas acontecem, com a ligação para cada ' +
     'artigo no Diário da República.',
-  resposta: 'Se o inquilino não paga a renda no dia em que ela se vence, fica em mora, e se não pagar nos 8 dias ' +
+  resposta: 'Se o inquilino não paga a renda no dia em que ela se vence, fica em mora, isto é, em atraso, e se não pagar nos 8 dias ' +
     'seguintes podes exigir-lhe as rendas em atraso e mais 20 % ({artigo 1041.º do Código Civil|cc1041}). Com três ' +
     'meses ou mais de mora, ou com mais de quatro atrasos de mais de 8 dias em 12 meses e a carta de aviso depois do ' +
-    'terceiro, podes acabar o contrato por uma comunicação ao inquilino ({artigo 1083.º, n.os 3, 4 e 6|cc1083}); no ' +
+    'terceiro, podes acabar o contrato por uma comunicação ao inquilino, a resolução ({artigo 1083.º, n.os 3, 4 e 6|cc1083}); no ' +
     'caso dos três meses, se ele pagar tudo no mês seguinte, a resolução fica sem efeito, uma única vez por contrato ' +
     '({artigo 1084.º|cc1084}). Se ele não sair, o despejo pede-se no Balcão do Arrendatário e do Senhorio, o antigo ' +
-    'Balcão Nacional do Arrendamento ({artigo 15.º do NRAU|nrau15}), e nunca se faz pelas próprias mãos.',
+    'Balcão Nacional do Arrendamento ({artigo 15.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau15}), e nunca se faz pelas próprias mãos.',
   perguntas: [
     { p: 'Quantos meses de renda em atraso para o despejo?',
       r: 'Três meses de mora, pela lei em vigor a 3 de dezembro de 2026: com a renda em atraso há três meses ou mais, ' +
@@ -119,7 +119,7 @@ export const GUIA = {
     { p: 'O que é o Balcão Nacional do Arrendamento?',
       r: 'Era o nome da secretaria judicial onde corre o procedimento especial de despejo, em todo o país. Desde 4 de ' +
         'fevereiro de 2024 chama-se Balcão do Arrendatário e do Senhorio, o BAS ({artigo 15.º-A do NRAU|nrau15a}; ' +
-        '{Decreto-Lei n.º 1/2013, artigo 2.º|dl1}; {Portaria n.º 50/2024|p50}). O requerimento entrega-se em linha, com o cartão de cidadão ou a ' +
+        '{Decreto-Lei n.º 1/2013, artigo 2.º|dl1}; {Portaria n.º 50/2024|p50}). O requerimento entrega-se em linha, com o Cartão de Cidadão ou a ' +
         'Chave Móvel Digital, ou em papel numa secretaria de tribunal ({Portaria n.º 49/2024, artigo 3.º|p49}).' },
     { p: 'O senhorio pode cortar a água ou a luz ao inquilino que não paga?',
       r: 'Não. Cortar a água, a luz ou o gás para o inquilino sair é assédio no arrendamento, proibido ({artigo 13.º-A do ' +
@@ -277,8 +277,8 @@ export const GUIA = {
           'Por notificação avulsa, um pedido ao tribunal para notificar o inquilino.',
           'Em mão, por um advogado, um solicitador ou um agente de execução mandatado por ti, com o inquilino a assinar ' +
             'o original.',
-          'Por carta registada com aviso de receção, assinada por ti, mas só se o contrato é escrito e tem um domicílio ' +
-            'convencionado para as comunicações.',
+          'Por carta registada com aviso de receção, assinada por ti, mas só se o contrato é escrito e fixa a ' +
+            'morada para onde vão as cartas, o «domicílio convencionado».',
         ] },
         { p: 'Como a carta da dívida, a comunicação vai para todos os inquilinos ({artigo 11.º, n.º 4, do NRAU|nrau11}), ' +
           'para cada um dos cônjuges se a casa é a casa de morada de família ({artigo 12.º, n.º 1|nrau12}), e é ' +
@@ -316,9 +316,11 @@ export const GUIA = {
       ] },
       { nota: 'Os três meses podem passar a dois', texto: 'Está no Parlamento uma proposta de lei que autoriza o Governo a ' +
         'mudar o regime do arrendamento. Uma das mudanças é baixar os três meses de mora para dois, e os atrasos ' +
-        'repetidos para mais de três em 12 meses ou mais de quatro em 18 ({Proposta de Lei n.º 103/XVII|ppl103}). Foi ' +
-        'aprovada na generalidade a 30 de setembro de 2026 e está na especialidade: a 3 de dezembro de 2026 não é lei, e ' +
-        'valem os três meses. Se a lei mudar, este guia muda.' },
+        'repetidos para mais de três em 12 meses ou mais de quatro em 18 ({Proposta de Lei n.º 103/XVII|ppl103}). A 26 ' +
+        'de dezembro de 2026 não é lei, e valem os três meses: a 30 de setembro, o Parlamento aprovou a ideia geral (a ' +
+        'votação na generalidade), e a proposta está numa comissão, à espera da discussão artigo a artigo (a ' +
+        'especialidade). Depois faltam essa votação, a votação final, a assinatura do Presidente da República, a publicação e a lei que o Governo fizer com essa autorização. ' +
+        'Se a lei mudar, este guia muda.' },
       { fonte: 'cc1083', texto: 'Fonte principal: artigos 1083.º e 1084.º do Código Civil, Diário da República.' },
     ] },
 
@@ -349,7 +351,7 @@ export const GUIA = {
             'alínea j)|nrau15b}).',
           'Com vários inquilinos, ou se a casa é a casa de morada de família, o pedido vai contra todos os inquilinos e ' +
             'os dois cônjuges ({artigo 15.º-B, n.º 3|nrau15b}).',
-          'Podes apresentá-lo tu, em linha, na Área de Serviços Digitais dos Tribunais, com o cartão de cidadão ou a ' +
+          'Podes apresentá-lo tu, em linha, na Área de Serviços Digitais dos Tribunais, com o Cartão de Cidadão ou a ' +
             'Chave Móvel Digital, ou em papel numa secretaria de um tribunal ({Portaria n.º 49/2024, artigos 2.º e ' +
             '3.º|p49}).',
           'Só conta como apresentado no dia em que pagas a taxa de justiça, ou juntas o pedido de apoio judiciário ' +
@@ -404,7 +406,7 @@ export const GUIA = {
           'O inquilino não pagou tudo no mês que a lei lhe dá ({artigo 1084.º, n.º 3, do Código Civil|cc1084}).',
           'O inquilino continua na casa.',
         ] },
-        { p: 'O IHRU paga para a conta que indicaste no pedido ({artigo 15.º-LA, n.º 2|nrau15la}; {Portaria ' +
+        { p: 'O Instituto da Habitação e da Reabilitação Urbana (IHRU) paga para a conta que indicaste no pedido ({artigo 15.º-LA, n.º 2|nrau15la}; {Portaria ' +
           'n.º 49/2024, artigo 10.º|p49}), até 1,5 vezes a remuneração mínima mensal garantida, o salário mínimo, por ' +
           'mês, e 9 vezes no total ({artigo 15.º-LA, n.º 6|nrau15la}). Depois de receberes, já não podes ' +
           'desistir do procedimento ({artigo 15.º-LA, n.º 8|nrau15la}).' },
@@ -421,7 +423,7 @@ export const GUIA = {
           'dizer ao inquilino a que serviços sociais se pode dirigir.' },
         { p: 'Os três meses de mora e os oito dias não mudaram: os {artigos 1041.º|cc1041} e {1083.º do Código ' +
           'Civil|cc1083} não mudam desde 2019. A {Proposta de Lei n.º 103/XVII|ppl103} quer baixar os três meses para ' +
-          'dois, mas a 3 de dezembro de 2026 ainda está no Parlamento, na especialidade.' },
+          'dois, mas a 26 de dezembro de 2026 não é lei: está no Parlamento, à espera da discussão artigo a artigo.' },
       ] },
       { id: 'acao-em-tribunal', titulo: 'A ação de despejo em tribunal', blocos: [
         { p: 'A ação de despejo é o processo comum, para os casos em que a lei manda ir a tribunal ({artigo 14.º, n.º 1, ' +

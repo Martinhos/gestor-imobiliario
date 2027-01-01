@@ -23,10 +23,16 @@
 
    Os ids dentro dos registos (os das hipotecas, dos quartos, do inventário)
    não entram aqui: o servidor recusa os de topo (badId) e a app troca os de
-   dentro por um da forma certa à entrada (web/app/dados.js:idSeguro). */
+   dentro por um da forma certa à entrada (web/app/dados.js:idSeguro).
+
+   O resto é texto livre e não se confere. A exceção é a atividade de um
+   contrato não habitacional, que a app escreve no contrato em PDF: tem de ser
+   um texto, até TEXTO_MAX letras (o limite do formulário: contrato.js:CT_ATIVIDADE_MAX). */
 
 const NUM = 'número';
 const DATA = 'data';
+const TEXTO = 'texto';
+const TEXTO_MAX = 300;
 
 /* Os campos de um movimento: o de um planeado e o de um modelo vêm dentro
    do «tx» deles. */
@@ -61,6 +67,7 @@ export const CAMPOS = {
     'fisco.extrasMensais': NUM, 'fisco.rendaAnterior': NUM, 'fisco.impostoEstrangeiro.*': NUM,
     'fisco.celebracao': DATA, 'fisco.ihru': DATA, 'fisco.cessacao.data': DATA,
     'fisco.renovacoes[].inicio': DATA, 'fisco.renovacoes[].fim': DATA,
+    'fisco.atividade': TEXTO,
   },
   tenant: DA_PESSOA,
   owner: DA_PESSOA,
@@ -84,10 +91,11 @@ const TEXTO_DE_NUMERO = /^[\s\d.,+\-%€  −]*$/;
 const TEXTO_DE_DATA = /^[\s\d\-/.:TZ+]*$/;
 
 /* Um valor serve para um campo do tipo dado?
-   Recebe: v — o valor tal como veio; tipo — NUM ou DATA.
+   Recebe: v — o valor tal como veio; tipo — NUM, DATA ou TEXTO.
    Devolve: true quando serve (incluindo o vazio, null e a falta dele). */
 export function valorServe(v, tipo) {
   if (v === undefined || v === null || v === '') return true;
+  if (tipo === TEXTO) return typeof v === 'string' && v.length <= TEXTO_MAX;
   if (typeof v === 'number') return true;   // o JSON não traz NaN nem Infinity
   if (typeof v === 'boolean') return tipo === NUM;
   if (typeof v !== 'string') return false;
@@ -120,8 +128,8 @@ function percorrer(x, passos, onde, f) {
   }
 }
 
-/* Os campos conhecidos de número ou de data de um registo que trazem outra
-   coisa.
+/* Os campos conhecidos de um registo (de número, de data ou de texto curto)
+   que trazem outra coisa.
    Recebe: kind — o kind do registo ('contract', 'tenant', 'tx', 'rec', 'tpl',
    'visit'; 'house' para a ficha de uma casa); data — o registo (já limpo pelo
    cleanData).
@@ -144,5 +152,6 @@ export function camposComTipoErrado(kind, data) {
    Devolve: o texto, com os três primeiros campos. */
 export function fraseTipoErrado(mal) {
   const lista = mal.slice(0, 3).join(', ') + (mal.length > 3 ? '…' : '');
+  if (mal.every((c) => c === 'fisco.atividade')) return 'A atividade do contrato tem de ser um texto até ' + TEXTO_MAX + ' letras.';
   return 'O registo traz texto onde se espera um número ou uma data (' + lista + ').';
 }

@@ -57,15 +57,15 @@ describe('os documentos legais', () => {
     });
   });
 
-  /* A versão de 26/12/2026 pede nova aceitação (a foto de perfil é um dado
-     novo, KAN-565), e leva a de 19/12/2026 (a conservação, KAN-338), que não
-     chegou à produção. A «Última alteração» volta só quando o texto mudar
-     outra vez sem nova versão (a ALTERADA depois da VERSION). O que muda vai no ecrã da aceitação (L.muda). */
-  test('com a versão nova, a Política mostra só o «Em vigor desde»; a lista do que muda vai no ecrã dos termos', () => {
+  /* A versão de 01/01/2027 é a última que se aceita com um toque (KAN-582), e
+     traz os emails das novidades (KAN-581) e o sino (KAN-381). O que muda vai
+     no ecrã da aceitação (L.muda), com as linhas das versões que cada pessoa
+     saltou. */
+  test('a versão é a de 01/01/2027, sem alteração depois dela; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 26\/12\/2026\.\s+Esta política explica/);
-    assert.doesNotMatch(texto, /Última alteração: \d/, 'sem a linha da alteração (o ponto 15 explica-a, sem data)');
-    assert.doesNotMatch(L.termos, /Última alteração/);
+    assert.match(texto, /^\s*Em vigor desde 01\/01\/2027\.\s+Esta política explica/);
+    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 01\/01\/2027\.\s+Estes termos regulam/);
+    assert.match(L.mudaDesde('2026-12-26').join(' '), /30 dias antes[\s\S]*sem custos[\s\S]*email com as novidades[\s\S]*O sino mostra, durante 90 dias/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
     assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);
     // quem a vê, na Política: as três relações diretas de worker/src/lib/foto.js, e o que não se promete (numa ligação por aceitar vê-se também o email)
@@ -168,12 +168,12 @@ describe('a autorização da equipa para ver a conta, na Política (KAN-528)', (
   test('por pedido, até 7 dias, e acaba quando o pedido fica concluído', () => {
     const { PRAZO_MS } = AUTZ;
     assert.equal(PRAZO_MS, 7 * 24 * 3600 * 1000);
-    assert.match(P, /só quando a equipa pede para a ver num pedido de ajuda teu e tu autorizas nesse pedido, em Ajuda e sugestões \(recebes o pedido da equipa na app e por email\)/);
+    assert.match(P, /só quando a equipa pede para a ver num pedido de ajuda teu e tu autorizas nesse pedido, em Definições → Ajuda e sugestões \(recebes o pedido da equipa na app e por email\)/);
     assert.match(P, /até o pedido de ajuda ficar concluído ou até 7 dias depois de autorizares, o que vier primeiro/);
     assert.match(P, /só o vê se a autorizares num pedido teu \(ponto 4\)/);
     assert.match(P, /Quando removes a autorização, quando o teu pedido de ajuda fica concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso/);
     assert.match(P, /só quando a equipa a pede num pedido de ajuda teu: o pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste/);
-    assert.match(P, /está no pedido em que a deste, em Ajuda e sugestões, onde a removes/);
+    assert.match(P, /está no pedido em que a deste, em Definições → Ajuda e sugestões, onde a removes/);
     assert.doesNotMatch(P, /24 horas ou 7 dias/);
     assert.doesNotMatch(P, /à tua escolha\)/);
   });
@@ -197,15 +197,15 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
   test('para quê e com que fundamento, a teu pedido, o que o aviso leva e como se desliga', () => {
     assert.match(P, /Mandar-te notificações para o telemóvel na app para Android, só se disseres que as queres: o pedido da equipa para ver a tua conta num pedido de ajuda teu e outros avisos sobre a tua conta\./);
     assert.match(P, /nunca dados dos teus imóveis, contratos ou inquilinos — execução do contrato, a teu pedido\./);
-    assert.match(P, /Desligas quando quiseres em Definições › Notificações, na app, ou nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
-    assert.match(P, /Avisos de novidades ou promoções, se os houver, só com o teu consentimento, pedido à parte\./);
+    assert.match(P, /Desligas quando quiseres em Definições → Comunicações, na app, ou nas definições de notificações do Android: a app deixa então de registar esse telemóvel e apaga o identificador\./);
+    assert.match(P, /Por estas notificações, só te mandamos novidades ou promoções com o teu consentimento, pedido à parte\./);
   });
   test('a Google LLC, nos Estados Unidos, só de quem os quer; a Google Ireland só na entrada com Google, fora dos subcontratantes', () => {
     assert.match(P, /Fora desta lista fica a Google Ireland Ltd\., como responsável pelo tratamento que faz: apenas se optares por entrar com a conta Google\. Só quando tocas em «Continuar com o Google» é que a página fala com a Google, que trata essa entrada segundo a política de privacidade dela e nos devolve o identificador da tua conta Google, o teu email e o teu nome\. Se a tua conta Google tiver foto, devolve-nos também o endereço dela, e é o nosso servidor que a vai buscar e guarda uma cópia, a cada entrada: nem o teu aparelho nem o de quem a vê pedem essa foto à Google\./);
     // a lista do ponto 5 é a dos subcontratantes ulteriores do ponto 9: a Google Ireland não trata dados por conta de ninguém
     const lista = P.slice(P.indexOf('Recorremos aos seguintes subcontratantes'), P.indexOf('Fora desta lista'));
     assert.doesNotMatch(lista, /Google Ireland/);
-    assert.match(P, /Conta: email, nome, palavra-passe \(guardada apenas como resumo criptográfico, nunca em texto\) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos devolve\./);
+    assert.match(P, /Conta: email, nome, palavra-passe \(guardada apenas como resumo criptográfico, um código que não deixa ler a palavra-passe, e nunca em texto\) e, se entrares com o Google, o identificador da tua conta Google, o email e o nome que a Google nos devolve\./);
     assert.match(P, /Google LLC \(Estados Unidos\) — a entrega das notificações no telemóvel na app para Android \(Firebase Cloud Messaging\), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o título, a frase e a ligação\. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não trata dados de terceiros que introduzas \(ponto 9\)\./);
     assert.doesNotMatch(P, /para todos os que usam a app para Android/);
   });
@@ -215,7 +215,7 @@ describe('as notificações no telemóvel, na Política (KAN-527-6; o nome no KA
   });
   test('quanto tempo fica: connosco enquanto os quiseres e houver sessão; na Google, 270 e 180 dias, e um aviso um dia', () => {
     assert.match(P, /O identificador do telemóvel para os avisos fica enquanto os quiseres e tiveres sessão iniciada na app nesse telemóvel\. Apaga-se dos nossos registos, e deixam logo de chegar avisos, quando os desligas, quando terminas a sessão, quando ela acaba \(ao fim de 30 dias\), quando terminas as sessões nos outros aparelhos ou mudas a palavra-passe, quando a Google nos diz que já não vale/);
-    assert.match(P, /Quando os desligas ou terminas a sessão, a app pede também à Google que o apague\. Se não o puder pedir \(por exemplo, porque desinstalaste a app\), a Google apaga-o ao fim de 270 dias sem uso\. Em qualquer dos casos, a Google tira-o dos sistemas dela, cópias incluídas, até 180 dias depois\. Um aviso que não consiga entregar fica na Google no máximo um dia\./);
+    assert.match(P, /Quando os desligas ou terminas a sessão, a app pede também à Google que o apague\. Se não o puder pedir \(por exemplo, porque desinstalaste a app\), a Google apaga-o ao fim de 270 dias sem uso\. Em qualquer dos casos, a Google remove-o dos sistemas dela, cópias incluídas, até 180 dias depois\. Um aviso que não consiga entregar fica na Google no máximo um dia\./);
   });
   test('o que fica no telemóvel: só com o sim, e é necessário para os avisos pedidos', () => {
     assert.match(P, /Na app para Android, só se quiseres as notificações no telemóvel: o identificador dos avisos \(ponto 3\) fica guardado no telemóvel, pela app e pelo serviço de notificações da Google\. É necessário para os avisos que pediste chegarem, e a app só o pede à Google depois do teu sim\./);

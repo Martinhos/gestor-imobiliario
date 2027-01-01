@@ -287,7 +287,7 @@ function newTxFromFilters(kind){
   const cat=txCat&&txCat!=='__none__'?txCat:'',sub=txSub&&txSub!=='__none__'?txSub:'';
   const pid=txProp&&txProp!=='__none__'?txProp:null;
   /* pagar crédito abate capital na ficha do imóvel: sem «Editar a ficha» diz-se antes de abrir o formulário */
-  if(kind==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return toast(rc)}
+  if(kind==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao')}
   const daArvore=treeKey(kind)===(cat in catsIn()&&!(cat in cats())?'catsIn':'cats');
   const c=(kind||'income')==='income'&&txCt?contract(txCt):null,ct=c&&(!pid||c.propertyId===pid)?c.id:null;
   txModal({kind:kind||'income',propId:pid,ctId:ct,preset:{paidBy:txPaid||null,category:daArvore?cat:'',sub:daArvore?sub:''}});
@@ -299,7 +299,7 @@ function newTxFromFilters(kind){
 function newTxPick(after){
   const items=TX_TYPES.map(([k,i,l,sb])=>({v:k,label:l,sub:sb,icon:i}));
   /* os modelos são dos Planeados: sem esse serviço nesta conta, a opção não se oferece */
-  if(!after&&servicoLigado('recurring'))items.push({v:'__tpl__',label:'A partir de um modelo…',sub:(db.templates||[]).length?'copia um movimento guardado':'ainda não há modelos: cria o primeiro',icon:'file'});
+  if(!after&&servicoLigado('recurring'))items.push({v:'__tpl__',label:'A partir de um modelo…',sub:(db.templates||[]).length?'copia um movimento guardado':'ainda não há modelos: adiciona o primeiro',icon:'file'});
   pickModal('Que movimento?',items,o=>{
     if(o.v==='__tpl__')return useTemplateNew();   /* fica por cima: voltar regressa a este menu */
     closeAllModals();
@@ -315,8 +315,8 @@ function useTemplateNew(){
   if(!tp.length)return newTplForTx();
   pickModal('Usar modelo',tp.map(x=>({v:x.id,label:x.name,sub:(KIND[x.tx.kind]||{}).short+(x.tx.amount?' · '+euro2(x.tx.amount):'')+(x.tx.propertyId?' · '+propName(x.tx.propertyId):''),icon:'file'})),
     o=>{chamarServico('recurring','newFromTemplate',o.v)},
-    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTplForTx()">${ic('plus',15)} Criar modelo novo</button>
-     <div class="hint u-mt-8px">Ao guardar, o modelo fica criado e o movimento é registado. Os modelos gerem-se em Dinheiro → Planeados.</div>`);
+    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTplForTx()">${ic('plus',15)} Adicionar modelo</button>
+     <div class="hint u-mt-8px">Ao guardar, o modelo fica adicionado e o movimento é registado. Os modelos gerem-se em Dinheiro → Planeados.</div>`);
 }
 /* criar um modelo a meio de “novo movimento”: guarda o modelo E regista o movimento
    Devolve: nada — abre o fluxo do modelo novo. */
@@ -331,8 +331,8 @@ function newTplForTx(){
 function txRerender(){refrescarMovimentos()}
 /* Os tipos por que se filtra, pela ordem do painel e do chip: o valor do
    txFilter e o rótulo. 'debt' junta as dívidas recebidas e as pagas. */
-const TX_FILTRO_TIPOS=[['','Todos'],['income','Receitas'],['expense','Despesas'],['loan','Pagamentos de crédito'],
-  ['debt','Dívidas'],['owed','Dívidas recebidas'],['repay','Dívidas pagas'],['settle','Transferências']];
+const TX_FILTRO_TIPOS=[['','Todos'],['income','Receitas'],['expense','Despesas'],['loan','Pagamentos da hipoteca'],
+  ['debt','Empréstimos'],['owed','Empréstimos recebidos'],['repay','Devoluções de empréstimos'],['settle','Transferências']];
 /* «1 movimento», «3 movimentos».
    Recebe: n — quantos.
    Devolve: o texto. */
@@ -627,9 +627,9 @@ function vTransactions(){
   const resumo=`<div class="grid mov-tot" role="group" aria-label="Totais no filtro atual">
     ${kpi('Receitas',euro(tot.income),'pos','','Soma das receitas dos movimentos que passam no filtro.',evoTx('income'),jaSo('income')?null:ver('income','Ver só as receitas'))}
     ${kpi('Despesas',euro(tot.expense),'neg','','Soma das despesas dos movimentos que passam no filtro.',evoTx('expense'),jaSo('expense')?null:ver('expense','Ver só as despesas'))}
-    ${kpi('Prestações',euro(tot.loan),'prest','','Prestações do crédito dos movimentos que passam no filtro.',evoTx('loan'),jaSo('loan')?null:ver('loan','Ver só as prestações'))}
-    ${tot.owed?kpi('Dívidas recebidas',euro(tot.owed),'mov-div','','Dinheiro recebido de terceiros.',evoTx('owed'),jaSo('owed')?null:ver('owed','Ver só as dívidas recebidas')):''}
-    ${tot.repay?kpi('Dívidas pagas',euro(tot.repay),'mov-div','','Devoluções a terceiros.',evoTx('repay'),jaSo('repay')?null:ver('repay','Ver só as dívidas pagas')):''}
+    ${kpi('Prestações',euro(tot.loan),'prest','','Prestações e amortizações da hipoteca, dos movimentos que passam no filtro.',evoTx('loan'),jaSo('loan')?null:ver('loan','Ver só os pagamentos da hipoteca'))}
+    ${tot.owed?kpi('Empréstimos recebidos',euro(tot.owed),'mov-div','','Dinheiro recebido de terceiros.',evoTx('owed'),jaSo('owed')?null:ver('owed','Ver só os empréstimos recebidos')):''}
+    ${tot.repay?kpi('Devoluções de empréstimos',euro(tot.repay),'mov-div','','Devoluções a terceiros.',evoTx('repay'),jaSo('repay')?null:ver('repay','Ver só as devoluções de empréstimos')):''}
     ${kpi('Saldo',euro(saldo),saldo>=0?'':'neg',txNMov(list.length),'Entradas menos saídas dos movimentos que passam no filtro.',evoTx('saldo'),txFilter?ver('','Ver todos os tipos'):null)}</div>`;
   txLista=list;
   /* Os indicadores e os cartões das contas vão juntos numa peça com chave
@@ -1046,7 +1046,7 @@ function txGuardarNo(v,molde,seletor){
   novo.parentNode.replaceChild(vivo,novo);
   return vivo;
 }
-const TX_PLURAL={income:'as receitas',expense:'as despesas',loan:'as prestações',owed:'as dívidas recebidas',repay:'as dívidas pagas',settle:'as transferências',debt:'as dívidas'};
+const TX_PLURAL={income:'as receitas',expense:'as despesas',loan:'os pagamentos da hipoteca',owed:'os empréstimos recebidos',repay:'as devoluções de empréstimos',settle:'as transferências',debt:'os empréstimos'};
 /* Filtra os movimentos por um tipo, a partir da janela de um cartão de resumo.
    A categoria e a subcategoria limpam-se: as que havia eram do tipo anterior.
    Recebe: k — o tipo ('income', 'expense', 'loan', 'owed', 'repay'), ou '' para todos.

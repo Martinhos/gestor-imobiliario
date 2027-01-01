@@ -553,7 +553,7 @@ function selRazoes(contas, chaves) {
     receita: ['Uma receita não leva coluna: numa receita, o Anexo F lê a categoria.',
       ' receitas não levam coluna: numa receita, o Anexo F lê a categoria.'],
     outro: ['Um movimento que não é despesa não leva coluna.', ' movimentos que não são despesas não levam coluna.'],
-    aimi: ['Uma despesa de AIMI não leva coluna: vai ao quadro do AIMI.', ' despesas de AIMI não levam coluna: vão ao quadro do AIMI.'],
+    aimi: ['Uma despesa do adicional ao IMI (AIMI) não leva coluna: vai ao quadro do AIMI.', ' despesas do adicional ao IMI (AIMI) não levam coluna: vão ao quadro do AIMI.'],
     semAnexo: ['Uma despesa não leva coluna: não vai ao Anexo F, porque não é de um imóvel arrendado nesse ano.',
       ' despesas não levam coluna: não vão ao Anexo F, porque não são de um imóvel arrendado nesse ano.'],
     contrato: ['Uma despesa não leva as obras antes do arrendamento: é de um dia com contrato em vigor.',

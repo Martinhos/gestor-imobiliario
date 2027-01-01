@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- O que o FicheirosProvider da a ler a outra app: so a pasta pdf/ da cache
+     (KAN-578). Nada do resto da app, onde estao a sessao e os dados. -->
+<paths>
+    <cache-path
+        name="pdf"
+        path="pdf/" />
+</paths>

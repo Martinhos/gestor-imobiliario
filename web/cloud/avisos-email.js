@@ -7,14 +7,14 @@
    /api/conta/avisos (GET → {email}, POST {email} → {email}).
 
    A LINHA DAS DEFINIÇÕES
-   «Avisos por email», na secção Conta, a seguir à Segurança
+   «Avisos por email», a primeira da página Comunicações
    (aveLinhaDasDefinicoes). Como a «Ajudar a melhorar» do rasto
    (cloud/rasto.js:rstLinhaDasDefinicoes): a linha inteira é o interruptor,
    um botão role=switch com o aria-checked, e o estado diz-se em palavras e
    na cor da letra — o Samsung Internet escurece à força e só a frente
    sobrevive. Só aparece com sessão (e com o serviço dos Planeados ligado,
-   que sem ele não há avisos). A escolha pede-se ao servidor quando a raiz
-   das Definições se pinta e ainda não se sabe (aveSincronizar); enquanto
+   que sem ele não há avisos). A escolha pede-se ao servidor quando a
+   página se pinta e ainda não se sabe (aveSincronizar); enquanto
    não chega, ou se falhar, a frase di-lo, e tocar pede outra vez. Tocar
    com a escolha sabida grava a contrária e diz o que ficou num aviso; uma
    falha não muda nada e diz-o. A meio de um pedido a linha fica ocupada
@@ -22,7 +22,7 @@
    foco, e quem chega pela ligação do email tem o foco nela).
 
    AS LIGAÇÕES DO EMAIL
-   /?avisos abre a raiz das Definições com esta linha à vista e com o foco;
+   /?avisos abre a página Comunicações com esta linha à vista e com o foco;
    /?planeados abre os Planeados (ou a Visão geral, com o serviço
    desligado). O destino lê-se do endereço quando este ficheiro carrega
    (aveApanharDoEndereco), sai logo do endereço (só a chave dele: os outros
@@ -38,11 +38,11 @@ var aveDestinos = ['avisos', 'planeados'];
 var aveTextos = {
   rotulo: 'Avisos por email',
   ligado: 'Ligado: um email no dia em que um planeado fica em atraso',
-  desligado: 'Desligado: não te mandamos estes avisos',
+  desligado: 'Desligado: não recebes estes avisos',
   aLer: 'A ler a tua escolha…',
   falhouLer: 'Não deu para ler a tua escolha. Toca para tentar outra vez',
-  avisoLigado: 'Avisos ligados. Mandamos-te um email no dia em que um planeado ficar em atraso.',
-  avisoDesligado: 'Avisos desligados. Deixamos de te mandar emails dos planeados em atraso.',
+  avisoLigado: 'Avisos ligados. Recebes um email no dia em que um planeado ficar em atraso.',
+  avisoDesligado: 'Avisos desligados. Deixas de receber emails dos planeados em atraso.',
   avisoFalhou: 'Não deu para mudar os avisos. Tenta outra vez.',
 };
 
@@ -75,24 +75,24 @@ function aveSabido() {
   return uid && aveEmailDe === uid && typeof aveEmail === 'boolean' ? aveEmail : null;
 }
 
-/* Está-se na raiz das Definições?
+/* Está-se na página «Comunicações» das Definições?
    Recebe: nada.
-   Devolve: true se o separador é o das Definições e sem subpágina. */
-function aveNaRaiz() {
-  return typeof tab !== 'undefined' && tab === 'settings' && !(typeof setPage !== 'undefined' && setPage);
+   Devolve: true se é ela que está à vista. */
+function aveNaPagina() {
+  return typeof tab !== 'undefined' && tab === 'settings' && typeof setPage !== 'undefined' && setPage === 'comunicacoes';
 }
 
 /* ----------------------------------------------------------- a escolha */
 
 /* Segue a sessão (a cada render): outra conta, ou nenhuma, esquece a escolha
-   da de antes; na raiz das Definições, uma escolha por saber pede-se — uma
+   da de antes; na página, uma escolha por saber pede-se — uma
    vez: depois de uma falha, só o toque na linha pede outra vez.
    Recebe: nada.
    Devolve: nada. */
 function aveSincronizar() {
   var uid = aveConta();
   if (aveEmailDe !== uid) { aveEmail = undefined; aveFalhouLer = false; aveEmailDe = uid; }
-  if (uid && aveNaRaiz() && aveSabido() === null && !aveAPedir && !aveFalhouLer) aveLer();
+  if (uid && aveNaPagina() && aveSabido() === null && !aveAPedir && !aveFalhouLer) aveLer();
 }
 
 /* Pede a escolha ao servidor (GET /api/conta/avisos) e repinta a linha.
@@ -137,7 +137,7 @@ function aveGravar(email) {
 
 /* ------------------------------------------------- a linha das Definições */
 
-/* A linha «Avisos por email» na raiz das Definições: a linha inteira é o
+/* A linha «Avisos por email» da página Comunicações: a linha inteira é o
    interruptor (role=switch, um botão com a altura da .linha), com o desenho
    dele à direita; a frase diz o estado em palavras, e ligado na cor da
    frente, não só no fundo do interruptor. Por saber, diz que está a ler ou
@@ -153,7 +153,7 @@ function aveLinhaDasDefinicoes() {
   var escapar = typeof esc === 'function' ? esc : function (s) { return String(s); };
   return '<button type="button" class="linha def-linha ave-def" id="aveDefinicoes" role="switch" aria-checked="' + ligado + '"' +
     (ocupado ? ' aria-busy="true" aria-disabled="true"' : '') + ' data-toca="dados" data-click="aveMudarNasDefinicoes()">' +
-    '<span class="ic">' + (typeof ic === 'function' ? ic('bell', 20) : '') + '</span>' +
+    '<span class="ic">' + (typeof ic === 'function' ? ic('carta', 20) : '') + '</span>' +
     '<span class="txt"><b class="u-d-block">' + escapar(aveTextos.rotulo) + '</b><span class="small' + classe + '">' + escapar(sub) + '</span></span>' +
     '<span class="interruptor" aria-hidden="true"></span></button>';
 }
@@ -180,19 +180,20 @@ function aveMudarNasDefinicoes() {
   return aveGravar(nova).then(function (ok) {
     aveAMudar = false;
     if (ok !== null && typeof toast === 'function') {
-      toast(!ok ? aveTextos.avisoFalhou : aveEmail ? aveTextos.avisoLigado : aveTextos.avisoDesligado);
+      if (!ok) avisoComAjuda(aveTextos.avisoFalhou, 'avisos-email');
+      else toast(aveEmail ? aveTextos.avisoLigado : aveTextos.avisoDesligado);
     }
     aveRepintar(true);
     return ok;
   });
 }
 
-/* Repinta a raiz das Definições, se é lá que se está, e devolve o foco à
+/* Repinta a página «Comunicações», se é lá que se está, e devolve o foco à
    linha quando o tinha (o render destrói o botão onde ele estava).
    Recebe: focar — true para lhe dar o foco na mesma.
    Devolve: nada. */
 function aveRepintar(focar) {
-  if (!aveNaRaiz() || typeof render !== 'function') return;
+  if (!aveNaPagina() || typeof render !== 'function') return;
   var tinha = !!focar;
   try { var a = document.activeElement; if (a && a.id === 'aveDefinicoes') tinha = true; } catch (e) {}
   try { render(); } catch (e) { return; }
@@ -213,7 +214,7 @@ function aveFocarLinha(rolar) {
 
 /* A linha aparece só com sessão, e com o serviço dos Planeados ligado. */
 if (typeof linhaDefinicoes === 'function') {
-  linhaDefinicoes({ sec: 'conta', ordem: 30, label: aveTextos.rotulo, linha: aveLinhaDasDefinicoes,
+  linhaDefinicoes({ sec: 'comunicacoes', ordem: 10, label: aveTextos.rotulo, linha: aveLinhaDasDefinicoes,
     se: function () { return !!aveConta() && (typeof servicoLigado !== 'function' || servicoLigado('recurring')); } });
 }
 
@@ -293,6 +294,7 @@ function aveTentarDestino() {
   aveGuardarDestino('');
   if (d === 'avisos') {
     go('settings');
+    goSet('comunicacoes');
     aveSegurarFoco();
     if (!aveFocarLinha(true) && typeof requestAnimationFrame === 'function') {
       requestAnimationFrame(function () { aveFocarLinha(true); });
@@ -302,7 +304,7 @@ function aveTentarDestino() {
   if (typeof separadorLigado !== 'function' || separadorLigado('recurring')) go('recurring');
   else {
     go('dashboard');
-    if (typeof toast === 'function' && typeof hintServicoDesligado === 'function') toast(hintServicoDesligado('recurring'));
+    if (typeof toast === 'function' && typeof hintServicoDesligado === 'function') avisoComAjuda(hintServicoDesligado('recurring'), 'servico-desligado');
   }
   return d;
 }
@@ -326,12 +328,12 @@ function aveSegurarFoco() {
 }
 
 /* Depois de um render, devolve o foco à linha enquanto o /?avisos o segura
-   e ainda se está na raiz das Definições; fora dela, deixa de segurar.
+   e ainda se está na página Comunicações; fora dela, deixa de segurar.
    Recebe: nada.
    Devolve: nada. */
 function aveReporFoco() {
   if (!aveFocoAte) return;
-  if (Date.now() > aveFocoAte || !aveNaRaiz()) { aveFocoAte = 0; return; }
+  if (Date.now() > aveFocoAte || !aveNaPagina()) { aveFocoAte = 0; return; }
   var b = null;
   try { b = document.getElementById('aveDefinicoes'); } catch (e) {}
   if (b && document.activeElement !== b) aveFocarLinha(false);
@@ -339,7 +341,7 @@ function aveReporFoco() {
 
 /* ---------------------------------------------------------- os embrulhos */
 
-/* O render segue a sessão e pede a escolha quando a raiz das Definições se
+/* O render segue a sessão e pede a escolha quando a página Comunicações se
    pinta; o render do vizinho que o carrossel pinta às escondidas
    (vistas.js:_pintarAParte) não conta. O finishLogin, depois de entrar,
    cumpre o destino que esperava. Cada embrulho chama a função de antes

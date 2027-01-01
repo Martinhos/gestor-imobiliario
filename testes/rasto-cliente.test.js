@@ -440,7 +440,7 @@ describe('a pergunta', () => {
     relogio();
     documento();
     ecraLivre();
-    vm.runInContext("rstAdotarEscolha(null,'u1')", app.__ctx);
+    vm.runInContext("db.properties=[{id:'h1',name:'Casa'}];rstAdotarEscolha(null,'u1')", app.__ctx);   // já guardou um registo (rstJaGuardou)
     return janelas();
   }
 
@@ -502,6 +502,7 @@ describe('a pergunta', () => {
     const avisos = [];
     app.toast = (m) => avisos.push(m);
     app.rstTentarPergunta(); app.rstTentarPergunta();
+    T += 1000;   // passado o primeiro segundo (rstAcabouDeAbrir)
     assert.equal(await app.rstResponder('sim'), true);
     assert.deepEqual(pedidos, [['POST', '/api/rasto/escolha', { escolha: 'sim' }]]);
     assert.equal(app.modalStack.length, 0, 'a janela fechou');
@@ -515,10 +516,27 @@ describe('a pergunta', () => {
     const p2 = apiFalsa({ 'POST /api/rasto/escolha': (d) => ({ escolha: d.escolha }) });
     app.toast = () => {};
     app.rstTentarPergunta(); app.rstTentarPergunta();
+    T += 1000;
     await app.rstResponder('nao');
     assert.deepEqual(p2, [['POST', '/api/rasto/escolha', { escolha: 'nao' }]]);
     assert.equal(app.rstEscolha, 'nao');
     assert.equal(app.rstLigado(), false);
+  });
+
+  test('no primeiro segundo, um toque em Aceitar ou Recusar não responde: a pergunta fica aberta e nada se grava', async () => {
+    porEscolher();
+    const pedidos = apiFalsa({ 'POST /api/rasto/escolha': (d) => ({ escolha: d.escolha }) });
+    app.toast = () => {};
+    app.rstTentarPergunta(); app.rstTentarPergunta();
+    for (const r of ['sim', 'nao']) assert.equal(app.rstResponder(r), null, r);
+    T += 999;
+    assert.equal(app.rstResponder('sim'), null, 'a um milésimo do segundo, ainda não');
+    assert.equal(app.modalStack.length, 1, 'a pergunta continua aberta');
+    assert.equal(app.rstEscolha, null);
+    assert.deepEqual(pedidos, []);
+    T += 1;
+    assert.equal(await app.rstResponder('sim'), true, 'o toque seguinte já conta');
+    assert.equal(app.rstEscolha, 'sim');
   });
 
   test('fechada no ✕ não escolhe nada e volta numa abertura passados 7 dias; fechada pela app, volta', () => {
@@ -535,6 +553,7 @@ describe('a pergunta', () => {
     assert.equal(app.rstFaltaPerguntar(), true, 'passados 7 dias, volta');
     app.rstTentarPergunta(); app.rstTentarPergunta();
     assert.equal(abertas.length, 2);
+    T += 1000;   // passada a folga do véu (rstVeuCedoDemais)
     app.closeModal('fundo');
     assert.equal(JSON.parse(app.localStorage.getItem('gi_rasto_perguntado')).u1, T, 'a hora nova');
     vm.runInContext('rstPerguntou=false', app.__ctx);
@@ -573,6 +592,7 @@ describe('a pergunta', () => {
     const avisos = [];
     app.toast = (m) => avisos.push(m);
     app.rstTentarPergunta(); app.rstTentarPergunta();
+    T += 1000;
     assert.equal(await app.rstResponder('sim'), false);
     assert.equal(app.rstEscolha, null);
     assert.equal(app.rstLigado(), false);

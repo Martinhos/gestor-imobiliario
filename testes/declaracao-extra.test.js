@@ -246,12 +246,12 @@ describe('a Declaração é a de quem tem a sessão (KAN-73)', () => {
     // o que é do contrato diz-se uma vez, e não «2 contratos»
     const semNum = r.avisos.filter((a) => /sem o n\.º do contrato/.test(a.texto));
     assert.equal(semNum.length, 1);
-    assert.match(semNum[0].texto, /^Contrato Arroios: declarado à AT/);
+    assert.match(semNum[0].texto, /^Contrato Arroios: declarado às Finanças/);
     // a página: uma linha por titular, com a letra no campo e no cartão, e os contratos contados uma vez
     const html = app.vFisco();
     assert.match(html, /<dt>Titular<\/dt><dd>A<\/dd>/);
     assert.match(html, /<dt>Titular<\/dt><dd>B<\/dd>/);
-    assert.match(html, /T2 Arroios · titular B · quota-parte 50 %/, 'a quota com as casas que tem (D93, folha 2.3.4)');
+    assert.match(html, /T2 Arroios · titular B · quota-parte 50%/, 'a quota com as casas que tem (D93, folha 2.3.4)');
     assert.match(html, /Preenche no <b>quadro 4\.1<\/b> do Anexo F[^.]*e por titular/, 'uma linha por titular (o texto do cartão é da folha 2.1.11)');
     assert.match(html, /<b>Total do quadro 4\.1<\/b><span class="small">2 contratos · líquido /);
     assert.match(html, /<span class="small">2025 · a tua parte e a do titular B<\/span>/);
@@ -378,22 +378,22 @@ describe('o AIMI no quadro 9', () => {
     perto(r.aimi.vptArrendados, 300000);
     perto(r.aimi.vptTotal, 400000);
     perto(r.aimi.parte, 300, 0.01, '400 × 300 000 / 400 000');
-    perto(r.aimi.abate, 300, 0.01, 'o imposto das rendas (25 % de 12 000) chega para a parte toda');
+    perto(r.aimi.abate, 300, 0.01, 'o imposto das rendas (25% de 12 000) chega para a parte toda');
     const html = app.vFisco();
-    assert.match(html, /Quadro 9 — AIMI/);
+    assert.match(html, /Quadro 9 — Adicional ao IMI \(AIMI\)/);
     assert.match(html, /9101/);
     assert.match(html, /9102/);
   });
 
   test('sem o VPT de um prédio a parte não se calcula e diz-se qual falta; sem AIMI não há cartão', () => {
     assert.equal(app.resumoFiscal(ANO, '').aimi, null);
-    assert.doesNotMatch(app.vFisco(), /Quadro 9 — AIMI/);
+    assert.doesNotMatch(app.vFisco(), /Quadro 9 — Adicional ao IMI \(AIMI\)/);
     app.db.properties[0].vpt = 300000;
     mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, propertyId: 'v1', date: ANO + '-09-20' });
     const a = app.resumoFiscal(ANO, '').aimi;
     assert.equal(a.parte, null);
     assert.deepEqual(copia(a.semVpt), ['T1 Benfica']);
-    assert.match(app.vFisco(), /Falta o VPT de T1 Benfica/);
+    assert.match(app.vFisco(), /Falta o valor patrimonial tributário \(VPT\) de T1 Benfica/);
   });
 
   test('com um titular, o AIMI do imóvel conta inteiro para quem o pagou (D32), e o VPT pela quota dele', () => {
@@ -456,7 +456,7 @@ describe('o 4.2: a comunicação de fevereiro, o 4.2B e o 4.2C', () => {
     assert.doesNotMatch(html, /O 4\.2A pergunta ainda se a duração/, 'o aviso fixo saiu');
     const t = app.fiscoTexto();
     assert.match(t, /4\.2A \(campo 45\d\d\): comunicada a 10\/02\/2025 · início/, 'com o campo do 4.2 a que se liga (D77)');
-    assert.match(t, /4\.2A \(campo 45\d\d\): por comunicar \(o prazo acabou a 15\/02\/2024\) — no 4\.2A é NÃO · início/, 'D01: o prazo é o do período');
+    assert.match(t, /4\.2A \(campo 45\d\d\): por comunicar \(o prazo acabou a 15\/02\/2024\): no 4\.2A a resposta é «Não» · início/, 'D01: o prazo é o do período');
   });
 
   test('a renda 10 % abaixo da anterior vai ao 4.2B; o celebrado desde 2024 e confirmado responde Sim no 4.2C', () => {

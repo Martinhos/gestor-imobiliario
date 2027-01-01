@@ -12,6 +12,8 @@ import { carregarTudo, repor } from './arnes.js';
 import { janelasFalsas } from './lib/dom.js';
 
 const app = carregarTudo();
+// o arranque tal como fica mal os ficheiros carregam, antes de qualquer relógio ou do DOMContentLoaded
+const arranqueLogo = app.startSync;
 afterEach(() => repor(app));
 
 const DIA = 24 * 3600 * 1000;
@@ -65,6 +67,15 @@ const pedida = (extra) => Object.assign({ estado: 'pedida', pedidaAt: Date.now()
 const assentar = () => new Promise((r) => setTimeout(r, 0));
 
 describe('o sino sabe do pedido da equipa (KAN-527-6)', () => {
+  test('o arranque lê-o sem esperar pelos últimos ficheiros da app (KAN-381)', () => {
+    const { ajStartSyncDeAntes: motor, ajRelerComOTempo: reler } = app;
+    const vezes = [];
+    app.ajStartSyncDeAntes = () => { vezes.push('motor'); };
+    app.ajRelerComOTempo = () => { vezes.push('pedidos da equipa'); };
+    try { arranqueLogo(); } catch (e) { vezes.push(e.message); } finally { app.ajStartSyncDeAntes = motor; app.ajRelerComOTempo = reler; }
+    assert.deepEqual(vezes, ['motor', 'pedidos da equipa']);
+  });
+
   test('é um pedido por responder, conta no número, e diz o assunto, o pedido e o motivo', () => {
     montar({ pedidos: { [P1]: pedida() }, vistas: [] });
     const ps = app.notifPedidos();

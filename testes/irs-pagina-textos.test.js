@@ -159,10 +159,10 @@ describe('D04: o vazio «Sem rendas» nomeia os contratos em vigor sem rendas', 
 });
 
 describe('D12: sem avisos, não se diz que não falta nada', () => {
-  test('«Não encontrámos nada em falta nos dados que registaste», e nunca «não falta nada»', () => {
+  test('«A app não encontrou nada em falta nos dados que registaste», e nunca «não falta nada»', () => {
     const h = app.fiscoObrigacoesCard({ ano: ANO, avisos: [] });
     const t = textoDe(h);
-    assert.ok(t.includes('Não encontrámos nada em falta nos dados que registaste.'), t);
+    assert.ok(t.includes('A app não encontrou nada em falta nos dados que registaste.'), t);
     assert.match(t, /todas as rendas que recebeste em 2025 estão registadas/);
     assert.doesNotMatch(t, /não falta nada|Nada em falta em/);
     assert.match(t, /Nada encontrado em falta em 2025/);
@@ -170,8 +170,8 @@ describe('D12: sem avisos, não se diz que não falta nada', () => {
 
   test('com avisos, a contagem e a lista, sem a frase do vazio', () => {
     const h = app.fiscoObrigacoesCard({ ano: ANO, avisos: [{ texto: 'Falta X.', nivel: 'falta' }] });
-    assert.match(h, /1 ponto de 2025/);
-    assert.doesNotMatch(h, /Não encontrámos/);
+    assert.match(h, /Em 2025: 1 por tratar/);
+    assert.doesNotMatch(h, /não encontrou nada/);
   });
 });
 
@@ -256,8 +256,8 @@ describe('D86: a estimativa e os Açores', () => {
   /* N120: as taxas do continente, e os Açores também à vista no cartão */
   test('a explicação do imposto diz as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado'), e = k.expl;
-    assert.match(e, /com as taxas do continente: a quem reside nos Açores a AT aplica-as 30 % mais baixas, pela residência/);
-    assert.ok(k.pes.includes('taxas do continente; nos Açores a AT aplica menos 30 %'));
+    assert.match(e, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30% mais baixas, pela residência/);
+    assert.ok(k.pes.includes('taxas do continente; nos Açores as Finanças aplicam menos 30%'));
     assert.doesNotMatch(e, /Madeira/);
   });
 });
@@ -284,7 +284,7 @@ describe('D96: o Anexo F é de quem é dono', () => {
 });
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores a AT aplica menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
 
 describe('D99: o imposto depois do AIMI', () => {
   const aimi = (abate) => ({ total: 1000, n: 1, predios: [], vptArrendados: 0, vptTotal: 0, semVpt: abate == null ? ['T2 Arroios'] : [], parte: abate, abate });
@@ -293,15 +293,15 @@ describe('D99: o imposto depois do AIMI', () => {
     const h = app.fiscoKpis(resumoFeito({ imposto: 3000, retencoes: 500 }, { aimi: aimi(800) }));
     const k = kpiDe(h, 'Imposto estimado');
     assert.equal(k.valor, app.euro(3000), 'o número principal fica');
-    assert.deepEqual(k.pes, ['depois do AIMI: ~' + app.euro(2200) + ' (estimativa)', 'já retido ' + app.euro(500) + ' · falta ' + app.euro(1700), AC]);
-    assert.match(k.expl, /O AIMI pago abate ao imposto \(quadro 9\)/);
-    assert.match(k.expl, /É a leitura da app; a lei fala da coleta à taxa de 28 %, e a conta certa é a da AT\./);
-    assert.match(k.expl, /A falta a pagar já conta com este abate\./);
+    assert.deepEqual(k.pes, ['depois do adicional ao IMI (AIMI): ~' + app.euro(2200) + ' (estimativa)', 'já retido ' + app.euro(500) + ' · falta pagar ' + app.euro(1700), AC]);
+    assert.match(k.expl, /O adicional ao IMI \(AIMI\) pago abate ao imposto \(quadro 9\)/);
+    assert.match(k.expl, /É a leitura da app; a lei fala da coleta à taxa de 28%, e a conta certa é a das Finanças\./);
+    assert.match(k.expl, /O que falta pagar já conta com este abate\./);
   });
 
   test('sem o VPT de um prédio, a linha diz que falta; sem AIMI, nada', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({}, { aimi: aimi(null) })), 'Imposto estimado');
-    assert.deepEqual(k.pes, ['abate do AIMI por estimar: falta um VPT', 'sem englobamento', AC]);
+    assert.deepEqual(k.pes, ['abate do adicional ao IMI (AIMI) por estimar: falta o valor patrimonial tributário (VPT) de um imóvel', 'sem englobamento', AC]);
     const s = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado');
     assert.deepEqual(s.pes, ['sem englobamento', AC]);
     assert.doesNotMatch(s.expl, /AIMI/);

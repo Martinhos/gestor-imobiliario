@@ -246,7 +246,7 @@ describe('gravar com o desafio e trocar com o verificador', () => {
     const bom = idToken('g-app-8', 'u8@exemplo.pt');
     const r = await postar(env, '/api/auth/google/app', { credential: bom.slice(0, -4) + 'AAAA', desafio: d });
     assert.equal(r.status, 401);
-    assert.match(r.error, /Token rejeitado/);
+    assert.match(r.error, /O Google não confirmou a tua conta/);
     assert.equal((await postar(env, '/api/auth/google/app', { desafio: d })).status, 400, 'sem token');
     assert.deepEqual(await linhas(env), []);
     const semId = ambiente();
@@ -551,7 +551,7 @@ describe('a página do browser (web/entrar/google.js)', () => {
     assert.ok(existsSync(new URL('web/entrar/google.html', RAIZ)), 'a página que a ponte abre');
     assert.match(java, /new CustomTabsIntent\.Builder\(\)/, 'num Custom Tab');
     assert.match(java, /window\.__appVoltou/, 'o gancho do regresso');
-    assert.match(java, /protected void onResume\(\)\s*\{\s*super\.onResume\(\);\s*entregarRegresso\(\);/);
+    assert.match(java, /protected void onResume\(\)\s*\{\s*super\.onResume\(\);\s*letraDoSistema\(\);[^\n]*\n\s*entregarRegresso\(\);/);
     assert.match(java, /c\.matches\("\[a-f0-9\]\{64\}"\)/, 'o código do regresso tem a forma do do servidor');
     assert.match(ler('android/app/build.gradle'), /implementation 'androidx\.browser:browser:[\d.]+'/);
     // a 24.0 trouxe a queda pelo browser; as seguintes sobem o número para instalar por cima

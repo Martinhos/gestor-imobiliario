@@ -20,12 +20,30 @@
    delas vivem aqui, na base, porque as chamam o sino, a ficha do imóvel e o
    cartão dos pedidos da nuvem.
 
+   E o que não se lê nos registos (KAN-381, CW.state.notificacoes): o que os
+   outros mudaram na ficha de um imóvel ou apagaram nele, as quotas, os grupos,
+   os cargos, o que a equipa fez na conta e as notificações do telemóvel
+   (notifNovidades). Só o que os outros, a equipa e a app fizeram: o que eu
+   faço não aparece.
+
    «Marcar tudo como lido» guarda a marca temporal nas definições — que
-   sincronizam, por isso ler num aparelho limpa o sino nos outros. Tocar num
-   aviso das casas (um de CW.state.departures, que leva à ficha do imóvel)
-   lê esse aviso só: o id dele vai para db.settings.notifLidos ({id: 1},
-   notifLerAviso), que sincroniza da mesma maneira — a marca temporal, posta
-   até ao aviso tocado, calava os mais novos que ainda ninguém viu. */
+   sincronizam, por isso ler num aparelho limpa o sino nos outros. Tocar numa
+   atualização lê essa só: a chave dela vai para db.settings.notifLidos
+   ({chave: 1}, notifLer), que sincroniza da mesma maneira — a marca temporal,
+   posta até à atualização tocada, calava as mais novas que ainda ninguém viu.
+   Abrir o sino não marca nada. O que já se leu não sai: fica em «Já lidas»,
+   por baixo das novas, durante 90 dias, e não conta no número. */
+
+/* Quantos dias uma atualização lida fica no sino (o servidor manda os mesmos,
+   lib/notificacoes.js:DIAS_NO_SINO). */
+const NOTIF_DIAS=90;
+/* Três ou mais do mesmo tipo e da mesma pessoa, com menos de dez minutos entre
+   si, são uma linha só (uma importação, uma arrumação). */
+const NOTIF_JUNTA_MIN=3,NOTIF_JUNTA_MS=600000;
+/* Quantas atualizações o sino mostra de cada vez («Ver mais»). */
+const NOTIF_PARTE=20;
+/* O que se diz de várias de um tipo, e o separador a que levam. */
+const NOTIF_VARIAS={mov:['movimentos','transactions'],rec:['planeados','recurring'],ct:['contratos','contracts'],vis:['visitas','visits'],pes:['fichas de inquilinos','tenants']};
 
 /* O nome de quem fez uma alteração, a partir do id de utilizador: delega em
    nomeUtilizador (proprietários, depois as pessoas do estado, depois o id
@@ -49,9 +67,15 @@ function notifNome(uid){
    comproprietário, e todos temos de aceitar. E os pedidos da equipa para ver
    a minha conta num pedido de ajuda meu, à espera da minha resposta
    (KAN-527-6; a nuvem lê-os sem abrir a Ajuda, CW.pedidosDaEquipa): saem
-   quando respondo ou quando acabam.
+   quando respondo ou quando acabam. E as novas divisões das quotas que me
+   falta confirmar (notifQuotas). E os convites para ligar as contas que me
+   chegaram (CW.state.connections, KAN-381): quem o enviou não tem nada a
+   responder, e não ganha linha. São da partilha entre contas, e por isso não
+   dependem do serviço Colaboradores.
    Devolve: lista de {id, titulo, sub} por ordem de chegada — os de partilha,
-   os de transferir o controlo, os de grupo e os da equipa; um pedido de
+   os de transferir o controlo, as quotas, os de grupo, os convites de ligação
+   e os da equipa; uma das quotas leva tipo 'quotas' e hid (o imóvel); um
+   convite tipo 'ligacao' e cid (o id da ligação); um pedido de
    grupo leva também tipo 'grupo', gid e uid — o que o modal passa ao
    notifGrupoAceitar/notifGrupoRecusar —, um de transferir o controlo tipo
    'transf', o lote e concluir (já aceitei e só falta concluir: sem
@@ -64,6 +88,7 @@ function notifPedidos(){
     sub:'Se aceitares, passas a ver e a gerir esse imóvel: contratos, movimentos e pessoas. Quem criou o imóvel passa a ver o teu perfil (NIF, Cartão de Cidadão e morada fiscal), que entra nos contratos.'}));
   const transf=notifTransfPorResponder().map(t=>({id:'transf:'+t.lote,tipo:'transf',lote:t.lote,concluir:notifTransfSoConcluir(t),
     titulo:notifTransfTitulo(t),sub:notifTransfSub(t)}));
+  const quotas=notifQuotas().map(x=>({id:'quotas:'+x.houseId,tipo:'quotas',hid:x.houseId,titulo:notifQuotasTitulo(x),sub:NOTIF_QUOTAS_SUB}));
   const sgr=servicoLigado('colaboradores')&&st&&st.sharedGroupRequests;
   // só os grupos meus: um grupo partilhado da base que não é meu nunca pede a minha resposta
   const meuGrupo=r=>{const g=grp(r.groupId);return !(g&&g._partilhado&&!g._meu)};
@@ -75,8 +100,38 @@ function notifPedidos(){
     id:'conta:'+e.pedidoId,tipo:'conta',pedido:e.pedidoId,assunto:e.assunto||'',motivo:e.motivo||'',
     titulo:'A equipa pede para ver a tua conta',
     sub:'No pedido «'+(e.assunto||'sem assunto')+'».'+(e.motivo?' Para: '+e.motivo:'')}));
-  return partilha.concat(transf,grupos,equipa);
+  const ligar=((st&&st.connections)||[]).filter(c=>c&&c.status==='pending'&&c.incoming&&c.peer).map(c=>({
+    id:'ligacao:'+c.id,tipo:'ligacao',cid:c.id,titulo:notifLigacaoTitulo(c),sub:NOTIF_LIGACAO_SUB}));
+  return partilha.concat(transf,quotas,grupos,ligar,equipa);
 }
+
+/* O que se lê de um convite para ligar as contas, no sino e nos «Pedidos por
+   responder» (cloud/partilha.js:linhasDosPedidos).
+   Recebe: c — a ligação ({peer}).
+   Devolve: o texto (por escapar). */
+function notifLigacaoTitulo(c){return (c.peer.name||c.peer.email||c.peer.id)+' quer ligar-se a ti'}
+const NOTIF_LIGACAO_SUB='Se aceitares, cada um pode escolher que casas partilha com o outro.';
+
+/* ---- as quotas por confirmar ---- */
+
+/* As propostas de nova divisão que esperam por mim (CW.state.proposals): sou
+   comproprietário do imóvel e ainda não confirmei. Quem propôs já confirmou,
+   e por isso não a vê aqui. Uma que não muda nada não pede resposta
+   (imovel.js:imvPropostaSemMudanca). Sem os Imóveis nesta conta não há onde
+   a ler, e não há nenhuma.
+   Devolve: array das propostas ({houseId, proposedByName, shares, …}). */
+function notifQuotas(){
+  const st=window.CW&&CW.state,eu=meuId();
+  if(!eu||!servicoLigado('properties'))return [];
+  return (st&&Array.isArray(st.proposals)?st.proposals:[]).filter(x=>{
+    const p=x&&prop(x.houseId);
+    return p&&(p.ownerIds||[]).indexOf(eu)>-1&&(x.approvals||[]).indexOf(eu)<0&&servicoLigado('properties')&&!imvPropostaSemMudanca(p,x)});
+}
+/* O que se lê de uma proposta de quotas no sino e na Visão geral.
+   Recebe: x — a proposta (notifQuotas).
+   Devolve: o texto (por escapar). */
+function notifQuotasTitulo(x){return (x.proposedByName||'Alguém')+' propôs novas quotas em '+(propName(x.houseId)||'um imóvel')}
+const NOTIF_QUOTAS_SUB='Vê a nova divisão antes de responder. Só entra em vigor quando todos os comproprietários confirmarem.';
 
 /* Abre, a partir do sino, o pedido de ajuda em que a equipa pede para ver a
    conta: fecha a janela primeiro e leva à Ajuda, nesse pedido, onde estão o
@@ -289,15 +344,15 @@ function notifTransfVer(lote){
   const nomes=listaE(hs.map(h=>'<b>'+casa(h)+'</b>'));
   const colabs=notifTransfColaboradores(hs.map(h=>h.id)),onde=um?'neste imóvel':'nestes imóveis',n=listaE(colabs.map(esc));
   const frases=[
-    `Só muda quem ${um?'o controla':'os controla'} na app: ${mim?'passas':para+' passa'} a gerir as partilhas, os colaboradores e o apagar.`,
+    `Só muda quem ${um?'o controla':'os controla'} na app: ${mim?'passas':para+' passa'} a gerir as partilhas e os colaboradores, e ${mim?'és':'é'} quem pode apagar ${um?'o imóvel':'os imóveis'}.`,
     `${quem} fica com a quota que tem, tu ficas com a tua, e nada muda nas quotas, nos grupos nem nos outros comproprietários.`];
   if(colabs.length)frases.push(colabs.length===1?`O colaborador de ${quem} ${onde}, ${n}, continua com o mesmo cargo e passa a ser gerido por ${porQuem}.`
     :`Os colaboradores de ${quem} ${onde}, ${n}, continuam com o mesmo cargo e passam a ser geridos por ${porQuem}.`);
-  if(responder&&notifTransfLigoAoAceitar(t))frases.push(`Ainda não tens ligação a ${para}: a ligação fica feita quando aceitares.`);
+  if(responder&&notifTransfLigoAoAceitar(t))frases.push(`A tua conta e a de ${para} ainda não estão ligadas: ficam ligadas quando aceitares.`);
   let prog='';
   if(varios){
     frases.push(um?'Todos os comproprietários têm de aceitar; se alguém recusar, o pedido cai.'
-      :'Cada imóvel passa quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel.');
+      :'O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel.');
     prog=um?`<p class="small trf-prog-um">${esc(notifTransfProgresso(hs[0]))}</p>`
       :`<ul class="trf-prog">${hs.map(h=>`<li><b>${casa(h)}</b> ${esc(notifTransfProgresso(h))}</li>`).join('')}</ul>`;
   }
@@ -320,14 +375,49 @@ function notifTransfFechar(){
   if(modalTop()&&modalTop().trf)closeModal();
   if(modalTop()&&modalTop().title==='Pede atenção')closeModal();
 }
-/* Depois de responder ou cancelar: relê o estado (pullNow, da nuvem),
-   repinta, e refaz o sino se ele ficou aberto — com o pedido já fora.
-   Devolve: a promessa (resolve depois de repintar). */
-function notifTransfReler(){
-  return Promise.resolve(typeof pullNow==='function'?pullNow(true):null).catch(()=>{}).then(()=>{
-    render();
-    if(modalTop()&&modalTop().title==='Pede atenção')notifModal(_atencaoFiltro);
+/* Depois de responder ou cancelar: muda já o ecrã com o que a resposta diz e
+   lê o estado por trás (acessos.js:depoisDaAcao). O sino, se ficou aberto,
+   refaz-se das duas vezes — com o pedido já fora.
+   Recebe: mudar (opcional) — função que recebe a lista dos pedidos do estado
+   ({incoming, outgoing}) e a altera; sem ela (o servidor recusou), só lê.
+   Devolve: a promessa (resolve depois da leitura). */
+function notifTransfReler(mudar){
+  const sino=()=>{if(modalTop()&&modalTop().title==='Pede atenção')notifModal(_atencaoFiltro)};
+  const lido=depoisDaAcao(typeof mudar==='function'?st=>{if(st.transfers)mudar(st.transfers)}:undefined);
+  sino();
+  return lido.then(sino);
+}
+/* Um pedido respondido com «não», ou cancelado, sai das duas listas.
+   Recebe: ts — os pedidos do estado ({incoming, outgoing}); lote — o id do pedido.
+   Devolve: nada — mexe em ts. */
+function notifTransfSaiu(ts,lote){
+  ['incoming','outgoing'].forEach(k=>{if(Array.isArray(ts[k]))ts[k]=ts[k].filter(t=>t.lote!==lote)});
+}
+/* Um pedido que aceitei, já com o que o servidor fez de cada casa: as que
+   mudaram de mãos e as que ficaram de fora saem do pedido, e as que esperam
+   ficam com o meu sim e com quem falta; um pedido sem casas sai. Numa casa
+   que mudou de mãos, quem a controla passa a ser quem recebe — eu
+   (acessos.js:souCriador) ou outro comproprietário.
+   Recebe: ts — os pedidos do estado; lote — o id do pedido; r — a resposta
+   ({aceites, aguardam, falhadas}).
+   Devolve: nada — mexe em ts, em CW.cargos e nos imóveis. */
+function notifTransfAceitei(ts,lote,r){
+  const t=(ts.incoming||[]).find(x=>x.lote===lote);if(!t)return;
+  const eu=meuId(),mim=notifTransfParaMim(t),aceites=(r&&r.aceites)||[],esperam=(r&&r.aguardam)||[];
+  aceites.forEach(hid=>{
+    const p=prop(hid),c=CW.cargos&&CW.cargos[hid];
+    if(c&&c.dono)c.criador=mim;
+    if(!p)return;
+    if(mim){delete p._sharedFrom;delete p._ownerUserId}
+    else{p._sharedFrom=notifTransfNome(t.to);p._ownerUserId=t.to.id}
   });
+  t.houses=(t.houses||[]).filter(h=>h&&esperam.some(a=>a.houseId===h.id));
+  t.houses.forEach(h=>{
+    if(!h.euAceitei)h.aceitaram=(h.aceitaram||[]).concat([{id:eu,name:nomeUtilizador(eu)}]);
+    h.euAceitei=true;h.faltam=esperam.find(a=>a.houseId===h.id).faltam||[];
+  });
+  t.porResponder=false;
+  if(!t.houses.length)notifTransfSaiu(ts,lote);
 }
 /* Uma resposta a um pedido para transferir o controlo, ao servidor, com a guarda do toque repetido:
    enquanto o do mesmo lote não responde, outro não sai. Sem a nuvem
@@ -358,7 +448,7 @@ function notifTransfAvisoAceite(ok,falhas,para,aguardam){
   const casas=ok.length===1?ok[0]:ok.length+' imóveis';
   if(ok.length)partes.push(para?'Aceitaste: '+para+' passou a gerir '+casas+'.':'Aceitaste: passas a gerir '+casas+'.');
   else if(esp.length)partes.push('Aceitaste.');
-  else partes.push(para?'Nenhum imóvel passou.':'Não passaste a gerir nenhum imóvel.');
+  else partes.push(para?'O controlo de nenhum imóvel mudou.':'Não passaste a gerir nenhum imóvel.');
   if(esp.length)partes.push(esp.map((a,i)=>(i?a.nome+', de ':a.nome+' fica à espera de ')+(a.faltam.length?listaE(a.faltam):'quem falta')).join('; ')+'.');
   if(falhas.length){
     const nomes=falhas.map(f=>'«'+f.nome+'»').join(', ');
@@ -368,9 +458,9 @@ function notifTransfAvisoAceite(ok,falhas,para,aguardam){
 }
 /* Aceitar um pedido para transferir o controlo (CW.aceitarTransferencia): fecha
    a folha e o sino, e só com a resposta diz o que passou, o que espera por
-   quem e o que ficou de fora (notifTransfAvisoAceite); depois relê o
-   estado, e o pedido que espera pelos outros passa para «À espera dos
-   outros». Um erro diz a frase do servidor e relê na mesma (o pedido pode
+   quem e o que ficou de fora (notifTransfAvisoAceite); o pedido que espera
+   pelos outros passa logo para «À espera dos outros» (notifTransfAceitei), e
+   o estado lê-se por trás. Um erro diz a frase do servidor e relê na mesma (o pedido pode
    ter mudado).
    Recebe: lote — o id do pedido.
    Devolve: a promessa (ou nada, quando não saiu). */
@@ -384,7 +474,8 @@ function notifTransfAceitar(lote){
     const falhas=((r&&r.falhadas)||[]).map(f=>({nome:nomeDe(f&&f.houseId),erro:f&&f.error}));
     const aguardam=((r&&r.aguardam)||[]).filter(Boolean).map(a=>({nome:nomeDe(a.houseId),faltam:notifTransfGente(a.faltam)}));
     toast(notifTransfAvisoAceite(((r&&r.aceites)||[]).map(nomeDe),falhas,para,aguardam),falhas.length||aguardam.length?{ms:7000}:undefined);
-  },e=>{toast((e&&e.message)||'Não deu para aceitar. Tenta outra vez.')}).then(notifTransfReler);
+    return ts=>notifTransfAceitei(ts,lote,r);
+  },e=>{avisoComAjuda((e&&e.message)||'Não deu para aceitar. Tenta outra vez.','controlo-responder',{erro:e})}).then(notifTransfReler);
 }
 /* Recusar um pedido para transferir o controlo (CW.recusarTransferencia), sem
    perguntar — quem pediu pode voltar a pedir, como nos outros pedidos. O
@@ -395,8 +486,8 @@ function notifTransfAceitar(lote){
 function notifTransfRecusar(lote){
   const p=notifTransfPedido(lote,'recusarTransferencia');if(!p)return;
   notifTransfFechar();
-  return p.then(()=>{toast('Recusaste o pedido: nada muda. Quem pediu e os outros comproprietários são avisados.')},
-    e=>{toast((e&&e.message)||'Não deu para recusar. Tenta outra vez.')}).then(notifTransfReler);
+  return p.then(()=>{toast('Recusaste o pedido: nada muda. Quem pediu e os outros comproprietários são avisados.');return ts=>notifTransfSaiu(ts,lote)},
+    e=>{avisoComAjuda((e&&e.message)||'Não deu para recusar. Tenta outra vez.','controlo-responder',{erro:e})}).then(notifTransfReler);
 }
 /* Cancelar um pedido para transferir o controlo que fiz (CW.cancelarTransferencia):
    do sino e da ficha do imóvel. Cancela o pedido todo (todas as casas que
@@ -406,7 +497,7 @@ function notifTransfRecusar(lote){
    Devolve: a promessa (ou nada, quando não saiu). */
 function notifTransfCancelar(lote){
   const p=notifTransfPedido(lote,'cancelarTransferencia');if(!p)return;
-  return p.then(()=>{toast('Cancelaste o pedido.')},e=>{toast((e&&e.message)||'Não deu para cancelar. Tenta outra vez.')}).then(notifTransfReler);
+  return p.then(()=>{toast('Cancelaste o pedido.');return ts=>notifTransfSaiu(ts,lote)},e=>{avisoComAjuda((e&&e.message)||'Não deu para cancelar. Tenta outra vez.','controlo-responder',{erro:e})}).then(notifTransfReler);
 }
 
 /* A atividade dos outros: registos de casas partilhadas escritos por outra
@@ -418,10 +509,19 @@ function notifTransfCancelar(lote){
    grupo ou «Todos os imóveis» e quantos são; a hora é a da parte mais nova.
    Recebe: desde (opcional) — marca temporal em ms; por omissão, a última
    leitura guardada nas definições (0 se nunca houve).
-   Devolve: lista de {tipo, titulo, sub, at, ir} por ordem do mais recente. */
+   Devolve: lista de {tipo, chave, titulo, sub, at, ir…} por ordem do mais
+   recente, sem as já tocadas, no máximo 40. */
 function notifPartilha(desde){
+  const lida=notifLida(0);
+  return notifPartilhaLinhas(notifMarca(desde)).filter(n=>!lida(n)).slice(0,40);
+}
+/* As linhas da atividade dos outros mais novas do que uma hora, lidas ou não:
+   as do notifPartilha e as que o sino guarda em «Já lidas».
+   Recebe: marca — a hora em ms.
+   Devolve: a lista, por ordem do mais recente; cada linha leva a chave dela
+   (notifLer) e o id do registo que abre (notifAbrir). */
+function notifPartilhaLinhas(marca){
   const meu=(window.CW&&CW.user&&CW.user.id)||'';
-  const marca=notifMarca(desde);
   const out=[];
   const lotes={};   // lote.id → a linha dele em out
   const quando=notifQuando;
@@ -433,7 +533,7 @@ function notifPartilha(desde){
     if(lote&&lotes[lote.id]){
       // outra parte do mesmo lote: a linha fica uma, com a hora da parte mais nova
       const l=lotes[lote.id];
-      if(at>l.at){l.at=at;l.sub=notifNome(x._author)+' · '+l.casa+' · '+quando(at)}
+      if(at>l.at){l.at=at;l.chave=notifChave('lote',lote.id,at);l.sub=notifNome(x._author)+' · '+l.casa+' · '+quando(at)}
       return;
     }
     let casa=x.propertyId?propName(x.propertyId):(x.tx&&x.tx.propertyId?propName(x.tx.propertyId):'');
@@ -443,7 +543,7 @@ function notifPartilha(desde){
       const alvo=lote.alvo==='todos'?'Todos os imóveis':(g&&g.name)||'';
       casa=(alvo?alvo+' · ':'')+n+(n===1?' imóvel':' imóveis');
     }
-    const linha={tipo,at,ir,casa,quemId:x._author,titulo:rotulo+(nome?' — '+nome:''),
+    const linha={tipo,at,ir,casa,rid:x.id,chave:lote?notifChave('lote',lote.id,at):notifChave(tipo,x.id,at),quemId:x._author,titulo:rotulo+(nome?' — '+nome:''),
       sub:notifNome(x._author)+(casa?' · '+casa:'')+' · '+quando(at)};
     if(lote)lotes[lote.id]=linha;
     out.push(linha);
@@ -456,23 +556,27 @@ function notifPartilha(desde){
   if(servicoLigado('contracts'))(db.contracts||[]).forEach(c=>poe('ct','Contrato',c.name||'',c,"go('contracts')"));
   if(servicoLigado('visits'))(db.visits||[]).forEach(v=>poe('vis','Visita',v.nomes||'',v,"go('visits')"));
   if(servicoLigado('tenants'))(db.tenants||[]).forEach(t=>poe('pes','Ficha de inquilino',t.name||'',t,"go('tenants')"));
-  return out.sort((a,b)=>b.at-a.at).slice(0,40);
+  return out.sort((a,b)=>b.at-a.at);
 }
 
 /* A marca de leitura da atividade (a partilhada e as saídas): o que for
    mais novo do que ela está por ler. Na primeira vez, a contagem começa
    AGORA — sem isto, o primeiro sino despejava o histórico inteiro das casas
    partilhadas —, e a marca grava-se (sincroniza com os outros aparelhos).
+   Na vista da equipa (leitura.js) não se grava nada.
    Recebe: desde (opcional) — marca temporal em ms, que manda sobre a guardada.
    Devolve: a marca em ms (número; 0 se nunca houve e não se pôde pôr). */
 function notifMarca(desde){
   if(desde!=null)return Number(desde)||0;
+  if(db.settings.notifLidoAte==null&&window.CW_LEITURA)return Date.now();
   if(db.settings.notifLidoAte==null){db.settings.notifLidoAte=Date.now();save()}
   return Number((db.settings||{}).notifLidoAte||0);
 }
 
-/* Os avisos das casas lidos um a um (notifLerAviso): {id: 1} em
-   db.settings.notifLidos. É um objeto e não uma lista pela razão das
+/* As atualizações lidas uma a uma (notifLer): {chave: 1} em
+   db.settings.notifLidos. A chave de um aviso das casas é o id dele; a de
+   outra atualização leva a hora (notifChave), e uma linha de várias é uma
+   chave só, com o intervalo (notifJuntar). É um objeto e não uma lista pela razão das
    apresentações (cloud/apresentacao.js:APR_CHAVE): a fusão a três das
    definições junta-o chave a chave (nucleo.js:fundirTres), e dois aparelhos
    que leem avisos diferentes ficam com os dois — numa lista, o último a
@@ -483,23 +587,46 @@ function notifLidos(){
   return v&&typeof v==='object'&&!Array.isArray(v)?v:{};
 }
 
-/* Lê um aviso das casas só, ao tocá-lo no sino: o id dele vai para
-   db.settings.notifLidos e sincroniza com as definições. Não mexe na marca
-   temporal (notifLidoAte): pô-la até este aviso calava os mais novos que
-   ainda não se viram. A chave guarda só os ids dos avisos que o servidor
-   ainda manda (CW.state.departures, os dos últimos 90 dias): os outros já
-   não aparecem, e sem a poda a chave crescia para sempre. Sem a lista do
-   servidor, não poda. Depois repinta (o sino e o cartão da atividade).
+/* A chave de uma atualização: o tipo, o id e a hora. Com a hora, um registo
+   mudado outra vez volta a ser novo.
+   Recebe: tipo; id — o do registo, do lote ou da linha do servidor; at — ms.
+   Devolve: o texto. */
+function notifChave(tipo,id,at){return tipo+':'+id+'@'+at}
+/* O teste de lida, com as chaves de agora já abertas: até à marca, tocada, ou
+   dentro do intervalo de uma linha de várias que se tocou.
+   Recebe: marca — a marca de leitura em ms (0 para só contar os toques).
+   Devolve: uma função que recebe a linha e devolve true quando já se leu. */
+function notifLida(marca){
+  const lidos=notifLidos(),faixas=Object.keys(lidos).map(k=>/^g:(.+)@(\d+)-(\d+)$/.exec(k)).filter(Boolean);
+  return n=>n.lida===true||n.at<=marca||!!lidos[n.chave]||faixas.some(f=>f[1]===notifJunta(n)&&n.at>=Number(f[2])&&n.at<=Number(f[3]));
+}
+
+/* Lê um aviso das casas só, ao tocá-lo no sino ou no cartão da Visão geral.
    Recebe: id — o id do aviso (o de CW.state.departures).
    Devolve: nada. */
-function notifLerAviso(id){
-  const k=id==null?'':String(id);if(!k)return;
+function notifLerAviso(id){notifLer(id==null?'':String(id))}
+
+/* Lê uma atualização só, ao tocá-la: a chave dela vai para
+   db.settings.notifLidos e sincroniza com as definições. Não mexe na marca
+   temporal (notifLidoAte): pô-la até esta calava as mais novas que ainda não
+   se viram. Ficam só as chaves que ainda servem: as dos avisos que o servidor
+   ainda manda (CW.state.departures, os dos últimos 90 dias; sem a lista dele,
+   não poda), e as que levam a hora enquanto são mais novas do que a marca e do
+   que os 90 dias. Sem a poda, crescia para sempre. Depois repinta. Na vista da
+   equipa (leitura.js) não faz nada.
+   Recebe: k — a chave (notifChave, o id de um aviso, ou a de várias).
+   Devolve: nada. */
+function notifLer(k){
+  if(!k||window.CW_LEITURA)return;
   const st=window.CW&&CW.state,lista=st&&Array.isArray(st.departures)?st.departures:null;
   const v=Object.assign({},notifLidos());v[k]=1;
-  if(lista){
-    const ha={};lista.forEach(d=>{if(d&&d.id!=null)ha[String(d.id)]=1});
-    Object.keys(v).forEach(x=>{if(!ha[x]&&x!==k)delete v[x]});
-  }
+  const ha={};(lista||[]).forEach(d=>{if(d&&d.id!=null)ha[String(d.id)]=1});
+  const desde=Math.max(Number(db.settings.notifLidoAte)||0,Date.now()-NOTIF_DIAS*86400000);
+  Object.keys(v).forEach(x=>{
+    if(x===k)return;
+    const h=/@(?:\d+-)?(\d+)$/.exec(x);
+    if(h?Number(h[1])<=desde:!!lista&&!ha[x])delete v[x];
+  });
   db.settings.notifLidos=v;
   save();render();
 }
@@ -540,25 +667,32 @@ function notifQuando(at){
    resto.
    Recebe: desde (opcional) — marca temporal em ms; por omissão, a última
    leitura guardada nas definições.
-   Devolve: lista de {tipo:'saida', id, kind, titulo, sub, quem, at, ir, toca}
-   por ordem do mais recente. */
+   Devolve: lista de {tipo:'saida', id, chave, kind, titulo, sub, quem, at, ir,
+   toca} por ordem do mais recente. */
 function notifSaidas(desde){
   const st=window.CW&&CW.state;
+  if(!(st&&Array.isArray(st.departures)&&st.departures.length))return [];
+  const lida=notifLida(0);
+  return notifSaidasLinhas(notifMarca(desde)).filter(n=>!lida(n));
+}
+/* As linhas dos avisos das casas mais novas do que uma hora, lidas ou não
+   (notifSaidas diz o que são).
+   Recebe: marca — a hora em ms.
+   Devolve: a lista, por ordem do mais recente. */
+function notifSaidasLinhas(marca){
+  const st=window.CW&&CW.state;
   const lista=st&&Array.isArray(st.departures)?st.departures:[];
-  if(!lista.length)return [];
-  const meu=(CW.user&&CW.user.id)||'';
-  const marca=notifMarca(desde);
-  const colab=servicoLigado('colaboradores'),lidos=notifLidos();
+  const meu=(window.CW&&CW.user&&CW.user.id)||'';
+  const colab=servicoLigado('colaboradores');
   const out=[];
   lista.forEach(d=>{
     if(!d||(d.kind==='colab.sair'&&!colab))return;
     if(meu&&d.actorId===meu)return;   // a minha própria saída não é aviso para mim
     const at=typeof d.at==='number'?d.at:(Number(d.at)||Date.parse(d.at)||0);
     if(!(at>marca))return;
-    if(d.id!=null&&lidos[String(d.id)])return;   // já tocado: lido só este
     const f=notifFraseDoAviso(d);if(!f)return;
     const abre=!!d.houseId&&servicoLigado('properties')&&!!prop(d.houseId);
-    out.push({tipo:'saida',id:String(d.id||''),kind:d.kind,titulo:f.titulo,sub:notifQuando(at),quem:f.quem,quemId:d.actorId||'',at,
+    out.push({tipo:'saida',id:String(d.id||''),chave:String(d.id||''),hid:abre?d.houseId:'',kind:d.kind,titulo:f.titulo,sub:notifQuando(at),quem:f.quem,quemId:d.actorId||'',at,
       // o toque lê o aviso antes de abrir a ficha, no sino e no cartão da Visão geral (painel-geral.js:atividadeCard)
       ir:abre?(d.id!=null?`notifLerAviso('${jsq(String(d.id))}');`:'')+`propView('${jsq(d.houseId)}')`:'',toca:'camada'});
   });
@@ -582,6 +716,8 @@ function notifSaidas(desde){
    ('casa.apagada_conta', N067), diz que o imóvel saiu da lista e da
    Declaração. Um kind que a app não conhece — e o 'transf.pedido', que é um
    pedido por responder (notifPedidos) — não tem frase.
+   Quem recebe um imóvel pela ligação ('casa.partilhada', KAN-382) lê quem o
+   partilhou.
    Recebe: d — o aviso ({kind, houseId, houseName, actorId, actorName, at}).
    Devolve: {titulo, quem} (texto, por escapar; quem dá as iniciais do
    avatar), ou null. */
@@ -590,9 +726,10 @@ function notifFraseDoAviso(d){
   const casa=String((d&&d.houseName)||'').trim()||propName(d&&d.houseId)||'um imóvel';
   /* quem apagou a conta já não tem nome (o servidor tira-o com ela): diz-se o papel */
   const dono=nome||'Um comproprietário',criador=nome||'Quem criou '+casa;
-  const saiu='saiu da tua lista e da tua Declaração do IRS na app, também nos meses de antes.';
+  const saiu='saiu da tua lista e do teu IRS na app, também nos meses de antes.';
   switch(d&&d.kind){
     case 'colab.sair':return {titulo:quem+' deixou de colaborar em '+casa+'.',quem};
+    case 'casa.partilhada':return {titulo:quem+' partilhou '+casa+' contigo: passas a ver e a gerir os contratos, os movimentos e as pessoas.',quem};
     case 'casa.sair':return {titulo:dono+' saiu de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
     case 'casa.sair_conta':return {titulo:dono+' apagou a conta e saiu de '+casa+notifNoDia(d)+': '+notifQuotaPassou(d),quem};
     case 'casa.apagada':return {titulo:nome?nome+' apagou '+casa+': o imóvel '+saiu:criador+' apagou o imóvel: '+saiu,quem};
@@ -635,6 +772,211 @@ function notifAtividade(desde){
   return notifPartilha(desde).concat(notifSaidas(desde)).sort((a,b)=>b.at-a.at).slice(0,40);
 }
 
+/* ---- as atualizações que vêm do servidor (KAN-381) ---- */
+
+/* O que se diz de cada parte da ficha de um imóvel que alguém mudou
+   (worker/src/lib/notificacoes.js:PARTES_DA_CASA), e o de cada tipo de registo
+   apagado: um, vários e o serviço dele. */
+const NOTIF_PARTES={creditos:'os créditos',fotos:'as fotografias',valores:'os valores',fixas:'as despesas fixas',tarefas:'as tarefas',
+  notas:'as notas',anuncio:'o anúncio',quartos:'os quartos',dados:'os dados'};
+const NOTIF_APAGADOS={tx:['um movimento','movimentos','transactions'],rec:['um planeado','planeados','recurring'],
+  contract:['um contrato','contratos','contracts'],visit:['uma visita','visitas','visits'],tenant:['uma ficha de inquilino','fichas de inquilinos','tenants']};
+/* O que a equipa fez na conta, pelas ações do rasto. */
+const NOTIF_DA_EQUIPA={'conta.ver':'A equipa viu a tua conta, com a tua autorização.','conta.email.feito':'A equipa mudou o email da tua conta.',
+  'conta.password.feito':'A equipa mudou a palavra-passe da tua conta.','conta.sessoes.feito':'A equipa terminou as sessões da tua conta em todos os aparelhos.',
+  'conta.desligar-google.feito':'A equipa desligou o Google da tua conta.','conta.reativar.feito':'A equipa reativou a tua conta.',
+  'conta.servico.ligar.feito':'A equipa ligou um separador na tua conta.','conta.servico.desligar.feito':'A equipa desligou um separador na tua conta.'};
+
+/* A frase de uma atualização do servidor. As dos imóveis precisam do imóvel
+   na base e do serviço dele, e as dos grupos, dos cargos e das ligações dos
+   Colaboradores.
+   Recebe: n — a linha de CW.state.notificacoes ({tipo, quem, houseId, groupId,
+   parte, n}); quem — o nome de quem fez.
+   Devolve: a frase (texto, por escapar), ou '' quando não se mostra: um tipo
+   que esta versão não conhece, ou de um serviço desligado. */
+function notifFraseDaNovidade(n,quem){
+  const p=n.houseId?prop(n.houseId):null,casa=p?p.name||'um imóvel':'um imóvel';
+  const g=n.groupId?grp(n.groupId):null,grupo=g&&g.name?'o grupo «'+g.name+'»':'um grupo partilhado',doGrupo=grupo.replace(/^o /,'do ').replace(/^um /,'de um ');
+  if(NOTIF_DA_EQUIPA[n.tipo])return NOTIF_DA_EQUIPA[n.tipo];
+  if(n.tipo.indexOf('casa.')===0||n.tipo.indexOf('quotas.')===0){
+    if(!p||!servicoLigado('properties'))return '';
+    if(n.tipo==='quotas.aprovar')return quem+' confirmou as novas quotas de '+casa+'.';
+    if(n.tipo==='quotas.recusar')return quem+' recusou as novas quotas de '+casa+'.';
+    if(n.tipo==='casa.editar'&&NOTIF_PARTES[n.parte])return n.parte==='creditos'&&!servicoLigado('credits')?'':quem+' alterou '+NOTIF_PARTES[n.parte]+' de '+casa+'.';
+    const a=n.tipo==='casa.apagar'&&NOTIF_APAGADOS[n.parte];
+    return a&&servicoLigado(a[2])?quem+' apagou '+(n.n>1?n.n+' '+a[1]:a[0])+' em '+casa+'.':'';
+  }
+  if(!servicoLigado('colaboradores'))return '';
+  switch(n.tipo){
+    case 'grupo.entrar':return quem+' entrou n'+grupo+'.';
+    case 'grupo.sair':return quem+' saiu '+doGrupo+'.';
+    case 'grupo.renomear':return quem+' mudou o nome '+doGrupo+'.';
+    case 'grupo.imoveis':return quem+' mudou os imóveis '+doGrupo+'.';
+    case 'grupo.remover-imovel':return quem+' removeu '+casa+' '+doGrupo+'.';
+    case 'grupo.remover':return quem+' removeu-te de um grupo partilhado.';
+    case 'grupo.pedido.aceitar':return quem+' aceitou o teu pedido para entrar n'+grupo+'.';
+    case 'grupo.pedido.recusar':return quem+' recusou o teu pedido para entrar num grupo partilhado.';
+    case 'partilha.pedido.aceitar':return quem+' aceitou o teu pedido para partilhar '+casa+'.';
+    case 'partilha.pedido.recusar':return quem+' recusou o teu pedido para partilhar '+casa+'.';
+    case 'ligacao.aceitar':return quem+' aceitou o teu convite: as contas estão ligadas.';
+    case 'colab.entrar':return quem+' aceitou o teu convite e passou a colaborar contigo.';
+    case 'colab.cargo':return quem+' mudou o teu cargo ou os imóveis em que colaboras.';
+    case 'colab.remover':return quem+' removeu-te dos colaboradores.';
+  }
+  return '';
+}
+
+/* Uma notificação do telemóvel, como linha do sino. O pedido da equipa para
+   ver a conta é uma coisa só: enquanto espera pela resposta é um pedido
+   (notifPedidos) e não aparece aqui, e depois de respondido já está lido. Sem
+   a leitura da autorização (cloud/ajuda.js:CW.autorizacao) ainda não se sabe,
+   e espera-se por ela.
+   Recebe: n — a linha do servidor ({tipo, titulo, texto, ligacao, at}).
+   Devolve: {titulo, sub, pedido, lida}, ou null quando não se mostra. */
+function notifDoTelemovel(n){
+  const m=/^\/\?pedido=([^&#]+)$/.exec(String(n.ligacao||''));
+  const out={titulo:n.titulo,sub:n.texto?n.texto+' · '+notifQuando(n.at):notifQuando(n.at),pedido:'',lida:false};
+  if(m)try{out.pedido=decodeURIComponent(m[1])}catch(e){}
+  if(n.tipo!=='equipa.pedir')return out;
+  const ps=window.CW&&CW.autorizacao&&CW.autorizacao.pedidos;
+  if(!ps||typeof CW.pedidosDaEquipa!=='function'||CW.pedidosDaEquipa().some(p=>p.pedidoId===out.pedido))return null;
+  const a=Object.prototype.hasOwnProperty.call(ps,out.pedido)?ps[out.pedido]:null;
+  out.titulo='A equipa pediu para ver a tua conta.';
+  out.lida=!!a&&(!!a.aceiteAt||a.estado==='em-vigor'||a.estado==='recusada');
+  out.sub=notifQuando(n.at);
+  return out;
+}
+
+/* As atualizações que o servidor manda (CW.state.notificacoes,
+   worker/src/lib/notificacoes.js) e o perfil de quem partilha imóveis comigo
+   (CW.state.profiles, só o de quem o vejo inteiro), mais novas do que uma
+   hora. As minhas nunca entram.
+   Recebe: marca — a hora em ms.
+   Devolve: lista de {tipo, chave, titulo, sub, quem, quemId, at…}. */
+function notifNovidades(marca){
+  const st=window.CW&&CW.state,meu=meuId(),out=[];
+  (st&&Array.isArray(st.notificacoes)?st.notificacoes:[]).forEach(n=>{
+    const at=Number(n&&n.at)||0;
+    if(!(at>marca)||!n.tipo||(n.quem&&n.quem===meu))return;
+    const base={tipo:n.tipo,at,chave:notifChave('s',n.id,at),hid:n.houseId||'',gid:n.groupId||'',parte:n.parte||'',n:Number(n.n)||1,quemId:n.quem||''};
+    if(n.titulo){const t=notifDoTelemovel(n);if(t)out.push(Object.assign(base,t,{quem:'Rendorium'}));return}
+    const quem=n.quem?notifNome(n.quem)||'Alguém':'Rendorium',titulo=notifFraseDaNovidade(n,quem);
+    if(titulo)out.push(Object.assign(base,{titulo,sub:notifQuando(at),quem}));
+  });
+  if(servicoLigado('owners'))(st&&Array.isArray(st.profiles)?st.profiles:[]).forEach(p=>{
+    const at=Number(p&&p.updatedAt)||0;
+    if(!(at>marca)||p.userId===meu)return;
+    const quem=notifNome(p.userId)||'Alguém';
+    out.push({tipo:'perfil',at,chave:notifChave('perfil',p.userId,at),titulo:quem+' atualizou o perfil.',sub:notifQuando(at),quem,quemId:p.userId});
+  });
+  return out;
+}
+
+/* Com que é que uma linha se junta: o tipo (e o que se apagou) e quem fez.
+   Recebe: n — a linha.
+   Devolve: o texto, ou '' quando é sempre uma linha só dela. */
+function notifJunta(n){
+  const t=n.tipo==='casa.apagar'?n.tipo+'.'+n.parte:n.tipo;
+  return NOTIF_VARIAS[t]||n.tipo==='casa.apagar'||n.tipo==='casa.editar'?t+':'+(n.quemId||''):'';
+}
+/* Junta o repetido (NOTIF_JUNTA_MIN): 30 movimentos importados de uma vez são
+   uma linha, que diz quantos, de quem e onde.
+   Recebe: linhas — do mais recente para trás, todas novas ou todas lidas.
+   Devolve: a lista com as juntas no lugar da mais recente; uma linha de várias
+   leva varias (quantas) e a chave do intervalo delas. */
+function notifJuntar(linhas){
+  const abertos={},grupos=[];
+  linhas.forEach(n=>{
+    const k=notifJunta(n),g=k&&abertos[k];
+    if(g&&g[g.length-1].at-n.at<=NOTIF_JUNTA_MS){g.push(n);return}
+    const novo=[n];if(k)abertos[k]=novo;grupos.push(novo);
+  });
+  return grupos.reduce((out,g)=>out.concat(g.length<NOTIF_JUNTA_MIN?g:[notifVarias(g)]),[]).sort((a,b)=>b.at-a.at);
+}
+/* A linha de várias atualizações iguais.
+   Recebe: g — as linhas, da mais recente para trás.
+   Devolve: a linha. */
+function notifVarias(g){
+  const p=g[0],casas=[...new Set(g.map(n=>n.hid||n.casa).filter(Boolean))],um=casas.length===1;
+  const chave='g:'+notifJunta(p)+'@'+g[g.length-1].at+'-'+p.at;
+  const out=Object.assign({},p,{varias:g.length,chave,hid:um?p.hid||'':'',sub:notifQuando(p.at)});
+  const onde=um?(p.hid?propName(p.hid):p.casa):casas.length?casas.length+' imóveis':'';
+  if(NOTIF_VARIAS[p.tipo]){
+    out.titulo=g.length+' '+NOTIF_VARIAS[p.tipo][0];
+    out.sub=notifNome(p.quemId)+(onde?' · '+onde:'')+' · '+notifQuando(p.at);
+  }else if(p.tipo==='casa.editar'){
+    // num imóvel só, diz as partes; com mais de quatro, a frase não se lia
+    const partes=[...new Set(g.map(n=>NOTIF_PARTES[n.parte]))];
+    out.titulo=p.quem+' alterou '+(!um?'as fichas de ':partes.length>4?'a ficha de ':listaE(partes)+' de ')+onde+'.';
+  }
+  else out.titulo=p.quem+' apagou '+g.reduce((s,n)=>s+n.n,0)+' '+NOTIF_APAGADOS[p.parte][1]+' em '+onde+'.';
+  return out;
+}
+
+/* Todas as atualizações mais novas do que uma hora, lidas ou não.
+   Recebe: marca — a hora em ms.
+   Devolve: a lista, da mais recente para trás. */
+function notifTodas(marca){
+  return notifPartilhaLinhas(marca).concat(notifSaidasLinhas(marca),notifNovidades(marca)).sort((a,b)=>b.at-a.at);
+}
+/* As atualizações por ler, juntas: as que contam no número do sino.
+   Devolve: a lista, da mais recente para trás. */
+function notifNovas(){
+  const marca=notifMarca(),lida=notifLida(marca);
+  return notifJuntar(notifTodas(marca).filter(n=>!lida(n)));
+}
+/* As atualizações já lidas dos últimos 90 dias, juntas.
+   Devolve: a lista, da mais recente para trás. */
+function notifJaLidas(){
+  const lida=notifLida(notifMarca());
+  return notifJuntar(notifTodas(Date.now()-NOTIF_DIAS*86400000).filter(lida));
+}
+
+/* A linha leva a algum lado? As que falam só da conta, e as de um acesso que
+   já não tenho, dizem tudo na frase e não são um botão.
+   Recebe: n — a linha.
+   Devolve: true ou false. */
+function notifTemDestino(n){
+  if(n.tipo==='saida')return !!n.hid;
+  if(NOTIF_DA_EQUIPA[n.tipo])return n.tipo==='conta.ver';
+  if(n.titulo&&'pedido' in n)return !!n.pedido;
+  return ['grupo.remover','grupo.pedido.recusar','colab.cargo','colab.remover'].indexOf(n.tipo)<0;
+}
+/* Abre o que uma linha diz: o registo, a ficha do imóvel, da pessoa ou do
+   grupo; uma linha de várias abre o separador delas (ou o imóvel, se é um só).
+   Recebe: n — a linha.
+   Devolve: true se abriu; false quando já não existe. */
+function notifAbrirLinha(n){
+  const ha=(l,id)=>(l||[]).some(x=>x&&x.id===id),v=NOTIF_VARIAS[n.tipo];
+  if(n.varias&&v){go(v[1]);return true}
+  if(n.varias&&n.tipo==='casa.editar'&&!n.hid){go('properties');return true}
+  if(n.pedido){notifContaVer(n.pedido);return true}
+  switch(n.tipo){
+    case 'mov':return servicoLigado('transactions')&&ha(db.transactions,n.rid)&&(txView(n.rid),true);
+    case 'rec':return servicoLigado('recurring')&&ha(db.recurring,n.rid)&&(recView(n.rid),true);
+    case 'ct':return servicoLigado('contracts')&&ha(db.contracts,n.rid)&&(ctView(n.rid),true);
+    case 'vis':return servicoLigado('visits')&&ha(db.visits,n.rid)&&(visView(n.rid),true);
+    case 'pes':return servicoLigado('tenants')&&ha(db.tenants,n.rid)&&(personView('tenant',n.rid),true);
+    case 'perfil':return servicoLigado('owners')&&ha(db.owners,n.quemId)&&(personView('owner',n.quemId),true);
+    case 'casa.apagar':return false;
+    case 'conta.ver':abrirDefinicoes('ajuda');return true;
+    case 'colab.entrar':go('colaboradores');return true;
+    case 'ligacao.aceitar':go('owners');return true;
+  }
+  if(n.gid)return !!grp(n.gid)&&(groupModal('prop',n.gid),true);
+  return servicoLigado('properties')&&!!prop(n.hid)&&(propView(n.hid),true);
+}
+/* Tocar numa atualização do sino: fica lida (só essa) e abre-se o registo
+   dela. Se já não existe, diz-o e não abre nada.
+   Recebe: chave — a chave da linha.
+   Devolve: nada. */
+function notifAbrir(chave){
+  const n=notifNovas().concat(notifJaLidas()).find(x=>x.chave===chave);
+  if(!n)return toast('Esta atualização já não existe.');
+  if(!notifLida(notifMarca())(n))notifLer(chave);
+  if(!notifAbrirLinha(n))toast(n.tipo==='casa.apagar'?'Já não há nada para abrir: foi apagado.':'Isto já não existe na tua conta.');
+}
+
 /* Quem fez o que uma linha da atividade diz, para as iniciais do avatar: o
    quem das saídas, ou o nome à cabeça do sub da atividade partilhada
    («Maria Costa · T2 Lisboa · …»).
@@ -644,15 +986,14 @@ function notifQuem(n){
   return (n&&n.quem)||String((n&&n.sub)||'').split(' · ')[0]||'?';
 }
 
-/* O que o sino conta: atrasados + atividade nova dos outros (um lote conta
-   uma vez, e cada saída de um colaborador ou comproprietário conta uma) +
-   pedidos à espera de resposta (de partilha e para entrar num grupo meu). O
+/* O que o sino conta: atrasados + atualizações por ler (notifNovas: um lote
+   conta uma vez, e uma linha de várias também) + pedidos à espera de resposta (notifPedidos, com os convites de ligação). O
    que está só «por confirmar» ou é prazo
    informativo não incha o número — está no modal, mas o crachá é para o que
    muda decisões.
    Devolve: o número para o crachá do sino (inteiro). */
 function notifConta(){
-  return (servicoLigado('recurring')?recLate().length:0)+notifAtividade().length+notifPedidos().length;
+  return (servicoLigado('recurring')?recNEmAtraso(recLate()):0)+notifNovas().length+notifPedidos().length;
 }
 
 /* O sino do cabeçalho da vista geral, com o crachá quando há novidades. O
@@ -710,37 +1051,72 @@ function notifGrupoRecusar(gid,uid){
   closeModal();window.CW&&CW.grupoRecusarPedido&&CW.grupoRecusarPedido(gid,uid);
 }
 
-/* o filtro do «Pede atenção» aberto: '' (tudo), 'confirmar', 'prazos' ou 'pedidos' */
+/* Aceitar um convite para ligar as contas, a partir do sino. O molde do
+   notifPedidoAceitar: fecha o modal primeiro e só depois responde, pela
+   mesma ação do cartão da Visão geral (CW.acceptConn).
+   Recebe: cid — o id da ligação.
+   Devolve: nada — fecha o modal e chama a nuvem. */
+function notifLigacaoAceitar(cid){
+  closeModal();window.CW&&CW.acceptConn&&CW.acceptConn(cid);
+}
+/* Recusar um convite para ligar as contas, a partir do sino: como o
+   notifLigacaoAceitar, mas o convite sai sem ligar as contas (CW.delConn).
+   Recebe: cid — o id da ligação.
+   Devolve: nada — fecha o modal e chama a nuvem. */
+function notifLigacaoRecusar(cid){
+  closeModal();window.CW&&CW.delConn&&CW.delConn(cid,1);
+}
+
+/* o filtro do «Pede atenção» aberto: '' (tudo), 'confirmar', 'prazos', 'pedidos' ou 'atualizacoes' */
 let _atencaoFiltro='';
+/* quantas atualizações se veem na janela aberta (notifVerMais) */
+let _notifVer=NOTIF_PARTE;
 /* O «Pede atenção» (o canvas de 2026-10, M-Atencao): o sino abre um sítio
    só para o que muda decisões — os pedidos por responder, os movimentos por
-   confirmar (os em atraso primeiro), os prazos legais e fiscais e a atividade
-   dos outros nas casas partilhadas. Chips por cima filtram sem «Aplicar»; os
+   confirmar (os em atraso primeiro), os prazos legais e fiscais e as
+   atualizações (o que os outros, a equipa e a app fizeram): as novas e, por
+   baixo, as «Já lidas» dos últimos 90 dias. O que pede ação fica em cima e só
+   sai quando está feito. Chips por cima filtram sem «Aplicar»; os
    por confirmar confirmam-se aqui mesmo (ou abrem para rever), os pedidos
    respondem-se aqui mesmo (os de transferir o controlo pelo «Ver», que diz o
    que muda antes do Aceitar), os de transferir o controlo que fiz esperam em «À
    espera de resposta», com quem falta e o Cancelar, os que já aceitei em «À
    espera dos outros», com quem falta e o «Ver», e cada prazo leva ao sítio dele. «Marcar tudo
-   como lido» cala a partilha até haver coisas novas (a marca sincroniza).
-   Recebe: filtro (opcional) — '', 'confirmar', 'prazos' ou 'pedidos'.
+   como lido» passa as atualizações novas para as lidas (a marca sincroniza);
+   abrir a janela não marca nada.
+   Recebe: filtro (opcional) — '', 'confirmar', 'prazos', 'pedidos' ou 'atualizacoes'.
    Devolve: nada — abre a janela (ou refaz a que está aberta, ao mudar de filtro). */
 function notifModal(filtro){
-  _atencaoFiltro=typeof filtro==='string'?filtro:'';
+  const f=typeof filtro==='string'?filtro:'',aberta=!!modalTop()&&modalTop().title==='Pede atenção';
+  if(!aberta||f!==_atencaoFiltro)_notifVer=NOTIF_PARTE;
+  _atencaoFiltro=f;
   const c=atencaoCorpo();
-  if(modalTop()&&modalTop().title==='Pede atenção')return setModal('Pede atenção',c.corpo,c.pe);
+  if(aberta)return setModal('Pede atenção',c.corpo,c.pe);
   openModal('Pede atenção',c.corpo,c.pe);
 }
-/* O corpo do «Pede atenção» e o rodapé (só com atividade por ler).
+/* «Ver mais»: mostra a parte seguinte das atualizações, sem sair do sítio, com
+   o foco na primeira das que apareceram.
+   Devolve: nada — refaz a janela aberta. */
+function notifVerMais(){
+  const top=modalTop();if(!top||top.title!=='Pede atenção')return;
+  const alto=top.el.querySelector('.body').scrollTop,antes=_notifVer;
+  _notifVer+=NOTIF_PARTE;
+  notifModal(_atencaoFiltro);
+  const corpo=top.el.querySelector('.body'),l=[...corpo.querySelectorAll('.atencao-linha>.avatar')].slice(antes).map(x=>x.parentNode).find(x=>x.tagName==='BUTTON');
+  if(l)try{l.focus({preventScroll:true})}catch(e){}
+  corpo.scrollTop=alto;
+}
+/* O corpo do «Pede atenção» e o rodapé (só com atualizações por ler).
    Devolve: {corpo, pe} — HTML. */
 function atencaoCorpo(){
   /* os planeados são dos Planeados (servicoLigado); os prazos são da base e estão sempre */
   const rec=servicoLigado('recurring');
   const conf=(rec?recActive():[]).slice().sort((a,b)=>(servicoLigado('recurring')&&recIsLate(b)?1:0)-(servicoLigado('recurring')&&recIsLate(a)?1:0));
   const prazos=prazosAtivos();
-  const partilha=notifAtividade(),pedidos=notifPedidos();
+  const novas=notifNovas(),lidas=notifJaLidas(),pedidos=notifPedidos();
   const f=_atencaoFiltro,ve=k=>!f||f===k;
   const chip=(k,rot,n)=>`<button type="button" class="chip${f===k?' on':''}" aria-pressed="${f===k}" data-toca="vista" data-click="notifModal('${k}')">${rot}${n!=null?' <span class="n">'+n+'</span>':''}</button>`;
-  const chips=`<div class="chips-fila atencao-chips">${chip('','Tudo')}${chip('confirmar','Por confirmar',conf.length)}${chip('prazos','Prazos',prazos.length)}${chip('pedidos','Pedidos',pedidos.length)}</div>`;
+  const chips=`<div class="chips-fila atencao-chips">${chip('','Tudo')}${chip('confirmar','Por confirmar',servicoLigado('recurring')?recNPorConfirmar(conf):conf.length)}${chip('prazos','Prazos',prazos.length)}${chip('pedidos','Pedidos',pedidos.length)}${chip('atualizacoes','Atualizações',novas.length)}</div>`;
   const cab=(titulo,extra)=>`<div class="atencao-cab"><h3>${titulo}</h3>${extra?'<span class="small">'+extra+'</span>':''}</div>`;
   /* um pedido responde-se aqui mesmo: a nuvem define CW.pedidoAceitar(id) e
      CW.pedidoRecusar(id) (partilha) e CW.grupoAceitarPedido(gid,uid) e
@@ -759,8 +1135,12 @@ function atencaoCorpo(){
     if(n.tipo==='transf')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
       <div class="chips-fila"><button class="btn sm primary" data-toca="camada" data-click="notifTransfVer('${jsq(n.lote)}')">Ver</button>
       ${n.concluir?'':`<button class="btn sm" data-toca="dados" data-click="notifTransfRecusar('${jsq(n.lote)}')">Recusar</button>`}</div></div>`;
-    const sim=n.tipo==='grupo'?`notifGrupoAceitar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoAceitar('${jsq(n.id)}')`;
-    const nao=n.tipo==='grupo'?`notifGrupoRecusar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoRecusar('${jsq(n.id)}')`;
+    /* a nova divisão lê-se antes de confirmar: o «Ver» abre-a, com o
+       Confirmar e o Rejeitar (cloud/utilizadores.js:CW.quotasVer) */
+    if(n.tipo==='quotas')return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
+      <div class="chips-fila"><button class="btn sm primary" data-toca="camada" data-click="CW.quotasVer('${jsq(n.hid)}')">Ver</button></div></div>`;
+    const sim=n.tipo==='ligacao'?`notifLigacaoAceitar('${jsq(n.cid)}')`:n.tipo==='grupo'?`notifGrupoAceitar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoAceitar('${jsq(n.id)}')`;
+    const nao=n.tipo==='ligacao'?`notifLigacaoRecusar('${jsq(n.cid)}')`:n.tipo==='grupo'?`notifGrupoRecusar('${jsq(n.gid)}','${jsq(n.uid)}')`:`notifPedidoRecusar('${jsq(n.id)}')`;
     return `<div class="card atencao-pedido"><p><b>${esc(n.titulo)}</b></p><p class="small">${esc(n.sub)}</p>
       <div class="chips-fila"><button class="btn sm primary" data-toca="dados" data-click="${sim}">Aceitar</button>
       <button class="btn sm" data-toca="dados" data-click="${nao}">Recusar</button></div></div>`;
@@ -785,10 +1165,10 @@ function atencaoCorpo(){
     /* o que se pede agora: numa renda paga só em parte, o resto (planeados.js:recMontanteAPedir, KAN-129-4) */
     const valor=servicoLigado('recurring')?recMontanteAPedir(r):(Number(t.amount)||0);
     return `<div class="atencao-linha"><div class="atencao-txt"><p class="title">${esc(r.name)}</p>
-      <p class="small">${onde?esc(onde)+' · ':''}${r.until&&r.until!==r.next?'entre '+dPT(r.next)+' e '+dPT(r.until):dPT(r.next)}</p></div>
+      <p class="small">${onde?esc(onde)+' · ':''}${r.until&&r.until!==r.next?'entre '+dPT(r.next)+' e '+dPT(r.until):dPT(r.next)}</p>${servicoLigado('recurring')&&recPorPagarTexto(r)?'<p class="small num"><b class="amber">'+esc(recPorPagarTexto(r))+'</b></p>':''}</div>
       <div class="atencao-valor"><b class="num${cor?' '+cor:''}">${valor?(sai?'−':'')+euro2(valor):''}</b><span class="badge ${late?'red':''}">${late?'Em atraso':'Por confirmar'}</span></div>
-      <div class="chips-fila atencao-acoes">${podeConf?`<button class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar</button>`:''}
-      ${podeConf&&servicoLigado('recurring')&&recPedeRecibo(r)?`<button class="btn sm" data-toca="dados" data-click="recConfirmarComRecibo('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar e emiti o recibo</button>`:''}
+      <div class="chips-fila atencao-acoes acoes-renda">${podeConf?`<button class="btn sm primary" data-toca="dados" data-click="quickConfirmRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar</button>`:''}
+      ${podeConf&&servicoLigado('recurring')&&recPedeRecibo(r)?`<button class="btn sm com-recibo" data-toca="dados" data-click="recConfirmarComRecibo('${jsq(r.id)}');notifModal('${jsq(f)}')">Confirmar e emiti o recibo</button>`:''}
       <button class="btn sm" data-toca="camada" data-click="closeModal();confirmRec('${jsq(r.id)}')">Rever</button>
       ${podeEd?`<button class="btn sm ghost" data-toca="dados" data-click="skipRec('${jsq(r.id)}');notifModal('${jsq(f)}')">Silenciar</button>`:''}</div></div>`;
   };
@@ -807,15 +1187,15 @@ function atencaoCorpo(){
     if(p.acao)return `<div class="atencao-linha">${dentro}<div class="chips-fila atencao-acoes"><button type="button" class="btn sm primary" data-toca="camada" aria-label="${esc(p.acaoTexto)}: ${esc(p.titulo)}" data-click="closeModal();${p.acao}">${esc(p.acaoTexto)}</button>${p.abrir?`<button type="button" class="btn sm" data-toca="camada" data-click="closeModal();${p.abrir}">Ver</button>`:''}</div></div>`;
     return p.abrir?`<button type="button" class="atencao-linha tap" data-toca="camada" data-click="closeModal();${p.abrir}">${dentro}</button>`:`<div class="atencao-linha">${dentro}</div>`;
   };
-  /* uma linha da atividade: as iniciais de quem, o que fez e quando; leva ao
-     sítio dela (o separador, ou a ficha do imóvel de onde alguém saiu). Uma
-     saída de um imóvel que já não está na base não leva a lado nenhum, e por
-     isso é uma linha e não um botão, como o prazo sem destino. Tocar num
-     aviso das casas lê-o (o notifLerAviso vai no ir dele, notifSaidas)
-     antes de abrir a ficha */
-  const atividade=n=>{
-    const dentro=`<span class="avatar" aria-hidden="true">${avatarDentro(notifQuem(n),n.quemId)}</span><div class="atencao-txt"><p class="title">${esc(n.titulo)}</p><p class="small">${esc(n.sub)}</p></div>`;
-    return n.ir?`<button type="button" class="atencao-linha tap" data-toca="${n.toca||'ecra'}" data-click="closeModal();${n.ir}">${dentro}</button>`:`<div class="atencao-linha">${dentro}</div>`;
+  /* uma atualização: as iniciais de quem, o que fez e quando. Uma nova leva o
+     selo «Nova»; uma lida não, e o título fica com a letra apagada. Tocar
+     lê-a e abre o registo dela (notifAbrir; um aviso das casas leva o
+     notifLerAviso no ir dele, notifSaidas). Sem nada para abrir
+     (notifTemDestino) é uma linha e não um botão, como o prazo sem destino */
+  const atual=(n,nova)=>{
+    const dentro=`<span class="avatar" aria-hidden="true">${avatarDentro(notifQuem(n),n.quemId)}</span><div class="atencao-txt"><p class="${nova?'title':'small'}">${esc(n.titulo)}</p><p class="small">${esc(n.sub)}</p></div>${nova?'<span class="badge">Nova</span>':''}`;
+    const abre=nova&&n.tipo==='saida'?n.ir:notifTemDestino(n)?`notifAbrir('${jsq(n.chave)}')`:'';
+    return abre?`<button type="button" class="atencao-linha tap" data-toca="camada" data-click="closeModal();${abre}">${dentro}</button>`:`<div class="atencao-linha">${dentro}</div>`;
   };
   /* um pedido para transferir o controlo que fiz e ainda espera: que imóveis,
      para quem, quem já aceitou e quem falta (notifTransfEspera), e o
@@ -832,25 +1212,32 @@ function atencaoCorpo(){
       <p class="small">${esc(notifTransfEspera(t))}</p></div>
       <button class="btn sm" data-toca="camada" aria-label="Ver o pedido de ${esc(notifTransfNome(t.from))}" data-click="notifTransfVer('${jsq(t.lote)}')">Ver</button></div>`;
   const enviadas=notifTransfEnviadas(),aEspera=notifTransfAEspera();
-  const total=conf.reduce((s,r)=>s+(servicoLigado('recurring')?recMontanteAPedir(r):(Number((r.tx||{}).amount)||0)),0),nl=servicoLigado('recurring')?conf.filter(recIsLate).length:0;
+  const total=conf.reduce((s,r)=>s+(servicoLigado('recurring')?recValorPorConfirmar(r):(Number((r.tx||{}).amount)||0)),0),nPed=servicoLigado('recurring')?recNPorConfirmar(conf):conf.length,nl=servicoLigado('recurring')?recEmAtrasoTexto(conf):'';
   const partes=[];
   if(ve('pedidos')&&pedidos.length)partes.push(cab('Pedidos por responder',String(pedidos.length))+pedidos.map(pedido).join(''));
   if(ve('pedidos')&&enviadas.length)partes.push(cab('À espera de resposta',String(enviadas.length))+`<div class="card atencao-lista">${enviadas.map(enviada).join('')}</div>`);
   if(ve('pedidos')&&aEspera.length)partes.push(cab('À espera dos outros',String(aEspera.length))+`<div class="card atencao-lista">${aEspera.map(aceite).join('')}</div>`);
-  if(ve('confirmar')&&conf.length)partes.push(cab('Por confirmar',conf.length+(nl?' · '+nl+' em atraso':'')+' · '+euro2(total))+`<div class="card atencao-lista">${conf.map(porConfirmar).join('')}</div>`);
+  if(ve('confirmar')&&conf.length)partes.push(cab('Por confirmar',nPed+(nl?' · '+nl:'')+' · '+euro2(total))+`<div class="card atencao-lista">${conf.map(porConfirmar).join('')}</div>`);
   if(ve('prazos')&&prazos.length)partes.push(cab('Prazos legais e fiscais',String(prazos.length))+`<div class="card atencao-lista">${prazos.map(prazo).join('')}</div>`);
-  if(!f&&partilha.length)partes.push(cab('Atividade nas casas partilhadas')+`<div class="card atencao-lista">${partilha.map(atividade).join('')}</div>`);
+  /* as novas primeiro e as lidas por baixo, por partes (notifVerMais) */
+  const verNovas=ve('atualizacoes')?novas.slice(0,_notifVer):[],verLidas=ve('atualizacoes')?lidas.slice(0,Math.max(0,_notifVer-novas.length)):[];
+  if(verNovas.length)partes.push(cab('Atualizações',novas.length+(novas.length===1?' nova':' novas'))+`<div class="card atencao-lista">${verNovas.map(n=>atual(n,true)).join('')}</div>`);
+  const jaLidas=verLidas.length?cab('Já lidas','Ficam 90 dias')+`<div class="card atencao-lista">${verLidas.map(n=>atual(n,false)).join('')}</div>`:'';
+  const faltam=ve('atualizacoes')?novas.length+lidas.length-verNovas.length-verLidas.length:0;
+  const mais=faltam>0?`<div><button type="button" class="btn sm" data-toca="vista" data-click="notifVerMais()">Ver mais (${faltam})</button></div>`:'';
   const vazio=f?'<div class="empty"><b>Nada aqui</b>Neste filtro não há nada a pedir atenção.<div><button class="btn sm" data-toca="vista" data-click="notifModal(\'\')">Ver tudo</button></div></div>'
     :'<div class="empty"><b>Tudo em dia</b>Nada a pedir atenção: sem atrasos, prazos à porta nem pedidos por responder.</div>';
-  return {corpo:`<div class="atencao">${chips}${partes.join('')||vazio}</div>`,
-    pe:partilha.length?`<button class="btn" data-toca="camada" data-click="closeModal()">Fechar</button><button class="btn primary" data-toca="dados" data-click="notifLido()">Marcar tudo como lido</button>`:SEM_RODAPE};
+  return {corpo:`<div class="atencao">${chips}${partes.join('')||(f==='atualizacoes'&&jaLidas?'':vazio)}${jaLidas}${mais}</div>`,
+    pe:novas.length&&!window.CW_LEITURA?`<button class="btn" data-toca="camada" data-click="closeModal()">Fechar</button><button class="btn primary" data-toca="dados" data-click="notifLido()">Marcar tudo como lido</button>`:SEM_RODAPE};
 }
 
-/* Marca a atividade partilhada como lida até agora: a marca vive nas
-   definições e sincroniza — ler aqui limpa o sino nos outros aparelhos.
+/* Marca as atualizações como lidas até agora: a marca vive nas definições e
+   sincroniza — ler aqui limpa o sino nos outros aparelhos. Passam para «Já
+   lidas». Na vista da equipa (leitura.js) não faz nada.
    Devolve: nada — grava a marca, fecha o modal e repinta o sino. */
 function notifLido(){
+  if(window.CW_LEITURA)return;
   db.settings.notifLidoAte=Date.now();
   save();closeModal();render();
-  toast('Lido — o sino volta quando houver coisas novas.');
+  toast('Tudo lido. Fica em «Já lidas» durante 90 dias.');
 }

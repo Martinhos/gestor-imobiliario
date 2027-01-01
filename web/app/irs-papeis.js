@@ -75,8 +75,8 @@ function irsColunaSemFora(t){return irsColunaDe(t,true)}
    lida como se não estivesse fora dos totais) e alguma subcategoria dela, na
    árvore desta conta, tem regra própria que não é «a confirmar» (no mapa, ou o
    AIMI, fixo): nos Impostos o IMI vai ao IMI e o selo ao selo, nos Seguros a
-   renda garantida a Outros. Aí a opção vazia da subcategoria não é
-   «indiferente»: sem ela a despesa não conta.
+   renda garantida a Outros. Aí a opção vazia da subcategoria diz «Escolhe a
+   subcategoria», e não «Sem subcategoria»: sem ela a despesa não conta.
    Recebe: kind — o tipo do movimento ('expense'; os outros não têm coluna);
    cat — a categoria, com o nome desta conta.
    Devolve: true ou false. */

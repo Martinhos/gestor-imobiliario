@@ -518,10 +518,10 @@ describe('integração: os menus de toque longo juntam o que cada serviço contr
     semear(app);
     const labels = labelsDe(app, () => app.lpImovel(['prop', 'p1']));
     igual(repetidos(labels), [], 'sem repetições: ' + labels.join(' | '));
-    for (const l of ['Editar imóvel', 'Novo contrato', 'Registar despesa', 'Pagamento de crédito', 'Amortização', 'Apagar imóvel']) assert.ok(labels.includes(l), l + ' em ' + labels.join(' | '));
+    for (const l of ['Editar imóvel', 'Novo contrato', 'Registar despesa', 'Pagamento da hipoteca', 'Amortização', 'Apagar imóvel']) assert.ok(labels.includes(l), l + ' em ' + labels.join(' | '));
     app.definirServicosDesligados(['contracts', 'transactions']);
     const menos = labelsDe(app, () => app.lpImovel(['prop', 'p1']));
-    for (const l of ['Novo contrato', 'Registar despesa', 'Pagamento de crédito']) assert.ok(!menos.includes(l), l + ' saiu');
+    for (const l of ['Novo contrato', 'Registar despesa', 'Pagamento da hipoteca']) assert.ok(!menos.includes(l), l + ' saiu');
     assert.ok(menos.includes('Editar imóvel'));
   });
 

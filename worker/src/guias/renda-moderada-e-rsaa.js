@@ -71,7 +71,13 @@
    consolidado ainda tinha o artigo 45.º-C (última alteração 2026-08-17). O
    grupo do estado da lei diz a data no título e o calendário no passado; o
    resto do guia continua verificado a 2026-12-03 (o `revisto`). As provas
-   em .unlazy/tickets-12-19/folha-2.4/fontes. */
+   em .unlazy/tickets-12-19/folha-2.4/fontes.
+
+   A 2026-12-26 (KAN-282) o estado passou a essa data: o Presidente da
+   República promulgou o Orçamento a 23 de dezembro e pede ao Tribunal
+   Constitucional que veja três normas, uma delas a que acaba com os 10 %; o
+   último DR (o 248/2026, de 24 de dezembro) não tinha a lei. As provas em
+   .unlazy/tickets-12-26/verificacao-legal.md. */
 
 const DR = 'https://diariodarepublica.pt/dr/';
 // os documentos consolidados do DR de onde saem os artigos (o texto inteiro, sempre na versão em vigor)
@@ -106,7 +112,7 @@ export const GUIA = {
     'que o Orçamento de 2027 pode mudar.',
   nomeCurto: 'Renda moderada e RSAA',
   chapeu: 'Guia · IRS do senhorio',
-  sub: 'As taxas do IRS das rendas lado a lado, as condições dos 10 % e da isenção do arrendamento acessível, um ' +
+  sub: 'As taxas do IRS das rendas lado a lado, as condições dos 10 % e da isenção do arrendamento acessível (RSAA), um ' +
     'exemplo com as contas feitas e o que a Assembleia da República aprovou para 2027.',
   paraQuem: 'Senhorios que arrendam casas para habitação em Portugal e declaram as rendas no IRS, no {Anexo F|anexoF}. ' +
     'Não trata das rendas tributadas em IRC nem do alojamento local.',
@@ -120,10 +126,11 @@ export const GUIA = {
     'habitação permanente ({artigo 72.º do Código do IRS|cirs72}), e um contrato só para habitação com renda até ' +
     '2 300 € por mês paga 10 %, se a duração não der menos ({artigo 45.º-C do Estatuto dos Benefícios ' +
     'Fiscais|ebf45c}). Um contrato de habitação do Regime Simplificado de Arrendamento Acessível, o RSAA, com a ' +
-    'renda até ao limite do concelho, de pelo menos 3 anos e submetido ao IHRU até 15 de janeiro do ano seguinte, ' +
+    'renda até ao limite do concelho, de pelo menos 3 anos e submetido ao Instituto da Habitação e da Reabilitação ' +
+    'Urbana (IHRU) até 15 de janeiro do ano seguinte, ' +
     'fica isento de IRS ({Decreto-Lei n.º 97/2026, anexo III, artigos 4.º a 6.º|dl97x3}). O Parlamento aprovou o ' +
     'fim dos 10 % no Orçamento para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}), ainda por ' +
-    'publicar a 19 de dezembro de 2026: até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para ' +
+    'publicar a 26 de dezembro de 2026: até lá valem os 10 %, e o texto aprovado não diz que a mudança conta para ' +
     'as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).',
   perguntas: [
     { p: 'Quem tem direito à taxa de 10 % das rendas moderadas?',
@@ -142,7 +149,7 @@ export const GUIA = {
           'regularizar quando a tua situação é consultada, podem fazer-te perder os 10 % desse ano ({artigo 14.º, ' +
           'n.os 5 a 7, do Estatuto dos Benefícios Fiscais|ebf14}). O ' +
           'limite pode mudar por portaria ({artigo 2.º, n.º 3|dl97a2}), e o fim dos 10 %, aprovado no Orçamento ' +
-          'para 2027, ainda não estava publicado a 19 de dezembro de 2026 (vê {O Orçamento do Estado para ' +
+          'para 2027, ainda não estava publicado a 26 de dezembro de 2026 (vê {O Orçamento do Estado para ' +
           '2027|#orcamento-2027}).' },
         { p: 'No Rendorium, cada contrato mostra a taxa de IRS estimada do ano e o motivo.' },
       ] },
@@ -199,7 +206,8 @@ export const GUIA = {
     { p: 'A taxa de 10 % das rendas moderadas acaba em 2027?',
       r: 'Pode acabar: a 20 de novembro de 2026, a Assembleia da República aprovou, no Orçamento do Estado para 2027, ' +
         'uma norma que revoga os 10 % ({votações do Parlamento de 20 de novembro de 2026|vot20}), e o Orçamento passou na votação ' +
-        'final global a 24 de novembro ({votação do Parlamento de 24 de novembro de 2026|vot24}). A 19 de dezembro de 2026 a lei ' +
+        'final global a 24 de novembro ({votação do Parlamento de 24 de novembro de 2026|vot24}). A 23 de dezembro, o Presidente ' +
+        'da República assinou-o ({nota da Presidência da República|pr23}). A 26 de dezembro de 2026 a lei ' +
         'ainda não estava publicada no Diário da República, e até lá valem os 10 % para as rendas de 2026 a 2029 ' +
         '({artigo 45.º-C do Estatuto dos Benefícios Fiscais|ebf45c}). O texto aprovado não diz desde quando a ' +
         'mudança conta, nem que vale para as rendas de 2026 (vê {O Orçamento do Estado para 2027|#orcamento-2027}).' },
@@ -217,9 +225,10 @@ export const GUIA = {
       { nota: 'Os 10 % podem acabar em 2027', texto: 'A 20 de novembro de 2026, a Assembleia da República aprovou, no ' +
         'Orçamento do Estado para 2027, uma norma que revoga a taxa de 10 % das rendas moderadas ({votações do Plenário ' +
         'da Assembleia da República de 20 de novembro de 2026|vot20}). A 24 de novembro, o Orçamento passou na votação ' +
-        'final global ({resultado da votação final global na Assembleia da República|vot24}). Ainda não é lei: a 19 de ' +
-        'dezembro de 2026, o ' +
-        'Orçamento não estava publicado no Diário da República. Até lá vale a lei em vigor, que dá os 10 % às rendas de ' +
+        'final global, a do texto inteiro ({resultado da votação final global na Assembleia da República|vot24}), e a 23 de dezembro o ' +
+        'Presidente da República assinou-o e anunciou que pede ao Tribunal Constitucional que veja esta norma ({nota da ' +
+        'Presidência da República|pr23}). A 26 de dezembro de 2026, o ' +
+        'Orçamento ainda não estava publicado no Diário da República. Até lá vale a lei em vigor, que dá os 10 % às rendas de ' +
         '2026 a 2029, e o texto aprovado não diz que a mudança conta para trás. Lê a parte «O Orçamento do Estado para ' +
         '2027» antes de decidires.' },
       { p: 'Em regra, as rendas não se juntam aos teus outros rendimentos: pagam uma taxa só delas, a taxa autónoma ' +
@@ -248,7 +257,7 @@ export const GUIA = {
       } },
       { p: 'As reduções pela duração são só da habitação permanente, e as da tabela valem para os contratos e as ' +
         'renovações desde 7 de outubro de 2023 ({nota da Lei n.º 56/2023 ao artigo 72.º do Código do IRS|cirs72}). Nos ' +
-        'contratos de habitação anteriores, a AT aplica também os 25 %, salvo se o regime de antes lhes der uma taxa mais ' +
+        'contratos de habitação anteriores, a Autoridade Tributária (AT) aplica também os 25 %, salvo se o regime de antes lhes der uma taxa mais ' +
         'baixa, que se mantém até ao fim do contrato ou à renovação seguinte; na renovação, a redução passa a contar-se a ' +
         'partir dos 25 % ({Ofício-Circulado n.º 20268, de 12 de março de 2024, pontos 2, 4, 6 e 7|oc20268}).' },
       { p: 'Duas regras mexem nestas reduções. Num contrato novo com redução, se a renda for pelo menos 5 pontos ' +
@@ -472,8 +481,8 @@ export const GUIA = {
 
     { id: 'orcamento-2027', titulo: 'O Orçamento do Estado para 2027', blocos: [
       { p: 'O Governo entregou a proposta do Orçamento do Estado para 2027 sem mexer nas taxas das rendas ({Proposta de ' +
-        'Lei n.º 110/XVII/2.ª|ppl110}). A mudança veio de uma proposta de alteração do PS, aprovada na votação na ' +
-        'especialidade.' },
+        'Lei n.º 110/XVII/2.ª|ppl110}). A mudança veio de uma proposta de alteração do PS, aprovada na votação ' +
+        'artigo a artigo, a votação na especialidade.' },
       { grupo: 'O que foi aprovado', blocos: [
         { info: [
           'Quem propôs: o Grupo Parlamentar do Partido Socialista, a 6 de novembro de 2026, no {artigo 63.º-A da ' +
@@ -498,21 +507,24 @@ export const GUIA = {
           'janeiro de 2027 ({Proposta de Lei n.º 110/XVII/2.ª, artigo 139.º|ppl110}), e o número aprovado não diz que se ' +
           'aplica às rendas de 2026. Só a lei publicada dirá a partir de quando conta.' },
       ] },
-      // KAN-360 (2026-12-19): o estado com a data em que se viu, e o calendário no passado; o DR lido nesse dia
-      { grupo: 'O estado da lei a 19 de dezembro de 2026', blocos: [
+      // KAN-360 (2026-12-19) e KAN-282 (2026-12-26): o estado com a data em que se viu, e o calendário no passado; o DR lido nesse dia
+      { grupo: 'O estado da lei a 26 de dezembro de 2026', blocos: [
         { info: [
-          'Aprovado: o número que revoga os 10 %, na votação na especialidade, a 20 de novembro de 2026.',
-          'A 24 de novembro de 2026, o Orçamento foi aprovado na votação final global, com os votos a favor do PSD e do ' +
+          'Aprovado: o número que revoga os 10 %, na votação artigo a artigo, a 20 de novembro de 2026.',
+          'A 24 de novembro de 2026, o Orçamento foi aprovado na votação final global, a do texto inteiro, com os votos a favor do PSD e do ' +
             'CDS-PP, contra do Chega, da IL, do Livre, do PCP, do BE e do PAN, e a abstenção do PS e do JPP ({resultado da ' +
             'votação final global de 24 de novembro de 2026 na Assembleia da República|vot24}).',
-          'O calendário da Assembleia da República marcava a redação final até 9 de dezembro ({calendário do Orçamento ' +
-            'do Estado para 2027 da Assembleia da República|caloe}), antes da promulgação pelo Presidente da República ' +
-            'e da publicação.',
+          'O calendário da Assembleia da República marcava a redação final, o acerto do texto aprovado, até 9 de dezembro ({calendário do Orçamento ' +
+            'do Estado para 2027 da Assembleia da República|caloe}), antes da promulgação, a assinatura do Presidente ' +
+            'da República, e da publicação.',
+          'A 23 de dezembro de 2026, o Presidente da República promulgou o Orçamento, isto é, assinou-o, e anunciou que pede ' +
+            'ao Tribunal Constitucional que veja três normas ({nota da Presidência da República|pr23}). Uma é a que acaba ' +
+            'com os 10 % ({artigo 106.º, n.º 1, do texto que a Assembleia da República aprovou|dar124}). O pedido não impede a lei de entrar em vigor.',
           'Uma lei só produz efeitos depois de publicada no Diário da República ({Lei n.º 74/98, artigo 1.º|lei74a1}). ' +
-            'A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
+            'A 26 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada.',
           'Até ser, vale a lei em vigor: os 10 % para as rendas de 2026 a 2029.',
         ] },
-        { p: 'Este guia diz só o que está nos documentos da Assembleia da República e do Diário da República, e muda ' +
+        { p: 'Este guia diz só o que está nos documentos da Assembleia da República, da Presidência da República e do Diário da República, e muda ' +
           'quando a lei sair.' },
       ] },
       { fonte: 'vot20', texto: 'Fonte principal: Assembleia da República, resultado das votações de 20 de novembro de 2026.' },
@@ -528,7 +540,7 @@ export const GUIA = {
       { p: 'O que te retiveram ao longo do ano abate-se ao imposto que a declaração apurar ({artigo 78.º, n.º 2, do ' +
         'Código do IRS|cirs78}).' },
       { app: { titulo: 'O resumo do Anexo F, contrato a contrato', texto: 'Com as rendas e as despesas no Rendorium, a ' +
-        'página Declaração monta o resumo do Anexo F do ano: uma linha por contrato, com a taxa e o motivo, as ' +
+        'página do IRS monta o resumo do Anexo F do ano: uma linha por contrato, com a taxa e o motivo, as ' +
         'retenções, os gastos e o imposto estimado. A app resume; quem declara és tu, no Portal das Finanças.' } },
       { fonte: 'anexoF', texto: 'Fonte principal: Anexo F e instruções de preenchimento, AT.' },
     ] },
@@ -536,7 +548,7 @@ export const GUIA = {
     { id: 'fontes', titulo: 'As fontes oficiais', blocos: [{ fontes: true }] },
   ],
   aviso: { titulo: 'O que este guia é', paragrafos: [
-    'Este guia diz o que a lei diz a 3 de dezembro de 2026, e o estado do Orçamento do Estado para 2027 a 19 de ' +
+    'Este guia diz o que a lei diz a 3 de dezembro de 2026, e o estado do Orçamento do Estado para 2027 a 26 de ' +
       'dezembro de 2026, com a fonte de cada regra. Não é aconselhamento: não ' +
       'conhece o teu contrato nem os teus outros rendimentos. Num caso de fronteira, confirma com a AT, com um advogado ' +
       'ou com um solicitador.',
@@ -580,6 +592,8 @@ export const GUIA = {
     { id: 'dl97a14', nome: 'Diário da República, Decreto-Lei n.º 97/2026, artigo 14.º, versão consolidada', url: noArtigo(DL97, 'Artigo 14.º', 'Referências legais') },
     { id: 'ebf1', nome: 'Diário da República, Estatuto dos Benefícios Fiscais, artigo 1.º, versão consolidada', url: noArtigo(EBF, 'Artigo 1.º', 'Âmbito de aplicação') },
     { id: 'vot24', nome: 'Assembleia da República, resultado das votações do Plenário de 24 de novembro de 2026: a votação final global do Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/WebUtils/docs/doc.pdf?Path=2JY%2fli5%2f3w6X2FcsV%2fhq5QZv3WLzNTHAejubhLcMEeUYvmTbW2sQaYInQsH676e3L5rACjXupMriSIpFlSv%2b4RdCNj0TG1VqCx4jneu8BcqnnTnDz4vBLEMjsmmgcY2MIkV0a2aUB%2fbhM%2bOJ7RecO%2bGDMSGhPYp6ZyfqoiP%2bhDReiOpan34A0guO7MXyyXrRIkvJXFe%2f9gcu8ontSNDmsOR3SQXlBHBEPkpxiuizmKKXisS9Y7v1Ir7hNE%2fvJ2NK%2buBFq3y%2bD%2fgqP2S4V0ugPAht7Oermr7CGCV9pu%2fi6dRhhock0gwkzRCq0VchTf3AgztfX3R4EEAaxxoBgbjOd5VVE6s31pVtLT1uS4D49BNqPmIJ1yWDs4ogYl2Rx8l4%2fz00vC3BOfYIaFuJcBdFhhbi5tSjWmgPwaxnzoAprJ%2fXdA9ZZKggymgV1ieEmmAf&Fich=XVII_2_21_2026-11-24_ResultadoVotacoes_2026-11-24.pdf&Inline=true' },
+    { id: 'pr23', nome: 'Presidência da República, nota de 23 de dezembro de 2026: a promulgação do Orçamento do Estado para 2027 e o pedido ao Tribunal Constitucional', url: 'https://www.presidencia.pt/atualidade/toda-a-atualidade/2026/12/presidente-da-republica-promulga-lei-do-orcamento-do-estado-para-2027-e-requer-a-fiscalizacao-sucessiva-de-normas-ao-tribunal-constitucional/' },
+    { id: 'dar124', nome: 'Assembleia da República, Decreto n.º 124/XVII: o texto aprovado do Orçamento do Estado para 2027', url: 'https://app.parlamento.pt/webutils/docs/doc.pdf?path=c445e5b2-5910-4d64-9897-25d116509b2f&fich=63024757-51ad-4792-a3d2-dc85ccfa198b.docx&Inline=true' },
     { id: 'vot20', nome: 'Assembleia da República, resultado das votações do Plenário de 20 de novembro de 2026 no Orçamento do Estado para 2027', url: AR_DOC + 'wbPreX3yj8FuE67BvKUN6UYawrMw5NYaeAicDLGydjBpx4IgYMOdJPR0%2b2xZik7OhTFQdCqiCDRUfr2r%2ftgE7XPs%2f%2beHgVOlWPzB1TvOW8BjWrlV1RvYRkAb89s%2f87ax32QwDrn3hM063UgQRMAyYf2udiVZFHEjSG6rP506HTDarwxg%2fNyvV5b3jUr8Rzqk4lbty3yiTB1JGN4k2HHXWyaRf28fyO28NW%2fZFOtvjD6%2bwYiffIS122U5eYW7c85Mr5ITV4ZERjM5pZIXsNaLNlcBnVT3ydsr%2f%2bDMHul374DeLt5GBUBDzYaLeN7ou7Ey9w4b7AlaSIiFqnPMZwx3yZxOMLibvqot50jNItpLB%2fwpcfA0jjox62nc4z4vUkWY4gdV%2fMQmEz7oLej5GRV5%2bQ%3d%3d&fich=Resultado+das+vota%c3%a7%c3%b5es+-+20-11-2026.pdf&Inline=true' },
   ],
   calculadora: null,

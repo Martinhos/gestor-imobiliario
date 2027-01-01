@@ -66,7 +66,7 @@ function abrirP1() {
 }
 
 describe('o seletor da secção no formulário', () => {
-  test('está sempre lá, mesmo sem secções: «Sem secção» primeiro e «+ Criar secção…» no fim', () => {
+  test('está sempre lá, mesmo sem secções: «Sem secção» primeiro e «+ Adicionar secção…» no fim', () => {
     const { abertas } = base();
     app.tfAbrir('imovel', 'P1');
     app.tfNovaTarefa('');
@@ -74,20 +74,20 @@ describe('o seletor da secção no formulário', () => {
     assert.equal(form.t, 'Nova tarefa');
     assert.match(form.b, /<label>Secção<div class="sel" id="sel_tf_sec">/);
     assert.doesNotMatch(form.b, /adiciona uma no ⋯/, 'a dica de ir ao ⋯ saiu');
-    igual(rotulos('tf_sec'), ['Sem secção', '+ Criar secção…']);
-    assert.match(app.tfLista(), /ao adicioná-la, escolhes a secção ou crias uma nova/);
+    igual(rotulos('tf_sec'), ['Sem secção', '+ Adicionar secção…']);
+    assert.match(app.tfLista(), /ao adicioná-la, escolhes a secção ou adicionas uma nova/);
   });
 
   test('com secções, mostra-as pela ordem e vem com a secção de onde se pediu', () => {
     const { abertas } = abrirP1();
     app.tfNovaTarefa('S2');
-    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', '+ Criar secção…']);
+    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', '+ Adicionar secção…']);
     assert.match(abertas[abertas.length - 1].b, /<input type="hidden" id="tf_sec" value="S2">/);
     app.tfNovaTarefa('S9');
     assert.match(abertas[abertas.length - 1].b, /<input type="hidden" id="tf_sec" value="">/, 'uma secção que não existe não fica escolhida');
   });
 
-  test('«+ Criar secção…» pede o nome, deixa a secção nova escolhida, e ela entra no rascunho com a tarefa', () => {
+  test('«+ Adicionar secção…» pede o nome, deixa a secção nova escolhida, e ela entra no rascunho com a tarefa', () => {
     const { abertas, toasts } = abrirP1();
     app.tfNovaTarefa('');
     const el = elementos(app);
@@ -102,7 +102,7 @@ describe('o seletor da secção no formulário', () => {
     app._pm();
     const nova = el.tf_sec.value;
     assert.ok(nova && nova !== '__new__', 'a secção nova fica escolhida');
-    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', 'Chaves', '+ Criar secção…']);
+    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', 'Chaves', '+ Adicionar secção…']);
     assert.equal(app.tfRascunho.seccoes.length, 2, 'ainda nada no rascunho');
     assert.equal(el.tf_nome.value, 'Mudar a fechadura', 'o nome escrito fica');
     app.tfGuardarTarefa();
@@ -121,7 +121,7 @@ describe('o seletor da secção no formulário', () => {
     const el = elementos(app);
     el.tf_sec.value = '__new__';
     app.tfSecMudou();
-    assert.equal(el.tf_sec.value, 'S1', 'o «+ Criar secção…» não fica escolhido');
+    assert.equal(el.tf_sec.value, 'S1', 'o «+ Adicionar secção…» não fica escolhido');
     app.closeModal();   // o Cancelar do nome
     el.tf_sec.value = '__new__';
     app.tfSecMudou();
@@ -129,7 +129,7 @@ describe('o seletor da secção no formulário', () => {
     app._pm();
     app.closeModal();   // o Cancelar da tarefa
     app.tfNovaTarefa('');
-    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', '+ Criar secção…'], 'a secção do formulário cancelado não aparece');
+    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', '+ Adicionar secção…'], 'a secção do formulário cancelado não aparece');
     assert.equal(app.tfRascunho.seccoes.length, 2);
   });
 
@@ -143,7 +143,7 @@ describe('o seletor da secção no formulário', () => {
     app._pm();
     assert.equal(el.tf_sec.value, 'S2');
     assert.equal(toasts.pop().m, 'A secção «Documentos» já existe: fica escolhida.');
-    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', '+ Criar secção…']);
+    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Documentos', '+ Adicionar secção…']);
   });
 
   test('editar e mudar de secção leva a tarefa para o fim da nova', () => {

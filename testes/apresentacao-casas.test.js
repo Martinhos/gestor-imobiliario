@@ -162,7 +162,7 @@ describe('os textos', () => {
     }
     assert.match(imagens('properties')[1].texto, /<b>⋮<\/b>/);
     assert.match(imagens('contracts')[2].texto, /<b>⋮<\/b>/);
-    assert.match(imagens('owners')[2].texto, /<b>Remover ligação<\/b>/);
+    assert.match(imagens('owners')[2].texto, /<b>Remover das contas ligadas<\/b>/);
   });
 });
 
@@ -217,11 +217,11 @@ describe('quem vê e onde', () => {
   test('sem imóveis, criar um contrato ou marcar uma visita começa por criar o imóvel (o «Criar» ainda não os oferece)', () => {
     montar();
     assert.equal(app.acoesDeAdicionar().some((a) => a.id === 'contrato' || a.id === 'visita'), false, 'o «Criar» não os oferece');
-    assert.match(imagens('contracts')[3].texto, /cria primeiro o imóvel, em <b>Casas → Imóveis<\/b>/);
+    assert.match(imagens('contracts')[3].texto, /adiciona primeiro o imóvel, em <b>Casas → Imóveis<\/b>/);
     assert.match(imagens('visits')[2].texto, /com o primeiro, em <b>Casas → Imóveis<\/b>, a <b>Visita<\/b> passa a estar no <b>\+<\/b>/);
     montar({ imoveis: 1 });
     assert.ok(app.acoesDeAdicionar().some((a) => a.id === 'contrato'));
-    assert.doesNotMatch(imagens('contracts')[3].texto, /cria primeiro/);
+    assert.doesNotMatch(imagens('contracts')[3].texto, /adiciona primeiro/);
   });
 
   test('com um serviço desligado, sai o que é dele: a partilha entre contas, o grupo partilhado, a dica dos Movimentos, a Agenda', () => {
@@ -234,7 +234,7 @@ describe('quem vê e onde', () => {
     assert.doesNotMatch(imagens('groups')[0].html, /Partilhado · teu/, 'a lista sem o grupo partilhado');
     igual(titulos('owners'), ['As contas com quem partilhas', 'A ficha de cada conta']);
     assert.doesNotMatch(imagens('owners')[1].html, /Editar casas partilhadas/);
-    assert.doesNotMatch(imagens('owners')[1].texto, /Remover ligação/);
+    assert.doesNotMatch(imagens('owners')[1].texto, /Remover das contas ligadas/);
     app.definirServicosDesligados(['transactions']);
     assert.ok(!titulos('groups').includes('Dica: um grupo no filtro'), 'sem os Movimentos não há o filtro deles');
     assert.doesNotMatch(imagens('contracts')[3].texto, /fica planeada/, 'sem os Planeados (que pedem os Movimentos) a renda não fica planeada');

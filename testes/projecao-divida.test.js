@@ -33,14 +33,14 @@ describe('a dívida por amortizar, nas Projeções', () => {
   test('sem créditos, o cartão celebra em vez de desenhar um zero', () => {
     const c = cartaoDaDivida(app.vProjections());
     assert.match(c, /<div class="livre">/);
-    assert.match(c, /Boa! Não tens dívidas registadas\./);
+    assert.match(c, /<b>Não tens dívidas registadas\.<\/b>/);
     assert.doesNotMatch(c, /chartbox|<svg viewBox="0 0 360/, 'nenhum gráfico');
     assert.doesNotMatch(c, /Somando os créditos em uso/, 'nem o subtítulo de quem soma créditos');
   });
 
   test('um crédito já pago conta como sem dívida', () => {
     casa.loans = [{ id: 'L1', name: 'Aquisição', outstanding: 0, years: 30, rate: 3, start: '2000-01-01' }];
-    assert.match(cartaoDaDivida(app.vProjections()), /Boa! Não tens dívidas registadas\./);
+    assert.match(cartaoDaDivida(app.vProjections()), /<b>Não tens dívidas registadas\.<\/b>/);
   });
 
   test('com um crédito em uso, o gráfico da dívida volta', () => {

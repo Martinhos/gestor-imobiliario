@@ -5,12 +5,9 @@
 
 /* A faixa que diz que não há ligação ao servidor.
 
-   Até 2026-10-29 era um selo com uma nuvem no cabeçalho, com quatro estados
-   («A ligar», «Guardado», «N por enviar», «Sem ligação»). O Martinho
-   decidiu que a nuvem sai e que, no lugar dela, fica o «?» da Ajuda
-   (index.html:#hdrAjuda): dos estados fica só o que pede atenção — não
-   haver ligação —, e o «N alterações por enviar» passa para dentro dele.
-   Com a ligação de pé a app guarda e envia calada, como antes do selo.
+   No lugar da nuvem do cabeçalho está o «?» da Ajuda (2026-10-29), e dos
+   estados fica só o que pede atenção: não haver ligação, ou o servidor não
+   aceitar o envio. Com a ligação de pé a app guarda e envia calada.
 
    O núcleo continua a dizer os mesmos estados (cloud/nucleo.js:tentarLigar,
    ligou, caiuALigacao, pushNow), e é aqui que se decide o que se vê:
@@ -22,6 +19,9 @@
               servidor…», com a mesma contagem (a classe .tenta). Sem ela a
               faixa entrava e saía de 30 em 30 segundos enquanto a rede não
               voltasse. O 'liga' da abertura (a faixa vazia) não mostra nada.
+     'recusa' — o servidor não aceitou o envio por agora
+              (cloud/nucleo.js:recusaPassageira): a faixa vermelha com «N
+              alterações por enviar.», até ele as aceitar.
      'ok', 'pend' — o servidor respondeu: a faixa sai, a desvanecer (.sai).
      ''     — a sessão acabou: esvazia já.
 
@@ -35,9 +35,9 @@
    era repetir a mesma frase para sempre. A tentativa e a falha repetida (com
    a mesma contagem) mudam a faixa com o aria-live desligado; uma contagem
    nova diz-se.
-   Recebe: state — 'liga', 'ok', 'pend', 'off' ou '' (esvazia); n
-   (opcional) — quantas alterações estão por enviar; no 'off' sem n
-   contam-se aqui (alteracoesPorEnviar).
+   Recebe: state — 'liga', 'ok', 'pend', 'recusa', 'off' ou '' (esvazia); n
+   (opcional) — quantas alterações estão por enviar; no 'off' e no 'recusa'
+   sem n contam-se aqui (alteracoesPorEnviar).
    Devolve: nada — mexe só no elemento #hdrSync. */
 function setSyncBadge(state, n) {
   var el = document.getElementById('hdrSync');
@@ -46,7 +46,8 @@ function setSyncBadge(state, n) {
   var aVista = /\s(fora|tenta)\s/.test(antes);
   var tenta = state === 'liga' && aVista;
   clearTimeout(setSyncBadge._t);
-  if (state !== 'off' && !tenta) {
+  var recusa = state === 'recusa';
+  if (state !== 'off' && !recusa && !tenta) {
     /* a ligação voltou (ou nunca caiu): a faixa que estava à vista sai a
        desvanecer (estilos.css:.faixa-sync.sai) e só depois se esvazia; sem
        sessão, ou sem faixa, esvazia-se já */
@@ -63,14 +64,18 @@ function setSyncBadge(state, n) {
     return;
   }
   // a tentativa fica com a contagem da falha que a trouxe
-  var q = state === 'off' ? (Number(n) || alteracoesPorEnviar()) : (setSyncBadge._n || 0);
+  var q = state === 'off' || recusa ? (Number(n) || alteracoesPorEnviar()) : (setSyncBadge._n || 0);
   setSyncBadge._n = q;
   var frase = tenta ? 'A tentar ligar ao servidor…' : 'Sem ligação ao servidor.';
   /* e diz quando sobem, para ninguém ficar à espera de as enviar à mão
      (o pedido do Martinho no KAN-22): a faixa só existe sem ligação */
   var conta = !q ? '' : q === 1 ? '1 alteração por enviar — sobe quando houver rede.' : q + ' alterações por enviar — sobem quando houver rede.';
+  if (recusa) {
+    frase = q === 1 ? '1 alteração por enviar.' : q + ' alterações por enviar.';
+    conta = q === 1 ? 'Está guardada neste aparelho e envia-se sozinha quando o servidor responder.' : 'Estão guardadas neste aparelho e enviam-se sozinhas quando o servidor responder.';
+  }
   var classe = tenta ? 'tenta' : 'fora';
-  var k = classe + '|' + conta, kAntes = setSyncBadge._k || '';
+  var k = classe + '|' + conta + '|' + frase, kAntes = setSyncBadge._k || '';
   // a mesma faixa outra vez: não se refaz nem se anuncia
   if (el.className === classe && kAntes === k) return;
   var repete = tenta || (/\stenta\s/.test(antes) && kAntes.split('|')[1] === conta);
@@ -242,7 +247,9 @@ function pintarNotaDaChegada() {
    não errou nada). No registo liga a validação do email ao sair do campo e
    os requisitos da palavra-passe; no fim tenta montar a entrada social
    (Google), se estiver configurada. Trocar de separador não apaga o email
-   já escrito. Uma ligação que já não serve (CW._chegadaErro, posto pela
+   já escrito, e quem acabou de sair da conta neste aparelho encontra o
+   email dela (CW._emailDaEntrada, só em memória; vazio quando os dados saem
+   do aparelho). Uma ligação que já não serve (CW._chegadaErro, posto pela
    pré-visualização que falhou) diz-se no topo como erro, sem a faixa e sem o
    «e ver o convite» — o convite já não existe —, e continua a dizer-se ao
    trocar de separador, até se entrar.
@@ -268,7 +275,9 @@ function showAuth(msg, nota) {
     document.body.appendChild(authEl);
   }
   var login = CW.showAuthMode === 'login';
-  var emailAntes = val('cwa_email');
+  // só com o ecrã à vista: escondido, guarda o email de quem entrou por último, que
+  // não pode voltar quando os dados dessa pessoa saem do aparelho
+  var emailAntes = authEl.style.display === 'none' ? '' : val('cwa_email');
   var ch = nota ? chegadaGuardada() : null;
   var depois = !ch ? '' : ch.tipo === 'ligar' ? ' e ver o pedido' : ' e ver o convite';
   var aba = function (modo, rotulo) {
@@ -313,7 +322,7 @@ function showAuth(msg, nota) {
   lockScroll(true);
   if (ch) pintarNotaDaChegada();
   var em = document.getElementById('cwa_email');
-  if (em && emailAntes) em.value = emailAntes;
+  if (em && (emailAntes || CW._emailDaEntrada)) em.value = emailAntes || CW._emailDaEntrada;
   var last = document.getElementById(login ? 'cwa_pass' : 'cwa_pass2');
   if (last) last.addEventListener('keydown', function (e) { if (e.key === 'Enter') CW.submitAuth(); });
   if (!login) {
@@ -386,6 +395,7 @@ CW.verPalavraPasse = function (id) {
    Devolve: nada — guarda a sessão, repinta a app e arranca o sync. */
 function finishLogin(u) {
   CW.user = { id: u.id, name: u.name, email: u.email };
+  CW._emailDaEntrada = '';
   guardarSessao();
   var prevOwner = null;
   try { prevOwner = localStorage.getItem(LS_OWNER); } catch (e) {}
@@ -417,14 +427,14 @@ function finishLogin(u) {
   CW.state = estadoVazio();
   CW.cargos = {}; CW.pessoas = {}; CW._pulled = 0; CW._esperaFim = 0;
   seloAplicado = ''; resumoAplicado = '';   // o selo do estado era da sessão anterior
-  setTimeout(function () { fimDaEspera(); }, 6000);
+  armarEspera();   // os seis segundos da espera, desta conta (nucleo.js)
   hideAuth();
   tab = 'dashboard'; setPage = '';   // entrar leva sempre à visão geral
   buildNav(); render();
   showLegalGate();
   // quem entra com Google numa conta antiga também tem de aceitar
   api('GET', '/api/me').then(function (m) {
-    if (m.termsCurrent && m.terms !== m.termsCurrent) showTermsGate();
+    tratarTermos(m);   // aceitar, o aviso de uma versão nova, ou nada (ajuda.js)
     pintarEmailPorConfirmar(m);   // a faixa dos 7 dias, ou o ecrã depois deles
     if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js
   }).catch(function () {});
@@ -486,11 +496,17 @@ CW.submitAuth = function () {
    é sempre a mesma, exista a conta ou não. Sem email escrito, o campo diz que
    é para lá que vai a ligação (era um prompt() do sistema). O que o servidor
    responde fica escrito no próprio ecrã (#cwa_info): um aviso em baixo
-   ficava por trás do ecrã de entrada, que está por cima de tudo.
+   ficava por trás do ecrã de entrada, que está por cima de tudo. O erro da
+   tentativa de entrar antes desta sai logo: por cima da confirmação, parecia
+   que o pedido tinha falhado.
    Recebe: e (opcional) — o evento do clique, para travar a navegação da ligação.
    Devolve: nada — pede a ligação de reposição e diz o resultado no ecrã. */
 CW.esqueci = function (e) {
   if (e) e.preventDefault();
+  ['cwa_err', 'cwa_info'].forEach(function (id) {
+    var x = document.getElementById(id);
+    if (x) x.textContent = '';
+  });
   var em = String(val('cwa_email') || '').trim();
   if (!em) return falhaCampo('cwa_email', 'Escreve o email da tua conta: é para lá que vai a ligação.');
   var diz = function (t) {
@@ -498,8 +514,8 @@ CW.esqueci = function (e) {
     if (info) info.textContent = t; else toast(t);
   };
   api('POST', '/api/auth/repor', { email: em })
-    .then(function (r) { diz(r.msg || 'Se esse email tiver conta, enviámos uma ligação.'); })
-    .catch(function () { diz('Não deu para pedir agora — tenta daqui a pouco.'); });
+    .then(function (r) { diz(r.msg || 'Se esse email tiver conta, recebes lá uma ligação.'); })
+    .catch(function () { diz('Não foi possível pedir a ligação. Tenta daqui a pouco.'); });
 };
 
 /* No ambiente de dev, numa conta de teste, a marca do topo dá lugar a um
@@ -709,6 +725,37 @@ function fecharRepor() {
   document.getElementById('cwRepor').remove();
 }
 
+/* Os campos da palavra-passe nova, iguais aos do registo (camposDaEntrada):
+   o «Mostrar» em cada um e a caixa dos requisitos, que se acendem enquanto se
+   escreve (pintarRequisitos).
+   Recebe: nada.
+   Devolve: o HTML dos campos (texto). */
+function camposDeRepor() {
+  var campo = function (id, rotulo, extra) {
+    return '<div class="ent-pw"><label>' + rotulo + ' <span class="req">*</span>' +
+      '<input id="' + id + '" type="password" autocomplete="new-password"' + (extra || '') + '></label>' +
+      '<button type="button" class="ent-ver" aria-controls="' + id + '" aria-pressed="false" data-toca="nada" data-click="CW.verPalavraPasse(\'' + id + '\')">Mostrar</button></div>';
+  };
+  return campo('rp_1', 'Nova palavra-passe', ' aria-describedby="rp_req"') +
+    '<div id="rp_req" class="ent-reqs"></div>' +
+    campo('rp_2', 'Confirmar palavra-passe') +
+    '<p id="rp_err" class="erro-campo" role="alert"></p>';
+}
+
+/* Liga os campos da palavra-passe nova: os requisitos seguem o que se
+   escreve no primeiro, e o Enter passa do primeiro ao segundo e, no segundo,
+   guarda.
+   Recebe: nada.
+   Devolve: nada — põe os ouvintes nos campos do #cwRepor. */
+function ligarCamposDeRepor() {
+  var p1 = document.getElementById('rp_1'), p2 = document.getElementById('rp_2');
+  if (!p1 || !p2) return;
+  pintarRequisitos('', 'rp_req');
+  p1.addEventListener('input', function () { pintarRequisitos(p1.value, 'rp_req'); });
+  p1.addEventListener('keydown', function (e) { if (e.key === 'Enter') p2.focus(); });
+  p2.addEventListener('keydown', function (e) { if (e.key === 'Enter') CW.reporConfirmar(); });
+}
+
 (function () {
   var m = /[?&]repor=([a-f0-9]{64})/.exec(location.search);
   if (!m) return;
@@ -727,15 +774,12 @@ function fecharRepor() {
     el.innerHTML =
       '<div class="card u-maxw-420px u-w-100pc u-p-24px u-m-auto">' +
       '<div class="title u-fs-18px u-mb-12px">Palavra-passe nova</div>' +
-      '<div class="form">' +
-      '<label>Nova palavra-passe <span class="req">*</span><input id="rp_1" type="password" autocomplete="new-password"></label>' +
-      '<label>Repete-a <span class="req">*</span><input id="rp_2" type="password" autocomplete="new-password"></label>' +
-      '<div class="hint">8+ caracteres, com maiúscula, minúscula, número e símbolo.</div>' +
-      '<div id="rp_err" class="small u-c-v-danger"></div></div>' +
+      '<div class="form ent-form">' + camposDeRepor() + '</div>' +
       '<div class="toolbar u-mt-14px u-d-flex u-g-8px u-jc-flex-end">' +
       '<button class="btn" data-toca="camada" data-click="fecharRepor()">Cancelar</button>' +
       '<button class="btn primary" data-toca="dados" data-click="CW.reporConfirmar()">Guardar</button></div></div>';
     document.body.appendChild(el);
+    ligarCamposDeRepor();
     try { document.getElementById('rp_1').focus(); } catch (e) {}
   }, 700);
 })();
@@ -857,7 +901,7 @@ function pintarFaixaDoEmail() {
   var dia = diaDoPrazo(info.ate);
   el.innerHTML = '<span class="faixa-email-ic">' + icCarta(18) + '</span>' +
     '<p><b>Confirma o teu email' + (dia ? ' até ' + dia : '') + '.</b>' +
-    '<span>Enviámos a ligação para ' + esc(info.email) + '.</span></p>' +
+    '<span>A ligação foi para ' + esc(info.email) + '.</span></p>' +
     '<button type="button" class="btn faixa-email-btn" data-toca="dados" data-click="CW.reenviarConfirmacao()">Reenviar</button>';
 }
 
@@ -927,7 +971,7 @@ function mostrarPortaoDoEmail() {
     '<div class="tg-caixa">' +
     '<span class="tg-ic" aria-hidden="true">' + icCarta(28) + '</span>' +
     '<div class="tg-cab"><h1 id="cweTit" tabindex="-1">Confirma o teu email</h1>' +
-    '<p id="cweTxt">Passaram os 7 dias para confirmar o email desta conta. Abre a ligação que enviámos para ' +
+    '<p id="cweTxt">Passaram os 7 dias para confirmar o email desta conta. Abre a ligação que foi para ' +
     '<b id="cweEndereco" class="email-endereco">' + esc(email) + '</b> e volta aqui.</p></div>' +
     '<p class="email-dica">Não a encontras? Vê a pasta de spam, ou pede outra. Os teus dados continuam guardados.</p>' +
     '<a href="#" class="ent-esqueci email-ajuda" data-toca="camada" data-click="CW.pedirAjudaSemConfirmar(event)">Pedir ajuda</a>' +
@@ -991,7 +1035,7 @@ CW.reenviarConfirmacao = function () {
         toast(r.msg || 'O teu email já está confirmado.');
         return;
       }
-      dizDoEmail((r && r.msg) || 'Enviámos uma ligação nova.');
+      dizDoEmail((r && r.msg) || 'Ligação nova enviada.');
     })
     .catch(function (e) {
       repoe();
@@ -1014,7 +1058,7 @@ CW.jaConfirmei = function () {
         toast('Email confirmado.');
         return;
       }
-      dizDoEmail('Ainda não vemos o email confirmado. Abre a ligação do email mais recente, ou pede outra.', true);
+      dizDoEmail('O email ainda não está confirmado. Abre a ligação do email mais recente, ou pede outra.', true);
     })
     .catch(function (e) {
       if (b) b.disabled = false;
@@ -1144,6 +1188,149 @@ function chegadaDoEmail(frase, erro, tentativas) {
       chegadaDoEmail(e.semResposta || !e.status ? 'Sem ligação ao servidor. Abre a ligação do email outra vez daqui a pouco.'
         : (e.message || 'Essa ligação não serviu.'), true);
     });
+})();
+
+/* ---------------- «Não fui eu» (?nao-fui-eu=<64 hex>, KAN-394) ----------------
+   O segundo botão do email de confirmar, para quem recebeu o email de uma
+   conta que não criou. Abre um ecrã por cima de tudo, com ou sem sessão neste
+   aparelho, que diz de que email é a conta e o que vai acontecer; a conta só
+   se apaga com o toque em «Apagar a conta». Abrir a ligação só pergunta ao
+   servidor (worker/src/rotas/auth.js:situacaoDoNaoFuiEu), que não mexe em
+   nada: há leitores de email que abrem sozinhos todas as ligações. */
+
+/* O título de cada desfecho em que a ligação já não apaga a conta, pelo código
+   que o servidor manda no campo erro (worker/src/rotas/auth.js:NAO_FUI_EU). A
+   frase por baixo é a do servidor. */
+var NAO_FUI_EU = {
+  nao_fui_eu_confirmado: 'O email desta conta já está confirmado',
+  nao_fui_eu_apagada: 'Esta conta já foi apagada',
+  nao_fui_eu_substituida: 'Há um email mais recente',
+  nao_fui_eu_velha: 'Esta ligação já não serve',
+};
+
+/* O miolo do ecrã «Não fui eu»: o título, as frases e os botões de cada passo.
+   Recebe: passo — 'espera' (a perguntar ao servidor), 'pergunta', 'apagada',
+   ou 'fim' (a ligação não serve, ou o pedido falhou); o — { email (nos dois do
+   meio), titulo e frase (no fim), outra (verdadeiro quando vale a pena
+   tentar outra vez) }.
+   Devolve: o HTML (texto). */
+function corpoDoNaoFuiEu(passo, o) {
+  o = o || {};
+  var abrir = '<button type="button" class="btn" data-toca="ecra" data-click="CW.fecharNaoFuiEu()">Abrir o Rendorium</button>';
+  var email = '<b class="email-endereco">' + esc(o.email || '') + '</b>';
+  var c = passo === 'espera'
+    ? { titulo: 'Não criaste esta conta?', texto: 'A verificar a ligação…' }
+    : passo === 'pergunta'
+      ? { titulo: 'Não criaste esta conta?',
+        texto: 'Alguém criou uma conta no Rendorium com o teu email, ' + email + '. Se não foste tu, podes apagá-la já.',
+        dica: 'A conta é apagada com tudo o que lá estiver, e quem a criou deixa de conseguir entrar. Não há volta atrás.',
+        botoes: '<button type="button" class="btn danger" id="cwnApagar" data-toca="dados" data-risco="destroi" data-click="CW.apagarNaoFuiEu()">Apagar a conta</button>' +
+          '<button type="button" class="btn" id="cwnManter" data-toca="ecra" data-click="CW.fecharNaoFuiEu()">Fui eu, manter a conta</button>' }
+      : passo === 'apagada'
+        ? { titulo: 'Conta apagada',
+          texto: 'A conta com o email ' + email + ' foi apagada. Quem a criou já não consegue entrar.',
+          dica: 'Não precisas de fazer mais nada. Podes fechar esta página.', botoes: abrir }
+        : { titulo: o.titulo || 'Não foi possível abrir a ligação', texto: esc(o.frase || ''),
+          botoes: (o.outra ? '<button type="button" class="btn primary" data-toca="dados" data-click="CW.verNaoFuiEu()">Tentar outra vez</button>' : '') + abrir };
+  return '<div class="tg-caixa">' +
+    '<span class="tg-ic" aria-hidden="true">' + (passo === 'apagada' ? ic('check', 28) : icCarta(28)) + '</span>' +
+    '<div class="tg-cab"><h1 id="cwnTit" tabindex="-1">' + c.titulo + '</h1><p id="cwnTxt">' + c.texto + '</p></div>' +
+    (c.dica ? '<p class="email-dica">' + c.dica + '</p>' : '') +
+    (c.botoes ? '<div class="tg-botoes">' + c.botoes + '</div>' : '') +
+    '<p id="cwn_err" class="small email-erro" role="alert"></p></div>';
+}
+
+/* Pinta um passo do ecrã «Não fui eu», e cria-o se ainda não existe: o portão
+   do email (estilos.css:.email-portao) por cima da entrada, como a palavra-passe
+   nova (z 230). O foco vai para o título, para o leitor de ecrã o dizer.
+   Recebe: passo e o — os do corpoDoNaoFuiEu.
+   Devolve: nada. */
+function pintarNaoFuiEu(passo, o) {
+  var el = document.getElementById('cwNaoFuiEu');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'cwNaoFuiEu';
+    el.className = 'email-portao';
+    el.style.zIndex = '230';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-modal', 'true');
+    el.setAttribute('aria-labelledby', 'cwnTit');
+    el.setAttribute('aria-describedby', 'cwnTxt');
+    document.body.appendChild(el);
+    lockScroll(true);
+  }
+  el.innerHTML = corpoDoNaoFuiEu(passo, o);
+  var tit = document.getElementById('cwnTit');
+  if (tit) { tit.style.outline = 'none'; try { tit.focus({ preventScroll: true }); } catch (e) {} }
+}
+
+/* O que se mostra quando o servidor recusa a ligação, ou o pedido não chega lá.
+   Recebe: e — o erro do api (status, erro, message).
+   Devolve: { titulo, frase, outra } para o passo 'fim'. */
+function fimDoNaoFuiEu(e) {
+  if (!e || e.semResposta || !e.status) return { titulo: 'Sem ligação ao servidor', frase: 'Vê se tens internet e tenta outra vez.', outra: true };
+  return { titulo: NAO_FUI_EU[e.erro] || '', frase: e.message || '', outra: e.status === 429 || e.status >= 500 };
+}
+
+/* Pergunta ao servidor o que a ligação «Não fui eu» pode fazer e mostra-o. Não
+   apaga nada. É também o «Tentar outra vez».
+   Recebe: nada (lê CW._naoFuiEu.t, a chave da ligação).
+   Devolve: nada. */
+CW.verNaoFuiEu = function () {
+  if (!CW._naoFuiEu) return;
+  pintarNaoFuiEu('espera');
+  api('POST', '/api/auth/nao-fui-eu', { t: CW._naoFuiEu.t })
+    .then(function (r) { CW._naoFuiEu.email = String((r && r.email) || ''); pintarNaoFuiEu('pergunta', CW._naoFuiEu); })
+    .catch(function (e) { pintarNaoFuiEu('fim', fimDoNaoFuiEu(e)); });
+};
+
+/* O «Apagar a conta» do ecrã «Não fui eu». Enquanto o pedido anda, os botões
+   ficam desligados. Se a sessão deste aparelho era a dessa conta, acaba aqui
+   também, com os dados dela (nucleo.js:encerrarSessao); a de outra conta fica
+   como está. Uma falha passageira diz-se por baixo dos botões, para se poder
+   tocar outra vez.
+   Recebe: nada (lê CW._naoFuiEu).
+   Devolve: nada. */
+CW.apagarNaoFuiEu = function () {
+  var n = CW._naoFuiEu;
+  var b = document.getElementById('cwnApagar'), manter = document.getElementById('cwnManter'), falhou = document.getElementById('cwn_err');
+  if (!n || !b || b.disabled) return;
+  b.disabled = true;
+  if (manter) manter.disabled = true;
+  b.textContent = 'A apagar…';
+  if (falhou) falhou.textContent = '';
+  api('POST', '/api/auth/nao-fui-eu/apagar', { t: n.t })
+    .then(function () {
+      if (CW.user && String(CW.user.email || '').toLowerCase() === n.email.toLowerCase()) encerrarSessao({ apagarDados: true });
+      pintarNaoFuiEu('apagada', n);
+    })
+    .catch(function (e) {
+      var fim = fimDoNaoFuiEu(e);
+      if (!fim.outra) { pintarNaoFuiEu('fim', fim); return; }
+      b.disabled = false;
+      if (manter) manter.disabled = false;
+      b.textContent = 'Apagar a conta';
+      if (falhou) falhou.textContent = (e && e.status ? '' : 'Sem ligação ao servidor. ') + fim.frase;
+    });
+};
+
+/* Sai do ecrã «Não fui eu» para a app: abre-a de novo, já sem a ligação no
+   endereço, e fica o que este aparelho tiver (a entrada, ou a conta aberta).
+   Recebe: nada.
+   Devolve: nada. */
+CW.fecharNaoFuiEu = function () {
+  CW._naoFuiEu = null;
+  location.reload();
+};
+
+/* A chegada pela ligação: a chave sai já da barra de endereço, para não ficar
+   no histórico nem em partilhas, e o ecrã abre. */
+(function () {
+  var m = /[?&]nao-fui-eu=([^&]*)/.exec(location.search);
+  if (!m) return;
+  try { history.replaceState(null, '', location.pathname); } catch (e) {}
+  CW._naoFuiEu = { t: m[1], email: '' };
+  CW.verNaoFuiEu();
 })();
 
 /* ---------------- aterragem: ?convite=<token>, ?ligar=<token> e ?grupo=<token> ----------------
@@ -1277,7 +1464,7 @@ CW.naoSouEu = function (e) {
   var ch = chegadaGuardada();
   CW._chegadaMsg = ch ? fraseDaChegada(ch, prevDaChegada(ch.tipo)) : '';
   CW._chegadaPrev = ch ? prevDaChegada(ch.tipo) : null;
-  encerrarSessao({ avisarServidor: true, apagarDados: !porEnviarAoSair().total });
+  encerrarSessao({ avisarServidor: true, outraPessoa: true, apagarDados: !porEnviarAoSair().total });
 };
 
 // «Agora não»: fecha o modal e esquece a ligação nesta sessão (a ligação em
@@ -1345,7 +1532,7 @@ function modalConvite(token, prev) {
         pode.map(function (t) { return '<li>' + ic('check', 18) + '<span>' + esc(t) + '</span></li>'; }).join('') +
         '<li class="cv-nao">' + ic('lock', 18) + '<span>As quotas e as contas entre donos ficam com os donos</span></li></ul></section>'
       : '') +
-    '<p class="small">Podes sair quando quiseres, em Pessoas → Colaboradores.</p>' +
+    '<p class="small">Podes sair quando quiseres, em Casas → Pessoas → Colaboradores.</p>' +
     entrasComo() + '</div>',
     '<button class="btn" data-toca="camada" data-click="CW.chegadaDepois(\'convite\')">Agora não</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.aceitarConvite(\'' + jsq(token) + '\')">Aceitar convite</button>');
@@ -1364,7 +1551,7 @@ function modalLigar(token, prev) {
         return '<label class="check"><input type="checkbox" id="cw_lig_h_' + p.id + '"><span class="u-minw-0"><b>' + esc(p.name || 'Sem nome') + '</b>' +
           (p.address ? ' <span class="small">' + esc(p.address) + '</span>' : '') + '</span></label>';
       }).join('') + '</div></div>'
-    : '<div class="hint">Ainda não tens imóveis para partilhar — cria um primeiro e volta a abrir a ligação.</div>';
+    : '<div class="hint">Ainda não tens imóveis para partilhar — adiciona um primeiro e volta a abrir a ligação.</div>';
   openModal('Pedido de partilha',
     '<div class="cv"><p class="disp cv-tit">' + dono + ' pede que partilhes imóveis com ele.</p>' +
     '<p class="small">' + dono + ' passa a ver e a gerir os imóveis que escolheres: contratos, movimentos e pessoas. Cada pedido fica à espera que ele aceite.</p>' +
@@ -1454,7 +1641,10 @@ CW.resgatarChegada = function () {
    email; se o servidor aceitar, fecha a sobreposição e devolve o ecrã de
    entrada, com a confirmação escrita nele (#cwa_info, role=status): o aviso
    em baixo (.toast, z 90) ficava por trás do ecrã de entrada (z 200), e quem
-   acabava de mudar a palavra-passe não via confirmação nenhuma.
+   acabava de mudar a palavra-passe não via confirmação nenhuma. O email da
+   conta, que o servidor diz a quem usou a ligação, fica escrito: só falta a
+   palavra-passe. Enquanto o pedido anda, um segundo Enter não faz nada: a
+   ligação só vale uma vez.
    Devolve: nada — os erros ficam escritos na sobreposição; o sucesso fecha-a. */
 CW.reporConfirmar = function () {
   var p1 = val('rp_1'), p2 = val('rp_2');
@@ -1462,16 +1652,24 @@ CW.reporConfirmar = function () {
   var prob = passProblem(p1);
   if (prob) { errEl.textContent = prob; return; }
   if (p1 !== p2) { errEl.textContent = 'As palavras-passe não coincidem.'; return; }
+  if (CW._reporEmCurso) return;
+  CW._reporEmCurso = true;
+  errEl.textContent = '';
   api('POST', '/api/auth/repor/confirmar', { t: CW._reporToken, password: p1 })
-    .then(function () {
+    .then(function (r) {
       CW._reporToken = null;
+      CW._reporEmCurso = false;
       var el = document.getElementById('cwRepor');
       if (el) el.remove();
+      CW.showAuthMode = 'login';
       showAuth();
+      var em = document.getElementById('cwa_email');
+      if (em && r && r.email) em.value = r.email;
       var info = document.getElementById('cwa_info');
       if (info) info.textContent = 'Palavra-passe mudada. Entra com a nova.';
+      try { document.getElementById('cwa_pass').focus(); } catch (e) {}
     })
-    .catch(function (e) { errEl.textContent = e.message || 'Essa ligação já não serve.'; });
+    .catch(function (e) { CW._reporEmCurso = false; errEl.textContent = e.message || 'Essa ligação já não serve.'; });
 };
 
 /* ---- entrada com Google / Apple (aparece quando configurada) ---- */
@@ -1500,7 +1698,7 @@ function loadSocial() {
     s.src = src;
     s.async = true;
     s.onload = function () { s._loaded = 1; cb(); };
-    s.onerror = function () { s.remove(); entrarGoogleWebDizer('Não deu para abrir a Google. Confirma a internet e tenta de novo.'); };
+    s.onerror = function () { s.remove(); entrarGoogleWebDizer('Não foi possível abrir o Google. Confirma que tens internet e tenta de novo.'); };
     document.head.appendChild(s);
   }
   var mount = document.getElementById('cwa_social');
@@ -1528,7 +1726,7 @@ function loadSocial() {
        de conta dela (o prompt). O botão da Google fica para quem fechar a
        escolha ou num browser que não a mostre. */
     CW._abrirGoogle = function () {
-      entrarGoogleWebDizer('A abrir a Google…');
+      entrarGoogleWebDizer('A abrir o Google…');
       loadScript('https://accounts.google.com/gsi/client', function () {
         try {
           google.accounts.id.initialize({
@@ -1538,11 +1736,11 @@ function loadSocial() {
           var g = document.getElementById('cwa_gbtn');
           if (g) {
             g.innerHTML = '<div class="ent-gapp-zona"><div id="cwa_gbtn_g" class="ent-google"></div>' +
-              '<p id="cwa_gapp_msg" class="small ent-gapp-msg" role="status">Escolhe a conta da Google no botão.</p></div>';
+              '<p id="cwa_gapp_msg" class="small ent-gapp-msg" role="status">Escolhe a tua conta Google no botão.</p></div>';
             google.accounts.id.renderButton(document.getElementById('cwa_gbtn_g'), { theme: 'outline', size: 'large', width: 320, text: 'continue_with' });
           }
           google.accounts.id.prompt();
-        } catch (e) { entrarGoogleWebDizer('Não deu para abrir a Google. Tenta de novo.'); }
+        } catch (e) { entrarGoogleWebDizer('Não foi possível abrir o Google. Tenta de novo.'); }
       });
     };
   });
@@ -1573,6 +1771,19 @@ CW.entrarComGoogleNoBrowser = function () {
   if (typeof CW._abrirGoogle === 'function') CW._abrirGoogle();
 };
 
+/* O que se diz quando o servidor não deixa entrar com o Google, no browser e
+   na APK. Um token recusado (401) diz o que fazer, e a razão técnica da
+   verificação segue no relato de erro da equipa (ajuda.js:reportErr); as
+   outras recusas já trazem a frase delas.
+   Recebe: e — o erro do api ({status, message, erro}).
+   Devolve: a frase, ou '' quando o servidor não chegou a responder. */
+function fraseDaRecusaDoGoogle(e) {
+  if (!e || !e.status) return '';
+  if (e.status !== 401) return e.message || '';
+  if (typeof reportErr === 'function') reportErr('Entrada com o Google: o servidor recusou o token', String(e.erro || e.message || ''));
+  return 'O Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google». Se continuar a falhar, entra com o email e a palavra-passe.';
+}
+
 // troca a credencial do fornecedor (ex.: Google) por uma sessão nossa e acaba como um login normal.
 // O servidor responde igual a quem já tinha conta e a quem a criou neste
 // pedido, menos o novo:true deste (worker/src/rotas/auth.js): é o sinal das
@@ -1587,7 +1798,7 @@ function socialLogin(provider, body) {
       if (u && u.novo === true && typeof aprContaNova === 'function') aprContaNova(u.id);
       finishLogin(u);
     })
-    .catch(function (e) { if (errEl) errEl.textContent = e.message || 'Não foi possível entrar.'; });
+    .catch(function (e) { if (errEl) errEl.textContent = fraseDaRecusaDoGoogle(e) || e.message || 'Não foi possível entrar.'; });
 }
 
 /* ---- entrada com o Google na app Android, pelo browser (KAN-189) ----
@@ -1848,8 +2059,9 @@ if (window.CW_LEITURA) {
   api('GET', '/api/me').then(function (u) {
     CW.user = Object.assign({}, CW.user, { id: u.id, name: u.name, email: u.email });
     guardarSessao();
-    // conta anterior a estes documentos: pedir a aceitação antes de continuar
-    if (u.termsCurrent && u.terms !== u.termsCurrent) showTermsGate();
+    // conta anterior a estes documentos: pedir a aceitação antes de continuar;
+    // a quem já os aceitou, avisar de uma versão nova (ajuda.js)
+    tratarTermos(u);
     // o email por confirmar: a faixa dos 7 dias, ou o ecrã depois deles
     pintarEmailPorConfirmar(u);
     if (typeof avtContaPronta === 'function') avtContaPronta();   // push.js

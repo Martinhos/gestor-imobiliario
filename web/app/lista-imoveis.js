@@ -48,7 +48,7 @@ function vProperties(){
         org.campo(todos.filter(p=>passaSt(p)&&passaVd(p)),ORIGEM_IMOVEIS.rot),
         imvCampoVendidos(nVend,s.vd)],
       /* a renda e a yield são dos Contratos, a dívida dos Créditos: sem eles, ordenar por elas não ordenava nada */
-      ordem:{opcoes:[{v:'nome',label:'Nome'},{v:'valor',label:'Valor'}].concat(vEstado?[{v:'renda',label:'Renda'},{v:'yield',label:'Yield'}]:[])
+      ordem:{opcoes:[{v:'nome',label:'Nome'},{v:'valor',label:'Valor'}].concat(vEstado?[{v:'renda',label:'Renda'},{v:'yield',label:'Rentabilidade bruta'}]:[])
         .concat(servicoLigado('credits')?[{v:'divida',label:'Dívida'}]:[])}}))
     +(db.properties.length||!podeExemplo()?'':`<div class="toolbar"><button class="btn" data-toca="dados" data-click="seed()">Carregar exemplo</button></div>`);
   list=lfSort(K,list,{nome:p=>p.name,valor:p=>p.value,renda:p=>rentOf(p),divida:p=>debtOf(p),yield:p=>{const r=rentOf(p);return r&&p.value?r*12/p.value:0}});
@@ -132,7 +132,7 @@ function imvCapa(p,vFile){
    Devolve: o HTML dos números, ou '' sem nenhum para mostrar. */
 function imvNumeros(p,o){
   const rent=o.vCt?rentOf(p):0,kv=[];
-  if(rent>0){kv.push(['Renda',imvEuroCurto(rent)]);if(o.vRep)kv.push(['Yield',p.value?pct(rent*12/p.value):'—'])}
+  if(rent>0){kv.push(['Renda',imvEuroCurto(rent)]);if(o.vRep)kv.push(['Rentabilidade',`<span title="Rentabilidade bruta">${p.value?pct(rent*12/p.value):'—'}</span>`])}
   else if(p.use==='investimento'&&o.vCt){kv.push(['Renda','—']);if(o.vRep)kv.push(['Valor',p.value?imvEuroCurto(p.value):'—'])}
   else if(o.vRep){kv.push(['Valor',p.value?imvEuroCurto(p.value):'—']);kv.push(['Aquisição',p.purchase?imvEuroCurto(p.purchase):'—'])}
   if(o.vLoan)kv.push(['Dívida',liveLoans(p).length?imvEuroCurto(debtOf(p)):'—']);
@@ -170,12 +170,9 @@ function imvPendentesPorImovel(){
    Devolve: o HTML do selo, ou ''. */
 function imvSeloPendentes(rs){
   if(!rs||!rs.length)return '';
-  const late=rs.filter(recIsLate);
-  if(late.length){
-    const rendas=late.every(r=>r.tx&&r.tx.kind==='income');
-    return `<span class="badge red">${late.length}${rendas?(late.length===1?' renda':' rendas'):''} em atraso</span>`;
-  }
-  return `<span class="badge">${rs.length} por confirmar</span>`;
+  const late=recEmAtrasoTexto(rs);
+  if(late)return `<span class="badge red">${late}</span>`;
+  return `<span class="badge">${recNPorConfirmar(rs)} por confirmar</span>`;
 }
 /* O cartão de um imóvel na lista. Num imóvel onde só colaboro, cada número e
    cada selo pede a sua permissão; o que o servidor não mandou não se inventa.
@@ -238,9 +235,9 @@ function propsDepois(){db.properties.forEach(p=>paintThumbs(p.photos,view()))}
    para AGIR: ler é o toque simples, que abre a ficha. Um «Ver» aqui duplicava-o
    e nunca mais deixava o menu ficar vazio — e é o menu vazio que faz aparecer
    o aviso «só podes ver este registo». Aqui só entra o que é dos imóveis
-   (editar, apagar); o resto vem dos outros serviços, quando estão ligados, por
+   (editar, partilhar com outra conta, apagar); o resto vem dos outros serviços, quando estão ligados, por
    lpExtras (servicos.js:lpExtrasDe): «Novo contrato» dos Contratos, a despesa
-   dos Movimentos, «Pagamento de crédito» e «Amortização» dos Créditos
+   dos Movimentos, «Pagamento da hipoteca» e «Amortização» dos Créditos
    (creditos.js:lpExtrasCreditosImovel). Num imóvel onde colaboro entram
    também as ações do cargo (acessos.js:acoesNoImovel) que ainda lá não estão —
    as mesmas dos botões da ficha.
@@ -249,6 +246,7 @@ function propsDepois(){db.properties.forEach(p=>paintThumbs(p.photos,view()))}
 function lpImovel(a){
   const id=a[1],p=prop(id);if(!p)return;
   const opts=pode(id,'house.edit')?[{label:'Editar imóvel',icon:'pen',act:()=>propModal(id)}]:[];
+  if(imvPossoPartilhar(id))opts.push({label:'Partilhar',icon:'partilhar',act:()=>imvPartilhar(id)});
   lpExtrasDe('prop',a).forEach(o=>opts.push(o));
   acoesNoImovel(id).forEach(x=>{if(x.perm!=='house.edit'&&!opts.some(o=>o.label===x.rotulo))opts.push({label:x.rotulo,icon:x.icon,act:()=>correrAcao(x.act)})});
   /* num imóvel que não criei, o mesmo «Apagar imóvel» é sair dele (imovel.js:imvSair, pelo delProp) */

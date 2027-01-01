@@ -215,6 +215,16 @@ function dentroDaPagina() {
       tipos.length + ' tipos de alvo abaixo de 40px, e o teto é ' + TETO_ALVOS_PEQUENOS + ': ' + tipos.join(', '));
   }
 
+  /* 4b. As abas das areas e os segmentados.
+     As abas sao <a> sem data-click e sem classe, por isso a regra 4 nao as via:
+     ficaram com 38px, e sao a navegacao de todos os dias. Aqui o minimo e o dos
+     botoes da casa, 44 (estilos.css:.segm>button,.segm>a), e nao ha teto. */
+  if (aoDedo) {
+    const baixos = [...document.querySelectorAll('.segm>a, .segm>button')].filter((e) => e.offsetParent && e.offsetHeight < 44);
+    medidas.segmentadosBaixos = baixos.length;
+    if (baixos.length) falhar('as abas e os segmentados com 44px no ecra de dedo', baixos.length + ' abaixo: ' + baixos.slice(0, 4).map((e) => '«' + (e.textContent || '').trim().slice(0, 20) + '» ' + N(e.offsetWidth) + 'x' + N(e.offsetHeight)).join(', '));
+  }
+
   /* 5. As linhas dos movimentos nascem decoradas.
 
      A camada da nuvem (cloud/selecao.js) acrescenta a cada linha o data-tx —
@@ -366,6 +376,22 @@ function dentroDaPagina() {
       const bate = !(rf.top >= ro.bottom || rf.bottom <= ro.top || rf.left >= ro.right || rf.right <= ro.left);
       if (bate) falhar('a faixa sem ligacao nao tapa o cabecalho', 'sobrepoe #' + id);
     });
+  }
+
+  /* 6c. A gaveta fechada do telemovel nao se alcanca.
+     Fechada, ela esta fora do ecra (estilos.css:aside, position:fixed abaixo dos
+     900px), e o teclado e o leitor de ecra tem de saltar por cima dela: percorriam
+     os vinte destinos escondidos antes de chegar ao cabecalho. Mede-se o visibility
+     de cada um, que e o que os tira do Tab, e so em repouso: a fechar, ela ainda se
+     ve. Um filho com visibility:visible furava o do aside, e por isso conta-se um a um. */
+  const gaveta = document.querySelector('aside');
+  if (gaveta && getComputedStyle(gaveta).position === 'fixed' && !document.body.classList.contains('open') &&
+      !gaveta.getAnimations({ subtree: true }).length) {
+    const alcancaveis = [...gaveta.querySelectorAll('a, button')].filter((e) => getComputedStyle(e).visibility !== 'hidden');
+    medidas.gavetaFechadaAlcancavel = alcancaveis.length;
+    if (alcancaveis.length) {
+      falhar('a gaveta fechada sai do teclado e do leitor de ecra', alcancaveis.length + ' botoes focaveis fora do ecra, o primeiro «' + (alcancaveis[0].textContent || '').trim().slice(0, 30) + '»');
+    }
   }
 
   /* 7. As familias dos pontos de interacao (docs/design.md).

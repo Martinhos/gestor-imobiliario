@@ -320,7 +320,7 @@ describe('desligado: com os outros desligados, as pessoas rendem sem os atalhos'
     // a frase de quem liga o serviço vai para onde se vem procurar o id: por baixo dos Proprietários
     const donos = app.vOwners();
     assert.match(donos, /O serviço Colaboradores está desligado nesta conta\. A partilha entre contas fica disponível quando o suporte o ligar\./);
-    for (const t of ['Ligar a outro utilizador', 'Utilizadores ligados', 'Ainda não tens ligações', 'CW.ligacaoRodar()', 'CW.ligacaoCriar()', 'Pedidos de partilha', 'CW.pedidoAceitar', 'CW.copyId()']) {
+    for (const t of ['Escreve o código da pessoa com quem queres partilhar', 'Utilizadores ligados', 'Ainda não tens contas ligadas', 'CW.ligacaoRodar()', 'CW.ligacaoCriar()', 'Pedidos de partilha', 'CW.pedidoAceitar', 'CW.copyId()']) {
       assert.ok(!conta.includes(t), 'a Segurança sem ' + t);
       assert.ok(!donos.includes(t), 'os Proprietários sem ' + t);
     }
@@ -368,8 +368,8 @@ describe('desligado: com os outros desligados, as pessoas rendem sem os atalhos'
     assert.match(app.abasDaArea(), /go\('colaboradores'\)">Colaboradores <span class="n">1<\/span>/, 'ligado e com sessão, os Colaboradores são o terceiro das Pessoas');
     const conta = app.vCloud();
     assert.ok(!conta.includes("go('owners')") && !conta.includes('Partilhar com outras contas'), 'a Segurança é só a segurança');
-    assert.ok(donos.includes('Ligar a outro utilizador') && donos.includes('CW.ligacaoRodar()') && donos.includes('Pedidos de partilha'), 'a partilha vive por baixo da lista dos proprietários');
-    assert.ok(donos.includes('O teu id') && donos.includes('CW.copyId()'), 'e o meu id, com «Copiar»');
+    assert.ok(donos.includes('Escreve o código da pessoa com quem queres partilhar') && donos.includes('CW.ligacaoRodar()') && donos.includes('Pedidos de partilha'), 'a partilha vive por baixo da lista dos proprietários');
+    assert.ok(donos.includes('O teu código de partilha') && donos.includes('CW.copyId()'), 'e o meu id, com «Copiar»');
     assert.ok(!conta.includes('está desligado nesta conta') && !donos.includes('está desligado nesta conta'));
     const bloco = app.cwOwnersBlock();
     assert.ok(bloco.includes('Maria') && bloco.includes('cwGerirColaboradores()'), 'a ficha do imóvel aponta para o separador');
@@ -423,7 +423,7 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     assert.match(marta, /<span class="small pes-contacto">\+351 912 000 111<\/span>/, 'o contacto na coluna do computador');
     // o chip do contrato (vistas.js:lfCabeca): desligado diz o nome, e cada escolha diz quantos lhe cabem
     assert.match(html, /<span class="mov-chip"><div class="sel" id="sel_lfc_lten_ct">[\s\S]*?<span id="lab_lfc_lten_ct">Contrato<\/span>/);
-    assert.match(html, /id="pop_lfc_lten_ct"[\s\S]*?<span>Todos os inquilinos<\/span>[\s\S]*?<span>Com contrato ativo · 2<\/span>[\s\S]*?<span>Com contrato por começar · 1<\/span>[\s\S]*?<span>Sem contrato · 2<\/span>/);
+    assert.match(html, /id="pop_lfc_lten_ct"[\s\S]*?<span>Todos os inquilinos<\/span>[\s\S]*?<span>Com contrato em vigor · 2<\/span>[\s\S]*?<span>Com contrato por começar · 1<\/span>[\s\S]*?<span>Sem contrato · 2<\/span>/);
     // a escolha filtra logo, sem «Aplicar», e é o mesmo filtro do painel
     let pintou = 0;
     app.render = () => { pintou++; };
@@ -460,7 +460,7 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     ana.ccValid = dia(20);
     let lista = linhaDe(app.vTenants(), 'tenant', 't1');
     assert.match(lista, /<span class="badge red">Renda em atraso<\/span>/);
-    assert.ok(lista.includes('<span class="badge amber">CC caduca a ' + app.pesDataCurta(dia(20)) + '</span>'), lista);
+    assert.ok(lista.includes('<span class="badge amber">Cartão de Cidadão caduca a ' + app.pesDataCurta(dia(20)) + '</span>'), lista);
     let ficha = app.personFicha('tenant', 't1');
     assert.match(ficha, /<div class="pes-selos"><span class="badge in">Com contrato em vigor<\/span><span class="badge red">Renda em atraso<\/span>/, 'no topo da ficha');
     assert.match(ficha, /<b>T2 Porto<\/b>[\s\S]*?<span class="badge red">Renda em atraso<\/span>/, 'e na linha do contrato');
@@ -480,9 +480,9 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     app.definirServicosDesligados([]);
     // o cartão de cidadão: vermelho a sete dias e depois de caducar; nada fora da janela
     ana.ccValid = dia(5);
-    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">CC caduca a /);
+    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">Cartão de Cidadão caduca a /);
     ana.ccValid = dia(-3);
-    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">CC caducou a /);
+    assert.match(linhaDe(app.vTenants(), 'tenant', 't1'), /<span class="badge red">Cartão de Cidadão caducou a /);
     ana.ccValid = dia(90);
     assert.doesNotMatch(linhaDe(app.vTenants(), 'tenant', 't1'), /CC cad/);
     // um inquilino sem contrato que conte não é avisado (o critério do «Pede atenção»)
@@ -491,7 +491,7 @@ describe('o desenho: as listas e as fichas das pessoas lêem o que a app sabe', 
     assert.doesNotMatch(linhaDe(app.vTenants(), 'tenant', 't1'), /CC cad/);
     // um proprietário é, e fora dos 30 dias o selo é cinzento
     app.db.owners[0].ccValid = dia(45);
-    assert.match(linhaDe(app.vOwners(), 'owner', 'o1'), /<span class="badge grey">CC caduca a /);
+    assert.match(linhaDe(app.vOwners(), 'owner', 'o1'), /<span class="badge grey">Cartão de Cidadão caduca a /);
   });
 
   test('a ficha do inquilino lê-se primeiro: o selo, as ações rápidas, onde mora, os contactos que tocam, a identificação, os documentos e as notas — sem campos', () => {

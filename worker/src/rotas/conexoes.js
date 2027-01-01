@@ -1,13 +1,21 @@
 // Ligações entre utilizadores e escolha das casas partilhadas.
 import { json, err, body, now, idsDeCasas } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
+import { auditar } from '../lib/auditoria.js';
 import {
   connectionForUser, limparSaida, participantsOf, participantesDeCasas, estadoDasQuotas, redistribuirQuotas,
-  fecharQuotasHoje, fecharQuotasNaEntrada, gravarCasa, comCasaFresca, casaMudou, avisoDeSaida, nomesDeContas,
+  fecharQuotasHoje, fecharQuotasNaEntrada, gravarCasa, comCasaFresca, casaMudou, avisoDeSaida, nomesDeContas, nomeDaCasaGuardada,
   SAIU_DA_CASA, anexosAoDono,
 } from '../lib/acesso.js';
 import { servicosDesligados, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
 import { passarSeTodosAceitaram } from './casas.js';
+
+// Quem fez, na forma que o rasto espera.
+// Recebe: me — o utilizador com sessão.
+// Devolve: o objeto que auditar() espera ({ discordId, nome, papeis }).
+function quemSou(me) {
+  return { discordId: me.id, nome: me.name || '', papeis: ['utilizador'] };
+}
 
 /* Os donos (participantes) de cada casa, ANTES de uma mudança que pode tirar
    alguém delas: cortar uma ligação, deixar de partilhar uma casa nela, tirar
@@ -235,19 +243,19 @@ export async function rotasConexoes(c) {
     }
     const b = await body(request);
     const peerId = String((b && b.peerId) || '').trim().toUpperCase();
-    if (!peerId) return err(400, 'Indica o id do outro utilizador.');
-    if (peerId === me.id) return err(400, 'Não te podes ligar a ti próprio.');
+    if (!peerId) return err(400, 'Escreve o código que a outra pessoa te deu.');
+    if (peerId === me.id) return err(400, 'Esse código é o teu. Escreve o da pessoa com quem queres partilhar.');
     const peer = await env.DB.prepare('SELECT id, name FROM users WHERE id = ? AND deleted_at IS NULL')
       .bind(peerId)
       .first();
-    if (!peer) return err(404, 'Não existe nenhum utilizador com esse id.');
+    if (!peer) return err(404, 'Não há nenhuma conta com esse código. Confirma-o com a outra pessoa.');
     const dup = await env.DB.prepare(
       `SELECT id FROM connections
         WHERE (requester_id = ?1 AND target_id = ?2) OR (requester_id = ?2 AND target_id = ?1)`
     )
       .bind(me.id, peerId)
       .first();
-    if (dup) return err(409, 'Já existe uma conexão com esse utilizador.');
+    if (dup) return err(409, 'Essa conta já está ligada à tua, ou tem um convite por aceitar.');
     const id = crypto.randomUUID();
     await env.DB.prepare(
       "INSERT INTO connections (id, requester_id, target_id, status, created_at) VALUES (?, ?, ?, 'pending', ?)"
@@ -259,15 +267,17 @@ export async function rotasConexoes(c) {
 
   if (seg[1] === 'connections' && seg.length === 4 && seg[3] === 'accept' && method === 'POST') {
     const conn = await connectionForUser(env, seg[2], me.id);
-    if (!conn) return err(404, 'Conexão não encontrada.');
+    if (!conn) return err(404, 'Este convite já não existe. Pede à outra pessoa que te envie outro.');
     if (conn.target_id !== me.id) return err(403, 'Só o utilizador convidado pode aceitar.');
-    await env.DB.prepare("UPDATE connections SET status = 'accepted' WHERE id = ?").bind(conn.id).run();
+    const r = await env.DB.prepare("UPDATE connections SET status = 'accepted' WHERE id = ? AND status <> 'accepted'").bind(conn.id).run();
+    // quem convidou lê no sino que o convite foi aceite (lib/notificacoes.js, KAN-381)
+    if (r.meta && r.meta.changes > 0) await auditar(env, quemSou(me), 'ligacao.aceitar', conn.requester_id, null);
     return json({ ok: true });
   }
 
   if (seg[1] === 'connections' && seg.length === 3 && method === 'DELETE') {
     const conn = await connectionForUser(env, seg[2], me.id);
-    if (!conn) return err(404, 'Conexão não encontrada.');
+    if (!conn) return err(404, 'As contas já não estão ligadas.');
     // um pedido para transferir o controlo de uma casa cai se quem recebe deixar
     // de ser comproprietário dela, e passa se só faltava o sim de quem saiu
     // (rotas/casas.js:rotasTransferencias): as casas com partilha nesta
@@ -287,8 +297,8 @@ export async function rotasConexoes(c) {
 
   if (seg[1] === 'connections' && seg.length === 4 && seg[3] === 'shares' && method === 'PUT') {
     const conn = await connectionForUser(env, seg[2], me.id);
-    if (!conn) return err(404, 'Conexão não encontrada.');
-    if (conn.status !== 'accepted') return err(400, 'A conexão ainda não foi aceite.');
+    if (!conn) return err(404, 'As contas já não estão ligadas.');
+    if (conn.status !== 'accepted') return err(400, 'A outra pessoa ainda não aceitou o convite. Só depois podes partilhar casas com ela.');
     const b = await body(request);
     // a mesma porta das outras listas de casas (até 200, ids válidos, sem
     // repetidos) — e aqui a lista vazia vale: deixar de partilhar tudo
@@ -315,7 +325,8 @@ export async function rotasConexoes(c) {
       });
     }
     const alheia = houseIds.find((h) => !minhas.has(h));
-    if (alheia) return err(403, `A casa ${alheia} não é tua.`);
+    // uma casa que ainda não subiu, ou apagada noutro aparelho: o id dela não diz nada a ninguém (KAN-258)
+    if (alheia) return err(403, 'Uma das casas não está guardada na tua conta. Espera uns segundos e abre a partilha outra vez.');
     // as minhas casas partilhadas aqui antes: as que saírem acertam os pedidos de as passar
     const antes = (await env.DB.prepare('SELECT house_id FROM shares WHERE connection_id = ? AND owner_id = ?')
       .bind(conn.id, me.id).all()).results.map((r) => r.house_id).filter((h) => !herdadas.has(h));
@@ -347,6 +358,9 @@ export async function rotasConexoes(c) {
         limparSaida(env, hid, par)
       );
     }
+    // quem recebe fica a saber de onde veio a casa (KAN-382); quem já a tinha por um grupo não precisa
+    novas.filter((h) => !(donosDasNovas.get(h) || []).includes(par)).forEach((h) => stmts.push(
+      avisoDeSaida(env, par, 'casa.partilhada', h, nomeDaCasaGuardada((linhas.get(h) || {}).data), me, now())));
     await env.DB.batch(stmts);
     await fecharQuotasDeQuemSaiu(env, donos, undefined, me);
     await fecharQuotasDeQuemEntrou(env, donosDasNovas, undefined,

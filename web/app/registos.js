@@ -28,16 +28,49 @@ const contract=id=>db.contracts.find(c=>c.id===id);
    Recebe: pid — o id do imóvel.
    Devolve: os contratos (array). */
 const contractsOf=pid=>db.contracts.filter(c=>c.propertyId===pid);
+/* O dia em que um contrato acaba, escrito na cessação (fisco.cessacao.data),
+   seja qual for o estado dele: já acabou, ou o fim está marcado.
+   Recebe: c — o contrato (aguenta null).
+   Devolve: 'AAAA-MM-DD', ou '' sem dia escrito. */
+function ctDiaEscrito(c){
+  const x=c&&c.fisco&&c.fisco.cessacao,d=String((x&&x.data)||'');
+  return /^\d{4}-\d{2}-\d{2}$/.test(d)?d:'';
+}
+/* O fim marcado de um contrato em vigor (KAN-577): o «Terminar contrato» com
+   um dia que ainda não passou guarda esse dia na cessação e deixa o contrato
+   ligado (active a true). Até lá, inclusive, continua em vigor; no dia
+   seguinte já não há fim marcado: há um contrato que acabou (ctAcabou).
+   Recebe: c — o contrato (aguenta null); h (opcional) — o hoje de quem
+   pergunta ('AAAA-MM-DD'); sem ele, o dia real.
+   Devolve: 'AAAA-MM-DD', ou '' sem fim marcado. */
+function ctFimMarcado(c,h){
+  if(!c||c.active===false)return '';
+  const d=ctDiaEscrito(c);
+  return d&&d>=(h||today())?d:'';
+}
+/* O contrato acabou? O que se desligou (active a false) e o que chegou ao fim
+   que tinha marcado: a partir do dia seguinte. O termo passado sem «Terminar»
+   não conta aqui (o contrato pode ter-se renovado): é o ctEstado que o vê.
+   Recebe: c — o contrato (aguenta null); h (opcional) — o hoje de quem pergunta.
+   Devolve: true ou false. */
+function ctAcabou(c,h){
+  if(!c)return false;
+  if(c.active===false)return true;
+  const d=ctDiaEscrito(c);
+  return !!d&&d<(h||today());
+}
 /* O estado de um contrato, que são TRÊS e não dois.
 
    A app sabia só «ativo» e «não ativo», e um contrato assinado que ainda não
    começou caía no segundo — passava a exibir o selo «terminado» ao lado da
    data de início, e o menu oferecia «Reativar», que apaga a data de fim.
-   «Ainda não começou» não é «acabou».
+   «Ainda não começou» não é «acabou». Um contrato com o fim marcado
+   (ctFimMarcado) está em vigor até esse dia, inclusive, e terminado a partir
+   do seguinte (ctAcabou), sem ninguém gravar nada nesse dia.
    Recebe: c — o contrato.
    Devolve: 'terminado', 'futuro' ou 'ativo'. */
 function ctEstado(c){
-  if(!c||c.active===false)return 'terminado';
+  if(!c||ctAcabou(c))return 'terminado';
   const h=today();
   if(c.end&&c.end<h)return 'terminado';
   if(c.start&&c.start>h)return 'futuro';

@@ -37,8 +37,11 @@ try { CW.user = JSON.parse(localStorage.getItem(LS_USER) || 'null'); } catch (e)
    depois de o GET /api/me responder (cloud/entrada.js), e um pedido pendurado
    nunca chegava a armá-lo — a app ficava calada sem limite sobre o que já
    sabia. Com sessão, o primeiro estado tem seis segundos; passados eles, o que
-   está no aparelho é o que há, e diz-se. */
-if (CW.user) setTimeout(function () { fimDaEspera(); }, 6000);
+   está no aparelho é o que há, e diz-se — salvo quando não há cá nada e o
+   estado ainda vem a caminho (tectoDaEspera). */
+var estadoNoAr = null;      // a última leitura do estado pedida que não falhou
+var tectoPassou = false, tectoTimer = null;
+if (CW.user) armarEspera();
 
 // Fora do wrapper Android, o browser já desconta a barra de estado — o
 // palpite de 28px do fitInsets() (pensado para o WebView antigo em ecrã
@@ -436,6 +439,19 @@ function saveSnap() {
    telemóvel em 3G): têm mais margem — o tecto existe para largar, não para
    apressar. */
 var TEMPO_API = { estado: 45000, sync: 45000, outros: 20000 };
+/* O que o api() diz quando não há frase do servidor para mostrar: sem rede,
+   sem resposta a tempo, e com uma resposta que não é da app (uma página de
+   erro em HTML). Quem chama mostra a mensagem do erro tal como chega. A
+   Ajuda só se aponta a quem tem sessão: no ecrã de entrada não há como lá
+   chegar. */
+var FRASES_API = {
+  semRede: 'Sem ligação ao servidor. Tenta daqui a pouco.',
+  semTempo: 'O servidor não respondeu a tempo. Tenta daqui a pouco.',
+  semFrase: 'O servidor não está a responder. Tenta daqui a pouco.',
+  ajuda: ' Se continuar, conta-nos em «Ajuda e sugestões».',
+  // uma gravação não se repete à mão: quem a voltasse a fazer ficava com o registo em dobro
+  envio: 'O servidor não está a responder. O que mudaste fica guardado neste aparelho e envia-se sozinho.'
+};
 /* O que ainda pode sair com a app trancada pela versão mínima
    (novidades.js:gateAtualizar): o relato de erro e o terminar sessão, que não
    escrevem dados. */
@@ -501,7 +517,10 @@ function versaoMinimaAoVoltar(espacar) {
    perfil, vai tal e qual), tem tempo-limite
    (TEMPO_API), e com a app trancada recusa o que escreve. Um 401 de sessão
    encerra a sessão local (sessaoCaiu). Resposta não-ok rejeita com um Error
-   cuja mensagem vem do servidor e com .status preenchido.
+   cuja mensagem vem do servidor e com .status preenchido. Quem chama mostra
+   essa mensagem tal e qual: sem rede, e quando a resposta não traz a frase do
+   servidor (uma página de erro da Cloudflare), a frase é a daqui
+   (FRASES_API), nunca a do browser nem o número do erro.
    Recebe: method — o verbo HTTP ('GET', 'POST', …); path — o caminho do pedido
    (ex.: '/api/state'); data (opcional) — corpo do pedido, serializado em JSON, ou um Blob;
    opcoes (opcional) — {headers: cabeçalhos a juntar; comSelo: true na leitura
@@ -536,7 +555,7 @@ function api(method, path, data, opcoes) {
   var ctl = typeof AbortController === 'function' ? new AbortController() : null;
   if (ctl) opts.signal = ctl.signal;
   var ms = path === '/api/state' ? TEMPO_API.estado : path === '/api/sync' ? TEMPO_API.sync : TEMPO_API.outros;
-  var pedido = fetch(path, opts).catch(function (e) { rastoPoe(method + ' ' + path + ' → sem rede'); throw e; }).then(function (r) {
+  var pedido = fetch(path, opts).catch(function () { rastoPoe(method + ' ' + path + ' → sem rede'); throw new Error(FRASES_API.semRede); }).then(function (r) {
     rastoPoe(method + ' ' + path + ' → ' + r.status);
     // um 304 não traz corpo: não há nada para ler, e nada para aplicar
     if (r.status === 304 && opcoes.comSelo) return { naoMudou: true };
@@ -544,7 +563,7 @@ function api(method, path, data, opcoes) {
       var j = lido.json;
       if (r.status === 401 && CW.user && sessaoCaiu(method, path, j)) sessionLost();
       if (!r.ok) {
-        var e = new Error(j.error || ('Erro ' + r.status)); e.status = r.status;
+        var e = new Error(j.error || FRASES_API.semFrase + (CW.user ? FRASES_API.ajuda : '')); e.status = r.status;
         if (j.erro) e.erro = j.erro;
         // uma versão abaixo da mínima: o servidor não grava, e a app tranca já
         if (r.status === 426) trancarPelaVersao(Number(j.minima) || 0);
@@ -612,7 +631,7 @@ function comTempoLimite(pedido, ms, ctl, onde) {
     var t = setTimeout(function () {
       rastoPoe(onde + ' → sem resposta');
       try { if (ctl) ctl.abort(); } catch (e) {}
-      var e = new Error('O servidor não respondeu a tempo.');
+      var e = new Error(FRASES_API.semTempo);
       e.semResposta = true;
       falha(e);
     }, ms);
@@ -672,7 +691,9 @@ function chaveDaLigacao(id) {
    as outras chaves desta conta e os anexos guardados. Quem pede apagar com alguma coisa por enviar
    tem de o ter visto antes (porEnviarAoSair): o que aqui sai não volta.
    Recebe: o (opcional) — {avisarServidor: chamar o logout, que apaga o
-   cookie; apagarDados: ver acima; mensagem: o que o ecrã de entrada diz}.
+   cookie; apagarDados: ver acima; outraPessoa: quem sai não é a pessoa da
+   conta (entrada.js:naoSouEu), e o email dela não fica na entrada; mensagem:
+   o que o ecrã de entrada diz}.
    Devolve: nada — limpa a sessão e mostra o ecrã de entrada. */
 function encerrarSessao(o) {
   o = o || {};
@@ -688,6 +709,9 @@ function encerrarSessao(o) {
   chaves.forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
   // a página onde se estava vive no sessionStorage (rememberPage)
   try { sessionStorage.removeItem(LS_PAGE); } catch (e) {}
+  // o email fica escrito na entrada (entrada.js:showAuth), só em memória; não fica
+  // quando os dados saem do aparelho, nem quando quem sai não é a pessoa da conta
+  CW._emailDaEntrada = CW.user && !o.apagarDados && !o.outraPessoa ? CW.user.email || '' : '';
   CW.user = null;
   CW.tickets = null; CW._ticketsFalhou = false;
   CW._rasto = [];
@@ -695,7 +719,7 @@ function encerrarSessao(o) {
   if (typeof CW.arrumarFotos === 'function') CW.arrumarFotos();   // as fotos de perfil eram desta conta
   seloAplicado = ''; resumoAplicado = '';
   // sem sessão a nuvem não diz nada; a próxima entrada volta a começar «A ligar»
-  semLigacao = false; porLigar = true;
+  semLigacao = false; porLigar = true; porAceitar = 0;
   try { setSyncBadge(''); } catch (e) {}
   // e a faixa ou o ecrã do email por confirmar eram desta conta
   try { if (typeof largarEmailPorConfirmar === 'function') largarEmailPorConfirmar(); } catch (e) {}
@@ -1026,16 +1050,23 @@ var pushing = false, pushAgain = false, pushTimer = null;
    ligações, pedidos) só vive em memória, e a primeira leitura da página tem
    de o trazer. */
 var seloAplicado = '', resumoAplicado = '';
+/* As mudanças que uma ação fez no servidor sem passar pelo envio (pushNow):
+   as dos colaboradores, das contas ligadas, das quotas e do controlo
+   (aposAcao). Quantas foram nesta página, e
+   a leitura que a última pediu (lerDepoisDaAcao). Uma leitura que saiu antes
+   de uma delas traz o estado de antes, e não se aplica (pullNow). */
+var mudancasDiretas = 0, leituraDaAcao = null;
 var semLigacao = false;   // a última conversa com o servidor falhou por falta de rede
 var porLigar = true;      // nesta sessão ainda nenhuma conversa com o servidor acabou
 var ultimaTentativa = 0;  // quando começou a última tentativa de ligar (tentarLigar), em ms
+var porAceitar = 0;       // quantas alterações o servidor não aceitou no último envio e seguem sozinhas (recusaPassageira)
 
 /* Uma conversa com o servidor vai começar. Se a última falhou por falta de
    rede (semLigacao), ou se ainda nenhuma acabou nesta sessão (porLigar), é
    uma tentativa de ligar: o selo passa a «A ligar ao servidor…» — laranja,
    com o relógio — e fica até ela acabar, em 'ok' (ligou) ou em 'off'
    (caiuALigacao). Com a ligação de pé não mexe no selo: quem chama diz o seu
-   (o 'pend' do envio).
+   (o 'pend' do envio, o 'recusa' do que ficou por aceitar).
    Recebe: nada.
    Devolve: true se é uma tentativa de ligar (e o selo ficou em 'liga'). */
 function tentarLigar() {
@@ -1067,6 +1098,24 @@ function caiuALigacao() {
   if (CW.user) setSyncBadge('off');
 }
 
+/* Uma recusa que passa sozinha: o servidor em baixo (5xx), gravações a mais
+   (429) ou o imóvel a mudar ao mesmo tempo (409). O ciclo volta a enviar e
+   acaba por entrar. As outras (sem permissão, um pedido inválido) não passam
+   por esperar, e a faixa não o promete.
+   Recebe: status — o código da resposta, ou o de uma operação do envio.
+   Devolve: true/false. */
+function recusaPassageira(status) {
+  return status === 409 || status === 429 || status >= 500;
+}
+
+/* O selo de quando o servidor respondeu a uma leitura: «Guardado», salvo se o
+   último envio ficou por aceitar. Sem isto a leitura a seguir ao envio
+   recusado apagava a faixa que o dizia, e ela piscava a cada ciclo.
+   Devolve: nada. */
+function seloDaLeitura() {
+  setSyncBadge(porAceitar ? 'recusa' : 'ok', porAceitar);
+}
+
 // Agenda um envio daqui a 1,2s, juntando alterações seguidas num só push.
 // Com a app trancada pela versão mínima, ou na vista só de leitura da equipa
 // (app/leitura.js), não arma nada.
@@ -1088,14 +1137,16 @@ function despacharJa() {
   pushNow();
 }
 
-// A descrição curta de um registo, para os avisos («Renda de março», «T2 — Ana»).
-// Recebe: kind — o tipo ('tx', 'contract', 'rec', 'visit', 'tenant'); data — o registo.
-// Devolve: um texto curto; o tipo por extenso quando o registo não tem nome.
+// A descrição curta de um registo, para o meio de uma frase («Não foi possível
+// guardar …»): o nome entre aspas («Renda de março»), que serve a qualquer
+// género e número, ou o tipo com o artigo (a visita).
+// Recebe: kind — o tipo ('tx', 'contract', 'rec', 'visit', 'tenant', 'house'); data — o registo.
+// Devolve: um texto curto.
 function descricaoDe(kind, data) {
   var d = data || {};
-  var nomes = { tx: 'O movimento', contract: 'O contrato', rec: 'O planeado', visit: 'A visita', tenant: 'A ficha de inquilino' };
+  var nomes = { tx: 'o movimento', contract: 'o contrato', rec: 'o planeado', visit: 'a visita', tenant: 'a ficha de inquilino', house: 'o imóvel' };
   var t = kind === 'tx' ? (d.label || d.category) : kind === 'visit' ? d.nomes : (d.name || d.label);
-  return t ? String(t).slice(0, 60) : (nomes[kind] || 'O registo');
+  return t ? '«' + String(t).slice(0, 60) + '»' : (nomes[kind] || 'o registo');
 }
 
 /* O servidor recusou um registo por falta de permissão (403 num put de
@@ -1174,9 +1225,9 @@ function recusaPorServico(o, sid) {
     var reg = i > -1 ? lista.splice(i, 1)[0] : null;
     delete snap[o._key];
     delete bases[chaveDaBase(o._key)]; delete basesPorEnviar[o._key];
-    nome = o.scope === 'house' ? (((reg || o.data) || {}).name || 'O imóvel') : descricaoDe(o.kind, reg || o.data);
+    nome = descricaoDe(o.scope === 'house' ? 'house' : o.kind, reg || o.data);
   } else {
-    nome = o.scope === 'house' ? 'O imóvel' : descricaoDe(o.kind, {});
+    nome = descricaoDe(o.scope === 'house' ? 'house' : o.kind, {});
   }
   pushNow._servicoAgora = (pushNow._servicoAgora || []).concat([{ servico: sid, nome: nome, op: o.op }]);
 }
@@ -1228,16 +1279,21 @@ function porEnviar(ops) {
   return ops.filter(function (o) { return o.op === 'put' ? snap[o._key] !== o._res : (o._key in snap); }).length;
 }
 
-/* Diz a frase do servidor quando ele recusou o envio inteiro (429: demasiadas
-   gravações seguidas; 5xx) — a mesma frase uma vez em cada cinco minutos: o
+/* Diz porque é que o envio inteiro ficou por aceitar: a frase do servidor
+   (429: demasiadas gravações seguidas) ou, com ele em baixo (5xx), que o que
+   se mudou fica guardado (FRASES_API.envio) — a mesma frase uma vez em cada cinco minutos: o
    ciclo volta a tentar de 30 em 30 segundos, e repeti-la era ruído.
-   Recebe: msg — a frase (pode vir vazia).
+   Uma recusa que não passa por esperar (recusaPassageira) leva «Pedir ajuda».
+   Recebe: msg — a frase (pode vir vazia); erro (opcional) — o Error do envio.
    Devolve: nada — mostra o toast, ou não. */
-function avisoDoServidor(msg) {
+function avisoDoServidor(msg, erro) {
   var m = String(msg || ''), agora = Date.now();
   if (avisoDoServidor._m === m && agora - (avisoDoServidor._t || 0) < 300000) return;
   avisoDoServidor._m = m; avisoDoServidor._t = agora;
-  try { toast(m || 'O servidor não aceitou o envio agora. Fica neste aparelho e segue depois.', { ms: 6000 }); } catch (e) {}
+  try {
+    if (m && erro && !recusaPassageira(erro.status)) avisoComAjuda(m, 'envio-recusado', { ms: 6000, erro: erro });
+    else toast(m || 'O servidor não aceitou o envio agora. Fica neste aparelho e segue depois.', { ms: 6000 });
+  } catch (e) {}
 }
 
 /* Quantas operações vão num POST /api/sync: o máximo que o servidor aceita
@@ -1322,7 +1378,7 @@ function pushNow() {
   /* o que vai subir agora e o que a pessoa tem por enviar: diz-se, em vez de
      ficar em silencio ate correr mal. Sem ligação (ou ainda por ligar), este
      envio é uma tentativa de ligar, e o selo diz isso primeiro */
-  if (ops.length && !tentarLigar()) setSyncBadge('pend', ops.length);
+  if (ops.length && !tentarLigar() && !porAceitar) setSyncBadge('pend', ops.length);
   /* As remoções por diferença esperam pelo primeiro estado. O retrato é por
      utilizador e não se apaga ao sair; o db é apagado no finishLogin quando
      quem entra é outra conta. Base vazia mais retrato cheio dava um «del»
@@ -1352,6 +1408,8 @@ function pushNow() {
     ops.push(Object.assign({ _key: k, op: 'del' }, pk));
   });
   if (!ops.length) {
+    // o que o servidor não tinha aceitado já não está por enviar (desfez-se, ou veio de outro aparelho)
+    if (porAceitar) { porAceitar = 0; if (!semLigacao) setSyncBadge('ok'); }
     if (protecao && reposicaoArmada === protecao) reposicaoArmada = null;   // a reposição não tinha nada a enviar
     pushing = false; return Promise.resolve();
   }
@@ -1394,7 +1452,10 @@ function pushNow() {
             else if (o.op === 'put' && o.scope === 'record' && r.status === 403) recusaRegisto(o, r.error);
             // os dados não passam na validação (uma data antes da compra): não se insiste
             else if (o.op === 'put' && r.status === 422) recusaPorValidacao(o, r.error);
-            else pushNow._recusadas = (pushNow._recusadas || 0) + 1;
+            else {
+              pushNow._recusadas = (pushNow._recusadas || 0) + 1;
+              if (recusaPassageira(r.status)) pushNow._passageiras = (pushNow._passageiras || 0) + 1;
+            }
           });
         });
       });
@@ -1408,15 +1469,17 @@ function pushNow() {
       if (protecao && reposicaoArmada === protecao) reposicaoArmada = null;
       /* um 200 com operações recusadas lá dentro ficava 'ok' para sempre,
          com o selo verde e os dados sem subir — e «Sem ligação» também não
-         é: o servidor respondeu. Ficam por enviar, e o ciclo volta a tentar */
+         é: o servidor respondeu. Ficam por enviar, e o ciclo volta a tentar;
+         as que passam sozinhas (recusaPassageira) dizem-se na faixa */
       var recusadas = pushNow._recusadas || 0; pushNow._recusadas = 0;
-      setSyncBadge(recusadas ? 'pend' : 'ok', recusadas);
+      porAceitar = pushNow._passageiras || 0; pushNow._passageiras = 0;
+      setSyncBadge(porAceitar ? 'recusa' : recusadas ? 'pend' : 'ok', porAceitar || recusadas);
       var fora = pushNow._recusadosAgora || []; pushNow._recusadosAgora = [];
       if (fora.length) {
         try { rawSet(KEY, JSON.stringify(db)); render(); } catch (e) {}
         try {
-          toast(fora[0] + ' não foi guardado: sem permissão neste imóvel.' +
-            (fora.length > 1 ? ' E mais ' + (fora.length - 1) + '.' : ''), { ms: 6000 });
+          avisoComAjuda('Não foi possível guardar ' + fora[0] + ': sem permissão neste imóvel.' +
+            (fora.length > 1 ? ' E mais ' + (fora.length - 1) + '.' : ''), 'sem-permissao', { ms: 6000 });
         } catch (e) {}
       }
       /* o que a validação do servidor recusou (recusaPorValidacao): já saiu
@@ -1425,8 +1488,8 @@ function pushNow() {
       if (invalidos.length) {
         try { rawSet(KEY, JSON.stringify(db)); render(); } catch (e) {}
         try {
-          toast(invalidos[0] + ' Não foi guardado.' +
-            (invalidos.length > 1 ? ' E mais ' + (invalidos.length - 1) + '.' : ''), { ms: 7000 });
+          avisoComAjuda(invalidos[0] + ' Não foi guardado.' +
+            (invalidos.length > 1 ? ' E mais ' + (invalidos.length - 1) + '.' : ''), 'envio-recusado', { ms: 7000 });
         } catch (e) {}
       }
       /* o que um serviço desligado recusou: o serviço fica desligado já no
@@ -1440,29 +1503,32 @@ function pushNow() {
         try { rawSet(KEY, JSON.stringify(db)); buildNav(); render(); } catch (e) {}
         ids.filter(function (id, n) { return ids.indexOf(id) === n; }).forEach(function (id) {
           var dele = porServico.filter(function (x) { return x.servico === id; });
-          var verbo = dele[0].op === 'del' ? ' não foi apagado' : ' não foi guardado';
+          var verbo = dele[0].op === 'del' ? 'apagar ' : 'guardar ';
           try {
-            toast(dele[0].nome + verbo + ': o serviço ' + nomeDoServico(id) + ' está desligado nesta conta.' +
-              (dele.length > 1 ? ' E mais ' + (dele.length - 1) + '.' : ''), { ms: 7000 });
+            avisoComAjuda('Não foi possível ' + verbo + dele[0].nome + ': o serviço ' + nomeDoServico(id) + ' está desligado nesta conta.' +
+              (dele.length > 1 ? ' E mais ' + (dele.length - 1) + '.' : ''), 'servico-desligado', { ms: 7000 });
           } catch (e) {}
         });
       }
       try { subirPendentes(); } catch (e) {}
     })
     .catch(function (e) {
-      pushNow._recusadas = 0;
+      pushNow._recusadas = 0; pushNow._passageiras = 0;
       saveSnap(); saveBases();   // o que um lote anterior já fez subir fica marcado
       if (e && e.status) {
         /* o servidor respondeu e recusou o envio inteiro — 429 («Demasiadas
            gravações seguidas… os dados não se perdem»), 5xx. Não é falta de
-           rede: o selo fica em «N por enviar» e a frase dele chega à pessoa */
+           rede: com uma recusa que passa sozinha a faixa diz quantas ficaram
+           por enviar, e um aviso diz porquê */
         ligou();
-        setSyncBadge('pend', porEnviar(ops));
+        var faltam = porEnviar(ops);
+        porAceitar = recusaPassageira(e.status) ? faltam : 0;
+        setSyncBadge(porAceitar ? 'recusa' : 'pend', faltam);
         /* o email por confirmar diz-se no ecrã dele (cloud/entrada.js); em
            aviso aparecia por cima da janela do «Pedir ajuda». A versão abaixo
            da mínima (426) também: o ecrã de atualizar já está por cima, e os
            termos por aceitar também (o ecrã deles está por cima) */
-        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.message);
+        if (e.erro !== 'email_por_confirmar' && e.erro !== 'termos_por_aceitar' && e.status !== 426) avisoDoServidor(e.status >= 500 ? FRASES_API.envio : e.message, e);
       } else {
         caiuALigacao();   // sem rede, ou sem resposta a tempo
       }
@@ -1720,6 +1786,27 @@ function fimDaEspera() {
   if (CW._esperaFim) return;
   CW._esperaFim = 1;
   try { buildNav(); render(); } catch (e) {}
+}
+
+/* Começa a contar os seis segundos da espera pelo primeiro estado. Corre no
+   arranque com sessão e ao entrar numa conta.
+   Devolve: nada — ao fim deles chama o tectoDaEspera. */
+function armarEspera() {
+  clearTimeout(tectoTimer);
+  tectoPassou = false;
+  tectoTimer = setTimeout(function () { tectoPassou = true; tectoDaEspera(); }, 6000);
+}
+
+/* Passados os seis segundos, a espera acaba — menos num caso: num aparelho
+   sem nada desta conta (espera.js:aparelhoVazio) e com a leitura do estado
+   ainda a caminho. Aí o que há a dizer é «À espera do servidor», e não uma
+   conta vazia a quem tem doze imóveis: fica até ela responder (applyState) ou
+   falhar, e o máximo é o tempo do próprio pedido (TEMPO_API.estado). Sem
+   pedido no ar, ou com dados cá, os seis segundos valem como sempre.
+   Devolve: nada — chama o fimDaEspera quando já não há por que esperar. */
+function tectoDaEspera() {
+  if (!tectoPassou || (estadoNoAr && aparelhoVazio())) return;
+  fimDaEspera();
 }
 /* Um registo do servidor que não se deixa ler (a normalização rebentou): não
    entra na base — nem, por isso, na exportação —, fica congelado no servidor
@@ -2299,7 +2386,7 @@ function applyState(st, selo, resumoSt) {
      que acabou de chegar (é adiado 400 ms lá dentro, não custa nada). */
   try { scheduleReminders(); } catch (e) {}
   applyLocalTheme(); buildNav(); render();
-  setSyncBadge('ok');
+  seloDaLeitura();
   avisarQuotasQueNaoVieram(quotasPerdidas);
   schedulePush(); // envia o que ainda faltar no servidor
 }
@@ -2325,12 +2412,18 @@ function aEscreverNumCampo() {
    servidor lê as linhas todas antes de calcular o selo. O que poupa leituras
    é ler menos vezes (intervaloDeLeitura). A primeira leitura da página nunca é
    condicional: o CW.state (cargos, ligações, pedidos) só vive em memória.
+   Enquanto não falha, conta como leitura a caminho (tectoDaEspera): uma que
+   respondeu está a caminho até ser aplicada, porque no arranque a aplicação
+   espera pelo /api/me (cloud/entrada.js).
    Recebe: condicional — verdadeiro para mandar o selo, se o houver.
    Devolve: Promise com {estado, selo, resumo}, ou {naoMudou: true} num 304. */
 function pedirEstado(condicional) {
-  var cab = {};
+  var cab = {}, este = estadoNoAr = {};
   if (condicional && seloAplicado) cab['If-None-Match'] = seloAplicado;
-  return api('GET', '/api/state', undefined, { headers: cab, comSelo: true });
+  return api('GET', '/api/state', undefined, { headers: cab, comSelo: true }).catch(function (e) {
+    if (estadoNoAr === este) { estadoNoAr = null; tectoDaEspera(); }
+    throw e;
+  });
 }
 
 // O servidor está como estava no último estado aplicado: não há nada para
@@ -2347,13 +2440,104 @@ function estadoIgual() {
     if (migracoesLidasEm) { migracoesLidasEm = Date.now(); schedulePush(); }
   }
   if (!ligou()) return;
-  setSyncBadge('ok');
+  seloDaLeitura();
   schedulePush();
+}
+
+/* Lê o estado depois de uma ação que o servidor já confirmou e que o ecrã já
+   mostra (aposAcao): a leitura só traz o que a app não
+   podia saber (as quotas, os imóveis que se deixaram de ver). É inteira, sem
+   o selo do último estado: o que está na base já não é o que esse estado
+   trouxe. E uma leitura que já ia a caminho deixa de valer: respondia com o
+   estado de antes da ação e desfazia-a no ecrã até à leitura seguinte.
+   Recebe: nada.
+   Devolve: Promise que resolve quando a leitura acabar (nunca rejeita). */
+function lerDepoisDaAcao() {
+  mudancasDiretas++;
+  seloAplicado = ''; resumoAplicado = '';
+  // quem a chama não espera por ela: uma falha aqui ficava por apanhar
+  leituraDaAcao = Promise.resolve(pullNow(true)).catch(function () {});
+  return leituraDaAcao;
+}
+
+/* O que se faz depois de cada ação que o servidor confirmou e que não passa
+   pelo envio (os colaboradores, as contas ligadas, as quotas, o controlo de
+   um imóvel, sair dele): muda já a base e o estado em memória com o que a
+   resposta diz, grava, repinta, e só depois lê o estado, por trás
+   (lerDepoisDaAcao). Ler tudo demora segundos numa conta cheia, e o aviso
+   dizia «feito» com o ecrã ainda por mudar (KAN-574, KAN-576). Se essa
+   leitura falhar, o ecrã já está certo e o ciclo seguinte lê.
+   Recebe: mudar (opcional) — função que recebe o CW.state e o altera (e à
+   base, db); sem ela, só repinta e lê.
+   Devolve: Promise que resolve quando a leitura acabar (nunca rejeita). */
+function aposAcao(mudar) {
+  if (typeof mudar === 'function') mudar(CW.state);
+  save(); buildNav(); render();
+  return lerDepoisDaAcao();
+}
+
+/* Uma lista do estado em memória, sempre com forma: um estado de um servidor
+   de antes pode não trazer o campo.
+   Recebe: onde — o objeto que a tem (CW.state, ou uma parte dele); campo — o nome.
+   Devolve: a lista (a própria, para se mexer nela). */
+function listaDoEstado(onde, campo) {
+  if (!Array.isArray(onde[campo])) onde[campo] = [];
+  return onde[campo];
+}
+
+/* Os imóveis de que saí (ou que deixei de receber) saem já da base, com tudo
+   o que é deles: os contratos, os movimentos, os planeados, as visitas e as
+   fichas dos inquilinos presas a eles. As fichas têm de ir junto: uma presa
+   a um imóvel que já não está na base passava a ser minha e subia
+   (exportEntities). O retrato e as bases deles esquecem-se, para o envio
+   seguinte não tomar a falta por um apagar meu: os registos ficam com o dono.
+   Os imóveis saem também das casas recebidas de cada ligação e dos pedidos
+   de transferência que me chegaram. O CW.state.houses fica como está até à
+   leitura: é por ele que o pushNow sabe que a casa é de outra pessoa.
+   Recebe: ids — os ids dos imóveis (array).
+   Devolve: nada — mexe em db e em CW.state; quem chama repinta e lê (aposAcao). */
+function casasQueDeixei(ids) {
+  var sai = function (id) { return !!id && ids.indexOf(id) > -1; };
+  var fica = function (lista, casaDe) { return (lista || []).filter(function (x) { return !sai(casaDe(x)); }); };
+  var doImovel = function (x) { return x.propertyId; };
+  db.properties = fica(db.properties, function (p) { return p.id; });
+  db.contracts = fica(db.contracts, doImovel);
+  db.transactions = fica(db.transactions, doImovel);
+  db.visits = fica(db.visits, doImovel);
+  db.recurring = fica(db.recurring, function (r) { return r.tx && r.tx.propertyId; });
+  db.tenants = fica(db.tenants, casaDaFicha);
+  if (sai(dashProp)) dashProp = '';
+  if (sai(txProp)) txProp = '';
+  Object.keys(snap).forEach(function (k) { if (sai(parseKey(k).houseId)) delete snap[k]; });
+  [bases, basesPorEnviar].forEach(function (b) {
+    Object.keys(b).forEach(function (k) { if (sai(k) || sai(parseKey(k).houseId)) delete b[k]; });
+  });
+  saveSnap(); saveBases();
+  listaDoEstado(CW.state, 'connections').forEach(function (c) { c.peerShares = (c.peerShares || []).filter(function (h) { return !sai(h); }); });
+  var t = CW.state.transfers;
+  if (t && Array.isArray(t.incoming)) {
+    t.incoming = t.incoming.filter(function (l) { l.houses = (l.houses || []).filter(function (h) { return h && !sai(h.id); }); return l.houses.length > 0; });
+  }
+}
+
+/* Um imóvel em que se pôs já o que o servidor acabou de gravar nos campos que
+   só ele escreve (CAMPOS_DO_SERVIDOR: os de fora e o histórico das quotas): a
+   base deste aparelho fica com os mesmos, senão o envio seguinte mandava-os
+   como uma edição feita aqui.
+   Recebe: hid — o id do imóvel.
+   Devolve: nada — mexe em bases. */
+function camposDoServidorAqui(hid) {
+  var p = prop(hid), b = bases[chaveDaBase('h:' + hid)];
+  if (!p || !b) return;
+  var c = stripHouse(p);
+  CAMPOS_DO_SERVIDOR.forEach(function (k) { if (c[k] === undefined) delete b[k]; else b[k] = c[k]; });
 }
 
 // Lê o estado do servidor e adota-o. Com um modal aberto, ou alguém a
 // escrever num campo, não faz nada (para não pisar uma edição a meio), salvo
-// com force. Se nada mudou — um 304 ao selo, ou a mesma resposta que o
+// com force. Se uma ação mudou o servidor enquanto esta leitura ia a caminho
+// (lerDepoisDaAcao), o que ela traz é de antes: não se aplica, e quem
+// esperava por ela espera pela leitura da ação. Se nada mudou — um 304 ao selo, ou a mesma resposta que o
 // último estado aplicado —, não refaz a base nem repinta: conta como leitura.
 // Depois de uma falha a leitura é uma tentativa de ligar e o selo diz «A
 // ligar» enquanto ela dura (tentarLigar); falhas põem-no a 'off'.
@@ -2362,10 +2546,11 @@ function estadoIgual() {
 function pullNow(force) {
   if (!CW.user) return Promise.resolve();
   if (!force && (modalStack.length || aEscreverNumCampo())) return Promise.resolve();
-  var quem = CW.user.id;
+  var quem = CW.user.id, vez = mudancasDiretas;
   tentarLigar();
   return pedirEstado(true).then(function (x) {
     if (!CW.user || CW.user.id !== quem) return;   // a sessão mudou entretanto: o estado já não é de ninguém
+    if (vez !== mudancasDiretas) return leituraDaAcao;
     lastPull = Date.now();
     if (x.naoMudou || (x.resumo && x.resumo === resumoAplicado)) return estadoIgual();
     applyState(x.estado, x.selo, x.resumo);

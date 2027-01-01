@@ -117,7 +117,7 @@ function pesSeloCC(p,kind){
   if(!p||!p.ccValid)return '';
   if(kind==='tenant'&&!(db.contracts||[]).some(c=>ctVivo(c)&&(c.tenantIds||[]).indexOf(p.id)>-1))return '';
   const d=pzDias(p.ccValid);if(!(d<=PZ_ANTECEDENCIA.cc))return '';
-  return `<span class="badge ${pzSelo({urg:pzUrg(d)})}">${d<0?'CC caducou a ':'CC caduca a '}${esc(pesDataCurta(p.ccValid))}</span>`;
+  return `<span class="badge ${pzSelo({urg:pzUrg(d)})}">${d<0?'Cartão de Cidadão caducou a ':'Cartão de Cidadão caduca a '}${esc(pesDataCurta(p.ccValid))}</span>`;
 }
 /* A renda que cabe a um proprietário: a dos contratos em vigor dos imóveis
    que são meus, na quota dele. Só nos meus: o servidor apaga as quotas de uma
@@ -212,7 +212,7 @@ function pesNaoRetemBotao(p){
    Devolve: nada — grava e repinta (a ficha aberta repinta-se sozinha). */
 function pesNaoRetem(id){
   const p=(db.tenants||[]).find(x=>x.id===id);if(!p)return;
-  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   p.retemVisto=true;save();render();
   comDesfazer('Fica registado que este inquilino não retém.',()=>{const x=(db.tenants||[]).find(y=>y.id===id);if(x)x.retemVisto=false});
 }
@@ -234,8 +234,9 @@ function pesNumeroEstrangeiro(nif,pais){
    Devolve: o HTML da linha. */
 function pesLinhaContrato(c,modo){
   const ver=servicoLigado('contracts')&&pode(c.propertyId,'contract.view');
-  const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(ctNuncaEmVigor(c)?['inativo',c.start?'de '+dPT(c.start)+(c.end?' a '+dPT(c.end):''):''].filter(Boolean).join(' · '):c.end?'terminou a '+dPT(c.end):''):
-    [c.start?'desde '+dPT(c.start):'',c.end?'até '+dPT(c.end):''].filter(Boolean).join(' · ');
+  const fim=irsCessacao(c).data||c.end,marcado=ctFimMarcado(c);
+  const datas=modo==='futuro'?(c.start?'a partir de '+dPT(c.start):''):modo==='findo'?(ctNuncaEmVigor(c)?['inativo',c.start?'de '+dPT(c.start)+(c.end?' a '+dPT(c.end):''):''].filter(Boolean).join(' · '):fim?'terminou a '+dPT(fim):''):
+    [c.start?'desde '+dPT(c.start):'',marcado?'termina a '+dPT(marcado):c.end?'até '+dPT(c.end):''].filter(Boolean).join(' · ');
   const r=modo==='ativo'?pesRenda(c):null;
   /* as rendas por receber, cada uma com o seu valor — o resto de uma paga só
      em parte diz «em dívida» (planeados.js:ctRendasEmDivida, KAN-129-4) */
@@ -357,7 +358,7 @@ function pesFichaDono(p){
    Devolve: nada — abre o seletor; o pesJuntarDocs trata do que vier. */
 function pesEscolherDocs(id){
   const p=(db.tenants||[]).find(x=>x.id===id);if(!p)return;
-  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const velho=document.getElementById('pesDocsIn');if(velho)velho.remove();
   const inp=document.createElement('input');
   inp.type='file';inp.multiple=true;inp.id='pesDocsIn';inp.className='u-d-none';
@@ -373,7 +374,7 @@ function pesEscolherDocs(id){
 function pesJuntarDocs(id,input){
   takeFiles(input).then(ms=>{
     const p=(db.tenants||[]).find(x=>x.id===id);if(!p||!ms.length)return;
-    const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return toast(recusa);
+    const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
     p.files=(p.files||[]).concat(ms);save();render();
     toast(ms.length===1?'Documento adicionado.':ms.length+' documentos adicionados.');
   });
@@ -387,7 +388,7 @@ function pesJuntarDocs(id,input){
    perfil, o «Editar» vai ao editProfile da nuvem, que é quem sabe guardar.
    O contrato abre-se no corpo (a ação rápida «Ver contrato» e as linhas de
    «Mora em»); o ⋯ fica com o que destrói: «Apagar» numa ficha minha, e
-   «Remover ligação» na de outro proprietário ligado a mim
+   «Remover das contas ligadas» na de outro proprietário ligado a mim
    (removerLigacaoDaFicha). O ⋯ e o rodapé voltam a ler-se a cada repinte
    (componentes.js:refrescarFichas): removida a ligação, saem com ela. A
    ficha de um proprietário leva o id dele (dono), para a nuvem a fechar
@@ -421,7 +422,7 @@ function personView(kind,id){
   Object.defineProperty(o,'editar',{enumerable:true,get:()=>ok?{rotulo:'Editar',act:act}:casasPartilhadasDaFicha(kind,atual()||p)});
   abrirFicha(o);
 }
-/* O «Remover ligação» do ⋯ da ficha de outro proprietário com conta, ao lado
+/* O «Remover das contas ligadas» do ⋯ da ficha de outro proprietário com conta, ao lado
    do X: só quando a partilha com ele é por uma ligação ativa (comoPartilhoCom
    traz o id dela); só por grupo, ou no meu perfil, não há. Chama o CW.delConn
    da nuvem, que pergunta antes, com as casas que vão junto.
@@ -431,7 +432,7 @@ function removerLigacaoDaFicha(kind,p){
   if(kind!=='owner'||!p||!p._userId||p.id===meuId())return null;
   const c=comoPartilhoCom(p.id);
   if(!c||!c.ligacao||!(window.CW&&typeof CW.delConn==='function'))return null;
-  return {label:'Remover ligação',icon:'trash',danger:true,toca:'camada',risco:'destroi',act:`CW.delConn('${jsq(c.ligacao)}')`};
+  return {label:'Remover das contas ligadas',icon:'trash',danger:true,toca:'camada',risco:'destroi',act:`CW.delConn('${jsq(c.ligacao)}')`};
 }
 /* O botão do rodapé da ficha de outro proprietário com conta, no lugar do
    «Editar» que ele não tem (o perfil é dele): «Editar casas partilhadas»,
@@ -462,7 +463,7 @@ function casasPartilhadasDaFicha(kind,p){
 function personModal(kind,id,after,houseId){
   if(kind==='tenant'&&!id&&!houseId&&souSoColaborador()){
     const cs=casasComo('tenant.add');
-    if(!cs.length)return toast(fraseSemPerm('tenant.add'));
+    if(!cs.length)return avisoComAjuda(fraseSemPerm('tenant.add'),'sem-permissao');
     if(cs.length>1)return pickModal('Inquilino de que imóvel?',cs.map(p=>({v:p.id,label:p.name||p.address||'imóvel',sub:p._sharedFrom?'de '+p._sharedFrom:''})),
       o=>{closeModal();personModal(kind,null,after,o.v)});
     houseId=cs[0].id;
@@ -485,7 +486,7 @@ function personModal(kind,id,after,houseId){
   onSave=()=>{
     collectPerson();
     if(!perForm.name.trim())return falhaCampo('pe_name','Escreve o nome.');
-    if(perKind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(orig||perForm),'tenant.add',orig);if(recusa)return toast(recusa)}
+    if(perKind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(orig||perForm),'tenant.add',orig);if(recusa)return avisoComAjuda(recusa,'sem-permissao')}
     const list=perKind==='owner'?db.owners:db.tenants;
     const i=list.findIndex(x=>x.id===perForm.id);
     /* o inquilino passou a reter (N081): depois de gravar, propõe levar a
@@ -505,15 +506,20 @@ function personModal(kind,id,after,houseId){
 // HTML do formulário da ficha, montado a partir de perForm. Proprietários
 // não têm a secção de documentos nem as notas, nem a retenção na fonte. O país
 // só aparece quando conta (pessoas.js:pessoaPedePais), e a retenção do
-// inquilino é uma pergunta de três respostas (pessoas.js:pessoaRetemHtml).
+// inquilino é uma pergunta de três respostas (pessoas.js:pessoaRetemHtml). No
+// meu perfil o NIF está à vista, com a razão, e não dentro da «Identificação»
+// (KAN-386: o passo do perfil mandava preenchê-lo e não se via onde).
 // Devolve: string com o HTML do formulário da ficha.
 function personBody(){
-  const t=perForm;
+  const t=perForm,meu=perKind==='owner'&&!!(typeof window!=='undefined'&&window.CW&&CW.user&&CW.user.id===t.id);
+  const nif=`<label>NIF<input id="pe_nif" value="${esc(t.nif)}" ${meu?'placeholder="Ex: 123456789"':'placeholder="Opcional"'} inputmode="numeric" data-input="pessoaNifEscrito()" autocomplete="off"></label>
+    <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif,t.pais)?'':' hidden'}>${esc(pessoaNifHint(t.nif,t.pais))}</div>`;
   return `<div class="form">
     <label>Nome completo <span class="req">*</span><input id="pe_name" value="${esc(t.name)}" placeholder="Ex: Ana Rodrigues" autocomplete="off"></label>
     <div class="row">
       <label>Telemóvel<input id="pe_phone" value="${esc(t.phone)}" placeholder="Opcional" autocomplete="off"></label>
       <label>Email<input id="pe_mail" value="${esc(t.email)}" placeholder="Opcional" autocomplete="off"></label></div>
+    ${meu?nif+'<div class="hint u-mt-n4px">Entra nos contratos e no IRS. Se não o tens à mão, preenche-o depois.</div>':''}
     ${fold('ident','Identificação',`
     <div class="row">
       <label>Género${sel('pe_gender',t.gender,GENDER.map(g=>({v:g[0],label:g[1]})),'','rascunho')}</label>
@@ -523,18 +529,17 @@ function personBody(){
       <label>Data de nascimento<input id="pe_birth" type="date" value="${esc(t.birth||'')}"></label></div>
     <div class="row">
       <label>N.º do Cartão de Cidadão (opcional)<input id="pe_cc" value="${esc(t.cc)}" placeholder="Ex: 12345678 9 ZX4" autocomplete="off"></label>
-      <label>Validade do CC<input id="pe_ccv" type="date" value="${esc(t.ccValid||'')}"></label></div>
-    <label>NIF<input id="pe_nif" value="${esc(t.nif)}" placeholder="Opcional" inputmode="numeric" data-input="pessoaNifEscrito()" autocomplete="off"></label>
-    <div class="hint u-mt-n4px" id="pe_nifHint"${pessoaNifHint(t.nif,t.pais)?'':' hidden'}>${esc(pessoaNifHint(t.nif,t.pais))}</div>
+      <label>Validade do Cartão de Cidadão<input id="pe_ccv" type="date" value="${esc(t.ccValid||'')}"></label></div>
+    ${meu?'':nif}
     <div id="pe_paisL"${pessoaPedePais(t.nif,t.pais)?'':' hidden'}>
       <label>País (opcional)<input id="pe_pais" value="${esc(t.pais)}" placeholder="Ex: Espanha" data-input="pessoaNifEscrito()" autocomplete="off"></label>
       <div class="hint u-mt-8px">Sem NIF português, o Anexo F identifica a pessoa pelo país.</div></div>
     ${perKind==='tenant'?pessoaRetemHtml(t):''}
     <label>Morada fiscal (opcional)<textarea id="pe_addr" class="u-minh-66px" placeholder="Ex: Rua das Flores 12, 1200-195 Lisboa">${esc(t.taxAddress)}</textarea></label>
     <div class="hint">A morada com rua, número, código postal e localidade. Estes dados identificam as partes no contrato em PDF; o NIF e o país entram no resumo do Anexo F.</div>`,
-      {icon:'contract',summary:[t.nif?'NIF '+fmtNIF(t.nif):'',t.cc?'CC':''].filter(Boolean).join(' · ')||'para o contrato'})}
+      {icon:'contract',summary:[t.nif&&!meu?'NIF '+fmtNIF(t.nif):'',t.cc?'Cartão de Cidadão':''].filter(Boolean).join(' · ')||'para o contrato'})}
     ${perKind==='owner'?'':fold('docs','Documentos',
-      fileBlock('',t.files||[],'pe_filein','personAddFiles','delPersonFile',{hint:'Cartão de cidadão, contrato de trabalho, comprovativo de morada, recibos de vencimento.'}),
+      fileBlock('',t.files||[],'pe_filein','personAddFiles','delPersonFile',{hint:'Cartão de Cidadão, contrato de trabalho, comprovativo de morada, recibos de vencimento.'}),
       {icon:'clip',open:!!(t.files||[]).length,summary:(t.files||[]).length?t.files.length+' doc.':''})
       +`<label>Notas (opcional)<textarea id="pe_notes" placeholder="Ex: Fiador: João Rodrigues, 913 456 789">${esc(t.notes)}</textarea></label>
     <div class="hint u-mt-n4px">O fiador, as referências, outras observações.</div>`}</div>`;
@@ -613,7 +618,7 @@ function pessoaRetemHtml(t){
     <div id="pe_retemBox"${ve?'':' hidden'}><span class="flabel" id="pe_retemRot">Retém IRS na fonte?</span><input type="hidden" id="pe_retemR" value="${esc(v)}">
       <div class="chips-fila pes-retem" role="radiogroup" aria-labelledby="pe_retemRot">${PES_RETEM.map(([k,r])=>{const on=v===k;
         return `<button type="button" role="radio" aria-checked="${on}" class="chip${on?' on':''}" data-v="${k}" data-toca="rascunho" data-click="pessoaRetem('${k}')">${ic('check',14)}<span>${r}</span></button>`}).join('')}</div>
-      <div class="hint u-mt-8px">Retém quem tem, ou devia ter, contabilidade organizada: uma empresa, e às vezes um empresário em nome individual. O que retém regista-se em cada renda; aqui fica só se retém. Com «Não retém», a Declaração deixa de o perguntar.</div></div>`;
+      <div class="hint u-mt-8px">Retém quem tem, ou devia ter, contabilidade organizada: uma empresa, e às vezes um empresário em nome individual. O que retém regista-se em cada renda; aqui fica só se retém. Com «Não retém», a página do IRS deixa de o perguntar.</div></div>`;
 }
 /* Toque na ligação «Este inquilino retém IRS?» (ou um NIF de pessoa coletiva
    acabado de escrever): mostra a pergunta e esconde a ligação, e lembra-o
@@ -681,13 +686,13 @@ function delPerson(kind,id){
   const list=kind==='owner'?db.owners:db.tenants;
   const p=list.find(x=>x.id===id),word=kind==='owner'?'proprietário':'inquilino';
   if(!p)return;
-  if(kind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p,true);if(recusa)return toast(recusa)}
+  if(kind==='tenant'){const recusa=motivoRecusa(casaDoInquilino(p),'tenant.add',p,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao')}
   /* a contagem só fala do que a conta vê: com os Imóveis ou os Contratos
      desligados, o id sai deles na mesma, mas a pergunta não os nomeia */
   const used=kind==='owner'?(servicoLigado('properties')?propsOf(id).length:0):(servicoLigado('contracts')?contractsOfTenant(id).length:0);
   const sai=!used?'':' Sai de '+used+' '+(kind==='owner'?(used===1?'imóvel, que se mantém.':'imóveis, que se mantêm.'):(used===1?'contrato, que se mantém.':'contratos, que se mantêm.'));
   const aviso=kind==='tenant'&&used?ctAvisoDeApagarInquilino(id):'';
-  confirmModal('Apagar '+word,`Apagar “${esc(p.name)}”?${sai}${aviso?' '+aviso:''}`,()=>{
+  confirmModal('Apagar '+word,`Apagar «${esc(p.name)}»?${sai}${aviso?' '+aviso:''}`,()=>{
     (p.files||[]).forEach(f=>idbDel(f.id).catch(()=>{}));
     if(kind==='owner'){db.owners=db.owners.filter(x=>x.id!==id);db.properties.forEach(x=>{x.ownerIds=(x.ownerIds||[]).filter(o=>o!==id)});if(ownerFilter===id)ownerFilter=''}
     else{db.tenants=db.tenants.filter(x=>x.id!==id);db.contracts.forEach(c=>{c.tenantIds=(c.tenantIds||[]).filter(t=>t!==id)})}

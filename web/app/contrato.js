@@ -79,11 +79,13 @@ function ctKvHtml(rot,html){
   return v?`<div class="ct-kv"><span>${esc(rot)}</span><b>${v}</b></div>`:'';
 }
 /* O que falta (ou passou) até uma data, por extenso: «faltam 134 dias», «falta
-   1 dia», «acaba hoje»; com o verbo «começa», para um contrato por começar.
-   Recebe: d — os dias até à data (pzDias); verbo (opcional) — 'começa' muda as frases.
+   1 dia», «acaba hoje»; com o verbo «começa», para um contrato por começar, ou
+   «termina», para um com o fim marcado: «termina daqui a 59 dias».
+   Recebe: d — os dias até à data (pzDias); verbo (opcional) — 'começa' ou
+   'termina' muda as frases.
    Devolve: o texto. */
 function ctFaltaTexto(d,verbo){
-  if(verbo==='começa')return d<=0?'começa hoje':d===1?'começa amanhã':'começa daqui a '+d+' dias';
+  if(verbo)return verbo+(d<=0?' hoje':d===1?' amanhã':' daqui a '+d+' dias');
   return d<=0?'acaba hoje':d===1?'falta 1 dia':'faltam '+d+' dias';
 }
 /* O topo da ficha: o selo do estado, o imóvel com a parte arrendada e o
@@ -91,7 +93,8 @@ function ctFaltaTexto(d,verbo){
    decorrido (a largura vem do data-largura, estilos-calculados.js; nada em
    linha para a CSP). Sem as duas datas não há barra, e diz-se o que há. O
    prazo que custa um ano de contrato se passar diz-se aqui quando o cartão
-   dele não está (silenciado, ou a nuvem ainda sem estado).
+   dele não está (silenciado, ou a nuvem ainda sem estado). Com o fim marcado
+   (registos.js:ctFimMarcado), o dia em que termina, e nada sobre a renovação.
    Cada coisa diz-se uma vez, como a prancheta: com a barra, o selo diz só
    «Em vigor» e os dias que faltam ficam por cima da barra (a tabela da lista
    continua a juntá-los ao selo, que lá é o único sítio); o início de um
@@ -101,8 +104,8 @@ function ctFaltaTexto(d,verbo){
    Recebe: c — o contrato; p — o imóvel (pode faltar); pzs — os prazos do contrato que avisam.
    Devolve: o HTML do topo. */
 function ctTopoDaFicha(c,p,pzs){
-  const e=ctEstadoVisivel(c),comBarra=!!(c.start&&c.end&&c.end>=c.start);
-  const st=e==='ativo'&&comBarra?{txt:'Em vigor',cor:'in'}:ctSeloDoEstado(c);
+  const e=ctEstadoVisivel(c),comBarra=!!(c.start&&c.end&&c.end>=c.start),marcado=ctFimMarcado(c);
+  const st=e==='ativo'&&(comBarra||marcado)?{txt:'Em vigor',cor:'in'}:ctSeloDoEstado(c);
   /* só quando o imóvel existe mesmo: sem ele o ctLabel escreve «?», e um
      ponto de interrogação numa ficha é pior do que a linha não estar lá */
   const onde=p?esc(p.name)+(c.roomId?' · '+esc(roomName(p,c.roomId)||'Quarto'):(p.rentalMode==='quartos'?' · Imóvel inteiro':'')):'';
@@ -111,7 +114,7 @@ function ctTopoDaFicha(c,p,pzs){
     const tot=Math.max(1,pzDias(c.end,c.start)),feito=Math.min(tot,Math.max(0,pzDias(today(),c.start)));
     /* um inativo nunca esteve em vigor: a barra fica vazia (ctNuncaEmVigor) */
     const pct=e==='terminado'?100:e==='futuro'||e==='inativo'?0:Math.round(feito/tot*100);
-    const meio=e==='futuro'?ctFaltaTexto(pzDias(c.start),'começa'):e==='terminado'?'terminou':e==='inativo'?'inativo':ctFaltaTexto(pzDias(c.end));
+    const meio=e==='futuro'?ctFaltaTexto(pzDias(c.start),'começa'):e==='terminado'?'terminou':e==='inativo'?'inativo':marcado?ctFaltaTexto(pzDias(marcado),'termina'):ctFaltaTexto(pzDias(c.end));
     periodo=`<div class="ct-periodo"><span>${dPT(c.start)}</span><span class="small">${meio}</span><span>${dPT(c.end)}</span></div>
       <div class="ct-barra" role="progressbar" aria-label="Prazo do contrato" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-valuetext="${pct}% do prazo já passou"><span class="ct-barra-feita" data-largura="${pct}"></span></div>`;
   }else periodo=`<p class="small ct-periodo-so">${c.start?(e==='futuro'?'Começa a ':e==='inativo'?'De ':'Desde ')+dPT(c.start):'Sem data de início'}${c.end?' · até '+dPT(c.end):' · sem data de fim'}</p>`;
@@ -122,15 +125,17 @@ function ctTopoDaFicha(c,p,pzs){
      (prazos.js:pzFraseCincoAnos), nem num contrato que não se renova sozinho
      (prazos.js:pzRenovaSe, prazos.js:pzFraseNaoRenova): a frase diz porquê,
      se o fim dos prazos ainda não o diz */
-  const op=fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`
+  const op=marcado?'':fora?`<p class="small ct-op">${esc(PZ_LEI_DO_PAIS)}</p>`
     :isActive(c)&&c.end&&!o&&dias>=0&&dias<=PZ_ANTECEDENCIA.oposicao&&!pzs.some(x=>x.tipo==='fim')?`<p class="small ct-op">${esc(pzFraseNaoRenova(c,false))}</p>`
     :isActive(c)&&c.end&&o&&o.semOposicaoAte&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='fim')?`<p class="small ct-op">${esc(pzFraseCincoAnos(c,o))}</p>`
     :isActive(c)&&c.end&&o&&!o.semOposicaoAte&&dias>=0&&dias<=o.dias+30&&!pzs.some(x=>x.tipo==='oposicao')
     ?`<p class="small ct-op">Para o contrato não renovar a ${dPT(c.end)}, o aviso ao inquilino tem de chegar até <b>${dPT(o.alvo)}</b> (${esc(ctOposicaoDias(o))}).${o.efeitos?' É a primeira renovação: a oposição só produz efeitos a '+dPT(o.efeitos)+'.':''}</p>`:'';
   /* o termo fica na barra; o dia em que acabou mesmo (o «Terminar contrato»)
-     diz-se por baixo */
-  const ces=c.active===false?irsCessacao(c).data:'',termo=irsFimEfetivo(c);
-  const cessou=ces?`<p class="small">Acabou a ${dPT(ces)}${termo&&ces<termo?', antes do termo':''}.</p>`:'';
+     diz-se por baixo, e o que está marcado também, quando o cartão do prazo
+     não o diz já (ctPrazoDaFicha) */
+  const ces=irsCessacao(c).data,termo=irsFimEfetivo(c);
+  const cessou=ces?`<p class="small">Acabou a ${dPT(ces)}${termo&&ces<termo?', antes do termo':''}.</p>`
+    :marcado&&!pzs.some(x=>x.tipo==='fim')?`<p class="small">Termina a ${dPT(marcado)}${termo&&marcado<termo?', antes do termo':''}. Até lá continua em vigor.</p>`:'';
   return `<div class="ct-topo">
     <div class="ct-topo-selos"><span class="badge${st.cor?' '+st.cor:''}">${esc(st.txt)}</span></div>
     ${onde?`<p class="ct-onde">${onde}</p>`:''}
@@ -164,10 +169,10 @@ function ctTituloDoPrazo(x){
     case 'oposicao':return 'Oposição à renovação até '+d;
     case 'fim':return (x.dias<0?'O prazo acabou a ':'O contrato termina a ')+d;
     case 'aumento':return 'Aviso do aumento até '+d;
-    case 'modelo2':return 'Comunicar o contrato à AT até '+d;
-    case 'cessacao':return 'Comunicar a cessação à AT até '+d;
-    case 'fev15':return (x.evento==='cessacao'?'Comunicar a cessação à AT até ':x.evento==='renovacao'?'Comunicar a renovação à AT até ':'Comunicar a duração à AT até ')+d;
-    case 'rsaa':return 'Enviar o contrato ao IHRU até '+d;
+    case 'modelo2':return 'Comunicar o contrato às Finanças até '+d;
+    case 'cessacao':return 'Comunicar a cessação às Finanças até '+d;
+    case 'fev15':return (x.evento==='cessacao'?'Comunicar a cessação às Finanças até ':x.evento==='renovacao'?'Comunicar a renovação às Finanças até ':'Comunicar a duração às Finanças até ')+d;
+    case 'rsaa':return 'Enviar o contrato ao Instituto da Habitação e da Reabilitação Urbana (IHRU) até '+d;
     case 'recibos':return 'Emitir o recibo da renda recebida a '+d.slice(0,5);
     case 'elementos':return 'Registar o contrato no Portal das Finanças';
   }
@@ -176,7 +181,8 @@ function ctTituloDoPrazo(x){
 /* O cartão de um prazo na ficha (a prancheta: «Oposição à renovação até…»):
    o título com a data, o selo do que falta na cor do contrato visual
    (prazos.js:pzSelo), a frase do porquê e do como (a do sino) e as ações — na
-   oposição e no fim, Renovar e Terminar para quem pode; num recibo, abrir o
+   oposição e no fim, Renovar e Terminar para quem pode (com o fim marcado,
+   mudar o dia ou desistir: ctTerminarOuReativar); num recibo, abrir o
    movimento; o «feito» do próprio prazo quando o tem (a ação de prazos.js —
    «Marcar como comunicada», «Marcar como enviado» —, a mesma do cartão dos
    prazos, prazos.js:prazosCard, e só quando a função existe) —, e o ✕ que
@@ -186,7 +192,9 @@ function ctTituloDoPrazo(x){
    Devolve: o HTML do cartão. */
 function ctPrazoDaFicha(c,x){
   const ok=podeEditar(c.propertyId,'contract.add',c),cor=pzSelo(x),id=jsq(c.id),acoes=[];
-  if((x.tipo==='oposicao'||x.tipo==='fim')&&ok&&c.end&&c.active!==false)
+  if(x.tipo==='fim'&&ok&&ctFimMarcado(c))
+    ctTerminarOuReativar(c).forEach(i=>acoes.push(`<button type="button" class="btn sm" data-toca="${i.toca}" data-click="${i.act}">${esc(i.curto||i.label)}</button>`));
+  else if((x.tipo==='oposicao'||x.tipo==='fim')&&ok&&c.end&&!ctAcabou(c))
     acoes.push(`<button type="button" class="btn sm" data-toca="camada" data-click="ctRenovar('${id}')">Renovar</button>`,
       `<button type="button" class="btn sm" data-toca="camada" data-click="endContract('${id}')">Terminar</button>`);
   /* o «feito» do prazo: o prazos.js só o dá a quem pode alterar o contrato
@@ -236,7 +244,7 @@ function ctValoresDaFicha(c){
       <div><span class="small">Líquida</span><b class="disp">—</b><span class="small">escreve a taxa no contrato</span></div></div>`
     :c.rent>0?`<div class="ct-tres">
       <div><span class="small">Renda</span><b class="disp">${euro2(c.rent)}</b></div>
-      <div><span class="small">Imposto</span><b class="disp">${dec(taxRateOf(c))}%</b><span class="small">${escrita?'escrita no contrato':esc(irsTaxaPorque(c))+' · estim.'}</span></div>
+      <div><span class="small">Imposto</span><b class="disp">${dec(taxRateOf(c))}%</b><span class="small">${escrita?'escrita no contrato':esc(irsTaxaPorque(c))+' · estimativa'}</span></div>
       <div><span class="small">Líquida</span><b class="disp">${euro2(liq)}</b><span class="small">${euro(liq*12)}/ano</span></div></div>`
     :`<p class="hint ct-sem-renda">Este contrato ainda não tem renda.</p>`;
   /* as rendas por receber, cada uma com o seu valor, e o resto de uma paga só
@@ -248,7 +256,7 @@ function ctValoresDaFicha(c){
     isActive(c)&&rec&&rec.next&&pode(pid,'rec.view')?ctRendaPlaneada(rec):'',
     dividas.length>1||dividas.some(x=>x.divida)?ctKvHtml('Rendas por receber',ctDividasHtml(dividas)):'',
     rendas.length?ctKv('Rendas registadas',rendas.length+(ultima?' · última a '+dPT(ultima):'')):'',
-    c.increase!=null&&c.increase!==''?ctKv('Aumento anual',dec(c.increase)+'%'+(c.start?' · próximo a '+dPT(pzProximoAumento(c)):'')):'',
+    c.increase!=null&&c.increase!==''?ctKv('Aumento anual',dec(c.increase)+'%'+(c.start&&!(ctFimMarcado(c)&&pzProximoAumento(c)>ctFimMarcado(c))?' · próximo a '+dPT(pzProximoAumento(c)):'')):'',
     ctKv('Encargos do inquilino',ctEncargosNomes(c))].join('');
   /* registar a renda é dos Movimentos: com o serviço desligado nesta conta o
      atalho não aparece */
@@ -301,7 +309,7 @@ function ctVerMovimentos(id){
   pickModal('Movimentos do contrato',movs.map(t=>({v:t.id,label:(t.label||'Movimento')+' · '+euro2(t.amount),sub:dPT(t.date),icon:'swap'})),
     o=>{closeModal();chamarServico('transactions','txView',o.v)});
 }
-/* O cartão «Perante a AT»: o estado num selo (declarado a verde, por indicar
+/* O cartão «Finanças»: o estado num selo (declarado a verde, por indicar
    a cobalto, não declarado a cinzento — uma escolha do senhorio, sem cor de
    aviso), e o que se sabe do declarado — o número que a AT deu, a finalidade,
    a celebração, as renovações, a cessação (o dia e o motivo do quadro 10) e
@@ -339,6 +347,10 @@ function ctAtDaFicha(c){
      isenção, nem rendas moderadas, nem comunicação de fevereiro */
   const taxaReduzida=!semEst&&fisc.estado==='declarado'&&!!irsDoAno.reducao&&Number(irsDoAno.reducao.taxa)<Number(irsAno(YEAR).taxas.habitacional);
   const isento=!semEst&&irsDoAno.motivo==='isento'?irsDoAno.isencao:null,bonusRM=irsAno(YEAR).taxas.bonusRendaMenor;
+  /* a taxa das rendas moderadas diz-se só num ano com regras próprias: um ano
+     com as de outro (irs.js:irsAno, exato a false) lia «Em 2027 … paga 10%», e
+     o Orçamento desse ano acaba com ela (KAN-409) */
+  const regras=irsAno(YEAR),moderada=!semEst&&c.rent>0&&!escrita&&irsDoAno.motivo==='moderada';
   /* a comunicação da duração de cada período em causa, com o botão de a
      marcar, à cabeça do cartão (KAN-127-18: no meio das notas não se via) */
   const comunicacao=fisc.estado==='declarado'&&!semEst?ctComunicacaoBloco(c):'';
@@ -351,7 +363,7 @@ function ctAtDaFicha(c){
      (prazos.js:pzCessacaoRecente): a ficha diz, sem alarme, que se comunica */
   const diaCes=fisc.estado==='declarado'&&!fora?pzDiaDaCessacao(c,today()):'';
   const cesAntiga=diaCes&&!pzCessacaoRecente(diaCes,today())
-    ?'O contrato acabou a '+dPT(diaCes)+': a cessação comunica-se à AT até ao fim do mês seguinte (o Modelo 2 também serve). Se nunca a comunicaste, ainda o deves fazer.':'';
+    ?'O contrato acabou a '+dPT(diaCes)+': a cessação comunica-se às Finanças até ao fim do mês seguinte (o Modelo 2 também serve). Se nunca a comunicaste, ainda o deves fazer.':'';
   /* o inquilino empresa num contrato de habitação (D16): a resposta numa
      linha, e por responder a frase do aviso da Declaração com «Responder» */
   const empresa=fisc.estado==='declarado'&&!fora?ctEmpresaDaFicha(c):null;
@@ -379,27 +391,28 @@ function ctAtDaFicha(c){
     const rendasAno=pedeRecibo&&servicoLigado('transactions')&&pode(c.propertyId,'tx.view')
       ?(db.transactions||[]).filter(t=>t.contractId===c.id&&ehRenda(t)&&String(t.date||'').slice(0,4)===String(YEAR)):[];
     const porEmitir=rendasAno.filter(t=>!t.recibo).length;
-    const recibos=!pedeRecibo?'':dispensa?'dispensado · Modelo 44':rendasAno.length?(porEmitir?porEmitir+' de '+rendasAno.length+' por emitir em '+YEAR:'todos emitidos em '+YEAR):'';
+    const recibos=!pedeRecibo?'':dispensa?'com dispensa · Modelo 44':rendasAno.length?(porEmitir?porEmitir+' de '+rendasAno.length+' por emitir em '+YEAR:'todos emitidos em '+YEAR):'';
     corpo=ctKvHtml('N.º do contrato',String(fisc.numero||'').trim()?esc(fisc.numero):'<span class="badge red">Falta o n.º</span>')
       +ctKv('Finalidade',fin)
+      +ctKv('Atividade',fisc.finalidade==='nh'?fisc.atividade:'')
       +ctKv('Celebrado a',fisc.celebracao?dPT(fisc.celebracao):'')
       +ctKv('Renovações',renovs.length?renovs.length+' · a última até '+dPT(renovs[renovs.length-1].fim):'')
       +ctKv('Cessação',cessacao)
       +ctKv('Nota da cessação',notaAntiga)
       +ctKvHtml('Inquilino empresa',empresa?empresa.kv:'')
-      +ctKv('Envio ao IHRU',ctIsencaoPede(c,'ihru')&&fisc.ihru?dPT(fisc.ihru):'')
+      +ctKv('Contrato enviado',ctIsencaoPede(c,'ihru')&&fisc.ihru?'ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a '+dPT(fisc.ihru):'')
       +ctKv('Consumos',fisc.consumosIncluidos===true?'incluídos na renda':'')
       +ctKv('Pago à parte',fisc.extrasMensais>0?euro2(fisc.extrasMensais)+' por mês · conta no limite das rendas moderadas':'')
       +ctKv('Obras antes do início',fisc.obrasSemOutroUso===true?'o imóvel esteve só à espera de inquilino':fisc.obrasSemOutroUso===false&&ctObrasAntes(c)?'o imóvel teve outro uso: não se deduzem':'')
-      +ctKv('Renda de 2023',ctAtualizacao2023Visivel(c)&&fisc.atualizacao2023?(fisc.atualizacao2023==='sim'?'subiu mais de 2 %':'não subiu mais de 2 %'):'')
+      +ctKv('Renda de 2023',ctAtualizacao2023Visivel(c)&&fisc.atualizacao2023?(fisc.atualizacao2023==='sim'?'subiu mais de 2%':'não subiu mais de 2%'):'')
       +ctKv('Recibos eletrónicos',recibos)
       +ctKv('Arrendamento rural',rural?'sem recibo de renda eletrónico':'')
-      +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma EGF ou UGF':'')
+      +ctKv('Gestão florestal',fisc.egf===true?'arrendado a uma entidade ou unidade de gestão florestal':'')
       +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):ctKv('Anexo F',ctQuadroDaFicha(c,isento,taxaReduzida)));
-  }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da Declaração.':'Fica fora do resumo do Anexo F e dos prazos da AT.')
-    :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a Declaração depende disso.'
-    :ctAntesDoModelo2(c)?'Começou antes de abril de 2015: não tem Modelo 2. Registaste-o no Portal das Finanças (os elementos mínimos do contrato)? Indica-o ao editar: o resumo do Anexo F e os prazos da AT dependem disso.'
-    :'Comunicaste este contrato às Finanças (Modelo 2)? Indica-o ao editar: o resumo do Anexo F e os prazos da AT dependem disso.'}</p>`
+  }else corpo=`<p class="hint">${fisc.estado==='naoDeclarado'?(fora?'Fica fora da página do IRS.':'Fica fora do resumo do Anexo F e dos prazos das Finanças.')
+    :fora?'Vais declarar as rendas deste imóvel no IRS? Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Indica-o ao editar: a página do IRS depende disso.'
+    :ctAntesDoModelo2(c)?'Começou antes de abril de 2015: não tem Modelo 2. Registaste-o no Portal das Finanças (os elementos mínimos do contrato)? Indica-o ao editar: o resumo do Anexo F e os prazos dependem disso.'
+    :'Comunicaste este contrato às Finanças (Modelo 2)? Indica-o ao editar: o resumo do Anexo F e os prazos dependem disso.'}</p>`
     +(catB?ctKv('Categoria B','fora do Anexo F · Anexo B ou C'):'');
   /* a isenção escolhida que não conta no ano: porquê, e o caminho para a
      pergunta que a confirma, a quem pode alterar o contrato */
@@ -409,7 +422,7 @@ function ctAtDaFicha(c){
      rústico, onde o formulário continua a mostrar a marca para a desligar */
   const egfAv=fisc.estado==='declarado'&&fisc.egf===true&&!semEst
     ?irsBeneficiosAvaliados(c,YEAR).find(x=>x.beneficio&&x.beneficio.marca==='contrato.egf'):null;
-  const egfNota=egfAv?(egfAv.aplica?'Arrendado a uma entidade de gestão florestal: as rendas contam '+dec((Number(egfAv.beneficio.fator)||0)*100)+' %, e o quadro '+esc(egfAv.beneficio.quadro)+' do Anexo F aponta para a linha do contrato.'
+  const egfNota=egfAv?(egfAv.aplica?'Arrendado a uma entidade de gestão florestal: as rendas contam '+dec((Number(egfAv.beneficio.fator)||0)*100)+'%, e o quadro '+esc(egfAv.beneficio.quadro)+' do Anexo F aponta para a linha do contrato.'
     :'Arrendado a uma entidade de gestão florestal, mas o quadro '+esc(egfAv.beneficio.quadro)+' não conta em '+YEAR+': '+esc(egfAv.motivo)+'.'):'';
   /* a categoria B (D134) e o imóvel fora de Portugal (D133): para onde vão
      as rendas. A categoria B em qualquer estado em que conta (o resumo lê a
@@ -423,19 +436,20 @@ function ctAtDaFicha(c){
     destino,
     isNaoConta,
     egfNota,
-    taxaReduzida?'Pela duração, este contrato tem direito à taxa reduzida de '+dec(irsDoAno.reducao.taxa)+' %'
+    taxaReduzida?'Pela duração, este contrato tem direito à taxa reduzida de '+dec(irsDoAno.reducao.taxa)+'%'
       +(irsDoAno.reducao.bonus&&bonusRM?', já com os '+dec(bonusRM.pontos)+' pontos a menos de uma renda mais baixa do que a do contrato anterior (quadro 4.2B)':'')
       +'. Isso pede duas coisas: o quadro 4.2 do Anexo F preenchido, e a duração comunicada no Portal das Finanças — uma vez, até 15 de fevereiro do ano seguinte ao início do contrato e de cada renovação.'
-      +(!escrita&&irsDoAno.motivo==='moderada'?' Em '+YEAR+' a renda dá-lhe ainda os '+dec(irsDoAno.taxa)+' % das rendas moderadas, que ficam por serem mais baixos.':''):'',
+      +(moderada&&regras.exato?' Em '+YEAR+', com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, paga a taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas, que é mais baixa do que a da duração. Comunica a duração na mesma: é ela que te dá a taxa da duração nos anos em que a de '+dec(irsDoAno.taxa)+'% não se aplicar. O Anexo F das rendas de '+YEAR+' ainda não saiu: antes de entregar, confirma nas instruções dele em que quadro entram as rendas a '+dec(irsDoAno.taxa)+'%.':''):'',
     empresa?empresa.nota:'',
     regulariza?esc(regulariza):'',
     cesAntiga?esc(cesAntiga):'',
-    !semEst&&!taxaReduzida&&c.rent>0&&!escrita&&irsDoAno.motivo==='moderada'?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+' % das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+' %.':''
+    moderada&&regras.exato&&!taxaReduzida?'Com a renda até '+euro(irsAno(YEAR).taxas.rendaModerada.limiteMensal)+' por mês, as rendas de '+YEAR+' pagam a taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas (EBF art. 45.º-C), em vez de '+dec(irsAno(YEAR).taxas.habitacional)+'%.':'',
+    moderada&&!regras.exato?'A taxa de '+dec(irsDoAno.taxa)+'% das rendas moderadas vale para as rendas de '+regras.ano+'. O Orçamento do Estado para '+(regras.ano+1)+' acaba com ela: não contes com ela nas rendas de '+YEAR+' sem confirmar a lei publicada.':''
   ].filter(Boolean).map(t=>`<div class="ct-nota">${t}</div>`).join('');
-  return ctSecao('Perante a AT',comunicacao+corpo+notas,selo,'ct-sec-at');
+  return ctSecao('Finanças',comunicacao+corpo+notas,selo,'ct-sec-at');
 }
 /* «Ver na ficha» dos avisos do Modelo 2 e da comunicação de fevereiro
-   (ctPrazoDaFicha): rola o corpo da janela até ao cartão «Perante a AT», que
+   (ctPrazoDaFicha): rola o corpo da janela até ao cartão «Finanças», que
    é onde se diz o estado perante a AT e se marca a comunicação. Suave, ou de
    uma vez com o movimento reduzido; o foco passa para o cartão sem rolar
    outra vez, para o leitor de ecrã chegar ao mesmo sítio.
@@ -458,8 +472,8 @@ function ctIrParaAt(){
    Devolve: o HTML do selo, ou ''. */
 function ctSeloDoCc(iso){
   const d=pzDias(iso);
-  if(d<0)return `<span class="badge red">CC caducou a ${dPT(iso)}</span>`;
-  return d<=PZ_ANTECEDENCIA.cc?`<span class="badge ${d<=7?'red':'amber'}">CC caduca a ${dPT(iso)}</span>`:'';
+  if(d<0)return `<span class="badge red">Cartão de Cidadão caducou a ${dPT(iso)}</span>`;
+  return d<=PZ_ANTECEDENCIA.cc?`<span class="badge ${d<=7?'red':'amber'}">Cartão de Cidadão caduca a ${dPT(iso)}</span>`:'';
 }
 /* O cartão dos inquilinos: as iniciais, o nome, o telefone e o email (a quem
    pode ver inquilinos; tocar liga ou escreve), o selo do cartão de cidadão
@@ -561,9 +575,12 @@ function ctView(id){
       if(servicoLigado('transactions')&&isActive(c)&&pode(pid,'tx.add'))it.push({label:'Registar renda',icon:'up',toca:'camada',act:`ctRegistarRenda('${jsq(pid)}','${jsq(id)}')`});
       if(ctRecebimentoPossivel(c))it.push({label:'Registar recebimento',icon:'up',toca:'camada',act:`ctRegistarRecebimento('${jsq(pid)}','${jsq(id)}')`});
       it.push({label:'Gerar contrato em PDF',icon:'down',toca:'camada',act:`ctPdfJanela('${jsq(id)}')`});
+      /* KAN-578: o papel que senhorio e inquilino assinam quando o acabam por acordo (acordo.js) */
+      if(acordoPossivel(c))it.push({label:'Acordo para acabar em PDF',icon:'down',toca:'camada',act:`acordoJanela('${jsq(id)}')`});
       /* renovar regista a renovação (fisco.renovacoes) e leva o fim para a
-         frente — mudar só a data de fim perdia o histórico que o 4.2A pede */
-      if(ok&&c.end&&c.active!==false)it.push({label:'Renovar…',icon:'cal',toca:'camada',act:`ctRenovar('${jsq(id)}')`});
+         frente — mudar só a data de fim perdia o histórico que o 4.2A pede.
+         Com o fim marcado não se renova: desiste-se primeiro */
+      if(ok&&c.end&&!ctAcabou(c)&&!ctFimMarcado(c))it.push({label:'Renovar…',icon:'cal',toca:'camada',act:`ctRenovar('${jsq(id)}')`});
       if(ok)it.push(...ctTerminarOuReativar(c),
         {label:'Apagar contrato',icon:'trash',danger:true,toca:'dados',risco:'destroi',act:`delContract('${jsq(id)}')`});
       return it.length?menu('fichaCt',it):'';
@@ -571,8 +588,10 @@ function ctView(id){
     editar:ok?{rotulo:'Editar',act:`ctModal('${jsq(id)}')`}:null,
   });
 }
-/* O item do menu de um contrato entre Terminar e Reativar. Terminado
-   (active false): «Reativar contrato». Em vigor — também com o termo
+/* Os itens do menu de um contrato entre Terminar e Retomar. Terminado
+   (registos.js:ctAcabou): «Retomar contrato». Com o fim marcado
+   (registos.js:ctFimMarcado): mudar o dia, pela mesma folha, ou desistir
+   (ctNaoTermina). Em vigor — também com o termo
    passado, que a ficha diz terminado mas que continua (renovou-se sem
    registo: «Renovar…», ou «Terminar» com o dia em que acabou): «Terminar
    contrato». Por começar, nenhum: não há dia em que tenha acabado, e
@@ -580,12 +599,15 @@ function ctView(id){
    Serve o menu ⋯ (act, a ação em texto) e o toque longo da lista (fn, a
    mesma ação como função — lista-contratos.js:lpContrato).
    Recebe: c — o contrato.
-   Devolve: [] ou [o item do menu: {label, icon, toca, act, fn}]. */
+   Devolve: os itens do menu, [{label, icon, toca, act, fn}] ([] sem nenhum); com
+   curto, o texto do mesmo item num botão (ctPrazoDaFicha). */
 function ctTerminarOuReativar(c){
   if(!c)return [];
   const id=jsq(c.id),cid=c.id;
-  if(c.active===false)return [{label:'Reativar contrato',icon:'check',toca:'camada',act:`reactivateContract('${id}')`,fn:()=>reactivateContract(cid)}];
+  if(ctAcabou(c))return [{label:'Retomar contrato',icon:'check',toca:'camada',act:`reactivateContract('${id}')`,fn:()=>reactivateContract(cid)}];
   if(c.start&&c.start>today())return [];
+  if(ctFimMarcado(c))return [{label:'Mudar o dia em que termina',curto:'Mudar o dia',icon:'cal',toca:'camada',act:`endContract('${id}')`,fn:()=>endContract(cid)},
+    {label:'Já não termina',icon:'check',toca:'dados',act:`ctNaoTermina('${id}')`,fn:()=>ctNaoTermina(cid)}];
   return [{label:'Terminar contrato',icon:'x',toca:'camada',act:`endContract('${id}')`,fn:()=>endContract(cid)}];
 }
 /* O «Registar renda» do menu da ficha: abre o formulário do movimento já como
@@ -634,14 +656,15 @@ function ctModal(id,pid,tid){
      escolhe-se qual é a janela a abrir. */
   const _c=id?contract(id):null;
   if(_c&&!podeEditar(_c.propertyId,'contract.add',_c))return ctView(id);
-  if(!db.properties.length)return toast('Cria primeiro um imóvel.');
+  if(!db.properties.length)return toast('Adiciona primeiro um imóvel.');
   /* só onde posso adicionar contratos: os meus imóveis e os de colaboração
      com o cargo certo — e nunca um vendido (D33: sai das listas do dia a dia) */
   const rentables=casasComo('contract.add').filter(p=>p.use==='investimento'&&!imovelVendido(p));
   if(!id&&!rentables.length){
     const inv=db.properties.filter(p=>p.use==='investimento');
-    return toast(!inv.length?'Nenhum imóvel de arrendamento. Muda o uso na ficha do imóvel para criar contratos.'
-      :inv.every(p=>imovelVendido(p))?'Os imóveis de arrendamento foram todos vendidos: não há onde adicionar um contrato.':fraseSemPerm('contract.add'));
+    return !inv.length?toast('Nenhum imóvel de arrendamento. Muda o uso na ficha do imóvel para adicionar contratos.')
+      :inv.every(p=>imovelVendido(p))?toast('Os imóveis de arrendamento foram todos vendidos: não há onde adicionar um contrato.')
+      :avisoComAjuda(fraseSemPerm('contract.add'),'sem-permissao');
   }
   cForm=normContract(id?JSON.parse(JSON.stringify(contract(id))):{propertyId:(pid&&(prop(pid)||{}).use==='investimento'&&!imovelVendido(prop(pid))&&pode(pid,'contract.add')?pid:rentables[0].id),start:today(),
     tenantIds:tid&&tenant(tid)?[tid]:[]});
@@ -653,6 +676,8 @@ function ctModal(id,pid,tid){
   if(!id)fillOwnerContact();
   if(!id&&tid&&tenant(tid))fillTenantContact(tid);
   if(id)ctReconheceContactos();
+  /* o dia marcado já passou: o contrato acabou, e o formulário mostra-o assim */
+  if(ctAcabou(cForm))cForm.active=false;
   const ok=!!id&&podeEditar(cForm.propertyId,'contract.add',contract(id));
   const m=id?menu('ct',[{label:'Gerar contrato em PDF',icon:'down',toca:'camada',act:`ctPdfJanela('${jsq(id)}')`}].concat(ok?
     ctTerminarOuReativar(contract(id)).concat([
@@ -706,7 +731,7 @@ function ctSaver(){
   return ()=>{
     collectCt();
     if(!cForm.propertyId)return falhaCampo('c_prop','Escolhe o imóvel.');
-    const recusa=motivoRecusa(cForm.propertyId,'contract.add',contract(cForm.id));if(recusa)return toast(recusa);
+    const recusa=motivoRecusa(cForm.propertyId,'contract.add',contract(cForm.id));if(recusa)return avisoComAjuda(recusa,'sem-permissao');
     /* a casa toda e um quarto arrendado só a partir do fim dos contratos
        deles (ctEscolhaInvalida); sem escolha possível, o formulário já disse
        porquê e o erro repete-o */
@@ -735,8 +760,15 @@ function ctSaver(){
     /* o dia em que acabou, escrito no formulário de um contrato terminado,
        segue as regras da folha do «Terminar» (o motivo aqui não se exige:
        um contrato terminado antes dele continua a gravar-se) */
-    const ces=irsCessacao(cForm);
-    if(cForm.active===false&&ces.data){const e=ctCessacaoErro(cForm,ces.data,ces.motivo,false);if(e)return falhaCampo(e.id,e.msg)}
+    const ces=irsCessacao(cForm),marcado=antes?ctFimMarcado(antes):'';
+    if(cForm.active===false&&ces.data&&!marcado){const e=ctCessacaoErro(cForm,ces.data,ces.motivo,false,true);if(e)return falhaCampo(e.id,e.msg)}
+    /* o fim marcado fica dentro das datas do contrato: mudá-las para lá dele
+       deixava um contrato que acaba antes de começar, ou depois do termo */
+    if(marcado&&cForm.active!==false){
+      const termo=irsFimEfetivo(cForm),muda=': muda primeiro esse dia nas opções do contrato.';
+      if(cForm.start>marcado)return falhaCampo('c_start','O contrato tem o fim marcado para '+dPT(marcado)+muda);
+      if(termo&&termo<marcado)return falhaCampo('c_end','O contrato tem o fim marcado para '+dPT(marcado)+muda);
+    }
     /* o bloco fiscal: o dia do envio ao IHRU com as regras do «Marcar como
        enviado» (prazos.js:pzMarcarIhru), só com a pergunta à vista; e o que
        se paga à parte nunca negativo */
@@ -790,13 +822,14 @@ function ctTeveReducao(c){
    desliga em «Contrato em vigor» sem o dia em que acabou pede-o, com o
    motivo, na folha do «Terminar» (ctTerminarFolha, que grava a seguir) — um
    por começar não, que não acabou dia nenhum; um terminado que se volta a
-   ligar perde a cessação (como no «Reativar»); e grava.
+   ligar perde a cessação (como no «Retomar»); um com o fim marcado que
+   continua ligado guarda-o, e desligado pede o dia na mesma folha; e grava.
    Devolve: nada — abre a folha ou grava (ctGravar). */
 function ctGravarOuCessar(){
-  const antes=contract(cForm.id),ces=irsCessacao(cForm);
-  if(cForm.active===false&&!ces.data&&(!antes||antes.active!==false)&&!(cForm.start&&cForm.start>today()))
+  const antes=contract(cForm.id),marcado=!!antes&&!!ctFimMarcado(antes),ces=fiscoDe(cForm).cessacao||{};
+  if(cForm.active===false&&(!ces.data||marcado)&&(!antes||antes.active!==false)&&!(cForm.start&&cForm.start>today()))
     return ctTerminarFolha(cForm,true);
-  if(cForm.active!==false&&(ces.data||ces.motivo))cForm.fisco=normFisco(Object.assign({},fiscoDe(cForm),{cessacao:{data:'',motivo:''}}));
+  if(cForm.active!==false&&!marcado&&(ces.data||ces.motivo))cForm.fisco=normFisco(Object.assign({},fiscoDe(cForm),{cessacao:{data:'',motivo:''}}));
   ctGravar();
 }
 /* Pergunta, por cima do formulário, se o fim que recuou é uma correção da
@@ -1050,7 +1083,7 @@ function ctBody(){
           <label>e o dia<input id="c_dayTo" type="text" inputmode="numeric" class="num" value="${esc(c.payDayTo||'')}" placeholder="Opcional" autocomplete="off"></label></div>
         <div class="hint">Num mês que não tenha esse dia (o 31 em abril), conta o último dia do mês.</div></div>
       <label>Aumento anual (%, opcional)<input id="c_inc" type="text" inputmode="decimal" class="num" value="${c.increase==null?'':esc(dec(c.increase))}" placeholder="Ex: ${esc(dec(db.settings.growth))}" autocomplete="off"></label>
-      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))} % ao ano nas projeções (o das Definições), sem o aviso do aumento nos prazos.</div>
+      <div class="hint ct-colado">Aumento em branco: ${esc(dec(db.settings.growth))}% ao ano nas projeções (o de Definições → Valores por omissão), sem o aviso do aumento nos prazos.</div>
       <label>Última atualização da renda (opcional)<input id="c_lastinc" type="date" value="${esc(dataExiste(c.lastIncrease)?c.lastIncrease:'')}" max="${esc(today())}"></label>
       <div class="hint ct-colado">Sem cláusula no contrato, a seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)). Em branco, a app conta do início do contrato.</div>
       ${ctEncargosCampos(c)}
@@ -1071,7 +1104,7 @@ function ctBody(){
     <div class="sect ct-gf" id="ct_fisco">
       ${rec?ctInterruptor('c_autorec',c.autoRec!==false,'Criar movimento recorrente da renda','Todos os meses a renda fica por confirmar em Planeados.'):''}
       ${ctInterruptor('c_active',c.active!==false,'Contrato em vigor','Desligado, o contrato deixa de contar para as rendas e as projeções.')}
-      ${c.active===false?ctCessacaoCampos(c):''}
+      ${c.active===false?ctCessacaoCampos(c):ctFimMarcado(c)?`<div class="hint ct-colado">Termina a ${dPT(ctFimMarcado(c))}, o dia que marcaste. Para mudar o dia ou desistir, usa as opções do contrato.</div>`:''}
       ${fiscoSect()}
     </div>
     <div class="sect ct-gf" id="ct_contactos"><h3 class="ct-gf-tit">Contactos</h3>
@@ -1118,7 +1151,7 @@ function ctBody(){
         <button type="button" class="btn sm" data-toca="rascunho" data-click="addKey()">${ic('plus',14)} Adicionar tipo de chave</button>
         <button type="button" class="btn sm" data-toca="camada" data-click="addKeyBulk()">Adicionar várias</button></div>`,
       {icon:'key',summary:nSum})}
-    ${fold('files','Anexos',fileBlock('',c.files||[],'c_filein','ctAddFiles','ctDelFile',{hint:'PDF do contrato assinado, recibos, comunicações. Ficam no dispositivo e não entram na cópia em JSON.'}),
+    ${fold('files','Anexos',fileBlock('',c.files||[],'c_filein','ctAddFiles','ctDelFile',{hint:ctAnexosDica()}),
       {icon:'clip',summary:(c.files||[]).length?c.files.length+' anexo'+(c.files.length===1?'':'s'):''})}
     <div class="sect ct-gf" id="ct_notas">${richEditor('Notas','c_notes',c.notes,'Opcional')}</div>
   </div>`;
@@ -1416,19 +1449,25 @@ function ctInterruptor(id,on,titulo,sub,muda,ajuda){
   return ajuda?ctQ(h,ajuda,false,'ct-q-sw'):h;
 }
 /* A frase por baixo das datas: quanto dura o contrato e, com fim, até quando
-   se avisa o inquilino para ele não renovar (a antecedência que os prazos
+   o aviso tem de chegar ao inquilino para ele não renovar (a antecedência que os prazos
    contam pela duração do período — ctOposicao, prazos.js:pzOposicao —, e o
    dia em que a oposição produz efeitos na primeira renovação); no não
    habitacional nos cinco primeiros anos, que o senhorio não se pode opor
    (prazos.js:pzFraseCincoAnos); num contrato que não se renova sozinho
-   (prazos.js:pzRenovaSe), que acaba no termo sem aviso. Sem fim, diz que não há prazo a avisar. Num imóvel fora de Portugal, que os prazos são
-   os da lei do país dele (prazos.js:PZ_LEI_DO_PAIS).
+   (prazos.js:pzRenovaSe), que acaba no termo sem aviso. Sem fim, diz que não há prazo a avisar e que o
+   contrato em PDF não se gera (contrato-pdf.js:ctPdfVerificar pede as duas
+   datas): informa, e não impede de guardar. Num direito real de habitação
+   duradoura, que não tem PDF, não fala dele. Num imóvel fora de Portugal, diz
+   que os prazos são os da lei do país dele (prazos.js:PZ_LEI_DO_PAIS).
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto (por escapar); '' com as datas trocadas. */
 function ctFraseDoPrazo(c){
-  if(c&&pzForaDePortugal(c.propertyId))return PZ_LEI_DO_PAIS;
-  const iso=/^\d{4}-\d{2}-\d{2}$/;
-  if(!iso.test(String(c.end||'')))return 'Sem data de fim: não há oposição à renovação a avisar.';
+  const iso=/^\d{4}-\d{2}-\d{2}$/,semFim=!iso.test(String((c&&c.end)||''));
+  const pdf=semFim&&fiscoDe(c).finalidade!=='dhd'?' Para gerar o contrato em PDF, a data de fim é precisa.':'';
+  /* com o fim marcado não há renovação nem oposição a avisar */
+  if(ctFimMarcado(c))return 'Termina a '+dPT(ctFimMarcado(c))+', o dia que marcaste, e não se renova.'+pdf;
+  if(c&&pzForaDePortugal(c.propertyId))return PZ_LEI_DO_PAIS+pdf;
+  if(semFim)return 'Sem data de fim: não há oposição à renovação a avisar.'+pdf;
   if(iso.test(String(c.start||''))&&c.end<c.start)return '';
   let dur='';
   if(iso.test(String(c.start||''))){
@@ -1438,7 +1477,7 @@ function ctFraseDoPrazo(c){
   const o=ctOposicao(c),Dur=dur?dur.charAt(0).toUpperCase()+dur.slice(1)+'. ':'';
   if(!o)return Dur+pzNaoRenovaSozinho(c,true)+': acaba a '+dPT(c.end)+', sem aviso de oposição. Se continuar por acordo, regista-se a renovação.'+pzSemMotivo(c);
   if(o.semOposicaoAte)return Dur+pzFraseCincoAnos(c,o);
-  return Dur+'Para não renovar, avisa o inquilino até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
+  return Dur+'Para não renovar, o aviso ao inquilino tem de chegar até '+dPT(o.alvo)+' ('+ctOposicaoDias(o)+') — a app lembra-te antes, nos prazos.'
     +(o.efeitos?' Na primeira renovação, a oposição só produz efeitos a '+dPT(o.efeitos)+'.':'');
 }
 /* A antecedência da oposição à renovação de um contrato com fim: a dos
@@ -1509,6 +1548,7 @@ function ctEmEdicao(){
   const part=ctAberto('c_fpart');
   if(document.getElementById('c_ffin'))f.finalidade=val('c_ffin');
   if(document.getElementById('c_fmot'))f.motivoTransitoriedade=f.finalidade==='hnp'?val('c_fmot'):'';
+  if(document.getElementById('c_fativ'))f.atividade=f.finalidade==='nh'?val('c_fativ'):'';
   /* na habitação não permanente o «No fim do prazo» não se escolhe: grava-se
      sem estipulação, como o collectCt (ctRenovacaoHtml) */
   if(document.getElementById('c_renovW')&&f.finalidade==='hnp')f.renovavel=null;
@@ -1690,6 +1730,10 @@ function collectCt(){
      finalidade grava-se em branco (ctFinalidadeCampos) */
   if(document.getElementById('c_fmot'))f.motivoTransitoriedade=f.finalidade==='hnp'?String(val('c_fmot')).trim():'';
   else if(document.getElementById('c_ffin')&&f.finalidade!=='hnp'&&f.motivoTransitoriedade)f.motivoTransitoriedade='';
+  /* a atividade só no não habitacional, pela mesma regra; um contrato sem ela
+     não ganha o campo (KAN-561) */
+  const ativ=document.getElementById('c_fativ')&&f.finalidade==='nh'?String(val('c_fativ')||'').trim().slice(0,CT_ATIVIDADE_MAX):'';
+  if(document.getElementById('c_fativ')||(document.getElementById('c_ffin')&&f.finalidade!=='nh')){if(ativ||f.atividade)f.atividade=ativ}
   /* o «No fim do prazo» (ctRenovacaoHtml): à vista, grava a escolha — true
      com «Renova-se», false com «Não se renova»; na habitação não permanente
      null (sem estipulação: a lei decide, prazos.js:pzRenovaSe); escondido
@@ -1848,7 +1892,7 @@ function fiscoSect(){
   const cel=ctCelebracaoNoCampo(c);
   const celEst=Object.assign({},c,{fisco:Object.assign({},f,{celebracao:cel.valor})});
   return seg+`
-    ${ctQ(`<label>N.º do contrato na AT (opcional)<input id="c_fnum" type="text" inputmode="numeric" class="num" value="${esc(f.numero)}" placeholder="Ex: 1234567" autocomplete="off"></label>`,'num')}
+    ${ctQ(`<label>N.º do contrato nas Finanças (opcional)<input id="c_fnum" type="text" inputmode="numeric" class="num" value="${esc(f.numero)}" placeholder="Ex: 1234567" autocomplete="off"></label>`,'num')}
     ${ctCasoHtml('c_fnumCaso',ctNumeroCaso(c))}
     ${ctFinalidadeCampos(c)}
     <div id="c_fempBox"${ctEmpresaVisivel(c)?'':' hidden'}><div class="form">
@@ -1872,7 +1916,7 @@ function fiscoSect(){
       ${ctQ(`<label>É um arrendamento rural (agrícola, florestal ou de campanha)?${sel('c_frural',f.arrendamentoRural===true?'1':'',[{v:'',label:'Não'},{v:'1',label:'Sim'}],'','rascunho')}</label>`,'rural')}
     </div></div>`:''}
     ${L?`<div id="c_fn23"${ctN23Visivel(c)?'':' hidden'}><div class="form">
-      ${ctQ(`<label>Renda acima de ${dec(L.percentagem)} % do limite do concelho?${sel('c_facima',f.rendaAcimaDoLimite===true?'1':f.rendaAcimaDoLimite===false?'0':'',[{v:'',label:'Não sei'},{v:'0',label:'Não'},{v:'1',label:'Sim'}],'liveNet','rascunho')}</label>`,'n23')}
+      ${ctQ(`<label>Renda acima de ${dec(L.percentagem)}% do limite do concelho?${sel('c_facima',f.rendaAcimaDoLimite===true?'1':f.rendaAcimaDoLimite===false?'0':'',[{v:'',label:'Não sei'},{v:'0',label:'Não'},{v:'1',label:'Sim'}],'liveNet','rascunho')}</label>`,'n23')}
     </div></div>`:''}
     ${B?`<div id="c_fn24"${ctN24Visivel(c)?'':' hidden'}><div class="form">
       ${ctQ(`<label>Renda do contrato anterior neste imóvel (€)<input id="c_fant" type="text" inputmode="decimal" value="${f.rendaAnterior?esc(dec(f.rendaAnterior)):''}" placeholder="Opcional" data-input="liveNet()" autocomplete="off"></label>`,'n24')}
@@ -1880,7 +1924,7 @@ function fiscoSect(){
     </div></div>`:''}
     ${obrasBox}
     <div id="c_fat23Box"${ctAtualizacao2023Visivel(c)?'':' hidden'}><div class="form">
-      ${ctQ(`<label>A renda de 2023 subiu mais de 2 %?${sel('c_fat23',f.atualizacao2023,[{v:'',label:'Não sei'},{v:'sim',label:'Sim'},{v:'nao',label:'Não'}],'','rascunho')}</label>`,'at23')}
+      ${ctQ(`<label>A renda de 2023 subiu mais de 2%?${sel('c_fat23',f.atualizacao2023,[{v:'',label:'Não sei'},{v:'sim',label:'Sim'},{v:'nao',label:'Não'}],'','rascunho')}</label>`,'at23')}
     </div></div>
     ${ctRenovacoesVisivel(c)?`<div>${ctQ('<div class="flabel">Renovações</div>','renov','','ct-q-fl')}
       ${renovs.length?`<div class="form u-g-9px">${renovs.map(r=>`<div class="invrow u-gtc-1fr-1fr-auto u-ai-end">
@@ -1890,6 +1934,9 @@ function fiscoSect(){
       <div class="toolbar ${renovs.length?'u-m-4px-0-0':'u-m-0-0-0'}"><button type="button" class="btn sm" data-toca="rascunho" data-click="addRenov()">${ic('plus',14)} Adicionar renovação</button></div></div>`:''}
     ${reduzida?ctQ(`<div class="hint">${esc(ctReduzidaCaso(reduzida))}</div>`,'reduzida','','ct-q-fl'):''}`;
 }
+/* Quantas letras leva a atividade de um contrato não habitacional: as do
+   servidor (worker/src/lib/tipos-dos-campos.js:TEXTO_MAX). */
+const CT_ATIVIDADE_MAX=300;
 /* A finalidade do contrato, com o «?» dela (só no DHD), e, na habitação não
    permanente, o motivo da transitoriedade, obrigatório: a lei pede-o no
    contrato (DL 160/2006, art. 2.º d)), e só com ele escrito o contrato curto
@@ -1897,7 +1944,10 @@ function fiscoSect(){
    n.º 3 e 1096.º n.º 2). Grava-se em fisco.motivoTransitoriedade, e o
    contrato em PDF escreve-o na cláusula da finalidade (KAN-459). A caixa do
    motivo só existe na habitação não permanente (ctFinalidadeMudou repinta
-   quando ela entra ou sai).
+   quando ela entra ou sai). No não habitacional, a atividade, opcional
+   (fisco.atividade): o contrato em PDF escreve-a na mesma cláusula, e sem ela
+   o inquilino pode ter lá qualquer atividade lícita que a licença permita (CC
+   arts. 1027.º e 1067.º n.º 2, KAN-561).
    Recebe: c — o contrato do formulário.
    Devolve: o HTML. */
 function ctFinalidadeCampos(c){
@@ -1906,16 +1956,21 @@ function ctFinalidadeCampos(c){
     ${f.finalidade!=='hnp'?'':`<div id="c_fmotBox"><div class="form">
       <label>Motivo da transitoriedade <span class="req">*</span><input id="c_fmot" type="text" maxlength="300" value="${esc(f.motivoTransitoriedade||'')}" placeholder="Ex: frequência do curso de Medicina no ano letivo de 2027/2028" autocomplete="off"></label>
       <div class="hint ct-colado">Vai escrito no contrato em PDF. A lei pede-o num arrendamento para habitação não permanente (DL 160/2006, art. 2.º d)). Só com ele escrito o contrato pode ter menos de um ano e não se renova sozinho (Código Civil, arts. 1095.º n.º 3 e 1096.º n.º 2). Por motivos turísticos, só um contrato por ano civil em cada imóvel (art. 1095.º n.º 4).</div>
+    </div></div>`}
+    ${f.finalidade!=='nh'?'':`<div id="c_fativBox"><div class="form">
+      <label>Atividade (opcional)<input id="c_fativ" type="text" maxlength="${CT_ATIVIDADE_MAX}" value="${esc(f.atividade||'')}" placeholder="Ex: comércio de vestuário" autocapitalize="none" autocomplete="off"></label>
+      <div class="hint ct-colado">Vai escrita no contrato em PDF, como o único uso do imóvel. Sem ela, o contrato diz só «fim não habitacional»: o inquilino pode ter lá qualquer atividade lícita que a licença permita, menos habitação e alojamento local (Código Civil, arts. 1027.º e 1067.º, n.º 2).</div>
     </div></div>`}`;
 }
-/* A finalidade mudou no formulário: com a habitação não permanente a entrar
-   ou a sair, repinta (o motivo aparece ou some, e o «No fim do prazo» fica
-   ou deixa de ficar desativado); nas outras, só as frases (liveNet).
+/* A finalidade mudou no formulário: com a habitação não permanente ou o não
+   habitacional a entrar ou a sair, repinta (o motivo ou a atividade aparece ou
+   some, e o «No fim do prazo» fica ou deixa de ficar desativado); nas outras,
+   só as frases (liveNet).
    Devolve: nada. */
 function ctFinalidadeMudou(){
-  const antes=fiscoDe(cForm).finalidade==='hnp';
+  const caixa=()=>{const f=fiscoDe(cForm).finalidade;return f==='hnp'||f==='nh'?f:''},antes=caixa();
   collectCt();
-  if((fiscoDe(cForm).finalidade==='hnp')!==antes)repaintCt();
+  if(caixa()!==antes)repaintCt();
   liveNet();
 }
 /* O segmentado «No fim do prazo», junto das datas: «Renova-se» ou «Não se
@@ -1986,15 +2041,15 @@ function ctRenovaEscolhe(v){
 const CT_AJUDAS={
   at:{titulo:c=>pzForaDePortugal(c.propertyId)?'Vais declarar estas rendas no IRS?':'Já o comunicaste às Finanças?',
     texto:c=>{const e=fiscoDe(c).estado;return e==='naoDeclarado'?ctNaoDeclaradoDica(c):e!=='declarado'?ctPorIndicarDica(c):pzForaDePortugal(c.propertyId)?ctForaDica():''}},
-  num:{titulo:()=>'N.º do contrato na AT',texto:c=>ctNumeroDica(c)},
+  num:{titulo:()=>'N.º do contrato nas Finanças',texto:c=>ctNumeroDica(c)},
   fin:{titulo:()=>'Finalidade',texto:c=>ctFinalidadeDica(c)},
   emp:{titulo:()=>'Inquilino com NIF de empresa',texto:()=>ctEmpresaDica()},
   cel:{titulo:()=>'Data de celebração',texto:()=>ctCelebracaoDica()},
   extras:{titulo:()=>'Móveis, equipamentos ou serviços pagos à parte',texto:()=>ctExtrasDica()},
   isen:{titulo:()=>'Isenção de IRS',texto:c=>ctIsencaoTexto(fiscoDe(c).isencao,c)},
-  nrau:{titulo:()=>'Renda antiga anterior ao RAU',texto:()=>ctPedeDica('nrau3536')},
+  nrau:{titulo:()=>'Renda antiga',texto:()=>ctPedeDica('nrau3536')},
   al:{titulo:()=>'Ex-alojamento local',texto:()=>ctPedeDica('alRegistado2022')},
-  ihru:{titulo:()=>'Envio ao IHRU',texto:c=>ctIhruDica(c)},
+  ihru:{titulo:()=>'Envio do contrato para a isenção',texto:c=>ctIhruDica(c)},
   catb:{titulo:()=>'Rendas na categoria B',texto:c=>ctCategoriaBDica(fiscoDe(c).categoriaB===true)},
   egf:{titulo:()=>'Entidade de gestão florestal',texto:c=>ctEgfDica(c)},
   rural:{titulo:()=>'Arrendamento rural',texto:()=>ctRuralDica()},
@@ -2067,7 +2122,7 @@ function ctAjudaTexto(chave,c){
    Devolve: o texto (sem HTML); '' sem o n.º 24 na versão. */
 function ctN24Dica(){
   const B=irsAno(YEAR).taxas.bonusRendaMenor;if(!B)return '';
-  return 'Num contrato celebrado desde '+dPT(B.desde)+': se a renda for pelo menos '+dec(B.rendaMenorPct)+' % mais baixa do que a do contrato anterior neste imóvel, a taxa desce mais '+dec(B.pontos)+' pontos (CIRS art. 72.º n.º 24, quadro 4.2B do Anexo F). Em branco: não se aplica.';
+  return 'Num contrato celebrado desde '+dPT(B.desde)+': se a renda for pelo menos '+dec(B.rendaMenorPct)+'% mais baixa do que a do contrato anterior neste imóvel, a taxa desce mais '+dec(B.pontos)+' pontos (CIRS art. 72.º n.º 24, quadro 4.2B do Anexo F). Em branco: não se aplica.';
 }
 /* A explicação da pergunta das obras antes do início (CIRS art. 41.º n.º 7).
    Devolve: o texto (sem HTML). */
@@ -2101,7 +2156,7 @@ function ctReduzidaDica(c){
    quadro (o resto é o «?», ctReduzidaDica).
    Recebe: r — a redução (irsTaxa(…).reducao).
    Devolve: o texto (sem HTML). */
-function ctReduzidaCaso(r){return 'Taxa reduzida pela duração ('+dec(r.taxa)+' %): vai ao quadro 4.2 do Anexo F.'}
+function ctReduzidaCaso(r){return 'Taxa reduzida pela duração ('+dec(r.taxa)+'%): vai ao quadro 4.2 do Anexo F.'}
 /* Muda o estado do contrato perante a AT e repinta, para os campos do
    declarado aparecerem ou sumirem. Colhe antes: o que estava escrito nos
    outros campos não se perde.
@@ -2186,7 +2241,7 @@ function ctCategoriaBCampo(ligado){
   return ctInterruptor('c_fcatb',ligado,'Tens atividade aberta com estas rendas na categoria B?','','liveNet()','catb');
 }
 /* O documento das rendas da categoria B (N029): o contrato continua com o
-   Modelo 2 (Imposto do Selo, para todos os contratos), mas não há recibo de
+   Modelo 2 (imposto do selo, para todos os contratos), mas não há recibo de
    renda eletrónico — é a fatura da atividade (Portaria 98-A/2015, art. 5.º
    n.º 1; CIRS art. 115.º n.º 1 a)).
    Devolve: o texto (sem HTML). */
@@ -2287,7 +2342,7 @@ function ctN23Dica(){
     :ps.map(p=>{const de=p.desde&&p.desde>i,ate=p.ate&&p.ate<fim;
       return (de&&ate?'de '+dPT(p.desde)+' a '+dPT(p.ate):ate?'até '+dPT(p.ate):de?'desde '+dPT(p.desde):'em '+YEAR)+', '+txt(p)}).join('; ');
   const nota=String(L.nota||'').trim();
-  return 'Num contrato de habitação celebrado desde '+dPT(L.desde)+', uma renda mensal acima de '+dec(L.percentagem)+' % dos limites gerais da tipologia no concelho faz perder a redução pela duração, e o contrato vai ao quadro 4.1 (CIRS art. 72.º n.º 23). Os limites, nas rendas de '+YEAR+': '+lim+'.'
+  return 'Num contrato de habitação celebrado desde '+dPT(L.desde)+', uma renda mensal acima de '+dec(L.percentagem)+'% dos limites gerais da tipologia no concelho faz perder a redução pela duração, e o contrato vai ao quadro 4.1 (CIRS art. 72.º n.º 23). Os limites, nas rendas de '+YEAR+': '+lim+'.'
     +(nota?' '+nota:'')+' A app não tem essas tabelas: indica-o aqui. Em «Não sei» conta-se a redução.';
 }
 /* As renovações escrevem-se à mão só quando podem existir (N060): o
@@ -2309,7 +2364,7 @@ function ctRenovacoesVisivel(c){
    Recebe: c — o contrato do formulário.
    Devolve: o HTML. */
 function ctEgfCampo(c){
-  return `${ctInterruptor('c_fegf',fiscoDe(c).egf===true,'Arrendado a entidade de gestão florestal reconhecida (EGF/UGF)','','liveNet()','egf')}
+  return `${ctInterruptor('c_fegf',fiscoDe(c).egf===true,'Arrendado a uma entidade ou unidade de gestão florestal reconhecida','','liveNet()','egf')}
     ${ctCasoHtml('c_fegfCaso',ctEgfCaso(c))}`;
 }
 /* A pergunta do arrendamento rural (N093) faz-se num prédio rústico em
@@ -2342,13 +2397,13 @@ function ctIsencaoCampos(c){
     ${ctQ(`<label>Isenção de IRS${sel('c_fisen',f.isencao,isOpts,'liveNet','rascunho')}</label>`,'isen')}
     ${ctCasoHtml('c_fisenCaso',ctIsencaoCaso(f.isencao,c))}
     <div id="c_fnrauBox"${ctIsencaoPede(c,'nrau3536')?'':' hidden'}><div class="form">
-      ${ctQ(`<label>O contrato é anterior ao RAU (1990) e ficou sujeito aos arts. 35.º ou 36.º do NRAU?${sel('c_fnrau',sn(f.nrau3536,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'liveNet','rascunho')}</label>`,'nrau')}
+      ${ctQ(`<label>O contrato é anterior ao Regime do Arrendamento Urbano (RAU), de 1990, e ficou sujeito aos arts. 35.º ou 36.º do Novo Regime do Arrendamento Urbano (NRAU)?${sel('c_fnrau',sn(f.nrau3536,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'liveNet','rascunho')}</label>`,'nrau')}
     </div></div>
     <div id="c_falBox"${ctIsencaoPede(c,'alRegistado2022')?'':' hidden'}><div class="form">
       ${ctQ(`<label>${esc(ctAlPergunta())}${sel('c_fal',sn(f.alRegistado2022,'1','0'),[{v:'',label:'Não sei'},{v:'1',label:'Sim'},{v:'0',label:'Não'}],'liveNet','rascunho')}</label>`,'al')}
     </div></div>
     <div id="c_fihruBox"${ctIsencaoPede(c,'ihru')?'':' hidden'}><div class="form">
-      ${ctQ(`<label>Enviado ao IHRU a<input id="c_fihru" type="date" value="${esc(f.ihru)}" max="${esc(today())}" data-change="liveNet()"></label>`,'ihru')}
+      ${ctQ(`<label>Enviado ao Instituto da Habitação e da Reabilitação Urbana (IHRU) a<input id="c_fihru" type="date" value="${esc(f.ihru)}" max="${esc(today())}" data-change="liveNet()"></label>`,'ihru')}
     </div></div>
     </div></div>`;
 }
@@ -2386,7 +2441,7 @@ function ctIsencaoTexto(id,c){
   if(!id){
     /* a taxa dos imóveis reabilitados não é isenção: marca-se no imóvel (D118) */
     const reab=(irsAno(YEAR).beneficios||[]).find(b=>b&&b.marca==='imovel.reabilitacao');
-    return 'Há isenções de IRS para alguns contratos: os dos programas de arrendamento acessível, as rendas antigas de contratos anteriores ao RAU (1990) sujeitos ao NRAU, e o ex-alojamento local passado a arrendamento, entre outros. Escolhe a do contrato, se a tiver: com isenção, a taxa estimada passa a 0 %.'
+    return 'Há isenções de IRS para alguns contratos: os dos programas de arrendamento acessível, as rendas antigas de contratos anteriores ao Regime do Arrendamento Urbano (RAU), de 1990, sujeitos ao Novo Regime do Arrendamento Urbano (NRAU), e o ex-alojamento local passado a arrendamento, entre outros. Escolhe a do contrato, se a tiver: com isenção, a taxa estimada passa a 0%.'
       +(reab?' Um imóvel reabilitado não é isenção: marca-se na ficha do imóvel (quadro '+reab.quadro+').':'');
   }
   if(!x)return 'Esta isenção não existe nas regras de '+YEAR+'.';
@@ -2468,7 +2523,7 @@ function ctIsencaoPede(c,campo){
 function ctPedeDica(campo){
   const x=(irsAno(YEAR).isencoes||[]).find(i=>i&&[].concat(i.pede||[]).indexOf(campo)>-1)||{};
   const lei=x.lei?' ('+x.lei+')':'';
-  if(campo==='nrau3536')return 'É o que a isenção pede'+lei+': as rendas antigas de um inquilino com rendimentos baixos, ou com 65 ou mais anos, ou com deficiência de 60 % ou mais. Em «Não sei», a isenção não conta.';
+  if(campo==='nrau3536')return 'É o que a isenção pede'+lei+': as rendas antigas de um inquilino com rendimentos baixos, ou com 65 ou mais anos, ou com deficiência de 60% ou mais. Em «Não sei», a isenção não conta.';
   return 'É o que a isenção pede'+lei+(x.ateAno?', e vale para as rendas até às de '+x.ateAno:'')+'. Em «Não sei», a isenção não conta.';
 }
 /* A pergunta do ex-alojamento local (o 6F, N156): o EBF art. 74.º-A n.º 1
@@ -2494,7 +2549,7 @@ function ctIhruDica(c){
   const md=String(x.prazoIhru||''),f=fiscoDe(c),cel=String(f.celebracao||(c&&c.start)||'');
   const ok=/^\d{2}-\d{2}$/.test(md),prazo=ok&&/^\d{4}-\d{2}-\d{2}$/.test(cel)?dPT((Number(cel.slice(0,4))+1)+'-'+md)
     :ok?md.slice(3)+'/'+md.slice(0,2)+' do ano seguinte ao da celebração':'ao prazo da lei';
-  return 'A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até '+prazo+': sem isso, as rendas não ficam isentas de IRS. Escreve o dia em que os enviaste.';
+  return 'A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do Instituto da Habitação e da Reabilitação Urbana (IHRU) até '+prazo+': sem isso, as rendas não ficam isentas de IRS. Escreve o dia em que os enviaste.';
 }
 /* A dica da data de celebração (D108): para que serve na app — o regime da
    redução e o quadro 4.2C (o ano do `limiteRendaAlta` da versão) —, e que o
@@ -2571,7 +2626,7 @@ function ctNumeroCaso(c){
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto (sem HTML). */
 function ctPorIndicarDica(c){
-  if(c&&pzForaDePortugal(c.propertyId))return 'Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Com «Sim» ou «Ainda não sei», a Declaração conta-as; com «Não vou declarar», ficam de fora.';
+  if(c&&pzForaDePortugal(c.propertyId))return 'Fora de Portugal não há Modelo 2: as rendas vão ao Anexo J, com o imposto pago lá. Com «Sim» ou «Ainda não sei», a página do IRS conta-as; com «Não vou declarar», ficam de fora.';
   if(ctAntesDoModelo2(c))return 'Começou antes de abril de 2015: não tem Modelo 2. Regista-se no Portal das Finanças com os elementos mínimos do contrato, e é desse registo que vem o n.º que o Anexo F pede. Com «Ainda não», as rendas contam no resumo do Anexo F.';
   const caso=ctPorIndicarCaso(c);
   return 'Com «Ainda não», as rendas contam no resumo do Anexo F e a app lembra-te o prazo do Modelo 2.'+(caso?' '+caso:'');
@@ -2590,25 +2645,25 @@ function ctPorIndicarCaso(c){
 }
 /* O que «Não vou declarar» quer dizer (D85), para o «?» do segmentado:
    fica fora do resumo e dos prazos (num imóvel fora de Portugal, fora da
-   Declaração), muda-se quando se quiser, e o Modelo 2 é do Imposto do Selo.
+   Declaração), muda-se quando se quiser, e o Modelo 2 é do imposto do selo.
    Recebe: c — o contrato.
    Devolve: o texto (sem HTML). */
 function ctNaoDeclaradoDica(c){
   const fora=!!c&&pzForaDePortugal(c.propertyId);
-  return ctNaoDeclaradoCaso(c)+' Podes mudar isto quando quiseres.'+(!fora&&!ctAntesDoModelo2(c)?' A comunicação do contrato às Finanças (o Modelo 2) é do Imposto do Selo: esta escolha só diz respeito ao IRS.':'');
+  return ctNaoDeclaradoCaso(c)+' Podes mudar isto quando quiseres.'+(!fora&&!ctAntesDoModelo2(c)?' A comunicação do contrato às Finanças (o Modelo 2) é do imposto do selo: esta escolha só diz respeito ao IRS.':'');
 }
 /* A frase curta por baixo de «Não vou declarar» (KAN-161): o que fica de
    fora com esta escolha.
    Recebe: c — o contrato.
    Devolve: o texto (sem HTML). */
 function ctNaoDeclaradoCaso(c){
-  return c&&pzForaDePortugal(c.propertyId)?'As rendas deste contrato ficam fora da Declaração.':'Este contrato fica fora do resumo do Anexo F e dos prazos da AT.';
+  return c&&pzForaDePortugal(c.propertyId)?'As rendas deste contrato ficam fora da página do IRS.':'Este contrato fica fora do resumo do Anexo F e dos prazos das Finanças.';
 }
 /* O que «Sim» quer dizer num imóvel fora de Portugal (D133), para o «?» do
    segmentado: o Anexo J, e nada do Modelo 2 nem dos recibos.
    Devolve: o texto (sem HTML). */
 function ctForaDica(){
-  return 'Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações à AT. Declaram-se no Anexo J, com as despesas do período arrendado e o imposto pago lá.';
+  return 'Imóvel fora de Portugal: as rendas não vão ao Anexo F, nem há Modelo 2, recibos eletrónicos ou comunicações às Finanças. Declaram-se no Anexo J, com as despesas do período arrendado e o imposto pago lá.';
 }
 /* O contrato começou antes de haver Modelo 2 (1 de abril de 2015,
    prazos.js:PZ_MODELO2_DESDE)?
@@ -2631,7 +2686,7 @@ function ctAntesDoModelo2(c){
 function ctExtrasDica(){
   const v=irsAno(YEAR),m=v.taxas.rendaModerada;if(!m)return '';
   const nat=(v.naturezas||{}).mobiliario;
-  return 'Para o limite das rendas moderadas ('+dec(m.taxa)+' % até '+euro(m.limiteMensal)+' por mês) soma-se à renda o que o inquilino paga à parte pelos móveis e equipamentos ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo num contrato separado; um valor anual divide-se pelos meses (DL 97/2026, art. 3.º). Na dúvida, confirma.'
+  return 'Para o limite das rendas moderadas ('+dec(m.taxa)+'% até '+euro(m.limiteMensal)+' por mês) soma-se à renda o que o inquilino paga à parte pelos móveis e equipamentos ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo num contrato separado; um valor anual divide-se pelos meses (DL 97/2026, art. 3.º). Na dúvida, confirma.'
     +' O que o inquilino paga pelos móveis também é renda a declarar no Anexo F (CIRS art. 8.º n.º 2'+(nat?', natureza '+nat:'')+').';
 }
 /* As obras de conservação pagas nos 24 meses antes do início do contrato
@@ -2691,7 +2746,7 @@ function ctTaxaEscritaAviso(c){
   if(ctSemEstimativa(c))return '';
   const lei=irsRate(c,YEAR);
   if(Math.round(escrita*100)===Math.round(lei*100))return '';
-  return 'Escreveste '+dec(escrita)+' %, e pelas regras de '+YEAR+' a taxa deste contrato é '+dec(lei)+' % ('+irsTaxaPorque(c,YEAR)+'). Na Declaração conta sempre a da lei de cada ano: a escrita serve só para a renda líquida.';
+  return 'Escreveste '+dec(escrita)+'%, e pelas regras de '+YEAR+' a taxa deste contrato é '+dec(lei)+'% ('+irsTaxaPorque(c,YEAR)+'). No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida.';
 }
 /* O contrato cujas rendas não têm a taxa especial do Anexo F, e por isso
    nenhuma estimativa do imposto: as de um imóvel fora de Portugal vão ao
@@ -2728,7 +2783,7 @@ function ctFinalidadeNome(fin){return (FISCO_FINALIDADES_TODAS.find(x=>x[0]===fi
 function ctFinalidadeDica(c){
   if(fiscoDe(c).finalidade!=='dhd')return '';
   const v=irsAno(YEAR),q=v.quadros.dhd,t=v.taxas.dhd;
-  return 'O direito real de habitação duradoura (DL 1/2020) vai ao quadro '+q+' do Anexo F, e não ao '+v.quadros.semReducao+(t!=null?': a prestação mensal paga '+dec(t)+' %':'')
+  return 'O direito real de habitação duradoura (DL 1/2020) vai ao quadro '+q+' do Anexo F, e não ao '+v.quadros.semReducao+(t!=null?': a prestação mensal paga '+dec(t)+'%':'')
     +'. A data da escritura é o início do contrato, e o valor da caução é a caução do contrato.';
 }
 /* O quadro do Anexo F a que vai a linha do contrato no ano corrente, para a
@@ -2822,7 +2877,7 @@ function ctImpostoEstrangeiroDica(){
    de Portugal e na categoria B (ctSemEstimativa).
    Recebe: c — o contrato (o do formulário, ou o que ctEmEdicao devolve).
    Devolve: o texto («25 %», «sem estimativa»). */
-function ctTaxaVazia(c){return ctSemEstimativa(c)?'sem estimativa':dec(irsRate(c))+' %'}
+function ctTaxaVazia(c){return ctSemEstimativa(c)?'sem estimativa':dec(irsRate(c))+'%'}
 /* A dica por baixo do campo do imposto: o que vale em branco (#c_taxVazio)
    e que a Declaração usa sempre a da lei (D17); sem estimativa, porquê
    (ctSemEstimativaTexto). A lista das taxas do ano já não vive aqui (N130):
@@ -2831,7 +2886,7 @@ function ctTaxaVazia(c){return ctSemEstimativa(c)?'sem estimativa':dec(irsRate(c
    Devolve: o HTML da dica. */
 function ctTaxaDica(c){
   if(ctSemEstimativa(c))return `Em branco: <b id="c_taxVazio">sem estimativa</b>. ${esc(ctSemEstimativaTexto(c))}`;
-  return `Em branco: <b id="c_taxVazio">${esc(ctTaxaVazia(c))}</b>, a estimativa para ${YEAR}. Na Declaração conta sempre a taxa da lei de cada ano: a que escreves aqui serve só para a renda líquida.`;
+  return `Em branco: <b id="c_taxVazio">${esc(ctTaxaVazia(c))}</b>, a estimativa para ${YEAR}. No IRS conta sempre a taxa da lei de cada ano: a que escreves aqui serve só para a renda líquida.`;
 }
 /* Os encargos do imóvel que o contrato põe a cargo do inquilino (o Q13,
    c.encargosInquilino), pelos nomes de dados.js:ENCARGOS_DO_INQUILINO e pela
@@ -2871,7 +2926,7 @@ function ctEncargosCampos(c){
     <div class="ct-campo" role="group" aria-labelledby="c_encRot"><div class="flabel" id="c_encRot">Encargos a cargo do inquilino</div>
     ${doImovel.map(e=>`<div id="c_encW_${e.id}"${mostra(e)?'':' hidden'}>${ctInterruptor('c_enc_'+e.id,ids.indexOf(e.id)>-1,e.nome,'')}</div>`).join('')}
     ${outros?`<div id="c_encOutros"><button type="button" class="btn sm ct-abre" data-toca="rascunho" data-click="ctEncargosOutros()">Outro encargo</button></div>`:''}
-    <div class="hint ct-colado">Os que o contrato põe a pagar ao inquilino. Enquanto o contrato estiver em vigor, os planeados do IMI e do condomínio deste imóvel, e o do seguro da ficha do imóvel, ficam suspensos: não se pedem nem se confirmam. Os da água, da luz e do gás, e um seguro adicionado à mão, continuam a pedir-se: não os confirmes nos meses em que o inquilino os paga.</div></div>
+    <div class="hint ct-colado">Os que o contrato deixa a cargo do inquilino. Enquanto o contrato estiver em vigor, os planeados do IMI e do condomínio deste imóvel, e o do seguro da ficha do imóvel, ficam suspensos: não se pedem nem se confirmam. Os da água, da luz e do gás, e um seguro adicionado à mão, continuam a pedir-se: não os confirmes nos meses em que o inquilino os paga.</div></div>
     <label>Água, luz e gás${sel('c_fconsumos',cons,[{v:'',label:'Não se aplica'},{v:'inquilino',label:'O inquilino paga-os à parte'},{v:'incluidos',label:'Incluídos na renda'}],'ctConsumosMudou','rascunho')}</label>
     <div class="hint ct-colado" id="c_fconsumosHint">${esc(ctConsumosDica(cons))}</div>
     </div></div></div>`;
@@ -2942,10 +2997,10 @@ function ctEmpresaMoradorValor(c){
    Devolve: o texto (sem HTML). */
 function ctEmpresaDica(){
   const v=irsAno(YEAR);
-  return 'Um inquilino com NIF de empresa ou de outra entidade: a AT só trata a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora. Sem isso, o arrendamento é não habitacional (natureza '
-    +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração), e a Declaração conta-o assim.';
+  return 'Um inquilino com NIF de empresa ou de outra entidade: as Finanças só tratam a renda como de habitação se o contrato identifica pelo nome a pessoa que lá mora. Sem isso, o arrendamento é não habitacional (natureza '
+    +v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+'%, sem a redução pela duração), e é assim que conta no IRS.';
 }
-/* O inquilino empresa na ficha (o cartão «Perante a AT»), quando a pergunta
+/* O inquilino empresa na ficha (o cartão «Finanças»), quando a pergunta
    se aplica (ctEmpresaVisivel): a resposta numa linha (com «Não», a
    Declaração conta o contrato como não habitacional); por responder, a
    linha diz-o a âmbar e a nota diz o que confirmar, com «Responder» para
@@ -2959,12 +3014,12 @@ function ctEmpresaDaFicha(c){
   if(r===true)return {kv:'identifica quem lá mora',nota:''};
   if(r===false){
     const v=irsAno(YEAR);
-    return {kv:'não identifica quem lá mora: para a AT é não habitacional',
-      nota:esc('A Declaração conta este contrato como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+' %, sem a redução pela duração.')};
+    return {kv:'não identifica quem lá mora: para as Finanças é não habitacional',
+      nota:esc('No IRS, este contrato conta como não habitacional: natureza '+v.naturezas.naoHabitacional+', '+dec(v.taxas.naoHabitacional)+'%, sem a redução pela duração.')};
   }
   const pode=podeEditar(c.propertyId,'contract.add',c);
   return {kv:'<span class="badge amber">Por confirmar</span>',
-    nota:esc('Arrendamento de habitação a '+(emp&&emp.name||'uma empresa')+', com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, a AT trata o arrendamento como não habitacional.')
+    nota:esc('Arrendamento de habitação a '+(emp&&emp.name||'uma empresa')+', com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como não habitacional.')
       +(pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="camada" data-click="ctResponderEmpresa('${jsq(c.id)}')">Responder</button></div>`:'')};
 }
 /* O «Responder» da pergunta do inquilino empresa (a ficha, e o aviso da
@@ -3093,20 +3148,20 @@ function ctComunicacaoNota(c){
     const id=jsq(c.id),k=Number(x.chave);
     if(!x.data&&x.porConfirmar===true&&dataExiste(x.dataAntiga)){
       const oque=renov?'a renovação de '+dPT(x.periodoInicio):'a duração do contrato';
-      const per='Comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? A app antiga marcou-a a '+dPT(x.dataAntiga)
-        +', mas essa marca não diz quando a comunicaste. O quadro 4.2A do Anexo F pergunta se foi a tempo: se não foi, a resposta é NÃO.';
+      const per='Comunicaste '+oque+' no Portal das Finanças até '+dPT(x.prazo)+'? Uma versão anterior do Rendorium marcou-a a '+dPT(x.dataAntiga)
+        +', mas essa marca não diz quando a comunicaste. O quadro 4.2A do Anexo F pergunta se foi a tempo: se não foi, a resposta é «Não».';
       const bts=pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="dados" data-click="ctResolverComunicacao('${id}',${k},1)">Comuniquei a ${dPT(x.dataAntiga)}</button><button type="button" class="btn sm" data-toca="camada" data-click="ctComunicadaPergunta('${id}',${k})">Noutro dia</button><button type="button" class="btn sm" data-toca="dados" data-click="ctResolverComunicacao('${id}',${k},0)">Não comuniquei</button></div>`:'';
       return `<div>${esc(per)}${bts}</div>`;
     }
     const txt=x.data?quem+' foi comunicada no Portal das Finanças a '+dPT(x.data)
-        +(x.foraDePrazo?', depois do prazo ('+dPT(x.prazo)+'): no quadro 4.2A do Anexo F a resposta é NÃO.':'.')
+        +(x.foraDePrazo?', depois do prazo ('+dPT(x.prazo)+'): no quadro 4.2A do Anexo F a resposta é «Não».':'.')
       :quem+' está por comunicar no Portal das Finanças: '+(h>x.prazo?'o prazo era ':'até ')+dPT(x.prazo)+'.'
         +(h>x.prazo?'':' Comunica-se uma vez, e vale para todos os anos '+(renov?'da renovação.':'do contrato.'));
     const btn=pode?`<div class="toolbar u-m-9px-0-0"><button type="button" class="btn sm" data-toca="${x.data?'dados':'camada'}" data-click="${x.data?`ctMarcarComunicada('${id}',${k},0)`:`ctComunicadaPergunta('${id}',${k})`}">${x.data?'Desmarcar':'Marcar como comunicada'}</button></div>`:'';
     return `<div>${esc(txt)}${btn}</div>`;
   }).join('');
 }
-/* O bloco da comunicação da duração à cabeça do cartão «Perante a AT»
+/* O bloco da comunicação da duração à cabeça do cartão «Finanças»
    (KAN-127-18: «Não vejo nada para comunicar a duração» — a frase e o botão
    viviam no fim das notas, depois do parágrafo da taxa reduzida). Uma linha
    à vista, «Comunicação da duração às Finanças · por marcar» (ou «· feita»),
@@ -3124,22 +3179,22 @@ function ctComunicacaoBloco(c){
    comunicação foi feita no Portal, em branco e obrigatório — um dia proposto
    (o do prazo, ou hoje) passava por um que a pessoa soubesse, e o 4.2A
    pergunta se foi feita a tempo. Escolhido um dia depois do prazo, a frase
-   por baixo diz que no 4.2A a resposta é NÃO (ctComDiaMudou).
+   por baixo diz que no 4.2A a resposta é «Não» (ctComDiaMudou).
    Recebe: id — o id do contrato; chave — o ano do início do período (fisco.comunicacoes).
    Devolve: nada — abre a janela. */
 function ctComunicadaPergunta(id,chave){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),x=irsPrazosDeComunicacao(c).find(p=>p.chave===k);if(!x)return;
   const h=today(),quem=x.periodoInicio!==c.start?'A renovação de '+dPT(x.periodoInicio):'A duração do contrato';
   openModal('Comunicação da duração',`<div class="form">
     <div class="hint">${esc(quem)} comunica-se uma vez no Portal das Finanças, até ${dPT(x.prazo)}. Indica o dia em que a comunicaste.</div>
     <label>Comunicada a <span class="req">*</span><input id="c_comdia" type="date" max="${esc(h)}" data-prazo="${esc(x.prazo)}" data-change="ctComDiaMudou()"></label>
-    <div class="hint" id="c_comdiaFora" hidden>Depois de ${dPT(x.prazo)}: no quadro 4.2A do Anexo F a resposta é NÃO, porque a comunicação não foi feita no prazo.</div></div>`,
+    <div class="hint" id="c_comdiaFora" hidden>Depois de ${dPT(x.prazo)}: no quadro 4.2A do Anexo F a resposta é «Não», porque a comunicação não foi feita no prazo.</div></div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctMarcarComunicada('${jsq(id)}',${Number(k)},1)">Marcar</button>`);
 }
 /* O dia da janela da comunicação mudou: acende a frase de que, depois do
-   prazo (o data-prazo do campo), no 4.2A a resposta é NÃO; apaga-a antes.
+   prazo (o data-prazo do campo), no 4.2A a resposta é «Não»; apaga-a antes.
    Devolve: nada — mexe no hidden da frase. */
 function ctComDiaMudou(){
   const e=document.getElementById('c_comdia'),a=document.getElementById('c_comdiaFora');if(!e||!a)return;
@@ -3156,7 +3211,7 @@ function ctComDiaMudou(){
    Devolve: nada. */
 function ctMarcarComunicada(id,chave,on){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave);if(!/^\d{4}$/.test(k))return;
   const f=fiscoDe(c),com=Object.assign({},f.comunicacoes);
   let fora=false;
@@ -3170,12 +3225,12 @@ function ctMarcarComunicada(id,chave,on){
   }else delete com[k];
   c.fisco=normFisco(Object.assign({},f,{comunicacoes:com,comunicacoesV:2}));
   save();render();
-  toast(!Number(on)?'Comunicação desmarcada.':fora?'Comunicação marcada, depois do prazo: no quadro 4.2A a resposta é NÃO.':'Comunicação marcada como feita.');
+  toast(!Number(on)?'Comunicação desmarcada.':fora?'Comunicação marcada, depois do prazo: no quadro 4.2A a resposta é «Não».':'Comunicação marcada como feita.');
 }
 /* A resposta da ficha à pergunta de uma comunicação por confirmar (N003):
    «Comuniquei a …» grava o dia antigo (fisco.comunicacoesPorConfirmar[chave],
    lido do contrato e não da ação) como o dia da comunicação — depois do
-   prazo, no 4.2A a resposta é NÃO —; «Não comuniquei» tira só a pergunta, e
+   prazo, no 4.2A a resposta é «Não» —; «Não comuniquei» tira só a pergunta, e
    o período fica por comunicar (dados.js:resolverComunicacao). Grava e
    repinta pelo caminho de sempre.
    Recebe: id — o id do contrato; chave — o ano do início do período;
@@ -3183,15 +3238,15 @@ function ctMarcarComunicada(id,chave,on){
    Devolve: nada. */
 function ctResolverComunicacao(id,chave,comuniquei){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),antiga=String((fiscoDe(c).comunicacoesPorConfirmar||{})[k]||'');
   if(!/^\d{4}$/.test(k)||!dataExiste(antiga))return;
   const sim=Number(comuniquei)===1;
   if(!resolverComunicacao(c,k,sim?antiga:''))return;
   save();render();
   const x=irsPrazosDeComunicacao(c).find(p=>p.chave===k),fora=!!(x&&x.prazo&&antiga>x.prazo);
-  toast(!sim?'Fica por comunicar: no quadro 4.2A a resposta é NÃO. Se a comunicares, marca o dia na ficha.'
-    :fora?'Comunicação marcada a '+dPT(antiga)+', depois do prazo: no quadro 4.2A a resposta é NÃO.':'Comunicação marcada a '+dPT(antiga)+'.');
+  toast(!sim?'Fica por comunicar: no quadro 4.2A a resposta é «Não». Se a comunicares, marca o dia na ficha.'
+    :fora?'Comunicação marcada a '+dPT(antiga)+', depois do prazo: no quadro 4.2A a resposta é «Não».':'Comunicação marcada a '+dPT(antiga)+'.');
 }
 /* Soma meses a uma data, em hora local; um dia que não existe no mês de
    chegada (31 de abril) cai no último dia desse mês.
@@ -3256,9 +3311,9 @@ function ctRenovacaoDica(c,acabou){
     ' mais curto (Código Civil, art. '+(min===60?'1110.º':'1096.º')+').';
 }
 /* A janela pequena do «Renovar…» da ficha: a nova data de fim, já com a
-   sugestão (ctRenovacaoSugerida). Vinda do «Reativar» de um contrato com o
+   sugestão (ctRenovacaoSugerida). Vinda do «Retomar» de um contrato com o
    termo passado (reactivateContract), é a mesma janela com o título e o
-   botão de reativar: o contrato que continuou depois do termo renovou-se (ou,
+   botão de retomar: o contrato que continuou depois do termo renovou-se (ou,
    num que não se renova sozinho — prazos.js:pzRenovaSe —, continuou por
    acordo), e a renovação regista-se (o 4.2A pede-a) — reativar sem ela apagava o termo
    ou deixava-o terminado.
@@ -3266,26 +3321,26 @@ function ctRenovacaoDica(c,acabou){
    Devolve: nada — abre a janela. */
 function ctRenovar(id,reativar){
   const c=contract(id);if(!c||!c.end)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const re=Number(reativar)?1:0,fe=ctFimEfetivo(c);
   const naoRenova=re&&!pzForaDePortugal(c.propertyId)&&!pzRenovaSe(c);
   const frase=re?`O prazo deste contrato acabou a ${dPT(fe)}. ${naoRenova?pzNaoRenovaSozinho(c)+': se continuou depois disso por acordo,':'Se continuou depois disso, renovou-se:'} a renovação começa a ${dPT(pzAddDias(fe,1))}, fica registada nas renovações (o quadro 4.2A do Anexo F pede-a) e o contrato volta a contar para as rendas e as projeções.${naoRenova?' '+PZ_FRASE_1056:''}`
     :`O contrato termina a ${dPT(fe)}. A renovação começa a ${dPT(pzAddDias(fe,1))} e fica registada nas renovações, e o fim do contrato passa a ser o novo. As rendas planeadas seguem-no.`;
-  openModal(re?'Reativar contrato':'Renovar contrato',`<div class="form">
+  openModal(re?'Retomar contrato':'Renovar contrato',`<div class="form">
     <div class="hint">${frase}</div>
     <label>Novo fim <span class="req">*</span><input id="c_renfim" type="date" value="${esc(ctRenovacaoSugerida(c))}"></label>
     <div class="hint u-mt-n6px">${esc(ctRenovacaoDica(c,false))}</div></div>`,
-    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctRenovarOk('${jsq(id)}',${re?1:0})">${re?'Renovar e reativar':'Renovar'}</button>`);
+    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctRenovarOk('${jsq(id)}',${re?1:0})">${re?'Renovar e retomar':'Renovar'}</button>`);
 }
 /* Grava a renovação da janela «Renovar…»: uma entrada nas renovações (do dia
    a seguir ao fim antigo até ao fim novo), o fim novo no contrato, e as
-   rendas planeadas acertadas pelo syncContractRec. Vinda do «Reativar», o
+   rendas planeadas acertadas pelo syncContractRec. Vinda do «Retomar», o
    contrato volta a estar em vigor e perde a cessação.
    Recebe: id — o id do contrato; reativar (opcional) — 1 para reativar também.
    Devolve: nada — grava, fecha a janela e redesenha. */
 function ctRenovarOk(id,reativar){
   const c=contract(id);if(!c||!c.end)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const fim=val('c_renfim'),fe=ctFimEfetivo(c);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(fim))return falhaCampo('c_renfim','Indica a nova data de fim.');
   if(fim<=fe)return falhaCampo('c_renfim','O novo fim tem de ser depois de '+dPT(fe)+'.');
@@ -3297,7 +3352,7 @@ function ctRenovarOk(id,reativar){
   if(re){c.active=true;c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:'',motivo:''}}))}
   if(servicoLigado('recurring'))syncContractRec(c);
   save();closeModal();buildNav();render();
-  toast((re?'Contrato reativado, com a renovação registada':'Renovação registada')+': o contrato vai até '+dPT(fim)+'.');
+  toast((re?'Contrato retomado, com a renovação registada':'Renovação registada')+': o contrato vai até '+dPT(fim)+'.');
 }
 
 /* contacto: escolher de uma pessoa conhecida, ou escrever outro
@@ -3485,7 +3540,7 @@ function addCtTenant(){
   const free=db.tenants.filter(t=>(cForm.tenantIds||[]).indexOf(t.id)<0);
   pickModal('Escolher inquilino',free.map(t=>({v:t.id,label:t.name,sub:[t.phone,t.email].filter(Boolean).join(' · '),avatar:true})),
     t=>{cForm.tenantIds.push(t.v);fillTenantContact(t.v);closeModal();repaintCt()},
-    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTenantFromCt()">${ic('plus',15)} Criar inquilino novo</button>`);
+    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTenantFromCt()">${ic('plus',15)} Adicionar inquilino</button>`);
 }
 // Tira um inquilino do contrato — a ficha da pessoa fica intacta.
 // Recebe: tid — id do inquilino a tirar do contrato.
@@ -3497,7 +3552,7 @@ function delCtTenant(tid){collectCt();cForm.tenantIds=(cForm.tenantIds||[]).filt
    Devolve: nada — abre a ficha de pessoa nova. */
 function newTenantFromCt(){
   /* a ficha nova vai subir como registo deste imóvel: sem «Adicionar inquilinos» o servidor recusava-a */
-  if(!pode(cForm.propertyId,'tenant.add'))return toast(fraseSemPerm('tenant.add'));
+  if(!pode(cForm.propertyId,'tenant.add'))return avisoComAjuda(fraseSemPerm('tenant.add'),'sem-permissao');
   closeModal();
   /* num imóvel onde só colaboro a ficha fica presa ao imóvel (houseId): se o
      contrato ficar por guardar, sobe na mesma como registo dele, não privada */
@@ -3505,7 +3560,7 @@ function newTenantFromCt(){
     if(cForm.tenantIds.indexOf(nid)<0)cForm.tenantIds.push(nid);
     fillTenantContact(nid);
     closeModal();render();repaintCt();
-    toast('Inquilino criado e adicionado ao contrato.');
+    toast('Inquilino adicionado ao contrato.');
   },souDono(cForm.propertyId)?'':cForm.propertyId);
 }
 // Acrescenta um artigo vazio ao inventário (quantidade 1, usado) e repinta.
@@ -3557,6 +3612,18 @@ function doInvBulk(){
   closeModal();repaintCt();
   toast(added?added+' artigos adicionados.':'Nada para adicionar.');
 }
+/* O texto por baixo dos anexos do contrato: onde ficam guardados e quem os vê.
+   Com sessão sobem para a conta (cloud/anexos.js:subirAnexo), presos ao imóvel
+   do contrato, e por isso vê-os também quem tem acesso aos documentos dele
+   (cloud/anexos.js:casaDoAnexo); sem sessão ficam só no aparelho. A cópia de
+   segurança não leva ficheiros.
+   Devolve: o texto (sem HTML). */
+function ctAnexosDica(){
+  const conta=!!(typeof window!=='undefined'&&window.CW&&CW.user);
+  return 'Por exemplo, o contrato assinado, recibos ou cartas. '+(conta
+    ?'Ficam guardados na tua conta e aparecem nos teus outros aparelhos. Quem tem acesso aos documentos deste imóvel também os vê.'
+    :'Ficam só neste aparelho.')+' Não vão na cópia de segurança.';
+}
 // Recebe os ficheiros do input de anexos: o conteúdo vai para o IndexedDB
 // (takeFiles) e os metadados juntam-se a cForm.files. Assíncrono — repinta no fim.
 // Recebe: input — o elemento <input type="file"> com os ficheiros escolhidos.
@@ -3578,7 +3645,7 @@ function ctDelFile(fid){collectCt();cForm.files=(cForm.files||[]).filter(f=>f.id
    Devolve: nada — abre a folha (ou avisa). */
 function endContract(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   if(c.start&&c.start>today())return toast('Este contrato só começa a '+dPT(c.start)+': se já não vai começar, apaga-o.');
   ctTerminarFolha(c,false);
 }
@@ -3605,23 +3672,25 @@ function ctMotivosCessacao(c,ano){
   return ms.filter(m=>m.para===para).map(m=>({v:String(m.codigo),label:String(m.curto||m.texto||m.codigo),quem:String(m.quem||''),regulariza:m.regulariza===true}));
 }
 /* O que está mal no dia e no motivo de uma cessação: o dia existe, nunca
-   antes do início, nem depois de hoje, nem depois do termo (o que continuou
-   depois do termo é uma renovação); o motivo é um dos da versão, e
-   obrigatório quando se pede.
+   antes do início nem depois do termo (o que continua depois do termo é uma
+   renovação); num contrato que já acabou, nem depois de hoje; o motivo é um
+   dos da versão, e obrigatório quando se pede.
    Recebe: c — o contrato; data — 'AAAA-MM-DD'; motivo — o código ('' sem
-   ele); exigeMotivo — se o motivo é obrigatório.
+   ele); exigeMotivo — se o motivo é obrigatório; jaAcabou (opcional) — true
+   quando o dia é o de um contrato já terminado (o formulário dele).
    Devolve: null, ou {id, msg} — o campo (c_cesData, c_cesMot) e a frase do erro. */
-function ctCessacaoErro(c,data,motivo,exigeMotivo){
-  const d=String(data||''),m=String(motivo||''),termo=irsFimEfetivo(c);
+function ctCessacaoErro(c,data,motivo,exigeMotivo,jaAcabou){
+  const d=String(data||''),m=String(motivo||''),termo=irsFimEfetivo(c),futuro=d>today();
   if(!dataExiste(d))return {id:'c_cesData',msg:'Indica o dia em que o contrato acabou.'};
   if(c.start&&d<c.start)return {id:'c_cesData',msg:'O contrato começou a '+dPT(c.start)+': não pode ter acabado antes.'};
-  if(d>today())return {id:'c_cesData',msg:'O dia em que acabou não pode ser depois de hoje.'};
+  if(futuro&&jaAcabou)return {id:'c_cesData',msg:'O dia em que acabou não pode ser depois de hoje.'};
+  if(termo&&termo>=today()&&d>termo)return {id:'c_cesData',msg:'O prazo do contrato acaba a '+dPT(termo)+': escolhe um dia até lá, ou regista primeiro a renovação («Renovar…»).'};
   if(termo&&d>termo)return {id:'c_cesData',msg:'O prazo do contrato acabava a '+dPT(termo)+': se continuou depois, regista primeiro a renovação («Renovar…»).'};
   const ms=ctMotivosCessacao(c,Number(d.slice(0,4)));
   if(m&&!ms.some(x=>x.v===m))return {id:'c_cesMot',msg:'Escolhe um dos motivos da lista.'};
   if(!m&&exigeMotivo&&ms.length){
     const q=ctMotivoVaiAoAnexo(c,d);
-    return {id:'c_cesMot',msg:q?'Escolhe o motivo: o '+q+' do Anexo F pede-o.':'Escolhe o motivo por que o contrato acabou.'};
+    return {id:'c_cesMot',msg:q?'Escolhe o motivo: o '+q+' do Anexo F pede-o.':'Escolhe o motivo por que o contrato '+(futuro?'acaba.':'acabou.')};
   }
   return null;
 }
@@ -3653,7 +3722,7 @@ function ctMotivoDica(c,data){
   const f=fiscoDe(c),d=dataExiste(data)?data:today(),q=ctMotivoVaiAoAnexo(c,d);
   if(f.estado!=='declarado')return 'Num contrato declarado às Finanças, o '+(f.finalidade==='dhd'?ctQuadroDaCessacao(c):'quadro 10')+' do Anexo F pede-o'+(f.finalidade==='dhd'?'.':' quando o contrato tem redução da taxa pela duração ou isenção.');
   if(q==='quadro 10'&&irsIsencao(Object.assign({},c,{active:false,fisco:Object.assign({},f,{cessacao:{data:d,motivo:''}})}),Number(d.slice(0,4))))return 'O quadro 10 do Anexo F pede-o.';
-  if(q)return 'O '+q+' do Anexo F e a comunicação da cessação à AT pedem-no.';
+  if(q)return 'O '+q+' do Anexo F e a comunicação da cessação às Finanças pedem-no.';
   const sem=ctSemEstimativa(c);
   if(sem==='fora')return 'Fica registado no contrato: as rendas deste imóvel declaram-se no Anexo J, que não o pede.';
   if(sem==='catB')return 'Fica registado no contrato: as rendas dele declaram-se no Anexo B ou C, que não o pedem.';
@@ -3672,11 +3741,48 @@ function ctQuadroDaCessacao(c){
    Recebe: c — o contrato.
    Devolve: true ou false. */
 const ctMotivoExigido=c=>fiscoDe(c).estado==='declarado';
+/* A frase do topo da folha do «Terminar»: o que acontece ao contrato. Num dia
+   de hoje ou passado, deixa de contar; num que ainda vem (KAN-577), continua
+   em vigor até lá e termina sozinho. O termo fica como está nos dois casos.
+   Recebe: c — o contrato; dia — o dia escrito ('AAAA-MM-DD'); passou — se o
+   termo já passou (a pergunta da renovação fala dele).
+   Devolve: o texto (por escapar). */
+function ctTerminarFrase(c,dia,passou){
+  const termo=irsFimEfetivo(c),quem='O contrato de '+ctNames(c),futuro=dataExiste(dia)&&dia>today(),noTermo=futuro&&dia===termo;
+  const fica=noTermo?' Não se renova.':termo&&!passou?' O fim do contrato ('+dPT(termo)+') fica como está: é o prazo dele que decide a taxa do IRS.':'';
+  if(!futuro)return quem+' deixa de contar para as rendas e as projeções.'+fica;
+  return quem+' continua em vigor até '+dPT(dia)+', com esse dia incluído. No dia seguinte passa a terminado sozinho'
+    +(servicoLigado('recurring')?', e deixa de haver rendas planeadas.':'.')+fica;
+}
+/* A dica por baixo do dia, na folha do «Terminar»: que se pode escolher um dia
+   que ainda vem, e até quando; com um desses escolhido, que se pode mudar.
+   Recebe: dia — o dia escrito; max — o último dia que a folha aceita ('' sem limite).
+   Devolve: o texto (por escapar), ou '' quando só há dias até hoje. */
+function ctTerminarDica(dia,max){
+  if(dataExiste(dia)&&dia>today())return 'Até lá podes mudar o dia, ou desistir, nas opções do contrato.';
+  return max&&max<=today()?'':'Se o contrato ainda não acabou, escolhe o dia em que vai acabar'+(max?', até '+dPT(max):'')+'.';
+}
+/* O último dia que a folha do «Terminar» aceita: o termo, quando ainda não
+   passou. Com o termo passado e a pergunta da renovação na folha, depende da
+   resposta: com «Não», o termo; com «Sim», o fim da renovação escrito, se
+   ainda não passou; senão hoje.
+   Recebe: c — o contrato da folha.
+   Devolve: 'AAAA-MM-DD', ou '' sem limite (um contrato sem fim). */
+function ctTerminarMax(c){
+  const h=today(),termo=irsFimEfetivo(c);
+  if(!termo||termo>=h||!document.getElementById('c_cesRenov'))return termo;
+  const r=String(val('c_cesRenov')||''),f=r==='1'?String(val('c_cesRenFim')||''):'';
+  return r==='0'?termo:dataExiste(f)&&f>h?f:h;
+}
 /* A folha do «Terminar contrato» (D02, D09, D39): o dia em que acabou — hoje
-   por omissão, nunca antes do início nem depois de hoje — e o motivo, com os
+   por omissão, ou o que estava marcado, nunca antes do início nem depois do
+   termo (ctTerminarMax) — e o motivo, com os
    da versão do ano (ctMotivosCessacao) e a frase de quando o Anexo F o pede
    (ctMotivoDica); por baixo, o que isso leva ao IRS (ctCessacaoAviso, refeito
-   a cada mudança). O termo (c.end) não se toca: é ele que decide a taxa.
+   a cada mudança). O termo (c.end) não se toca: é ele que decide a taxa. Com
+   um dia que ainda não passou (KAN-577), a folha pergunta quando acaba, diz
+   que o contrato continua em vigor até lá (ctTerminarFrase) e não pergunta
+   pela devolução da caução, que só se faz depois.
    Com o termo já passado, o contrato que se termina agora continuou depois
    dele e renovou-se (CC art. 1096.º; num que não se renova sozinho,
    prazos.js:pzRenovaSe, continuou por acordo): a folha não propõe o termo antigo nem
@@ -3692,23 +3798,41 @@ const ctMotivoExigido=c=>fiscoDe(c).estado==='declarado';
    sem a pergunta da renovação).
    Devolve: nada — abre a folha. */
 function ctTerminarFolha(c,doForm,dia){
-  const h=today(),termo=irsFimEfetivo(c),dado=dataExiste(dia);
-  const passou=!dado&&!!termo&&termo<h,max=!passou&&termo&&termo<h?termo:h;
-  const d=dado?dia:h;
+  const h=today(),termo=irsFimEfetivo(c),dado=dataExiste(dia),ja=ctDiaEscrito(c);
+  const passou=!dado&&!!termo&&termo<h,max=passou?h:termo;
+  const d=dado?dia:ja||h,futuro=d>h;
   _ctCessar={id:doForm?'':c.id};
   const ms=ctMotivosCessacao(c,Number(d.slice(0,4))),exige=ctMotivoExigido(c)&&ms.length>0;
-  const fimDoPrazo=!passou&&d===termo?(ms.find(x=>x.quem==='fim')||{}).v||'':'';
+  const fimDoPrazo=ja&&d===ja?fiscoDe(c).cessacao.motivo:!passou&&d===termo?(ms.find(x=>x.quem==='fim')||{}).v||'':'';
   const nota=passou?'':ctCessacaoAviso(c,d,fimDoPrazo);
-  const req=exige?' <span class="req">*</span>':'';
+  const req=exige?' <span class="req">*</span>':'',caucao=ctDevolucaoCampos(c,true);
   openModal('Terminar contrato',`<div class="form">
-    <div class="hint">O contrato de ${esc(ctNames(c))} deixa de contar para as rendas e as projeções.${termo&&!passou?' O fim do contrato ('+dPT(termo)+') fica como está: é o prazo dele que decide a taxa do IRS.':''}</div>
+    <div class="hint" id="c_cesFrase">${esc(ctTerminarFrase(c,d,passou))}</div>
     ${passou?ctRenovacaoNaFolha(c,termo):''}
-    <label>Acabou a <span class="req">*</span><input id="c_cesData" type="date" value="${esc(d)}"${c.start?` min="${esc(c.start)}"`:''} max="${esc(max)}" data-change="ctCessacaoNota()"></label>
+    <label id="c_cesRot">${futuro?'Acaba':'Acabou'} a <span class="req">*</span><input id="c_cesData" type="date" value="${esc(d)}"${c.start?` min="${esc(c.start)}"`:''}${max?` max="${esc(max)}"`:''} data-change="ctCessacaoNota()"></label>
+    <div class="hint ct-colado" id="c_cesDica"${ctTerminarDica(d,max)?'':' hidden'}>${esc(ctTerminarDica(d,max))}</div>
     ${ms.length?`<label>Motivo${req}${sel('c_cesMot',fimDoPrazo,[{v:'',label:'—'}].concat(ms.map(x=>({v:x.v,label:x.label}))),'ctCessacaoNota','rascunho')}</label>
     <div class="hint ct-colado" id="c_cesMotDica">${esc(ctMotivoDica(c,d))}</div>`:''}
     <div class="hint" id="c_cesNota"${nota?'':' hidden'}>${esc(nota)}</div>
-    ${ctDevolucaoCampos(c,true)}</div>`,
-    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn danger" data-toca="dados" data-click="ctTerminarOk('${doForm?'':jsq(c.id)}')">Terminar</button>`);
+    ${/* KAN-578: a oferta do acordo em PDF (acordo.js) */acordoNaFolha(c,d,fimDoPrazo)}
+    ${caucao?`<div id="c_cesCaucao"${futuro?' hidden':''}><div class="form">${caucao}</div></div>`:''}</div>`,
+    `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn ${futuro?'primary':'danger'}" id="c_cesOk" data-toca="dados" data-click="ctTerminarOk('${doForm?'':jsq(c.id)}')">${futuro?'Marcar o fim':'Terminar'}</button>`);
+}
+/* A folha do «Terminar» acompanha o dia escrito: um que ainda não passou
+   muda a pergunta («Acaba a»), a frase do que vai acontecer, a dica e o
+   botão («Marcar o fim»), e esconde a devolução da caução; e o último dia
+   que o campo aceita segue a resposta da renovação (ctTerminarMax).
+   Recebe: c — o contrato da folha; dia — o dia escrito.
+   Devolve: nada — mexe na folha. */
+function ctTerminarPinta(c,dia){
+  const el=id=>document.getElementById(id),futuro=dataExiste(dia)&&dia>today(),max=ctTerminarMax(c);
+  const campo=el('c_cesData');
+  if(campo&&typeof campo.setAttribute==='function'){if(max)campo.setAttribute('max',max);else campo.removeAttribute('max')}
+  const rot=el('c_cesRot');if(rot&&rot.firstChild)rot.firstChild.nodeValue=(futuro?'Acaba':'Acabou')+' a ';
+  const frase=el('c_cesFrase');if(frase)frase.textContent=ctTerminarFrase(c,dia,!!el('c_cesRenov'));
+  const dica=el('c_cesDica');if(dica){const t=ctTerminarDica(dia,max);dica.textContent=t;dica.hidden=!t}
+  const caucao=el('c_cesCaucao');if(caucao)caucao.hidden=futuro;
+  const ok=el('c_cesOk');if(ok){ok.textContent=futuro?'Marcar o fim':'Terminar';ok.className='btn '+(futuro?'primary':'danger')}
 }
 /* A pergunta da renovação na folha do «Terminar», com o termo já passado: o
    contrato continuou depois dele? Nada vem escolhido. Com «Sim», até quando
@@ -3745,10 +3869,7 @@ function ctCessacaoRenovMudou(){
   const r=val('c_cesRenov'),box=document.getElementById('c_cesRenBox'),e=document.getElementById('c_cesData');
   if(box)box.hidden=r!=='1';
   const c=_ctCessar?(_ctCessar.id?contract(_ctCessar.id):cForm):null,termo=c?irsFimEfetivo(c):'';
-  if(e&&termo){
-    if(typeof e.setAttribute==='function')e.setAttribute('max',r==='0'?termo:today());
-    if(r==='0'&&String(e.value||'')>termo)e.value=termo;
-  }
+  if(e&&termo&&r==='0'&&String(e.value||'')>termo)e.value=termo;
   ctCessacaoNota();
 }
 /* As renovações de um contrato com o termo passado até ao dia em que acabou:
@@ -3797,9 +3918,10 @@ function ctCessarComRenovacoes(c,dia){
 /* O dia, o motivo ou a renovação da folha do «Terminar» mudaram: refaz a
    frase do que isso leva ao IRS (ctCessacaoAviso, com as renovações que se
    vão registar) e esconde-a quando não há nada a dizer — também enquanto a
-   pergunta da renovação está por responder —, e a frase do motivo
-   (ctMotivoDica).
-   Devolve: nada — mexe no #c_cesNota e no #c_cesMotDica. */
+   pergunta da renovação está por responder —, a frase do motivo
+   (ctMotivoDica) e o que muda com um dia que ainda não passou
+   (ctTerminarPinta).
+   Devolve: nada — mexe na folha. */
 function ctCessacaoNota(){
   const n=document.getElementById('c_cesNota');if(!n||!_ctCessar)return;
   const c0=_ctCessar.id?contract(_ctCessar.id):cForm;if(!c0)return;
@@ -3808,16 +3930,20 @@ function ctCessacaoNota(){
   const t=espera?'':ctCessacaoAviso(r.c,dia,val('c_cesMot'));
   n.textContent=t;n.hidden=!t;
   const m=document.getElementById('c_cesMotDica');if(m)m.textContent=ctMotivoDica(r.c,dia);
+  ctTerminarPinta(c0,dia);
+  acordoNaFolhaMudou(r.c,dia,val('c_cesMot'));   // KAN-578: a oferta do acordo em PDF segue o dia e o motivo
 }
 /* O «Terminar» da folha: lê a resposta da renovação (se a houver), o dia, o
    motivo e a devolução da caução, diz o erro junto do campo pela ordem da
    folha, e termina — o contrato da base (ctTerminar, com as renovações e a
-   devolução) ou o do formulário, que se grava logo (ctGravar).
+   devolução) ou o do formulário, que se grava logo (ctGravar). Com um dia que
+   ainda não passou, o fim fica marcado e o contrato continua ligado, sem
+   devolução da caução.
    Recebe: id — o id do contrato; '' para o do formulário.
    Devolve: nada. */
 function ctTerminarOk(id){
   const doForm=!id,c=doForm?cForm:contract(id);if(!c)return;
-  const data=val('c_cesData'),motivo=val('c_cesMot'),termo=irsFimEfetivo(c);
+  const data=val('c_cesData'),motivo=val('c_cesMot'),termo=irsFimEfetivo(c),futuro=dataExiste(data)&&data>today();
   const r=ctCessarComRenovacoes(c,data);
   if(r.resposta==='')return falhaCampo('c_cesRenov','Diz se o contrato continuou depois de '+dPT(termo)+'.');
   if(r.resposta==='1'){
@@ -3825,23 +3951,27 @@ function ctTerminarOk(id){
     if(!dataExiste(fim1))return falhaCampo('c_cesRenFim','Indica até quando ia a renovação.');
     if(fim1<ini)return falhaCampo('c_cesRenFim','A renovação começou a '+dPT(ini)+': o fim é depois desse dia.');
     if(dataExiste(data)&&data<=termo)return falhaCampo('c_cesData','Se continuou depois de '+dPT(termo)+', acabou depois desse dia.');
+    /* as renovações seguintes só se registam até hoje: as que ainda não começaram não existem */
+    if(futuro&&data>fim1)return falhaCampo('c_cesData','A renovação vai até '+dPT(fim1)+': escolhe um dia até lá.');
   }
   if(r.resposta==='0'&&dataExiste(data)&&data>termo)return falhaCampo('c_cesData','Acabou até '+dPT(termo)+': se continuou depois, responde «Sim, renovou-se».');
   const e=ctCessacaoErro(r.c,data,motivo,ctMotivoExigido(r.c));if(e)return falhaCampo(e.id,e.msg);
-  const dev=ctDevolucaoDaFolha(c);if(dev&&dev.erro)return falhaCampo(dev.erro.id,dev.erro.msg);
+  const dev=futuro?null:ctDevolucaoDaFolha(c);if(dev&&dev.erro)return falhaCampo(dev.erro.id,dev.erro.msg);
   closeModal();_ctCessar=null;
   const extra={renovacoes:r.renovacoes,devolucao:dev};
   if(!doForm)return ctTerminar(id,data,motivo,extra);
   ctJuntaRenovacoes(cForm,r.renovacoes);
   cForm.fisco=normFisco(Object.assign({},fiscoDe(cForm),{cessacao:{data:data,motivo:motivo}}));
-  cForm.active=false;
+  cForm.active=futuro;
   const tx=dev?ctTxDevolucao(cForm,dev.dia,dev.valor):null;if(tx)db.transactions.push(tx);
   ctGravar();
 }
 /* Termina um contrato da base: regista as renovações que a folha deu (o
    termo vai para o fim da última, como no «Renovar…»), guarda o dia em que
    acabou e o motivo em fisco.cessacao, desliga-o (active false), regista a
-   devolução da caução se veio, e acerta a renda planeada. Fora disso o
+   devolução da caução se veio, e acerta a renda planeada. Com um dia que
+   ainda não passou (KAN-577), só marca o fim: o contrato fica ligado, e é a
+   data que o dá por terminado no dia seguinte (registos.js:ctAcabou). Fora disso o
    termo (c.end) nunca muda — a «alternativa» c.end=min(c.end,data) está
    proibida (é o termo que decide o escalão da redução, também nos anos já
    entregues). O aviso tem «Anular», que desfaz tudo.
@@ -3851,28 +3981,71 @@ function ctTerminarOk(id){
    Devolve: '' quando terminou, ou a frase do erro (nada se grava). */
 function ctTerminar(id,data,motivo,extra){
   const c=contract(id);if(!c)return 'O contrato já não existe.';
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa){toast(recusa);return recusa}
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa){avisoComAjuda(recusa,'sem-permissao');return recusa}
   const x=extra||{},rs=Array.isArray(x.renovacoes)?x.renovacoes:[];
   const alvo=rs.length?ctJuntaRenovacoes(Object.assign({},c),rs):c;
-  const e=ctCessacaoErro(alvo,data,motivo,ctMotivoExigido(alvo));if(e)return e.msg;
-  const dv=x.devolucao&&!ctDevolucaoErro(c,x.devolucao.dia,x.devolucao.valor)?ctTxDevolucao(c,x.devolucao.dia,x.devolucao.valor):null;
-  const antes={active:c.active,end:c.end,cessacao:irsCessacao(c),renovacoes:JSON.parse(JSON.stringify(fiscoDe(c).renovacoes||[]))};
+  const e=ctCessacaoErro(alvo,data,motivo,ctMotivoExigido(alvo),c.active===false);if(e)return e.msg;
+  const futuro=String(data)>today();
+  const dv=!futuro&&x.devolucao&&!ctDevolucaoErro(c,x.devolucao.dia,x.devolucao.valor)?ctTxDevolucao(c,x.devolucao.dia,x.devolucao.valor):null;
+  const antes={active:c.active,end:c.end,cessacao:Object.assign({},fiscoDe(c).cessacao),renovacoes:JSON.parse(JSON.stringify(fiscoDe(c).renovacoes||[])),planeado:ctCopiaDoPlaneado(c)};
   if(rs.length){c.fisco=alvo.fisco;c.end=alvo.end}
   c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:String(data),motivo:String(motivo||'')}}));
-  c.active=false;
+  c.active=futuro;
   if(dv)db.transactions.push(dv);
   if(servicoLigado('recurring'))syncContractRec(c);
   save();closeAllModals();buildNav();render();
-  const msg=(rs.length?'Contrato terminado, com '+(rs.length===1?'a renovação registada':rs.length+' renovações registadas'):'Contrato terminado')
+  const msg=futuro?'O contrato termina a '+dPT(data)+(rs.length?', com a renovação registada':'')+'. Até lá continua em vigor.'
+    :(rs.length?'Contrato terminado, com '+(rs.length===1?'a renovação registada':rs.length+' renovações registadas'):'Contrato terminado')
     +(dv?', e a devolução da caução registada.':'.');
   comDesfazer(msg,()=>{
     const y=contract(id);if(!y)return;
     y.active=antes.active;y.end=antes.end;
     y.fisco=normFisco(Object.assign({},fiscoDe(y),{cessacao:antes.cessacao,renovacoes:antes.renovacoes}));
     if(dv)db.transactions=db.transactions.filter(t=>t.id!==dv.id);
-    if(servicoLigado('recurring'))syncContractRec(y);
+    ctReporPlaneado(y,antes.planeado);
   });
   return '';
+}
+/* A cópia do planeado da renda de um contrato, para o «Anular» o devolver tal
+   como estava: marcar o fim antes da próxima renda apaga-o, e o que se cria de
+   novo não traz a divisão entre donos nem a categoria escolhida à mão.
+   Recebe: c — o contrato.
+   Devolve: a cópia, ou null (sem planeado, ou com os Planeados desligados). */
+function ctCopiaDoPlaneado(c){
+  const r=servicoLigado('recurring')?ctRecOf(c):null;
+  return r?JSON.parse(JSON.stringify(r)):null;
+}
+/* Repõe o planeado da renda copiado (ctCopiaDoPlaneado) e acerta-o pelo
+   contrato (planeados.js:syncContractRec). Sem os Planeados ligados, nada.
+   Recebe: c — o contrato, já reposto; copia — a cópia, ou null.
+   Devolve: nada — mexe em db.recurring; quem chama grava. */
+function ctReporPlaneado(c,copia){
+  if(!servicoLigado('recurring'))return;
+  if(copia){
+    const r=ctRecOf(c);
+    db.recurring=(db.recurring||[]).filter(x=>x.id!==copia.id&&!(r&&x.id===r.id)).concat([copia]);
+  }
+  syncContractRec(c);
+}
+/* O «Já não termina» de um contrato com o fim marcado (KAN-577): o dia e o
+   motivo saem, a renda planeada volta a seguir o termo, e o contrato volta a
+   renovar-se como antes. Com «Anular». Se o dia passou com o menu aberto, o
+   contrato já acabou: redesenha, e a opção passa a ser retomá-lo.
+   Recebe: id — o id do contrato.
+   Devolve: nada — grava e redesenha. */
+function ctNaoTermina(id){
+  const c=contract(id);if(!c)return;
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
+  const dia=ctFimMarcado(c);if(!dia)return render();
+  const cessacao=Object.assign({},fiscoDe(c).cessacao),planeado=ctCopiaDoPlaneado(c);
+  c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:'',motivo:''}}));
+  if(servicoLigado('recurring'))syncContractRec(c);
+  save();closeAllModals();buildNav();render();
+  comDesfazer('O contrato já não termina a '+dPT(dia)+'.',()=>{
+    const y=contract(id);if(!y)return;
+    y.fisco=normFisco(Object.assign({},fiscoDe(y),{cessacao:cessacao}));
+    ctReporPlaneado(y,planeado);
+  });
 }
 /* A devolução da caução pode registar-se neste contrato (D15, ficha
    doutrinária 26360: é gasto de quem é senhorio no dia em que a devolve,
@@ -3891,7 +4064,8 @@ function ctDevolucaoPossivel(c){
 /* Os campos da devolução da caução: o dia (hoje por omissão) e o valor (a
    caução inteira por omissão; uma parte, se ficou alguma coisa para danos ou
    rendas em falta). Na folha do «Terminar», atrás do interruptor «Já devolvi
-   a caução» (ctCessacaoDevMudou); na janela da ficha, à vista.
+   a caução» (ctCessacaoDevMudou); na janela da ficha, à vista. O valor da
+   caução vem escrito no campo, e o título não o repete.
    Recebe: c — o contrato; naFolha — true na folha do «Terminar».
    Devolve: o HTML, ou '' quando não há devolução a registar (ctDevolucaoPossivel). */
 function ctDevolucaoCampos(c,naFolha){
@@ -3899,10 +4073,10 @@ function ctDevolucaoCampos(c,naFolha){
   const h=today(),dep=Number(c.deposit);
   const campos=`<div class="ct-par">
       <label>Devolvida a <span class="req">*</span><input id="c_devDia" type="date" value="${esc(h)}"${c.start?` min="${esc(c.start)}"`:''} max="${esc(h)}"></label>
-      <label>Valor devolvido (€) <span class="req">*</span><input id="c_devValor" type="text" inputmode="decimal" class="num" value="${esc(String(dep))}" autocomplete="off"></label></div>
+      <label>Valor devolvido (€) <span class="req">*</span><input id="c_devValor" type="text" inputmode="decimal" class="num" value="${esc(String(dep).replace('.',','))}" autocomplete="off"></label></div>
     <div class="hint ct-colado">Se ficaste com uma parte (danos, rendas em falta), escreve só o que devolveste. Fica uma despesa em Devoluções ao inquilino, ligada ao contrato.</div>`;
   if(!naFolha)return campos;
-  return `${ctInterruptor('c_cesDev',false,'Já devolvi a caução','Caução de '+euro2(dep)+(ctCaucaoDhd(c)?'. '+CT_DEVOLUCAO_DHD:': a devolução é um gasto do ano em que a devolves.'),'ctCessacaoDevMudou()')}
+  return `${ctInterruptor('c_cesDev',false,'Já devolvi a caução',ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD:'A devolução é um gasto do ano em que a devolves.','ctCessacaoDevMudou()')}
     <div id="c_devBox" hidden><div class="form">${campos}</div></div>`;
 }
 /* O interruptor «Já devolvi a caução» da folha do «Terminar» mudou: mostra
@@ -3954,7 +4128,7 @@ function ctTxDevolucao(c,dia,valor){
 function ctDevolucaoCaucao(id){
   const c=contract(id);if(!c||!ctDevolucaoPossivel(c))return;
   openModal('Devolução da caução',`<div class="form">
-    <div class="hint">A caução deste contrato é de ${euro2(c.deposit)}. ${ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD+' Regista o dia e o que devolveste.':'Devolvê-la é um gasto do ano em que a devolves, na Declaração do IRS: regista o dia e o que devolveste.'}</div>
+    <div class="hint">A caução deste contrato é de ${euro2(c.deposit)}. ${ctCaucaoDhd(c)?CT_DEVOLUCAO_DHD+' Regista o dia e o que devolveste.':'Devolvê-la é um gasto do ano em que a devolves, e conta no IRS: regista o dia e o que devolveste.'}</div>
     ${ctDevolucaoCampos(c,false)}</div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="ctDevolucaoCaucaoOk('${jsq(id)}')">Registar</button>`);
 }
@@ -3992,7 +4166,7 @@ function ctCessacaoAviso(c,data,motivo){
      o início (art. 72.º n.º 20) */
   if(f.finalidade==='dhd'){
     const q=irsAno(ano).quadros.dhd;
-    if(m&&m.regulariza)return 'Por acordo das partes, a cessação do DHD tira a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
+    if(m&&m.regulariza)return 'Por acordo das partes, a cessação do direito real de habitação duradoura (DHD) faz perder a taxa reduzida desde o início (CIRS art. 72.º n.º 20): a diferença nos anos já declarados regulariza-se na declaração de '+ano+', com juros compensatórios. Vai ao quadro '+q+' do Anexo F com a data e o motivo.';
     return f.estado==='declarado'?'Vai ao quadro '+q+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'';
   }
   /* as duas taxas pela conta da Declaração (irs.js:irsRegularizacaoTaxas);
@@ -4002,8 +4176,8 @@ function ctCessacaoAviso(c,data,motivo){
     const rt=irsRegularizacaoTaxas(cessado);
     if(rt){
       const para=rt.para,de=rt.de;
-      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+' % para '+dec(para)+' %, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a Declaração desse ano estima-a.';
-      return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+' %), e não há diferença a regularizar (CIRS art. 72.º n.º 20).'
+      if(rt.diferenca)return 'Por motivo do senhorio, antes do prazo, a redução pela duração deste período cai (CIRS art. 72.º n.º 20): as rendas dele passam de '+dec(de)+'% para '+dec(para)+'%, a taxa da duração que o contrato chegou a ter. A diferença nos anos deste período já declarados regulariza-se na declaração de '+ano+', com juros compensatórios; a página do IRS desse ano estima-a.';
+      return 'Por motivo do senhorio, antes do prazo: a duração que o contrato chegou a ter dá a mesma taxa ('+dec(de)+'%), e não há diferença a regularizar (CIRS art. 72.º n.º 20).'
         +(f.estado==='declarado'?' Vai ao quadro '+irsAno(ano).quadros.cessados+' do Anexo F dos rendimentos de '+ano+', com a data e o motivo.':'');
     }
   }
@@ -4034,21 +4208,21 @@ function ctCessacaoCampos(c){
     ${ms.length?`<label>Motivo${sel('c_cesMot',x.motivo,[{v:'',label:'—'}].concat(ms.map(y=>({v:y.v,label:y.label}))),'','rascunho')}</label>`:''}
     <div class="hint ct-colado">O dia em que o contrato acabou e porquê${q?': o '+esc(q)+' do Anexo F pede-os':''}. O fim do contrato fica o do prazo.${antiga?' Escrito antes: «'+esc(antiga)+'».':''}</div>`;
 }
-/* O «Reativar contrato»: volta a contar para as rendas e as projeções e perde
+/* O «Retomar contrato»: volta a contar para as rendas e as projeções e perde
    a cessação, e o termo (c.end) nunca se apaga (D14 — sem ele o contrato
    perdia a redução em todos os anos). Com o termo passado, reativar é
-   renovar: abre o «Renovar…» com o botão de reativar (ctRenovar).
+   renovar: abre o «Renovar…» com o botão de retomar (ctRenovar).
    Recebe: id — id do contrato.
    Devolve: nada — pede confirmação e, se aceite, grava e redesenha a vista. */
 function reactivateContract(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const termo=irsFimEfetivo(c);
   if(termo&&termo<today())return ctRenovar(id,1);
   const ces=irsCessacao(c).data;
-  confirmModal('Reativar contrato',`Reativar o contrato de ${esc(ctNames(c))}? Volta a contar para as rendas e projeções${ces?', e o dia em que acabou ('+dPT(ces)+') sai':''}.`,()=>{
+  confirmModal('Retomar contrato',`Retomar o contrato de ${esc(ctNames(c))}? Volta a contar para as rendas e projeções${ces?', e o dia em que acabou ('+dPT(ces)+') sai':''}.`,()=>{
     c.active=true;c.fisco=normFisco(Object.assign({},fiscoDe(c),{cessacao:{data:'',motivo:''}}));
-    if(servicoLigado('recurring'))syncContractRec(c);save();closeAllModals();buildNav();render();toast('Contrato reativado.');
+    if(servicoLigado('recurring'))syncContractRec(c);save();closeAllModals();buildNav();render();toast('Contrato retomado.');
   });
 }
 /* As rendas de um contrato nos anos cuja Declaração ainda está por entregar
@@ -4085,11 +4259,11 @@ function ctAvisoDeApagar(c,antes){
   if(!c||ctNaoDeclarado(c))return '';
   const rs=ctRendasPorEntregar(c);if(!rs.length)return '';
   const um=rs.length===1,term=c.active===false||!!irsCessacao(c).data;
-  const frase='As rendas de '+listaE(rs.map(r=>String(r.ano)))+' deste contrato'+ctValorPorEntregar(c,rs)+' ficam sem contrato, e a Declaração do IRS '
+  const frase='As rendas de '+listaE(rs.map(r=>String(r.ano)))+' deste contrato'+ctValorPorEntregar(c,rs)+' ficam sem contrato, e o IRS '
     +(um?'desse ano, ainda por entregar, perde':'desses anos, ainda por entregar, perde')+' a linha dele: '+(term?'a taxa, as datas e a cessação.':'a taxa e as datas.');
-  if(term)return esc(frase)+' Já está terminado: assim, fica na Declaração com o dia em que acabou.';
+  if(term)return esc(frase)+' Já está terminado: assim, fica no IRS com o dia em que acabou.';
   if(!podeEditar(c.propertyId,'contract.add',c)||(c.start&&c.start>today()))return esc(frase);
-  return esc(frase)+' Se o contrato acabou, termina-o em vez de o apagar: fica na Declaração com o dia em que acabou.'
+  return esc(frase)+' Se o contrato acabou, termina-o em vez de o apagar: fica no IRS com o dia em que acabou.'
     +`<div class="toolbar u-mt-12px"><button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}endContract('${jsq(c.id)}')">Terminar contrato</button></div>`;
 }
 /* O que a confirmação de apagar um inquilino acrescenta quando um contrato
@@ -4107,11 +4281,11 @@ function ctAvisoDeApagarInquilino(tid,antes){
   if(!cs.length)return '';
   const anos=[...new Set(cs.flatMap(x=>x.rs.map(r=>r.ano)))].sort(),um=cs.length===1,umAno=anos.length===1;
   const cada=cs.map(x=>'«'+ctName(x.c)+'»'+ctValorPorEntregar(x.c,x.rs));
-  const frase='A Declaração do IRS de '+listaE(anos.map(String))+', ainda por entregar, tem rendas '+(um?'do contrato ':'dos contratos ')+listaE(cada)
+  const frase='O IRS de '+listaE(anos.map(String))+', ainda por entregar, tem rendas '+(um?'do contrato ':'dos contratos ')+listaE(cada)
     +': sem esta ficha, a linha '+(um?'dele':'de cada um')+' fica sem este inquilino, e o Anexo F pede o NIF dele. Guarda-a até entregares '+(umAno?'essa declaração.':'essas declarações.');
   const vivos=cs.filter(x=>x.c.active!==false&&!irsCessacao(x.c).data&&!(x.c.start&&x.c.start>today())&&podeEditar(x.c.propertyId,'contract.add',x.c));
   if(!vivos.length)return esc(frase);
-  return esc(frase)+' Se o inquilino saiu, termina o contrato: fica na Declaração com ele, nos anos em que lá morou.'
+  return esc(frase)+' Se o inquilino saiu, termina o contrato: fica no IRS com ele, nos anos em que lá morou.'
     +`<div class="toolbar u-mt-12px">${vivos.map(x=>`<button type="button" class="btn" data-toca="camada" data-click="closeModal();${antes||''}endContract('${jsq(x.c.id)}')">${vivos.length>1?'Terminar «'+esc(ctName(x.c))+'»':'Terminar contrato'}</button>`).join('')}</div>`;
 }
 /* Apaga o contrato, com confirmação: sai da lista, o recorrente automático
@@ -4124,7 +4298,7 @@ function ctAvisoDeApagarInquilino(tid,antes){
    Devolve: nada — pede confirmação e, se aceite, grava e redesenha a vista. */
 function delContract(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const aviso=ctAvisoDeApagar(c);
   confirmModal('Apagar contrato',`Apagar o contrato de ${esc(ctNames(c))}? Os movimentos ficam, mas deixam de estar ligados a ele.${aviso?' '+aviso:''}`,()=>{
     const copia=JSON.parse(JSON.stringify(c));

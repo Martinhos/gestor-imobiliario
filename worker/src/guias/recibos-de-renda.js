@@ -97,16 +97,16 @@ export const GUIA = {
     'quando o inquilino não vê o recibo.',
   resposta: 'Quem declara as rendas no IRS como rendimentos prediais passa um recibo de renda eletrónico, no Portal das ' +
     'Finanças, de tudo o que recebe do inquilino, incluindo a caução e os adiantamentos, no momento em que recebe ' +
-    '({artigo 115.º, n.º 5, do Código do IRS|cirs115}; {página dos recibos de renda da AT|atrecibos}). Há dispensa ' +
+    '({artigo 115.º, n.º 5, do Código do IRS|cirs115}; {página dos recibos de renda da Autoridade Tributária (AT)|atrecibos}). Há dispensa ' +
     'para quem tinha 65 anos ou mais a 31 de dezembro do ano anterior, para as rendas de um arrendamento rural e para ' +
-    'quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu no ano anterior até duas vezes o IAS em rendas ' +
-    '({Portaria n.º 98-A/2015, artigo 5.º|p98a5}). Quem tem dispensa pela idade ou pelas poucas rendas, e não passa ' +
+    'quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu em rendas, no ano anterior, até duas vezes o ' +
+    'indexante dos apoios sociais (IAS), ou seja, 1 045 € nas rendas de 2025 ({Portaria n.º 98-A/2015, artigo 5.º|p98a5}; {folheto do Modelo 44 da AT|folheto44}). Quem tem dispensa pela idade ou pelas poucas rendas, e não passa ' +
     'recibos eletrónicos, entrega o Modelo 44 até ao fim de fevereiro do ano seguinte ({artigo 115.º, n.º 5, alínea ' +
     'b)|cirs115}).',
   perguntas: [
     { p: 'Como passar recibo de renda eletrónico no Portal das Finanças?',
       r: 'Entras no Portal das Finanças e vais a Arrendamento › Recibos de Renda › Emitir Recibo de Renda, onde ' +
-        'aparecem os contratos em que és senhorio ({perguntas frequentes da AT sobre as rendas, ' +
+        'aparecem os contratos das casas que arrendas ({perguntas frequentes da AT sobre as rendas, ' +
         '5938|atfaq}). Escolhes o contrato e indicas o período a que a renda respeita e a data em que a recebeste; o ' +
         'valor que aparece é o do contrato, e podes alterá-lo ({página dos recibos de renda da AT|atrecibos}). O contrato tem de ' +
         'estar registado no Portal das Finanças (vê {Como se emite no Portal das Finanças|#como-emitir}).' },
@@ -118,7 +118,7 @@ export const GUIA = {
           'Quem tinha 65 anos ou mais a 31 de dezembro do ano anterior.',
           'As rendas de um arrendamento rural.',
           'Quem não tem nem é obrigado a ter caixa postal eletrónica e, ao mesmo tempo, recebeu no ano anterior até ' +
-            'duas vezes o IAS em rendas: 1 045 € nas rendas de 2025 ({folheto do Modelo 44 da AT|folheto44}).',
+            'duas vezes o indexante dos apoios sociais (IAS) em rendas: 1 045 € nas rendas de 2025 ({folheto do Modelo 44 da AT|folheto44}).',
         ] },
         { p: 'A dispensa é de cada pessoa, e quem a tem pode passar recibos eletrónicos na mesma ({perguntas frequentes ' +
           'da AT, 1590|atfaq}; {artigo 5.º, n.º 4, da portaria|p98a5}).' },
@@ -192,8 +192,8 @@ export const GUIA = {
           'no próprio recibo ({perguntas frequentes da AT sobre o contrato e o Imposto do Selo, 5005|atfaqselo}).' },
         { nota: 'Se não passares o recibo', texto: 'Não passar recibos, ou passá-los fora dos prazos da lei, é punível ' +
           'com coima de 150 € a 3 750 € ({artigo 123.º, n.º 1, do Regime Geral das Infrações Tributárias|rgit123}). ' +
-          'Mas a coima não se aplica se, nos cinco anos anteriores, não foste condenado por uma infração tributária nem ' +
-          'tiveste uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}).' },
+          'Mas a coima não se aplica se, nos cinco anos anteriores, não tiveste nenhuma condenação por uma infração tributária nem ' +
+          'uma coima dispensada ou paga com redução ({artigo 29.º, n.º 1, do mesmo regime|rgit29}).' },
       ] },
       { p: 'Quem tributa as rendas como atividade, na categoria B, não passa recibo de renda: passa a fatura, a ' +
         'fatura-recibo ou o recibo da atividade ({artigo 115.º, n.º 1, alínea a), do Código do IRS|cirs115}; {Portaria ' +
@@ -204,7 +204,7 @@ export const GUIA = {
     { id: 'como-emitir', titulo: 'Como se emite no Portal das Finanças', blocos: [
       { grupo: 'Antes do primeiro recibo', blocos: [
         { p: 'O recibo emite-se a partir do contrato registado no Portal das Finanças: a página dos recibos lista os ' +
-          'contratos em que és senhorio ({perguntas frequentes da AT sobre as rendas, 5938|atfaq}). Comunicar o contrato ' +
+          'contratos das casas que arrendas ({perguntas frequentes da AT sobre as rendas, 5938|atfaq}). Comunicar o contrato ' +
           'é obrigação tua, até ao fim do mês seguinte ao início do arrendamento ({artigo 60.º, n.os 1 e 2, do Código do ' +
           'Imposto do Selo|cis60}), e a comunicação regista-o na base de dados da AT ({resposta 5938 da AT|atfaq}).' },
         { p: 'Um contrato anterior a 1 de abril de 2015, com o imposto do selo pago a tempo, não tem de ser registado de ' +
@@ -220,7 +220,7 @@ export const GUIA = {
         { info: [
           'Entras no {Portal das Finanças|ptentrada} com o NIF e a senha, o Cartão de Cidadão ou a Chave Móvel Digital.',
           'Vais a Arrendamento › Recibos de Renda › Emitir Recibo de Renda, ou escreves «emitir recibo de renda» na pesquisa do ' +
-            'Portal. Aparecem os contratos em que és senhorio.',
+            'Portal. Aparecem os contratos das casas que arrendas.',
           'Escolhes o contrato e indicas o período a que a renda respeita e a data em que a recebeste.',
           'Confirmas o valor: aparece o do contrato, e podes alterá-lo.',
           'Indicas a taxa de retenção na fonte, se houver, ou a dispensa dela ({modelo do recibo de renda ' +
@@ -254,7 +254,8 @@ export const GUIA = {
       { info: [
         '25 % da renda, na regra ({artigo 101.º, n.º 1, alínea e)|cirs101}).',
         '10 % nas rendas com a taxa de 10 % das rendas moderadas ({artigo 101.º, n.º 1, alínea f)|cirs101}). O guia ' +
-          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas. O Parlamento aprovou o fim ' +
+          '«{Renda moderada e RSAA|/guias/renda-moderada-e-rsaa}» explica que rendas são essas e o que é o RSAA, o Regime ' +
+          'Simplificado de Arrendamento Acessível. O Parlamento aprovou o fim ' +
           'desta retenção no Orçamento do Estado para 2027 ({votações do Parlamento de 20 de novembro de 2026|vot20}); a 19 ' +
           'de dezembro de 2026, a lei ainda não estava publicada.',
       ] },
@@ -275,7 +276,7 @@ export const GUIA = {
           'seguinte àquele em que chegares ao limite ({artigo 101.º-B, n.º 3|cirs101b}).' },
       ] },
       { app: { titulo: 'A retenção de cada renda, somada', texto: 'No Rendorium, registas em cada renda o que o ' +
-        'inquilino reteve, e a página Declaração soma as retenções de cada contrato no resumo do Anexo F do ano, com as ' +
+        'inquilino reteve, e a página do IRS soma as retenções de cada contrato no resumo do Anexo F do ano, com as ' +
         'rendas e os gastos. A app resume; quem declara és tu, no Portal das Finanças.' } },
       { fonte: 'cirs101', texto: 'Fonte principal: artigo 101.º do Código do IRS, Diário da República.' },
     ] },
@@ -288,7 +289,7 @@ export const GUIA = {
         linhas: [
           ['Tinhas 65 anos ou mais a 31 de dezembro do ano anterior', 'Dispensado', 'Sim, até ao fim de fevereiro do ' +
             'ano seguinte'],
-          ['Não tens nem és obrigado a ter caixa postal eletrónica, e no ano anterior recebeste até duas vezes o IAS em ' +
+          ['Não tens caixa postal eletrónica, nem a lei te obriga a tê-la, e no ano anterior recebeste até duas vezes o IAS em ' +
             'rendas', 'Dispensado', 'Sim, até ao fim de fevereiro do ano seguinte'],
           ['Rendas de um contrato do Regime do Arrendamento Rural', 'Dispensado', 'Não, mas podes declará-las nele'],
           ['Todos os outros', 'Obrigatório, de cada pagamento', 'Não'],
@@ -303,7 +304,7 @@ export const GUIA = {
       { grupo: 'Poucas rendas e sem caixa postal eletrónica', blocos: [
         { p: 'Têm de se juntar as duas condições ({Portaria n.º 98-A/2015, artigo 5.º, n.º 2|p98a5}):' },
         { cond: [
-          'Não tens caixa postal eletrónica, nem és obrigado a tê-la. São obrigados, por exemplo, as empresas e quem ' +
+          'Não tens caixa postal eletrónica, nem a lei te obriga a tê-la. São obrigados, por exemplo, as empresas e quem ' +
             'está no regime normal do IVA ({artigo 19.º, n.º 12, da Lei Geral Tributária|lgt19}).',
           'No ano anterior recebeste até duas vezes o IAS, o indexante dos apoios sociais, em rendas; ou não recebeste ' +
             'rendas nesse ano e contas não passar esse valor.',
@@ -334,7 +335,7 @@ export const GUIA = {
           'ficas com as regras de toda a gente, e emites no mesmo dia os recibos das rendas dos meses anteriores desse ' +
           'ano ({Portaria n.º 98-A/2015, artigo 5.º, n.º 4|p98a5}).' },
       ] },
-      { app: { titulo: 'A dispensa, e o Modelo 44 a tempo', texto: 'Se tens dispensa, marca-a na página Declaração do ' +
+      { app: { titulo: 'A dispensa, e o Modelo 44 a tempo', texto: 'Se tens dispensa, marca-a na página do IRS do ' +
         'Rendorium: as rendas sem recibo eletrónico deixam de contar como falta, e a app lembra-te do Modelo 44 das ' +
         'rendas do ano, até ao fim de fevereiro do ano seguinte.' } },
       { fonte: 'p98a5', texto: 'Fonte principal: Portaria n.º 98-A/2015, artigo 5.º, Diário da República.' },

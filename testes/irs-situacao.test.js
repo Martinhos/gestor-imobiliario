@@ -218,11 +218,11 @@ describe('D31 e D70: as notas da conjunta', () => {
   test('com cônjuge: só entram os imóveis dele que estão nesta app; sem cônjuge: só as minhas rendas', () => {
     let t = textoDe(cartao(2025));
     assert.match(t, /Sem cônjuge escolhido, entram só as tuas rendas\./, 'o caso de agora, à vista');
-    assert.match(ajuda('conjuge', 2025), /Sem cônjuge escolhido, a Declaração tem só as tuas rendas\./);
+    assert.match(ajuda('conjuge', 2025), /Sem cônjuge escolhido, a página do IRS tem só as tuas rendas\./);
     assert.doesNotMatch(t, /Entram só os imóveis do cônjuge/);
     app.fiscoSetSituacao(2025, 'conjugeId', 'rui');
     t = textoDe(cartao(2025));
-    assert.match(ajuda('conjuge', 2025), /Entram só os imóveis do cônjuge que vês nesta app, os partilhados contigo\. Os que estão só na conta do cônjuge não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo da Declaração dessa conta\./);
+    assert.match(ajuda('conjuge', 2025), /Entram só os imóveis do cônjuge que vês nesta app, os partilhados contigo\. Os que estão só na conta do cônjuge não chegam aqui: junta-os no Portal das Finanças, a partir do PDF ou da folha de cálculo do IRS dessa conta\./);
     assert.doesNotMatch(t, /Sem cônjuge escolhido/);
   });
 
@@ -257,15 +257,15 @@ describe('D111: o limite da dispensa dos recibos', () => {
   test('em 2026: as rendas de 2025 até 1 045,00 € (duas vezes o IAS de 2025), e não o de 2026', () => {
     const t = ajuda('dispensa', 2026);
     assert.ok(t.includes('Em 2026 tem dispensa quem a 31 de dezembro de 2025 tinha 65 anos ou mais'), t);
-    assert.ok(t.includes('recebeu rendas de 2025 até ' + eur(1045) + ' (duas vezes o IAS de 2025)'), t);
+    assert.ok(t.includes('recebeu rendas de 2025 até ' + eur(1045) + ', duas vezes o indexante dos apoios sociais (IAS) de 2025'), t);
     assert.ok(t.includes('o Modelo 44, a declaração anual das rendas de 2026, até ao fim de fevereiro de 2027'), t);
     assert.ok(!t.includes(eur(1074.26)), 'o IAS de 2026 não é o da dispensa de 2026');
   });
 
   test('em 2027: as rendas de 2026 até 1 074,26 €; sem a versão do ano anterior, sem número', () => {
-    assert.ok(ajuda('dispensa', 2027).includes('recebeu rendas de 2026 até ' + eur(1074.26) + ' (duas vezes o IAS de 2026)'));
+    assert.ok(ajuda('dispensa', 2027).includes('recebeu rendas de 2026 até ' + eur(1074.26) + ', duas vezes o indexante dos apoios sociais (IAS) de 2026'));
     const t = ajuda('dispensa', 2025);
-    assert.ok(t.includes('recebeu rendas de 2024 até duas vezes o IAS de 2024 —'), t);
+    assert.ok(t.includes('recebeu rendas de 2024 até duas vezes o indexante dos apoios sociais (IAS) de 2024 —'), t);
     assert.ok(!t.includes(eur(1074.26)) && !t.includes(eur(1045)));
   });
 });
@@ -300,7 +300,7 @@ function resumoFeito(totais, extra) {
 }
 
 /* a linha das taxas do continente, à vista no imposto (N120) */
-const AC = 'taxas do continente; nos Açores a AT aplica menos 30 %';
+const AC = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
 
 describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
   beforeEach(() => { limpar(app); app.db.owners.push(app.normPerson({ id: 'ana', name: 'Ana' })); });
@@ -314,9 +314,9 @@ describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
     assert.equal(k.valor, app.euro(5850));
     /* N123: o que abateu é ao rendimento, e diz-se quanto desce o imposto; as taxas do continente no fim (N120) */
     assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(5400) + ' ao rendimento (−' + app.euro(1350) + ' de imposto)',
-      'já retido ' + app.euro(600) + ' · falta ' + app.euro(5250), AC]);
+      'já retido ' + app.euro(600) + ' · falta pagar ' + app.euro(5250), AC]);
     assert.match(k.expl, /O imposto estimado das linhas é 7\s200\s€; os prejuízos de anos anteriores que a app conhece \(5\s400\s€\) abatem ao rendimento deste ano, o mais antigo primeiro e titular a titular \(CIRS art\. 55\.º\): o imposto desce 1\s350\s€, e depois dos prejuízos de anos anteriores fica em 5\s850\s€/);
-    assert.match(k.expl, /Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e a AT faz a conta na liquidação\./);
+    assert.match(k.expl, /Pode faltar informação — imóveis fora da app, anos sem registos, a condição dos 36 meses de rendas nos cinco anos seguintes —, e as Finanças fazem a conta na liquidação\./);
   });
 
   test('em conjunta, o prejuízo que abateu é de cada titular, pela letra', () => {
@@ -347,7 +347,7 @@ describe('D73: o KPI do imposto com os prejuízos de anos anteriores', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({ imposto: 3000, impostoDepoisDoReporte: 500, retencoes: 100 },
       { aimi, reporte: { porTitular: { ana: { usado: 10000, imposto: 2500 } }, usado: 10000, imposto: 2500, anosSemDados: [] } })), 'Imposto estimado');
     assert.equal(k.valor, app.euro(500));
-    assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(10000) + ' ao rendimento (−' + app.euro(2500) + ' de imposto)', 'depois do AIMI: ~' + app.euro(0) + ' (estimativa)',
+    assert.deepEqual(k.pes, ['depois dos prejuízos de anos anteriores: −' + app.euro(10000) + ' ao rendimento (−' + app.euro(2500) + ' de imposto)', 'depois do adicional ao IMI (AIMI): ~' + app.euro(0) + ' (estimativa)',
       'já retido ' + app.euro(100) + ' · a receber ' + app.euro(100), AC]);
   });
 });
@@ -359,8 +359,8 @@ describe('D10: a regularização do quadro 10 soma-se à parte', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({ imposto: 3000, impostoDepoisDoReporte: 3000, regularizacao: 900, retencoes: 500 })), 'Imposto estimado');
     assert.equal(k.valor, app.euro(3000), 'o número principal é o do ano');
     assert.deepEqual(k.pes, ['com a regularização do quadro 10: ~' + app.euro(3900) + ' (+' + app.euro(900) + ', estimativa sem juros)',
-      'já retido ' + app.euro(500) + ' · falta ' + app.euro(3400), AC]);
-    assert.match(k.expl, /regulariza-se nesta declaração, com juros compensatórios \(CIRS art\. 72\.º\)\. A app soma a diferença à parte, sem os juros, e a falta a pagar já a conta\./);
+      'já retido ' + app.euro(500) + ' · falta pagar ' + app.euro(3400), AC]);
+    assert.match(k.expl, /regulariza-se nesta declaração, com juros compensatórios \(CIRS art\. 72\.º\)\. A app soma a diferença à parte, sem os juros, e o que falta pagar já conta com ela\./);
   });
 
   test('sem o totais.regularizacao, a soma das r.regularizacoes; sem nenhuma, nada', () => {

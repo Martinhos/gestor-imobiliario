@@ -82,6 +82,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O capital em dívida deriva-se
 - Navegação
 - Fora da app: a montra, os emails e o back office
+- A escrita dos guias, da montra e dos documentos
 - A app em serviços
 - Os tickets de QA
 - O kanban da equipa
@@ -165,7 +166,7 @@ pares passam 4,5:1 a 12px nos dois temas (medido na prova da fundação), e
 os hex com licença que o .badge.amber e o .badge.red tinham saíram. Os
 exemplos de hex fora dos tokens com licença são hoje a marca (o branco da
 casa, estilos.css:.marca), o verde e o laranja do escuro nas setas do
-Cashflow da Visão geral, que é azul-noite nos dois temas
+Fluxo de caixa da Visão geral, que é azul-noite nos dois temas
 (estilos.css:.vg-kpi.cf), e as cores do mosaico no claro.
 
 Uma capa sem fotografia leva o mosaico do canvas — arcos em cantos opostos e
@@ -946,12 +947,41 @@ aviso depois dela), o aviso é o de sempre, sem botão; e se um formulário se
 abriu entretanto, tocar em «Ver» não navega por baixo dele. Mudar de
 separador fecha primeiro as fichas abertas (são de leitura, não há nada por
 guardar); no mesmo separador a ficha nova abre por cima. Uma edição fica com
-o aviso de sempre («Imóvel atualizado.», «Contrato guardado.», «Ficha
+o aviso de sempre («Imóvel guardado.», «Contrato guardado.», «Ficha
 guardada.»), sem botão: quem editou já estava a ver o registo. A ficha de
 pessoa criada a partir de um contrato volta ao contrato e não dá aviso. Um
 contrato com movimentos fora das datas mostra o aviso deles, com o «Ver»
 para a lista (contrato.js:ctGravar, contrato.js:verMovimentosFora) — esse
 vem primeiro.
+
+avisoComAjuda(m,id,op) (componentes.js:avisoComAjuda) é para o que a pessoa
+quis fazer e não conseguiu: não gravou, não abriu, não seguiu, foi recusado. O
+aviso leva «Pedir ajuda» e fica 10 segundos (componentes.js:AVISO_AJUDA_MS). O
+id é o do erro na tabela da nuvem (cloud/ajuda.js:ERROS_COM_AJUDA) e não muda
+quando a frase muda. A linha da tabela diz o que a pessoa tentou e, se houver,
+a pergunta frequente que responde, ligada à mão. Com pergunta, o botão abre-a
+já aberta (cloud/ajuda.js:ajAbrirResposta), com «Enviar um pedido» para quando
+não chega; sem ela, abre o pedido já escrito (cloud/ajuda.js:CW.newTicket). Os
+dois abrem por cima do que estiver aberto, e nada se fecha nem se perde.
+
+Um campo por preencher ou mal preenchido não passa por aqui: fica no
+falhaCampo, ou no toast sozinho, porque a frase já diz o que fazer. Um aviso
+que já tem botão («Anular», «Ver») fica com o dele. O botão também não sai onde
+a Ajuda não abre (cloud/ajuda.js:ajPodeAbrir: sem sessão, na entrada, com um
+portão por cima, na vista só de leitura) nem numa falha que passa sozinha
+(cloud/ajuda.js:ajFalhaPassa: sem rede, sem resposta a tempo, 429). Sem rede,
+um erro com pergunta leva o botão na mesma: a resposta está na app.
+
+O contexto do pedido (cloud/ajuda.js:ajContextoDoErro) é o id, o separador, a
+janela, o código e a mensagem do servidor e a frase do aviso, sem dados de
+ninguém (cloud/ajuda.js:ajSemDados): os nomes que a conta tem escritos, o que
+vem entre aspas, os emails e os números saem. A janela diz, antes do Enviar, que
+isso segue. Um erro novo com botão traz a sua linha na tabela: o
+testes/ajuda-nos-erros.test.js falha sem ela.
+
+Com o teclado, o primeiro Tab a seguir ao aviso vai ao «Pedir ajuda»
+(componentes.js:avisoTab), e o aviso espera enquanto o foco lá está; o Tab
+seguinte devolve o foco ao sítio de onde veio.
 
 falhaCampo(id,msg) (componentes.js:falhaCampo) é para o que falta num
 formulário: o campo aponta (estilos.css:.err) e diz o que fazer numa frase
@@ -1000,7 +1030,7 @@ canto e abre a explicação ao toque (estilos.css:.kpi.why); com evo ganha o
 (vistas.js:kpiModal), com o botão de acao no rodapé dessa janela. A
 janela pinta as duas linhas na cor da série do cartão (a cor que o kpi
 guarda no KPI_REG, de o.serie ou o.cor) — a Receita --in, as Despesas
---out, as Prestações --loan, o Cashflow --accent — e, sem ela, no cobalto
+--out, as Prestações --loan, o Fluxo de caixa --accent — e, sem ela, no cobalto
 (tema.js:COR_SERIE). Um evo que traz os meses da janela (meses, divisoes e
 mesTitulo) desenha-os tal e qual, que são os mesmos da silhueta do cartão
 (metricas.js:janelaMeses); sem eles, o «Mês a mês» acaba no mês
@@ -1441,6 +1471,11 @@ visível a linha focável que abre a ficha (testes/ui/invariantes.js); a porta
 da seleção pelo teclado é o ☑ do cabeçalho. Em seleção, a porta visível é a
 barra do fundo.
 
+No telemóvel (até 520px), as ações de uma renda por confirmar alinham-se em
+colunas iguais, de ponta a ponta, e o «Confirmar e emiti o recibo» vai a toda
+a largura por baixo (.acoes-renda e .com-recibo, KAN-408), no sino e nos
+Planeados.
+
 A lista dos imóveis é a exceção com capa, a prancheta M-Casas
 (lista-imoveis.js:vProperties): cada cartão leva a capa à esquerda, da altura
 do cartão — a primeira foto, pintada depois do render
@@ -1453,7 +1488,7 @@ valor; nas colunas estreitas do cartão, um valor de um milhão ou mais vai em
 milhões («1,25 M€»), com o valor
 inteiro no title e num .imv-so-leitor (lista-imoveis.js:imvEuroCurto),
 porque a reticência num número de dinheiro escondia o próprio valor. Os três
-números dependem do imóvel: com renda, Renda, Yield e Dívida; de arrendamento sem
+números dependem do imóvel: com renda, Renda, Rentabilidade e Dívida; de arrendamento sem
 renda, Renda vazia, Valor e Dívida; de uso próprio, Valor, Aquisição e
 Dívida — cada um só com o cargo e o serviço que o deixam ver (contract.view
 e os Contratos, report.view, loan.view e os Créditos). O selo do estado tem
@@ -1475,7 +1510,7 @@ com quantos imóveis há nele entre os que passam os outros filtros,
 lista-imoveis.js:imvFiltroRapido; ligado diz o rótulo curto do
 lista-imoveis.js:ESTADOS_RAPIDOS) —; o do arrendamento só no ecrã largo,
 para a fila caber numa linha aos 390px. No painel, mais a ordenação: nome e
-valor sempre, a renda e a yield com os Contratos, a dívida com os Créditos
+valor sempre, a renda e a rentabilidade bruta com os Contratos, a dívida com os Créditos
 (sem eles não ordenavam nada). Não há filtro de proprietário nem o seletor
 dos filtros comuns, que ali não tinham o que aplicar: a pesquisa encontra os
 imóveis pelo nome dos donos. Sem os Contratos não
@@ -1534,7 +1569,7 @@ A janela das opções (vistas.js:anaOpcoes) tem as linhas das Definições ›
 Valores por omissão (estilos.css:.def-vr; vistas.js:anaLinhaOpcao) — são os
 mesmos números de db.settings —, a nota do que vale em branco, e só o
 «Fechar». Projeções: o horizonte (anos), o aumento das rendas (%) e a
-inflação das despesas (%); Avaliação: o yield exigido (%). Cada campo grava
+inflação das despesas (%); Avaliação: a rentabilidade que queres ter (%). Cada campo grava
 ao escrever, e a página por trás acompanha (projecoes.js:prjOpcao →
 prjDefinir; avaliacao.js:avaOpcaoYield → capTargetSet), com as regras de
 definicoes.js:NORMA_DOS_VALORES; um valor igual ao gravado não redesenha, e
@@ -1608,8 +1643,8 @@ perde o estado do DOM (vistas.js:render; index.html:#view).
 ## A Visão geral
 A Visão geral segue a ordem do canvas (painel-geral.js:vDashboard): o «Pede
 atenção», os quatro indicadores do ano, a faixa âmbar das despesas sem
-imóvel, as entradas e saídas mês a mês ao lado do cashflow acumulado do ano, as
-despesas por categoria, o cashflow por imóvel e a renda por contrato lado a
+imóvel, as entradas e saídas mês a mês ao lado do fluxo de caixa acumulado do ano, as
+despesas por categoria, o fluxo de caixa por imóvel e a renda por contrato lado a
 lado, e o Portefólio ao lado das contas entre proprietários. Cada fila é um
 .cols, e a nuvem parte-as em blocos arrumáveis e dá a cada cartão a largura
 da fila (cloud/painel.js): dois numa fila são metades (.cw-wide), três são
@@ -1637,7 +1672,7 @@ foco é um grupo que não está na base: 'g:o:UID', e 'g:o:*' para «Os meus»
 propósito: o registos.js:pidProps dá-lhe os imóveis, e tudo o que pergunta «é
 um imóvel ou são vários?» — o peso dos movimentos (saldos.js:txW), as contas
 entre proprietários (vistas.js:contasCard), o «Novo movimento»
-(navegacao.js:criarMovimento), o cashflow por imóvel — já o trata como
+(navegacao.js:criarMovimento), o fluxo de caixa por imóvel — já o trata como
 vários. Um proprietário sem imóveis no âmbito larga-se, como um imóvel que
 saiu (painel-geral.js:vDashboard). A
 apresentação do separador segue as mesmas caras — a jornada, o vazio, os
@@ -1666,10 +1701,10 @@ colaborar em T2 Benfica.» (só ao dono) e «Rui saiu de T2 Benfica a
 os que ficam; as outras frases das casas em notificacoes.js:notifFraseDoAviso,
 e em «Quem fica recebe um aviso», nos Grupos partilhados), com a data e a hora por baixo e as
 iniciais de quem saiu (notificacoes.js:notifQuem). A atividade e as saídas
-juntam-se pela hora (notificacoes.js:notifAtividade) — é o que o crachá conta
-(notificacoes.js:notifConta), a secção «Atividade nas casas partilhadas» do
-sino e o cartão do painel —, com a mesma marca de leitura: o «Marcar tudo
-como lido» cala-as também. Tocar numa saída abre a ficha do imóvel quando ele
+juntam-se pela hora (notificacoes.js:notifAtividade) no cartão do painel, e
+são também atualizações do sino (notificacoes.js:notifNovas, o que o crachá
+conta), com a mesma marca de leitura: o «Marcar tudo como lido» passa-as
+também para as lidas. Tocar numa saída abre a ficha do imóvel quando ele
 ainda está na base e os Imóveis estão ligados; sem isso a linha não é um
 botão. Tocar num aviso das casas (uma linha de CW.state.departures: quem saiu,
 «Todos aceitaram: … passou a gerir …», recusou, cancelou) lê esse aviso só,
@@ -1677,13 +1712,14 @@ antes de abrir a ficha, no sino e no cartão da atividade (o ir dele,
 notificacoes.js:notifSaidas): sai das novas e do crachá, e os outros novos
 continuam novos. A marca temporal (db.settings.notifLidoAte) não mexe — pô-la
 até ao aviso tocado calava os mais novos que ainda ninguém viu. O id vai para
-db.settings.notifLidos, um objeto {id: 1} (notificacoes.js:notifLidos), que
+db.settings.notifLidos, um objeto {chave: 1} (notificacoes.js:notifLidos), que
 sobe com as definições e se funde chave a chave entre aparelhos, pela razão
 das apresentações (cloud/apresentacao.js:APR_CHAVE); guarda só os ids que o
 servidor ainda manda (os 90 dias de worker/src/rotas/estado.js:DIAS_DOS_AVISOS),
-e os outros saem a cada toque (notificacoes.js:notifLerAviso). A atividade
-dos registos (um movimento, uma visita de outra pessoa) não tem id de aviso e
-lê-se só pela marca temporal. Com os Colaboradores desligados, as saídas de colaboradores não
+e os outros saem a cada toque (notificacoes.js:notifLer). A atividade dos
+registos (um movimento, uma visita de outra pessoa) não tem id de aviso: tocada
+no sino, a chave dela é o tipo, o id e a hora (notificacoes.js:notifChave), e
+um registo mudado outra vez volta a ser novo. Com os Colaboradores desligados, as saídas de colaboradores não
 entram. Na linha do telemóvel, uma saída vai sozinha, sem o «Nome · » à
 frente, porque já começa por quem saiu.
 
@@ -1694,10 +1730,18 @@ terceira coluna, por cima da atividade, e a nuvem enche-o
 chamar-se «Pedidos e atividade» — um cartão, como o canvas (Main), e não
 dois empilhados. Sem atividade vai o cartão dos pedidos
 (partilha.js:pedidosDashCard), sem o espaço nem a marca de quando vive à
-cabeça (cloud/painel.js:pedidosNoAtencao). Com convites de ligação vai
-também o cartão dos pedidos: o sino não os mostra, e por isso não têm linha
-no telemóvel, onde esse cartão fica à vista (.com-convites) — e o da
-atividade não. Sem o «Pede atenção», os pedidos vão à cabeça da vista. A
+cabeça (cloud/painel.js:pedidosNoAtencao). O sino mostra
+todos os pedidos que esperam por mim, os convites para ligar as contas incluídos
+(notificacoes.js:notifPedidos): contam no número, e respondem-se lá com Aceitar e
+Recusar. Quem enviou o convite não ganha linha. Com um convite, o cartão dos
+pedidos também fica à vista no telemóvel (.com-convites), e a linha «N pedidos
+por responder» sai, para o mesmo não aparecer duas vezes. O vazio «Tudo em dia»
+só aparece quando não há mesmo nenhum pedido. Uma proposta de novas quotas é um
+pedido para quem ainda não a confirmou (notificacoes.js:notifQuotas): uma linha
+no sino e outra nos «Pedidos por responder», com «Ver», que abre a janela da
+proposta (cloud/utilizadores.js:CW.quotasVer) com a quota de agora e a nova de
+cada um e, no rodapé, Rejeitar e Confirmar. Nunca se confirma sem a ver; quem
+propôs não a recebe, e uma que não muda nada não pede resposta. Sem o «Pede atenção», os pedidos vão à cabeça da vista. A
 marca do fim dos pedidos (`<!--fim-pedidos-->`, onde o guia pendura os
 primeiros passos) fica no fim do bloco, para os passos entrarem depois do que
 é urgente; a nuvem escreve-a ao recompor a vista, porque os filhos de um
@@ -1711,18 +1755,18 @@ computador, até 21 no telemóvel), a variação face ao ano
 anterior numa linha («▲ 21% · 2025: 9 000 €»), a silhueta dos últimos 12 meses no
 canto de cima, no lugar do ícone da evolução, e uma frase curta, só no
 computador; a Prestações traz numa linha a mais o que se amortizou. O
-Cashflow é o cartão azul-noite (estilos.css:.vg-kpi.cf: --side no claro,
+Fluxo de caixa é o cartão azul-noite (estilos.css:.vg-kpi.cf: --side no claro,
 --accent-soft no escuro), e por ser escuro nos dois temas a bolinha e as
 setas dele levam as cores do tema escuro (tema.js:COR_SERIE_ESCURO). Nos
 custos — as Despesas e as Prestações (.vg-kpi.custo) — a variação é neutra:
-um «▲» verde por cima de despesas que subiram dizia o contrário. O Cashflow
+um «▲» verde por cima de despesas que subiram dizia o contrário. O Fluxo de caixa
 passa serie:COR_SERIE.cashflow, porque a bolinha dele é a do tema escuro e a
 janela da evolução precisa da cor do tema.
 
 Os números da Visão geral são de duas naturezas, e cada uma tem a sua
 escrita. Os fluxos levam sempre os cêntimos (formato.js:euro2), como o
 canvas: os quatro indicadores, as amortizações da Prestações («+5 000,00 €
-amortizados»), a renda contratada e a líquida do Portefólio, o cashflow por
+amortizados»), a renda contratada e a líquida do Portefólio, o fluxo de caixa por
 imóvel e a leitura das entradas e saídas e do acumulado. Os stocks — o valor
 de mercado e o de aquisição, a dívida, o património, as mais-valias —, o
 centro do donut, a faixa «2025: …» e os eixos ficam ao euro. Os indicadores
@@ -1733,16 +1777,16 @@ fala»).
 Os gráficos mês a mês mostram os últimos 12 meses de registos
 (metricas.js:janelaMeses): a acabar no mês corrente, ou no último mês do ano
 com um movimento de data futura que conte nos totais e esteja na vista (a
-app aceita-os, e o fim do acumulado tem de bater com o cartão Cashflow).
+app aceita-os, e o fim do acumulado tem de bater com o cartão Fluxo de caixa).
 Filtrados por um ano, só os meses desse ano — no ano corrente, de janeiro
 até ao mês atual. As séries saem de metricas.js:mensalNaJanela (o peso das
 métricas) e os rótulos de metricas.js:rotulosDaJanela: o eixo só com o mês,
 a leitura com o mês e o ano («dez 2025»), e cada passagem de ano é uma
 divisão (graficos.js:divisoesSvg). Na Visão geral, as entradas e saídas são
 só o registado, sem previsões dos planeados, e nenhum mês fica aceso; o
-cashflow acumulado é o do ano corrente — a janela do ano (janelaMeses com o
-YEAR), de janeiro ao mesmo fim, com o ano no título («Cashflow acumulado
-2026») —, e o último ponto é o Cashflow do ano
+fluxo de caixa acumulado é o do ano corrente — a janela do ano (janelaMeses com o
+YEAR), de janeiro ao mesmo fim, com o ano no título («Fluxo de caixa
+acumulado 2026») —, e o último ponto é o Fluxo de caixa do ano
 (painel-geral.js:vgSeriesDaJanela). O cartão diz a sua chave de sempre
 (data-bloco="card:Cashflow acumulado", painel-geral.js:vgCard), para a
 ordem guardada não se perder quando o ano muda (cloud/painel.js:dashKey). A silhueta de cada indicador e o
@@ -1766,10 +1810,11 @@ ao atributo do SVG); o donut fica de fora.
 Uma ligação no canto de um cartão («Avaliação», «Ver todos») lê-se na linha
 do título: na grelha do telemóvel, sem nota, fica na linha 1 e acaba o texto
 na margem do conteúdo; no computador, na linha de base, com margem negativa
-para o alvo de 44px do dedo não engrossar a cabeça. No fim da página, o
-«Personalizar painel» sobe 64px (estilos.css:#dashPersonalizar, com padding,
-porque as utilidades do botão ganham à margem): o «Topo» flutuante
-(index.html:#toTop) ficava-lhe por cima.
+para o alvo de 44px do dedo não engrossar a cabeça. No fim de qualquer página
+há uma reserva de 52px por baixo do último conteúdo (estilos.css:#view), somada
+ao enchimento de cada modo: o «Topo» flutuante (index.html:#toTop) ficava por
+cima do último botão, e o toque no meio dele subia ao topo. E com um aviso no
+fundo do ecrã o «Topo» sai, porque os dois caem no mesmo sítio.
 
 O cartão dos prazos, «Prazos legais e fiscais» (prazos.js:prazosCard), mostra
 os quatro mais urgentes em linhas curtas: o que há a fazer e de quem, com a
@@ -1795,7 +1840,7 @@ reconhece. O telemóvel mostra o que o canvas M-Inicio mostra (imóveis ·
 contratos ativos, renda contratada, valor de mercado, em dívida e património
 líquido); o resto leva .vg-so-largo, e a porta «Avaliação», no canto, leva a
 ele. No computador os valores de cada fila ficam na mesma linha mesmo com um
-rótulo partido em duas («Renda líquida de impostos (estim.)») ou com a nota
+rótulo partido em duas («Renda líquida de impostos (estimativa)») ou com a nota
 das mais-valias: cada .stat ocupa três linhas da grelha — o rótulo, o valor,
 a nota — partilhadas com os vizinhos (grid-template-rows:subgrid), e o
 espaço entre filas é o padding de baixo.
@@ -1878,12 +1923,14 @@ também numa barra, e é uma lista, um passo por linha (estilos.css:.jornada,
 estilos.css:.jornada-passo, guia.js:linhaDoPasso): o feito riscado, com o
 que já se fez; o atual com a faixa cobalto, o círculo cheio, o porquê, o
 botão da ação — que diz o quê, «Adicionar imóvel», «Preencher o perfil», e
-não um «Fazer agora» (guia.js:passos) — e o do tutorial dele; os que faltam
+não um «Fazer agora» (guia.js:passos); o do perfil fica feito com o nome, sem o
+NIF, e o dos movimentos leva aos Planeados quando há lá um por confirmar, com o
+mês da renda (guia.js:passoPorConfirmar) — e o do tutorial dele; os que faltam
 com o porquê. Só o atual tem botões: decide-se uma coisa de cada vez. Por
 baixo do cartão, «Dispensar os primeiros passos» é um botão fantasma. Quando
 já há imóveis, vem ainda o cartão do portefólio com o que já tem números
 (painel-geral.js:portefolioInicial: o cartão genérico, vistas.js:card, com a
-grelha do Portefólio) — sem o «Personalizar painel», que não teria nada
+grelha do Portefólio) — sem o «Personalizar a Visão geral», que não teria nada
 para arrumar (painel-geral.js:dashDepois). O primeiro movimento traz os
 indicadores; o cartão dos passos fica no topo até estar tudo feito, ou até
 ser dispensado (guia.js:passosDispensados). Os pedidos por responder
@@ -1893,7 +1940,7 @@ Com o cartão dispensado (ou sem passos por fazer) e ainda sem movimentos, os
 indicadores a 0 € também não voltam: a vista é um vazio, «Ainda não há dados
 para mostrar», com o botão «Ir para os movimentos», mais o mesmo portefólio
 (painel-geral.js:vDashboard, marca `<!--sem-movimentos-->`, também sem o
-«Personalizar painel»). O «Pede atenção» fica por cima: os por confirmar e os
+«Personalizar a Visão geral»). O «Pede atenção» fica por cima: os por confirmar e os
 prazos são o caminho mais curto para o primeiro movimento.
 
 A jornada não exige sessão: sem ela, o passo do perfil não se propõe, e o
@@ -2083,7 +2130,7 @@ cada contrato (apresentacao-analise.js:aprAFisco). A da Visão geral mostra a ca
 conta tem, pela ordem do painel-geral.js:vDashboard
 (apresentacao-analise.js:aprACaraDoPainel): a jornada, o vazio sem imóveis, o
 vazio com eles, os números, e o «O que podes fazer» de quem só colabora sem
-finanças; o «Personalizar painel» só a quem pode registar movimentos
+finanças; o «Personalizar a Visão geral» só a quem pode registar movimentos
 (painel-geral.js:dashDepois). Como as boas-vindas a marcam como vista, ela é
 sobretudo das contas de antes e de quem a revê pela Ajuda. A do IRS
 só existe fora de produção, como o separador (apresentacao-analise.js:aprAFiscoAqui),
@@ -2218,8 +2265,8 @@ extenso: os mesmos anos, os mesmos valores, mais nada. Ler duas vezes a
 mesma coisa não é ler melhor.
 
 Fica quando há uma **segunda coluna**, que o gráfico não pode mostrar e que
-quase sempre está noutra unidade: o Yield bruto traz a renda anual em euros,
-o LTV e o Equity trazem a dívida, a avaliação traz o NOI. E fica quando não
+quase sempre está noutra unidade: a Rentabilidade bruta traz a renda anual em euros,
+a Dívida face ao valor e o Património líquido trazem a dívida, a avaliação traz o Resultado. E fica quando não
 há gráfico nenhum para repetir — com um ano só não se desenha uma linha, e
 sem a tabela o bloco desaparecia (vistas.js:tabelaDoKpi).
 
@@ -2290,7 +2337,11 @@ maneira de os mostrar que mudou. «Sem ligação ao servidor.» é vermelha (o
 par cheio do perigo, --danger com a --danger-ink, que dá 4,5:1 nos dois
 temas), com o «N alterações por enviar.» na segunda linha quando as há —
 o número que o núcleo deu, ou, sem ele, o que difere do retrato do servidor
-(cloud/entrada.js:alteracoesPorEnviar). A nova tentativa depois de uma
+(cloud/entrada.js:alteracoesPorEnviar). Quando o servidor responde mas não
+aceita o envio por agora (nucleo.js:recusaPassageira), a faixa fica à vista e
+diz quantas alterações estão só neste aparelho e que seguem sozinhas; sai quando
+o envio passa, e uma leitura bem sucedida não a tira (nucleo.js:seloDaLeitura).
+A nova tentativa depois de uma
 falha mantém a faixa, em laranja (--out), com «A tentar ligar ao
 servidor…» (a classe .tenta). O «A ligar» da abertura, o «Guardado» e o «N
 por enviar» com ligação esvaziam-na (cloud/entrada.js:esvaziarFaixa). A
@@ -2503,8 +2554,8 @@ saldos.js:settlePlan); a nota de quem colabora
 (imovel.js:imvNotaDeColaborador); as ações rápidas
 (imovel.js:imvAcoesRapidas); o cartão dos números
 (imovel.js:imvNumerosDaFicha); e os cartões — os por confirmar, os quartos ou
-o contrato, as hipotecas, as despesas fixas, as tarefas, os dados registais e
-fiscais e o anúncio. O registo diz «descrição predial n.º …», e não «n.º …»
+o contrato, as hipotecas, as despesas fixas, as tarefas, os «Dados oficiais»
+(o registo e o fiscal) e o anúncio. O registo diz «descrição predial n.º …», e não «n.º …»
 sozinho, na ficha e no resumo da dobra do formulário (imovel.js:imvRegistais).
 O título é o da janela e o «Editar» o do rodapé, só para quem pode
 (imovel.js:propView, componentes.js:fichaRodape), como nas outras fichas; o
@@ -2533,8 +2584,12 @@ para voltar quem o criou
 tem de o partilhar outra vez. Não há Anular: a saída é no servidor
 (cloud/partilha.js:CW.sairDaCasa). Só depois da resposta aparece o aviso
 «Saíste de Nome.», as janelas fecham, os filtros que apontavam para o imóvel
-limpam-se e o estado relê-se; o imóvel nunca sai da base à mão. Um erro diz a
-frase do servidor e não muda nada.
+limpam-se e o imóvel sai logo da lista, com os contratos, os movimentos, os
+planeados, as visitas e as fichas dos inquilinos dele
+(cloud/nucleo.js:casasQueDeixei). Sai do aparelho sem deixar nada por enviar:
+o retrato e as bases dele esquecem-se no mesmo gesto, senão o envio seguinte
+mandava apagar registos que são do dono. Um erro diz a frase do servidor e
+não muda nada.
 
 O ⋯ da ficha do imóvel é «Transferir o controlo», «Marcar como vendido» (ou
 «Desfazer venda») e «Apagar imóvel» (imovel.js:imvMenuDaFicha). Um imóvel
@@ -2544,7 +2599,7 @@ vendido marca-se com o dia da escritura, nunca antes da compra
 dd/mm/aaaa», ou «Venda a …» antes do dia (imovel.js:imvSeloVenda). A partir
 desse dia sai da lista dos Imóveis — fica no chip «Vendidos · N», e só com
 vendidos o vazio leva ao filtro (lista-imoveis.js:imvCampoVendidos) —, do
-Portefólio da Visão geral e do «Cashflow por imóvel» de um ano em que já não
+Portefólio da Visão geral e do «Fluxo de caixa por imóvel» de um ano em que já não
 era meu (painel-geral.js:dashSemVendidos), dos seletores das análises, menos
 o que está em foco (vistas.js:anaOpcoesImovel), do do contrato, salvo o do
 próprio contrato, e do do movimento numa data depois da venda
@@ -2752,7 +2807,7 @@ O primeiro é «Movimentos · N»
 cobalto (estilos.css:.imv-acoes .chip.destaque): é o que mais se procura na
 ficha, e no fim da fila, que rola de lado, ficava fora de vista. Depois, ao
 dono: «Novo contrato» (num imóvel de arrendamento, contract.add), «Registar
-despesa» (tx.add) e «Pagamento de crédito» (com uma hipoteca viva e o
+despesa» (tx.add) e «Pagamento da hipoteca» (com uma hipoteca viva e o
 acessos.js:motivoCredito vazio; com uma só, já vem escolhida). A quem
 colabora, as do cargo (acessos.js:acoesNoImovel). Um chip que muda
 de ecrã fecha antes a ficha (imovel.js:despesaNoImovel,
@@ -2782,6 +2837,19 @@ dívida hoje, o plano de amortização e a ficha da hipoteca com os documentos
 (imovel.js:imvHipotecas). As despesas fixas são linhas com quando se pagam —
 os meses das prestações do IMI que estão nos Planeados, ou, sem elas, os da
 nota de cada dono (planeados.js:imiPlanoDaCasa) — e quanto (imovel.js:imvFixas).
+Têm cartão mesmo sem nada escrito, a quem edita a ficha e vê os planeados
+(imovel.js:imvFixasEdito); num imóvel vendido, só com despesas. O botão abre uma
+janela só com esses campos (imovel.js:imvFixasAbrir), que são os do formulário
+(imovel.js:fixasSect): lidos e gravados pelo mesmo caminho, sem segunda cópia.
+
+O «Partilhar» começa no próprio imóvel (imovel.js:imvPartilhar): no ⋯ da ficha,
+no cartão das quotas, no toque longo da lista e numa ligação do formulário
+(imovel.js:imvFrasePartilhar). Só o tem quem criou o imóvel, com sessão e com o
+serviço Colaboradores (imovel.js:imvPossoPartilhar); nunca um colaborador, seja
+qual for o cargo. A janela mostra as contas ligadas, os convites à espera e o
+código de partilha; tocar numa conta abre as casas partilhadas com ela, com este
+imóvel marcado (imovel.js:imvPartilharCom). Aberta a partir do formulário fica
+por cima dele, e fechá-la volta ao que estava escrito.
 
 A ficha do contrato é a prancheta M-Contrato (contrato.js:ctFicha), pela
 ordem das perguntas que trazem alguém lá. O topo (contrato.js:ctTopoDaFicha):
@@ -2795,7 +2863,7 @@ lista-contratos.js:ctPeriodo; ver «Um contrato tem três estados»). Os cartõe
 dos prazos que já avisam — os mesmos do sino —, cada um com o título e a
 data, o selo do que falta, a frase do sino, Renovar e Terminar na oposição e
 no fim, «Ver na ficha» no Modelo 2 e na comunicação de fevereiro — rola até ao
-cartão «Perante a AT», onde se resolvem (contrato.js:ctIrParaAt, suave ou de
+cartão «Finanças», onde se resolvem (contrato.js:ctIrParaAt, suave ou de
 uma vez com o movimento reduzido) —, o «feito» do aviso quando o tem («Marcar
 como comunicada», «Marcar como enviado», o mesmo botão do prazo no sino), e o
 ✕ que silencia (contrato.js:ctPrazosDoContrato, contrato.js:ctPrazoDaFicha,
@@ -2912,7 +2980,7 @@ conta, que só ele edita, o botão do rodapé é «Editar casas partilhadas»
 partilhadas» dela, sem ligação os meus imóveis do grupo partilhado em comum
 (cloud/grupos.js:CW.casasDoGrupoCom, com a escolha do grupo quando há mais de
 um), e sem partilha nenhuma não há botão. Com uma ligação ativa, o ⋯ do
-cabeçalho, ao lado do X, tem «Remover ligação» (pessoas.js:removerLigacaoDaFicha,
+cabeçalho, ao lado do X, tem «Remover das contas ligadas» (pessoas.js:removerLigacaoDaFicha,
 pelo gancho pessoas.js:partilhaComDono, que a nuvem preenche com o id da
 ligação), com a confirmação de sempre (partilha.js:CW.delConn); só por grupo,
 num convite por aceitar ou no meu perfil, não há. Removida, a ficha fecha se
@@ -2935,8 +3003,9 @@ também no ⋯.
 O botão do rodapé é sempre «Editar» — menos em três fichas, e as três
 dizem porquê. No planeado por confirmar é «Confirmar», porque é o que se
 quer a seguir a ler; no modelo é «Usar modelo», que é a pergunta que traz
-lá alguém; e na folha «Contrato em PDF» é «Descarregar PDF», que é o que se
-lá vai fazer (contrato-pdf.js:ctPdfJanela).
+lá alguém; e na folha «Contrato em PDF» é «Abrir PDF», que é o que se
+lá vai fazer (contrato-pdf.js:ctPdfJanela; «Descarregar PDF» onde não se abre,
+contrato-pdf.js:pdfRotulo).
 
 E o TOQUE LONGO ficou só com o que se pode FAZER. Antes da ficha, o «Ver
 movimento» do toque longo era a única maneira de ver um movimento sem o
@@ -3046,7 +3115,7 @@ sai do ecrã.
 
 O formulário de uma tarefa tem sempre o seletor da secção, mesmo sem
 secções: «Sem secção», as secções pela ordem da árvore, cada uma pelo
-caminho («Obras / Cozinha»), e no fim «+ Criar secção…»
+caminho («Obras / Cozinha»), e no fim «+ Adicionar secção…»
 (tarefas.js:tfOpcoesDoFormulario), como a categoria de um movimento
 (movimento.js:onCatChange). Escolher a última pede o nome
 (tarefas.js:tfSecMudou) e deixa a secção nova escolhida, sem tocar no nome
@@ -3237,7 +3306,7 @@ As visitas agendadas com um dia que existe vão como «Visita · imóvel», com 
 hora do início e a do fim (ou uma hora, sem fim; do dia todo, sem início), UID
 visita-<imóvel>-<visita>; nunca quem visita, o contacto nem os comentários. Os
 planeados vão pelo tipo (calendario-ics.js:tipoDoPlaneado: «Renda a receber»,
-«IMI» ou «IMI, N.ª prestação», «Condomínio», «Seguro», «Prestação do crédito»,
+«IMI» ou «IMI, N.ª prestação», «Condomínio», «Seguro», «Prestação da hipoteca»,
 «Despesa planeada», «Receita planeada») e o imóvel, com o quarto na renda de um
 contrato de quarto, do dia todo no dia do vencimento, uma ocorrência por evento
 (UID planeado-<planeado>-<dia>): do próximo vencimento pelo passo da app
@@ -3255,14 +3324,14 @@ Um contrato assinado que ainda não começou não está terminado. Contá-lo com
 não ativo fazia a app **mentir por escrito**: o cartão ganhava o selo
 «terminado» ao lado de «De 2028-01-01 a 2031-01-01», a ficha dizia «Estado:
 Terminado» três linhas acima do campo «Início», a ficha do inquilino
-arrumava-o em «Contratos anteriores», e o menu oferecia «Reativar» a um
+arrumava-o em «Contratos anteriores», e o menu oferecia «Reativar» (hoje «Retomar») a um
 contrato que nunca acabou.
 
 São três (registos.js:ctEstado): **terminado**, **futuro**, **ativo**. E há
 duas perguntas diferentes a fazer-lhes, que é o que estava a ser confundido:
 
 - `isActive(c)` — **está em vigor hoje?** É a pergunta das contas: a renda
-  deste mês, o imóvel arrendado, o yield, a avaliação.
+  deste mês, o imóvel arrendado, a rentabilidade, a avaliação.
 - `ctVivo(c)` — **ainda não acabou?** É a pergunta do que há para **planear**
   e para **avisar**: a renda recorrente de um contrato que começa daqui a um
   ano tem de continuar marcada (planeados.js:syncContractRec), o prazo da
@@ -3301,6 +3370,32 @@ cada save() carimba o dia em que viu um contrato desligado antes de começar
 é um terminado à moda antiga (o «Terminar» de antes de 2026-11-17), e fica
 «Terminado», como o IRS o conta.
 
+Um contrato em vigor pode ter o **fim marcado**: o «Terminar» com um dia que
+ainda vem (KAN-577). O dia e o motivo ficam em fisco.cessacao, e o contrato
+fica ligado (active true). O estado vem da data, sem tarefa nem gravação: até
+ao dia, incluído, está em vigor (registos.js:ctFimMarcado dá o dia); no dia
+seguinte está terminado (registos.js:ctAcabou). Um contrato ligado com
+cessação não é um erro a corrigir: nada a apaga só por ele o estar, nem o
+formulário (contrato.js:ctGravarOuCessar). Só saem o «Já não termina»
+(contrato.js:ctNaoTermina) e o «Retomar».
+
+- O dia vai do início ao termo com as renovações registadas
+  (contrato.js:ctTerminarMax). Depois do termo, primeiro regista-se a
+  renovação. Sem fim escrito, qualquer dia.
+- Enquanto se espera, a cessação não é um facto: irs.js:irsCessacao devolve-a
+  vazia, e o IRS, os avisos da Declaração e a caução contam o contrato como em
+  vigor. No dia seguinte passam a lê-la, sem mudar os anos anteriores.
+- As rendas planeadas acabam no dia marcado (planeados.js:ctFimDoPlano), e o
+  email dos atrasos não cobra as de depois
+  (worker/src/lib/avisos-atraso.js:depoisDoFimDoContrato).
+- Os prazos dizem só que acaba: sem oposição, sem renovação e sem o aumento
+  que já não chega a valer (prazos.js:prazosDe).
+- Na lista, «Em vigor · termina a» e o dia (lista-contratos.js:ctSeloDoEstado);
+  na ficha, os dias que faltam; nas opções, mudar o dia ou desistir
+  (contrato.js:ctTerminarOuReativar). «Renovar…» só volta depois de desistir.
+- As datas do contrato não passam por cima do dia marcado
+  (contrato.js:ctSaver).
+
 A renda planeada acompanha o início nos dois sentidos, sem nunca voltar a
 pedir um mês que já tem renda (planeados.js:syncContractRec): a regra está
 em «A renda planeada e as rendas já lançadas».
@@ -3325,8 +3420,9 @@ duração, até à que tem o dia em que acabou (contrato.js:ctRenovacoesAte); o
 termo vai ao fim da última, como no «Renovar…». Com «Não», o dia fica até ao
 termo, e o motivo escolhe-o a pessoa. O Anular desfaz as renovações, o termo
 e a cessação. Com a caução escrita no contrato e sem devolução registada, a
-folha tem «Já devolvi a caução», com o dia e o valor (nunca mais do que a
-caução), que cria a despesa Devoluções ao inquilino › Devolução da caução,
+folha tem «Já devolvi a caução», com o dia e o valor (a caução inteira, já
+escrita no campo; nunca mais do que ela). O título não repete o valor: está no
+campo, onde se muda. Cria a despesa Devoluções ao inquilino › Devolução da caução,
 pelo id, ligada ao contrato (contrato.js:ctDevolucaoCampos,
 dados.js:catDoIdIrs); a ficha de um contrato terminado no ano de hoje ou no
 anterior, com caução e sem devolução, pergunta «Devolveste a caução?»
@@ -3378,7 +3474,7 @@ antes do termo, «Sem o motivo escrito, renova-se…»
 frases juntam o CC art. 1056.º: um ano no gozo da casa sem oposição renova o
 contrato (`prazos.js:PZ_FRASE_1056`). A oposição (`pzOposicao`, `ctOposicao`), a
 renovação mínima (`ctRenovacaoMinima`), a frase do prazo, a ficha, os prazos, o
-«Terminar» e o «Reativar» perguntam-lhe a ela, e o PDF do contrato também
+«Terminar» e o «Retomar» perguntam-lhe a ela, e o PDF do contrato também
 (KAN-459). Num contrato que não se renova não há oposição a avisar: os prazos
 mostram só o fim, com «Termina a…» antes do termo e, depois dele, «se continuou
 por acordo, regista a renovação; se acabou, termina-o».
@@ -3422,10 +3518,12 @@ A Avaliação lê-se do portefólio para o imóvel. O portefólio
 (avaliacao.js:portCard, a prancheta D-Avaliacao) é, por esta ordem: o herói
 — o valor de mercado contra o valor por rendimento, em duas barras à mesma
 escala, com a diferença em grande, a frase que a lê e a conta que a dá
-(avaliacao.js:avaHeroi); os cinco rácios, o Equity e os quatro de sempre
-(avaliacao.js:rentGrid); a conta de exploração com o NOI numa faixa
+(avaliacao.js:avaHeroi); os cinco rácios, o Património líquido e os quatro de sempre
+(avaliacao.js:rentGrid); a conta de exploração com o Resultado numa faixa
 (avaliacao.js:contaCard), ao lado das contas entre proprietários
-(avaliacao.js:avaContasCard); a tabela «Por imóvel» (avaliacao.js:avaTabela);
+(avaliacao.js:avaContasCard); a tabela «Por imóvel» (avaliacao.js:avaTabela), com os cabeçalhos compridos
+em duas linhas (.u-ws-normal, e espaço que não parte entre as palavras que vão
+juntas) e uma frase por baixo que diz o que cada coluna conta;
 e os dois gráficos (avaliacao.js:avaGraficos): as rendas e despesas nos
 últimos 12 meses, com a divisão dez|jan, e a estrutura das despesas do ano.
 
@@ -3440,7 +3538,7 @@ do valor por rendimento e da diferença pela janela dos indicadores
 As contas entre proprietários da Avaliação são quadrados por pessoa — verde
 quem recebe, laranja quem paga — com o plano, o «Acertar contas»
 (vistas.js:settleModal) e o «como se chega aos saldos»
-(saldos.js:balancesDetail), e por baixo as rendas anuais e o NOI anualizado;
+(saldos.js:balancesDetail), e por baixo as rendas anuais e o Resultado anual (sem o crédito);
 sem saldos, ou num imóvel onde só colaboro, o cartão fica só com esses
 números e chama-se «Indicadores». A ocupação na tabela leva as cores da
 linguagem — arrendado verde, por quartos cobalto, vago âmbar, uso próprio
@@ -3455,7 +3553,7 @@ dos outros (estilos.css:.ava-hip, avaliacao.js:repCard).
 As Projeções (projecoes.js:vProjections) desenham as entradas e saídas de
 cada ano em barras (projecoes.js:prjFluxos, com o graficos.js:cBars): as
 rendas para cima; o IRS (a PAL[4] da categórica), as despesas e as
-prestações para baixo. Até seis anos, o cashflow de cada ano vai por baixo
+prestações para baixo. Até seis anos, o fluxo de caixa de cada ano vai por baixo
 da sua coluna, numa grelha que começa e acaba nas mesmas frações do desenho
 (estilos.css:.prj-cfs). «A projeção não inventa renovações»: os contratos que
 acabam dentro do horizonte, agrupados pelo ano em que acabam, com a porta
@@ -3466,7 +3564,7 @@ fica a boa notícia (projecoes.js:livreDeDividas). A tabela chama-se «Ano a
 ano», e um contrato sem renda num ano escreve «—». O IRS das Projeções
 é a renda bruta à taxa de cada contrato, no ano das rendas, e a página
 di-lo: o IMI, o condomínio e as obras baixam-no na declaração, e aqui não se
-descontam (projecoes.js:projDespesasTxt; o mesmo na explicação do cashflow,
+descontam (projecoes.js:projDespesasTxt; o mesmo na explicação do fluxo de caixa,
 vistas.js:WHY). O IRS de cada ano usa a renda projetada desse ano no teste
 das rendas moderadas, com o limite de hoje, e o cabeçalho di-lo
 (projecoes.js:projTaxaDoAno); um contrato sem estimativa (fora de Portugal,
@@ -3559,8 +3657,9 @@ revistas a, a versão da app) e o IRS_AVISO no fim. O imposto de uma linha
 nunca é negativo; o prejuízo a reportar é de cada titular
 (fisco-exportar.js:fiscoPrejuizos). O texto, a folha de cálculo e o PDF dizem o mesmo que
 os cartões: o 4.2A pelo período em que as rendas assentam, «Sim» só com a
-comunicação feita até ao prazo dele, e «a confirmar», nunca NÃO, quando falta
-o dia do período e a migração deixou por confirmar a marca da app antiga
+comunicação feita até ao prazo dele, e «a confirmar», nunca «Não», quando falta
+o dia do período e a migração deixou por confirmar a marca de uma versão
+anterior do Rendorium
 (fisco-exportar.js:fiscoExpComunicacao);
 o 4.2B sempre que o contrato o tem, mesmo que a estimativa não desça a taxa,
 com a renda de hoje, a que a app comparou
@@ -3646,7 +3745,7 @@ sítio, e há linhas próprias — «quadro 9», «quadro 9 · prédio», «quad
 (uma por contrato e titular, com a matriz, o titular e o NIF ou o país nas
 colunas de sempre, e o ano de início do benefício a confirmar nas faltas),
 «quadro 5», «anexo J», «categoria B», «obras por confirmar», «quadro 4.2C»
-(a resposta do n.º 23), «reporte» e «imposto», com a falta a pagar — antes
+(a resposta do n.º 23), «reporte» e «imposto», com o que falta pagar — antes
 da linha das regras; o limite_n23_4_2c é sim ou por confirmar nas linhas do
 4.2 celebradas desde a data do n.º 23 (fisco-exportar.js:fiscoExpLimite42C);
 o isencao_6d leva só o código, e sem ele fica vazio com o porquê nas faltas;
@@ -3668,8 +3767,13 @@ começa pelo que se copia: os cinco números do ano, com as retenções na fonte
 Anexo F — 4.1, 4.2, 4.3, 5, 6A a 6C, 6D, 6F e 6H, as obras dos 24 meses,
 8, 9, 10 —, o Anexo J, a categoria B e o que fica fora; depois «A tua
 situação fiscal», com o que está escolhido, porque importa e «Mudar a
-situação fiscal», e os «Prazos da AT» só
+situação fiscal», e os «Prazos das Finanças» só
 com algum prazo na janela de aviso (fisco.js:vFisco, fisco.js:fisPrazosLista).
+As siglas fiscais escrevem-se por extenso na primeira vez de cada cartão, janela,
+PDF ou folha de cálculo: «valor patrimonial tributário (VPT)», «adicional ao IMI
+(AIMI)», «indexante dos apoios sociais (IAS)». Os nomes dos campos do impresso
+ficam como o impresso os tem («9101 · AIMI liquidado»). Uma PIV diz-se
+«informação vinculativa das Finanças», com o número.
 Cada quadro tem um cartão, o 4.1 e o 4.2 com tudo o que é desse quadro lá dentro e nada do
 outro (fisco-quadros.js:fiscoQuadroCard): o título diz o quadro e o que lá vai
 («Quadro 4.1 · sem redução pela duração»); abre com onde se preenche, por
@@ -3779,7 +3883,11 @@ em euros e um NIF da mesma forma, venha de onde vier na página; outro texto
 copia como está (formato.js:copiaLimpa, fisco.js:fisCopiaLimpa). O valor de
 uma linha não encolhe: quem parte em linhas é o texto ao lado.
 
-«A tratar antes de entregar» (fisco.js:fiscoObrigacoesCard) é numerado, e
+«A tratar antes de entregar» (fisco.js:fiscoObrigacoesCard): a linha por baixo
+do título diz quantos são por tratar e quantos são só para saber
+(fisco.js:fiscoContaAvisos: «Em 2026: 12 por tratar · 3 para saber»), e o
+primeiro número é o do selo. O cartão conta os que mostra, sem os fechados; o
+PDF conta todos, porque os lista todos. É numerado, e
 cada aviso leva o selo do seu nível — vermelho o que falta à AT, âmbar o que
 convém tratar, cinzento o que só se diz — e um botão que diz o sítio que
 abre ou o que faz (fisco.js:fiscoRotuloDoAviso: «Abrir contrato», «Ver
@@ -3802,11 +3910,12 @@ indemnização»). O «Fechar» só esconde
 (fisco.js:fiscoAvNaoE): a receita fica como está, e a Declaração conta-a como
 antes. Esconde os reembolsos que o aviso lista nesse momento, por pessoa,
 com uma marca por movimento — um reembolso novo faz o aviso voltar só com
-ele —, com «Anular». Os cinzentos sem botão próprio levam «Já vi»
+ele —, com «Anular». Os cinzentos sem botão próprio levam também «Fechar»
 (fisco.js:fiscoAvJaVi), que os esconde dessa lista, por pessoa, até o texto
-mudar. Os escondidos, do «Já vi» e do «Fechar», saem da numeração e da
-contagem, e uma linha «N avisos vistos» por baixo da lista tem o «Mostrar»
-que os devolve (fisco.js:fiscoAvMostrarVistos). O «Já vi» e o «Mostrar» têm
+mudar: é a mesma palavra nos dois casos, porque para a pessoa é o mesmo gesto.
+Os fechados saem da numeração e da
+contagem, e uma linha «N avisos fechados» por baixo da lista tem o «Mostrar»
+que os devolve (fisco.js:fiscoAvMostrarVistos). O «Fechar» e o «Mostrar» têm
 o contorno dos outros botões do cartão (.btn.sm), e nunca o fantasma: sem
 fundo nem contorno, com a letra da frase, liam-se como texto solto. O PDF, o
 CSV e o texto levam-nos todos. Com vários
@@ -3826,7 +3935,11 @@ permanente sem redução (só uma renovação de 5 anos ou mais a pode ter), e
 nos outros contratos não se dizem (fisco-avisos.js:fiscoAvAnaliseDasRendas).
 As rendas de meses depois do dia em que o contrato acabou são âmbar, por
 contrato: confirma-se o dia da cessação ou o mês de cada renda
-(fisco-avisos.js:fiscoAvDepoisDoFim). As rendas sem
+(fisco-avisos.js:fiscoAvDepoisDoFim). Um contrato cujas rendas do ano são
+todas de dias em que a pessoa ainda não tinha parte no imóvel (quem o recebeu a
+meio do ano) não é um contrato sem rendas: a página vazia e o aviso, cinzento,
+dizem quantas são, que não entram no IRS dela e desde que dia a parte começa
+(fisco.js:fiscoFraseSemParte, fisco-resumo.js:fiscoSemRendasDoAno). As rendas sem
 contrato também são vermelhas, com o valor: declaram-se na mesma. A taxa
 escrita que não é a da lei do ano dá um aviso. O fim de cada contrato
 diz-se: um terminado sem o dia em que acabou é vermelho quando o termo ainda
@@ -3842,8 +3955,9 @@ estimada sem juros e os anos do período de que a app não tem rendas, que
 também se regularizam; os anos sem regras na app ficam por confirmar, fora
 da estimativa, com o que dariam pelas regras de 2025. A
 comunicação da duração conta por período: por fazer é âmbar, passado o prazo
-vermelha, feita depois do prazo âmbar («o 4.2A é NÃO»); uma data da app
-antiga por confirmar pergunta o dia em que se comunicou, sem afirmar o NÃO.
+vermelha, feita depois do prazo âmbar («a resposta é «Não»»); uma data de uma
+versão anterior do Rendorium por confirmar pergunta o dia em que se comunicou,
+sem afirmar o «Não».
 Com a redução já caída pelo n.º 20, os avisos da comunicação são âmbar e não
 falam de a perder, e o do 4.2C não diz que a app a conta. O 4.2C em «Não
 sei» pede para confirmar, sem tirar a redução. Um inquilino com NIF de
@@ -4147,7 +4261,9 @@ outra coluna para as obras, as quatro subcategorias ficam a seguir a
 categoria (dados.js:IRS_MAPA_SEGUE3). Uma subcategoria criada pela pessoa
 segue a categoria. A subcategoria decide a coluna nas categorias «a
 confirmar» em que alguma subcategoria tem regra própria
-(irs-papeis.js:irsSubDecide): aí a opção vazia do formulário é «— escolhe —».
+(irs-papeis.js:irsSubDecide): aí a opção vazia do formulário é «Escolhe a
+subcategoria»; nas outras o campo é «Subcategoria (opcional)», com «Sem
+subcategoria».
 Numa subcategoria, o valor dados.js:IRS_MAPA_HERDA quer dizer «como a
 categoria»: não é coluna, e o irs-papeis.js:irsColunaDe passa à categoria; o
 «Como a categoria» das Definições grava-o numa subcategoria com regra de
@@ -4182,14 +4298,16 @@ sem abate, o porquê diz os anos da janela que não estão na app
 (fisco.js:fiscoKpiAnos), e com rendas a 10 %, isentas ou do 6A a 6C, que os
 benefícios fiscais caem com dívidas por regularizar
 (fisco.js:fiscoKpiBeneficiosEbf). À vista, o imposto diz que usa as taxas do
-continente (nos Açores a AT aplica menos 30 %) e o que não estima — as
+continente (nos Açores as Finanças aplicam menos 30 %) e o que não estima — as
 rendas do Anexo J e da categoria B; sem linhas do Anexo F nem quadro 5, o
 valor é «sem estimativa», e num ano sem regras é «—», sem reporte, AIMI nem
 regularização;
-com o quadro 9, uma linha «depois do AIMI», nunca mais do que o imposto
+com o quadro 9, uma linha «depois do adicional ao IMI (AIMI)», nunca mais do que o imposto
 depois do reporte; com a regularização do quadro 10, uma linha com ela
-somada à parte, «estimativa sem juros» (fisco.js:fiscoRegularizacao). A
-falta a pagar conta com os três.
+somada à parte, «estimativa sem juros» (fisco.js:fiscoRegularizacao). O
+que falta pagar conta com os três, e chama-se «falta pagar» no cartão, na
+explicação e no PDF; quando as retenções passam o imposto, a explicação diz «o
+valor a receber».
 
 Cada renda paga a taxa do troço do mês a que respeita
 (fisco-resumo.js:fiscoTrocoDaRenda): com uma renovação a meio do ano o ano
@@ -4243,6 +4361,10 @@ por essa mesma data (contrato-pdf.js:ctPdfCelebracao).
 - A habitação não permanente escreve o motivo da transitoriedade
   (fisco.motivoTransitoriedade), que é obrigatório (DL 160/2006, art. 2.º d)):
   sem ele o PDF não se gera e a folha diz porquê.
+- O não habitacional escreve a atividade (fisco.atividade), que é opcional: com
+  ela, a cláusula do fim diz «ao exercício da atividade de …»; sem ela sai a frase
+  do fim não habitacional e a folha avisa, sem impedir (CC art. 1027.º,
+  contrato-pdf.js:ctPdfAtividade).
 - O não habitacional renova-se por períodos de igual duração ou de cinco anos
   (CC art. 1110.º n.º 3). Os cinco anos sem oposição só saem nos contratos
   celebrados desde 13/02/2019. Com «Não se renova» e menos de cinco anos, a
@@ -4613,14 +4735,14 @@ a marca comunicacoesV=2 no mesmo gesto, e o prazo desaparece. Um contrato sem
 a marca passa as chaves antigas uma vez (dados.js:migrarComunicacoes): só uma
 data até ao prazo do período passa a dia da comunicação; uma depois do prazo
 fica por confirmar (fisco.comunicacoesPorConfirmar, que só existe com
-perguntas por responder), porque a marca anual da app antiga não diz quando
+perguntas por responder), porque a marca anual de uma versão anterior não diz quando
 se comunicou a duração. A ficha pergunta então se se comunicou até ao prazo,
 com essa data como sugestão — «Comuniquei a …», «Noutro dia» ou «Não
 comuniquei» (contrato.js:ctResolverComunicacao, dados.js:resolverComunicacao)
 —, e um dia escrito responde à pergunta. A
 janela de marcar não propõe dia nenhum: a pessoa escreve o dia em que
 comunicou. Depois do prazo grava-se na mesma, e a janela, a ficha e o aviso
-dizem que no 4.2A a resposta é NÃO (contrato.js:ctComDiaMudou). O aviso
+dizem que no 4.2A a resposta é «Não» (contrato.js:ctComDiaMudou). O aviso
 nasce no ano seguinte ao início de cada período com redução, haja ou não
 rendas, e fica depois do dia até se marcar; um período que acabou antes do
 ano anterior já não avisa. No ano seguinte à cessação de um contrato com
@@ -4809,8 +4931,8 @@ letra.
   fisco.js:fiscoSetSituacao).
 - 4.2A, 4.2B e 4.2C. Contrato a contrato, a comunicação da duração do
   período (comunicada a dd/mm/aaaa, por comunicar, ou fora do prazo, que é
-  NÃO; com a marca da app antiga por confirmar, «a confirmar na ficha do
-  contrato», nunca NÃO, como no PDF e no CSV —
+  «Não»; com a marca de uma versão anterior do Rendorium por confirmar, «a
+  confirmar na ficha do contrato», nunca «Não», como no PDF e na folha de cálculo —
   fisco-quadros.js:fiscoComunicacaoDe); os contratos com o facto do
   n.º 24, com as duas rendas e a renda que a app comparou, mesmo quando a
   taxa não desceu, porque a AT pode aplicar os 5 pontos
@@ -5437,7 +5559,7 @@ contrato é uma linha dentro do cartão do imóvel: quem — o nome do contrato,
 ou os inquilinos —, a parte e até quando, os selos e a renda com a líquida.
 A partir de 1100px (D-Contratos) a mesma linha é uma fila de tabela:
 Inquilinos · parte, Período (com o selo do estado), Renda, Imposto (com o
-porquê da taxa), Líquida e Perante a AT · avisos. A folha mostra as peças de
+porquê da taxa), Líquida e Finanças · avisos. A folha mostra as peças de
 um e esconde as do outro (estilos.css:.ct-so-estreito, estilos.css:.ct-cab);
 o cabeçalho das colunas vive na moldura, antes da lista viva
 (lista-contratos.js:ctCabecalhoDaTabela), pela mesma razão do dos
@@ -5465,10 +5587,13 @@ abre também o contrato: o bloco é irmão do toque que abre, e não filho dele.
 Os selos vão do mais grave para o menos (lista-contratos.js:ctAvisos): os
 prazos que já avisam — os mesmos do sino, numa passagem só por pintura
 (prazos.js:prazosAtivos, lista-contratos.js:ctContextoDaLista) —, nas cores
-de prazos.js:pzSelo e com o texto curto da lista («Oposição até 31/10»,
-«Cessação por comunicar», «Modelo 2 em atraso»,
-lista-contratos.js:ctTextoDoPrazo), e «Falta o n.º na AT» num declarado sem
-número. A renda em atraso não se repete na linha: o bloco dos por confirmar
+de prazos.js:pzSelo e com o texto curto da lista («Aviso de não renovação tem de
+chegar até 31/10», «Comunicação às Finanças em atraso»,
+lista-contratos.js:ctTextoDoPrazo), e «Falta o n.º do contrato» num declarado sem
+número. O selo diz o que tem de acontecer e a quem, e a data da oposição e a do
+aumento são as da chegada do aviso (KAN-411). Um selo comprido parte em duas
+linhas, e o tipo no cabeçalho de um grupo não encolhe: quando não cabe, passa para
+a linha de baixo (estilos.css:.ct-grupo-cab, KAN-329). A renda em atraso não se repete na linha: o bloco dos por confirmar
 já a diz, com o Confirmar. O estado (lista-contratos.js:ctSeloDoEstado): em
 vigor verde, com os dias que faltam a menos de meio ano do fim; por começar
 cobalto; terminado cinzento. A AT (lista-contratos.js:ctSeloDaAt):
@@ -5501,7 +5626,8 @@ Gerar o PDF passa por uma folha, «Contrato em PDF»
 (contrato-pdf.js:ctPdfJanela, contrato-pdf.js:ctPdfFicha — a prancheta
 M-ContratoPDF), que abre do botão da ficha, do ⋯ da ficha e do formulário
 (o toque longo num contrato entra na seleção): a miniatura do documento com o nome do ficheiro
-(contrato-pdf.js:ctPdfNome); o que falta para se poder gerar, a vermelho; o
+(contrato-pdf.js:ctPdfNome, que guarda as letras: «T1 Graça» fica «t1-graca»); o que
+falta para se poder gerar, a vermelho; o
 que vai e o que fica de fora (contrato-pdf.js:ctPdfVerificar — a licença, o
 registo, o certificado energético, a frase do pagamento, os dados de cada
 pessoa, o inventário, as chaves), cada um com «Completar» a quem o pode
@@ -5516,9 +5642,19 @@ as duas em falta. O «Completar» de uma pessoa abre o formulário dela
 estilos.css:.ct-pdf-mini>p põe-lhe o text-transform; o título do ficheiro
 gerado (contrato-pdf.js:CONTRACT_XML) fica como está, porque é o texto do
 documento. É uma ficha (componentes.js:abrirFicha): completar por cima e voltar
-deixa-a com o que mudou. O «Descarregar PDF» do rodapé fecha-a e gera
-(contrato-pdf.js:ctPdfDescarregar), ou, enquanto falta alguma coisa, diz a
-primeira e fica.
+deixa-a com o que mudou. O «Abrir PDF» do rodapé fecha-a, gera e abre o
+ficheiro (contrato-pdf.js:ctPdfDescarregar), ou, enquanto falta alguma coisa,
+diz a primeira e fica.
+
+Um documento que a app escreve para se ler e assinar abre, e não descarrega
+logo (o contrato e o acordo; contrato-pdf.js:pdfGerar, KAN-578 e KAN-585). Na app
+para Android, na app de PDF do telemóvel, de onde se guarda, imprime ou envia
+(a ponte `abrirPdf`, da APK 38.0); num browser com visor, num separador, com o
+título do documento. O botão diz o que vai acontecer neste aparelho
+(contrato-pdf.js:pdfRotulo): «Abrir PDF», ou «Descarregar PDF» onde não há como abrir
+— um browser sem visor, como o Samsung Internet, a app instalada no iPhone e
+uma APK anterior à 38.0. O separador abre-se no próprio toque, com «A preparar
+o PDF…», e fecha-se se o ficheiro não chegar a nascer.
 
 O ficheiro tem o aspeto da app no tema claro, seja qual for o da app
 (contrato-pdf.js:PDF_COR, contrato-pdf.js:pdfCor). A letra é a da app,
@@ -5536,6 +5672,17 @@ páginas têm o rodapé «Feito com o Rendorium» e «Página N de M», escrito 
 fim, quando já se sabe o M. O escritor é o mesmo para o Anexo F
 (fisco-pdf.js:fiscoPdf), com os quadros num cartão por contrato.
 
+O acordo para acabar o contrato antes do prazo (acordo.js, KAN-578) sai com o
+mesmo desenho. Abre das opções da ficha (acordo.js:acordoPossivel diz quando) e
+da folha do «Terminar» (acordo.js:acordoNaFolha), já com o dia que lá está. A
+folha di-lo logo no princípio: não se entrega nas Finanças.
+
+- Um documento para assinar leva só o que está nas fichas e o que se respondeu. Um dia ou um valor em branco sai com uma linha para escrever à mão, que nunca se parte em duas linhas.
+- Nenhum documento dá por feito o que ainda não aconteceu (acordo.js:acordoDias). Com a casa por entregar, a vistoria nem se pergunta, o auto de restituição vai numa página à parte com as assinaturas dele, e o resultado da vistoria escreve-se à mão. Só diz que está tudo cumprido quando não há nada por pagar.
+- Uma cláusula não se parte entre duas páginas. As assinaturas vão numa grelha, duas por linha, e nunca ficam sozinhas numa página: a última cláusula vai com elas.
+- Uma pergunta de um documento abre na resposta mais comum, e os campos de cada resposta só aparecem com ela escolhida. A que é uma declaração de quem assina (se está tudo pago) não vem respondida: é obrigatória e escolhe-se.
+- O que a app já sabe vem escrito no campo: o valor da caução, o local e o dia em que se assina.
+
 Os botões que abrem um campo dentro do formulário do contrato («Escrever outra
 taxa», «Outro encargo») são botões pequenos com contorno e letra de ação
 (estilos.css:.ct-abre); o imposto abre no lugar do botão, por baixo da renda
@@ -5547,7 +5694,7 @@ datas abrem uma isenção com confirmação (a renda antiga do 6H, o
 ex-alojamento local do 6F) e nenhuma está escolhida, uma frase nomeia-a, mesmo
 com o interruptor desligado (contrato.js:ctParticularidadeCaso).
 
-A comunicação da duração vive à cabeça do cartão «Perante a AT», num bloco
+A comunicação da duração vive à cabeça do cartão «Finanças», num bloco
 com a borda de aviso enquanto está por marcar, com o botão para a marcar
 (que pede o dia, sem nenhum proposto); marcada, diz «feita»
 (contrato.js:ctComunicacaoBloco).
@@ -5635,7 +5782,9 @@ campo é o nome inteiro, à vista e para o leitor de ecrã. Por baixo,
 (estilos.css:.vis-lista); no computador, lado a lado (estilos.css:.vis-grupos).
 Com visitas de mais de uma origem, as Próximas e as Passadas vivem dentro de
 cada secção da origem (ver as listas por origem, em «Padrões de página»). Um filtro sem resultados usa o vazio de sempre
-(vistas.js:vazioFiltro).
+(vistas.js:vazioFiltro). Sem imóvel nenhum, o vazio leva a adicionar um, como o
+dos Contratos; a frase de quem colabora só aparece a quem tem o imóvel de outra
+pessoa (visitas.js:vVisits).
 
 A linha de uma visita (visitas.js:visCard) começa pelo bloco da data
 (visitas.js:visBlocoData): o dia em grande e, por baixo, «hoje», «amanhã»,
@@ -6047,6 +6196,21 @@ lista e nos Modelos; e com um estado que não o «Personalizados» —
 Automáticos, Silenciados, Por confirmar ou Em dia — a secção dos Modelos
 sai, porque um modelo não tem estado.
 
+O que está por confirmar conta-se por data, e não por planeado: três meses de
+renda por confirmar são três rendas, no cartão, no crachá, no aviso ao abrir, no
+sino, nos Imóveis, na Agenda e no email (planeados.js:recDatasPorConfirmar,
+planeados.js:recNPorConfirmar, planeados.js:recNEmAtraso,
+avisos-atraso.js:datasEmAtraso). As datas contam-se a partir do next, porque o
+datasEmFalta também traz as que a pessoa recusou. O selo diz «3 rendas em
+atraso», ou «3 em atraso» quando não são só rendas
+(planeados.js:recEmAtrasoTexto), e o total soma todas as datas
+(planeados.js:recValorPorConfirmar). Um planeado com mais do que uma diz os meses
+e o total na sua linha: «out, nov e dez por pagar · 1 800,00 €»
+(planeados.js:recPorPagarTexto). O «Confirmar» continua a confirmar uma de cada
+vez. No «Preencher» de várias rendas, um mês deixado vazio fica por pagar, e o
+planeado pára nele (painel.js:fillParaEm); só numa renda, um mês já registado à
+frente salta-se quando lá se chega (planeados.js:recAdvance).
+
 O cartão «Por confirmar» (planeados.js:pendingCard) diz o estado no selo de
 cada linha (planeados.js:recSelo), sem borda colorida. O cabeçalho diz
 quantas estão em atraso (num selo vermelho), o total e quantas esperam. O
@@ -6244,8 +6408,9 @@ computador, a segunda coluna da .cal-pag), vive o cartão «Por confirmar»
 (calendario.js:calPendCard): os planeados vencidos que ainda avisam, a mesma
 lista que o crachá da Agenda conta na barra de baixo
 (calendario.js:calPendentes, que o calendario.js:calCracha também usa — o
-número no ícone e o do cartão não podem discordar). Sem nada por confirmar,
-ou com os Planeados desligados, não há cartão. O cabeçalho é um botão dentro
+número no ícone e o do cartão não podem discordar, e contam um por período,
+como o sino e os Planeados: planeados.js:recNPorConfirmar, KAN-389). Sem nada
+por confirmar, ou com os Planeados desligados, não há cartão. O cabeçalho é um botão dentro
 de um título (o acordeão: o leitor de ecrã diz «recolhido» ou «expandido»,
 aria-controls para o corpo) com «Por confirmar», quantos em atraso num selo
 vermelho, o número num selo com a cor do crachá da barra de baixo
@@ -6281,6 +6446,12 @@ trás» di-lo à parte, e a ficha do contrato e a do inquilino listam as rendas
 por receber, cada uma com o seu valor (planeados.js:ctRendasEmDivida).
 
 ### A hipoteca lê-se da FINE ou do contrato
+O caixote vermelho é só de uma hipoteca já guardada (imovel.js:loanGuardada). Por
+guardar, no formulário do imóvel tem o «Remover» neutro dos quartos e dos donos;
+na janela «Nova hipoteca» não tem botão. Na leitura da FINE, um banco fora da
+lista fica só em «Ficou por ler»: o aviso de documento suspeito é dos valores
+fora de gama.
+
 No topo do formulário da hipoteca, antes de qualquer campo, está o «Ler a
 partir da FINE ou do contrato» (fine.js:fineSect). É o mesmo loanSect no
 modal «Nova/Editar hipoteca» e na ficha do imóvel. A dica diz que a app
@@ -6570,7 +6741,13 @@ escreve a frase no próprio ecrã trancado, na caixa novidades.js:#cwUpdErro
 discreta, sem o #cwUpd, é que a frase vai no aviso. O
 novidades.js:gateAtualizar traz a caixa vazia. E a palavra-passe nova
 confirma-se no #cwa_info do ecrã de entrada («Palavra-passe mudada. Entra
-com a nova.», entrada.js:CW.reporConfirmar), e não num aviso.
+com a nova.», entrada.js:CW.reporConfirmar), e não num aviso. O ecrã dela usa os
+campos do registo (entrada.js:camposDeRepor): «Mostrar», requisitos ao vivo e
+Enter a guardar; a entrada a seguir traz o email escrito. Também depois de
+«Terminar sessão», a não ser que os dados saiam do aparelho. Uma recusa do Google
+mostra uma frase que diz o que fazer; a razão técnica vai no campo erro e no
+relato (entrada.js:fraseDaRecusaDoGoogle). Diz-se «o Google» na entrada, como no
+botão; «a Google» só para a empresa, nos documentos legais.
 
 A entrada (entrada.js:showAuth, as pranchetas M-Entrar e M-CriarConta): a
 marca, numa faixa do mosaico quando se chega por uma ligação; quem convida,
@@ -6606,12 +6783,16 @@ daí abria a entrada antes de o arranque a decidir. No dedo, o segmentado
 aceitar ficam como texto corrido: uma área maior roubava os toques que
 marcam a caixa.
 
-Os termos novos (ajuda.js:showTermsGate, M-Termos): o ícone, o título, que
-recebe o foco, a data da versão nova, os dois documentos como linhas que
-abrem por cima, o essencial do aviso, «Aceitar e continuar» primário e
-«Recusar e apagar a conta» fantasma, com o texto a vermelho: quem destrói é
-a confirmação que ele abre, e essa leva o botão vermelho cheio e a palavra a
-escrever.
+Os termos novos (ajuda.js:ecraDosTermos, M-Termos) têm dois ecrãs com o mesmo
+desenho: o ícone, o título, que recebe o foco, a frase, o que muda e os dois
+documentos como linhas que abrem por cima. O que pede a aceitação
+(ajuda.js:showTermsGate) tranca a app, e só aparece a quem ainda não aceitou a
+versão de 31/12/2026: leva o essencial do aviso, «Aceitar e continuar» primário e «Recusar e apagar a conta» fantasma, com
+o texto a vermelho: quem destrói é a confirmação que ele abre, e essa leva o
+botão vermelho cheio e a palavra a escrever. O que avisa de uma versão nova
+(ajuda.js:avisoDosTermos, KAN-582) não pede nada: diz o dia, como sair, e
+fecha-se com «Fechar», uma vez por versão. Quem só abre a app depois do dia
+vê-o na mesma, e só o toque seguinte conta como uso.
 
 A versão velha demais (novidades.js:gateAtualizar, M-Atualizar) é azul-noite
 de ponta a ponta, com o mosaico azul-noite da entrada (o .upd-mosaico guarda
@@ -6654,6 +6835,23 @@ diz-se no próprio ecrã (partilha.js:dizDaConta), e o ecrã fica a tapar a app.
 Abrir a ligação, com ou sem sessão, diz «Email
 confirmado.» e tira a faixa. Os avisos por email (os planeados em atraso) só
 vão para emails confirmados; o email de repor a palavra-passe vai sempre.
+
+O email de confirmar tem dois botões: «Confirmar o email», cobalto, e «Não fui
+eu», só com contorno (correio.js:botaoSecundario), para quem recebeu o email de
+uma conta que não criou (KAN-394). Em texto vão as duas ligações por extenso. O
+«Não fui eu» abre um ecrã por cima de tudo, com ou sem sessão
+(entrada.js:pintarNaoFuiEu), que diz o email da conta e o que vai acontecer. Só
+o toque em «Apagar a conta» apaga: abrir a ligação nunca muda nada, porque há
+leitores de email que abrem todas. No servidor são dois pedidos, os dois com a
+chave no corpo: um só lê (rotas/auth.js:situacaoDoNaoFuiEu), o outro apaga pelo
+caminho de sempre (rotas/auth.js:apagarPorNaoFuiEu, acesso.js:purgeAccount).
+
+A chave é a do email de confirmar, e só serve por usar, dentro dos 7 dias, com
+o email da conta ainda por confirmar e igual ao do envio. Cada outro caso tem a
+sua frase: já confirmado (apaga-se nas Definições, ou escreve-se ao suporte), já
+apagada, há um email mais recente, já não serve. Uma chave inventada e uma velha
+respondem igual. Uma conta a que a equipa mudou o email nunca se apaga por aqui,
+e o email dela, mesmo reenviado, não leva o botão (rotas/auth.js:mudadoPelaEquipa).
 
 Entrar pela Google numa conta de palavra-passe por confirmar confirma-a, e
 remove a palavra-passe e as outras sessões: quem registou um email que não era
@@ -6721,9 +6919,9 @@ no código, os nomes internos (`avt…`, `avisos…`) ficam.
 - «Agora não», ou fechá-la, não regista nada e não volta a perguntar sozinha.
 - «Ativar» pede a autorização do Android 13+ e só regista com as notificações
   ligadas (as da app e o canal).
-- Em Definições › Sobre, o cartão «Notificações», a seguir ao «App para
-  Android», mostra o estado e liga ou desliga. Sem os valores do Firebase na
-  APK, nem a janela nem o cartão aparecem.
+- Em Definições › Comunicações, o cartão «Notificações» mostra o estado e liga
+  ou desliga. Sem os valores do Firebase na APK, a janela não aparece e o
+  cartão diz que a app deste telemóvel ainda não as tem.
 
 **O estado diz a verdade** (KAN-527-13, APK 36.0).
 - «Ligadas» só depois de o servidor responder 2xx ao registo.
@@ -6892,7 +7090,11 @@ sessão à espera do primeiro estado e base vazia — e diz «ainda não sabemos
 em vez de «não tens nada». A pergunta é «há sessão?» (espera.js:haSessao),
 que se sabe do aparelho sem depender da ordem de carregamento, e não «a nuvem
 já carregou?». A espera acaba em três alturas (nucleo.js:fimDaEspera): o
-servidor falou, o pedido falhou, ou passaram seis segundos. E o que não
+servidor falou, o pedido falhou, ou passaram seis segundos. Num aparelho sem
+nada desta conta (espera.js:aparelhoVazio) e com a leitura do estado ainda a
+caminho, os seis segundos não contam (nucleo.js:tectoDaEspera): «À espera do
+servidor» fica até ela responder ou falhar, no máximo os 45 segundos do próprio
+pedido (nucleo.js:TEMPO_API). E o que não
 carregou diz que não carregou, e não que está vazio: os pedidos de ajuda que
 falham a chegar dizem «Não deu para carregar os teus pedidos — tenta de
 novo.», com o botão para tentar (ajuda.js).
@@ -6955,6 +7157,26 @@ resumo de cada entidade, e não o JSON dela (nucleo.js:resumoDeTexto): com o
 JSON, o retrato chegava a passar de um terço da base. Quem não quer esperar
 pelo ciclo puxa a página para baixo no topo: é uma leitura forçada, a mesma do
 pullNow (cloud/puxar.js:puxAtualizar).
+
+**Uma ação que o servidor confirma mostra-se logo.** Os colaboradores, os
+cargos, os convites, as contas ligadas, as casas partilhadas, as quotas, o
+controlo de um imóvel e sair dele não passam pelo envio: são pedidos à parte.
+Com a resposta, a app muda a base e o CW.state com o que ela diz, repinta, e
+só depois lê o estado inteiro, por trás (nucleo.js:aposAcao; nos ficheiros da
+app, acessos.js:depoisDaAcao). Esperar pela leitura antes de repintar deixava
+o aviso a dizer «feito» com o ecrã por mudar durante segundos. Quem escreve
+uma ação destas segue três regras:
+
+- Muda-se só o que a resposta garante, com a regra do servidor: a mesma pessoa
+  com dois cargos fica numa linha só (cloud/colaboradores.js:colaboradorMudadoAqui),
+  e uma divisão aplicada fecha o período de antes
+  (cloud/utilizadores.js:divisaoEmVigorAqui). O que só ele sabe espera pela
+  leitura: os dados de um imóvel que acaba de chegar, e as janelas das quotas
+  de quem entra.
+- O que se põe à mão não sobe. Os campos que só o servidor escreve ficam
+  também na base do aparelho (nucleo.js:camposDoServidorAqui), e um imóvel que
+  sai leva o retrato com ele (nucleo.js:casasQueDeixei).
+- O que o servidor recusa não muda nada no ecrã.
 
 Ler o estado é uma fusão a três, com o retrato como base
 (nucleo.js:applyState). O que aqui está igual ao retrato passa a ser o que o
@@ -7112,9 +7334,20 @@ aberta nem com alguém a escrever num campo (nucleo.js:aEscreverNumCampo).
 
 Cada pedido tem tecto (nucleo.js:TEMPO_API): largar um pedido pendurado é o
 que deixa o envio seguinte sair. E uma resposta do servidor não é falta de
-rede: com 429 ou 5xx o selo fica em «N por enviar» e a frase dele diz-se num
-toast (nucleo.js:avisoDoServidor); «Sem ligação ao servidor» é só sem rede,
-ou sem resposta a tempo.
+rede: com 409, 429 ou 5xx o selo fica em «recusa» e a faixa di-lo enquanto
+durar (nucleo.js:recusaPassageira); a frase do servidor diz-se num toast
+(nucleo.js:avisoDoServidor). Um 422 é uma recusa de vez: a alteração larga-se e
+a frase do servidor diz porquê. «Sem ligação ao servidor» é só sem rede, ou sem
+resposta a tempo.
+
+O que a app diz de uma falha está em nucleo.js:FRASES_API: sem rede, sem
+resposta a tempo, e uma resposta que não é da app (uma página de erro em HTML).
+A frase diz o que fazer, nunca o número do erro, e só aponta a «Ajuda e
+sugestões» a quem tem sessão. A do servidor, quando a há, passa tal como vem.
+Numa gravação a frase diz que fica no aparelho e se envia sozinha: quem a
+repetisse ficava com o registo em dobro. Um anexo recusado diz a razão do
+servidor e o que lhe acontece (cloud/anexos.js:avisarAnexoRecusado): fica à
+espera de enviar, ou fica só no aparelho.
 
 A sessão vive no cookie HttpOnly que o servidor põe; o aparelho guarda quem
 entrou, não o token (o token só vem no corpo fora de produção e a pedido, para
@@ -7155,9 +7388,9 @@ Grupos partilhados); se a casa voltar sem eles, a app avisa uma vez, para os
 confirmar na ficha (nucleo.js:avisarQuotasQueNaoVieram).
 
 ## As Definições
-A raiz é a do canvas de 2026-10 (M-Definicoes): três secções — Conta,
-Dinheiro e IRS, App —, cada uma com o rótulo e as linhas numa lista com
-divisórias (estilos.css:.def-lista). Cada linha é um botão com o ícone num
+A raiz é a do canvas de 2026-10 (M-Definicoes): Conta, Dinheiro e IRS, App,
+cada uma com o rótulo e as linhas numa lista com divisórias
+(estilos.css:.def-lista). Cada linha é um botão com o ícone num
 quadrado de 36, o título, o resumo e a seta (definicoes.js:linhaDaRaiz); no
 computador as secções correm em duas colunas (estilos.css:.def-raiz). No
 fim, com sessão, «Terminar sessão». A raiz é uma só, declarada como dados: a
@@ -7167,9 +7400,10 @@ página de ninguém (definicoes.js:linhaDefinicoes). Secções seguidas com o
 mesmo título juntam-se numa lista só (definicoes.js:seccoesVisiveis): a «App»
 é a 'aplicacao', a 'ajuda' e o 'sobre', e os ids 'conta', 'ajuda' e 'sobre'
 ficam, porque a nuvem pendura lá as linhas dela (cloud/partilha.js,
-cloud/novidades.js). A secção Conta é toda da nuvem — o cartão do perfil e a
-Segurança (partilha.js:cartaoDoPerfil, partilha.js:vCloud) —, e sem a nuvem
-fica vazia e some.
+cloud/novidades.js). A secção Conta é da nuvem — o cartão do perfil e a
+Segurança (partilha.js:cartaoDoPerfil, partilha.js:vCloud) —, e da base só tem
+a porta das Comunicações, que aparece quando a página tem alguma coisa; sem a
+nuvem fica vazia e some.
 
 Uma linha diz a secção, a ordem, o rótulo, o ícone e o resumo (que pode ser
 uma função, lida a cada pintura), e mais: page, a subpágina que abre, ou ir,
@@ -7194,16 +7428,34 @@ título leva à página do Tema (definicoes.js:vTema), que explica o que fazer
 quando o browser não passa a preferência do sistema e continua a gravar pelo
 tema.js:setTheme.
 
-Na secção Conta, a seguir à Segurança, os «Avisos por email»
+A linha «Comunicações», na Conta, abre uma página (definicoes.js:vComunicacoes,
+KAN-583) com o que a app manda à pessoa: os dois emails que se desligam, com o
+envelope (o ícone carta), uma nota com os emails que chegam sempre
+(novidades.js:notaDosEmails) e o cartão das «Notificações». Não é uma secção da
+raiz (decisão do Martinho, 2027-01-01). As linhas pendura-as a nuvem na
+'comunicacoes', como numa secção, e desenham-se com a mesma função da raiz
+(definicoes.js:partesDasLinhas). O que não é uma mensagem para a pessoa fica
+onde estava: o calendário do telemóvel na Conta, o «Ajudar a melhorar» na App.
+
+A primeira linha são os «Avisos por email»
 (avisos-email.js:aveLinhaDasDefinicoes, estilos.css:.ave-def): o interruptor
 do email diário dos planeados em atraso, só com sessão e com os Planeados
 ligados. Como o «Ajudar a melhorar», a linha inteira é o botão (role="switch"),
 o estado diz-se em palavras e, ligado, na cor da frente; lê a escolha do
-servidor quando a raiz se pinta e grava ao tocar, com um aviso a dizer o que
+servidor quando a página se pinta e grava ao tocar, com um aviso a dizer o que
 ficou. As duas ligações do email chegam pelo endereço
-(avisos-email.js:aveApanharDoEndereco): /?avisos abre a raiz com a linha em
+(avisos-email.js:aveApanharDoEndereco): /?avisos abre a página com a linha em
 foco e /?planeados abre os Planeados; sem sessão o destino espera pela entrada
-(avisos-email.js:aveTentarDestino), e a chave sai do endereço.
+(avisos-email.js:aveTentarDestino), e a chave sai do endereço. Logo a seguir vêm
+as «Novidades por email» (novidades.js:nveLinhaDasDefinicoes, KAN-581), com o
+mesmo desenho e as mesmas regras, para qualquer conta. Nascem ligadas, e é o
+único sítio da app onde se escolhem: nem o criar conta nem o ecrã dos Termos
+falam delas.
+
+As «Notificações» são um cartão (push.js:avtCartao), e não um interruptor:
+ativá-las pede a autorização do Android, e o que chega e a ligação à Política
+têm de estar ao lado do botão. Aparece em todo o lado: fora da app para Android
+diz «Só na app para Android» e como as ter.
 
 A cabeça das subpáginas é o backRow, e não é um texto fixo: é um getter do
 window (definicoes.js:cabecaDaSubpagina), lido na hora por todas as
@@ -7301,7 +7553,7 @@ As páginas:
   definicoes.js:NORMA_DOS_VALORES): o setSet repintava a página e destruía o
   campo para onde se ia — o foco caía no body e, no telemóvel, o teclado
   fechava. O campo passa a mostrar o valor gravado (o horizonte em branco é
-  1, o yield em branco volta a 5); o yield usa a regra do
+  1, a rentabilidade em branco volta a 5); a rentabilidade usa a regra do
   avaliacao.js:capTargetSet, sem o chamar, porque ele repinta. A unidade tem
   a mesma largura em todas as linhas, também a 520px ou menos, e os campos
   ficam numa coluna (estilos.css:.def-unidade).
@@ -7334,20 +7586,19 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
 - A partilha entre contas vive por baixo da lista dos Proprietários
   (partilha.js:comproprietariosHtml, a secção «Partilhar com outras
   contas»): os convites por responder nos dois sentidos, como linhas com o
-  avatar e as ações certas (partilha.js:connCard); a linha «O teu id» com o
-  código de 8 caracteres e «Copiar» (aria-label «Copiar o teu id»,
-  partilha.js:CW.copyId) logo acima do campo «O id do outro utilizador» —
+  avatar e as ações certas (partilha.js:connCard); a linha «O teu código de
+  partilha», com o código de 8 caracteres e «Copiar» (partilha.js:CW.copyId),
+  logo acima do campo «O código do outro utilizador» —
   dar o meu e escrever o do outro no mesmo cartão
   (partilha.js:comproprietariosCorpo); os pedidos e a ligação de partilha. As
   ligações ativas não se repetem lá, que já estão na lista de cima
   (pessoas.js:donosComPartilha), e o vazio só diz «Ainda não tens
-  ligações.» quando não há ligação nenhuma. Com o serviço Colaboradores
+  contas ligadas.» quando não há ligação nenhuma. Com o serviço Colaboradores
   desligado nesta conta, no lugar da secção fica a frase «O serviço
   Colaboradores está desligado nesta conta. A partilha entre contas fica
-  disponível quando o suporte o ligar.» O «Copiar» diz «Id copiado. Dá-o ao
-  outro utilizador para ele te ligar.»; sem clipboard, ou com a cópia
-  recusada, diz «Não deu para copiar. O teu id é <id>: dá-o ao outro
-  utilizador.» — nunca «copiado» sem ter copiado. Um toque longo no código
+  disponível quando o suporte o ligar.» O «Copiar» diz que o
+  código foi copiado; sem clipboard, ou com a cópia recusada, di-lo e escreve o
+  código na frase — nunca «copiado» sem ter copiado. Um toque longo no código
   apanha-o inteiro (estilos.css:.pt-meuid, user-select:all). Um convite de ligação
   recebido tem o fundo --accent-soft, o título e a frase em --accent-text e
   o avatar em --card (estilos.css:.pt-linha.pt-convite). Os erros dizem-se
@@ -7356,9 +7607,10 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   mantém a caixa dos requisitos no aria-describedby
   (partilha.js:falhaPalavraNova), e o desencontro na confirmação
   (partilha.js:CW.savePassword); o #cw_pw_err fica para o que o servidor
-  responde. O nome é «ligação» em tudo («Ligação aceite.», «Ligação
-  removida.»), nunca «conexão». Remover uma abre «Remover a ligação a
-  <nome>» (partilha.js:CW.delConn), com a frase de
+  responde. Diz-se «contas ligadas» em tudo («Contas ligadas.», «As
+  contas deixaram de estar ligadas.»), nunca «ligação» nem «conexão»: «ligação»
+  fica só para um endereço. Um convite por usar apaga-se; não se «revoga».
+  Remover uma abre «Remover <nome> das contas ligadas» (partilha.js:CW.delConn), com a frase de
   partilha.js:fraseRemoverLigacao — quantas casas deixo de partilhar e
   quantas das que recebo deixam de aparecer, sem «casa(s)» e sem género —, e
   o botão «Remover» vermelho, que o confirmModal tira da primeira palavra do
@@ -7371,7 +7623,13 @@ As páginas que a nuvem pendura na raiz vestem o mesmo:
   a que sai diz que o outro deixa de a ver), e por baixo as que o outro partilha comigo; cada casa
   partilhada mostra a divisão em vigor, a proposta por responder (confirmar,
   rejeitar ou cancelar ali mesmo) e «Propor nova divisão», que abre os
-  campos com a divisão atual (partilha.js:quotasDaCasaHtml).
+  campos com a divisão atual (partilha.js:quotasDaCasaHtml). A nota por baixo das
+  quotas diz o que vai acontecer, pela mesma regra do servidor
+  (imovel.js:imvPropostaSemMudanca, o par de rotas/casas.js:propostaSemMudanca):
+  com a divisão de hoje, a casa fica partilhada já; com outra, só depois de o outro
+  confirmar. Uma casa acabada de adicionar ainda não traz os donos do servidor: conta
+  como minha (partilha.js:quotasDe), e a divisão de partida é a meias. Muda enquanto se escreve. Quem recebe a casa tem uma linha no sino
+  («Ana partilhou T2 Arroios contigo»), do house_events 'casa.partilhada'.
 - «Ajuda e sugestões» (ajuda.js:vAjuda, M-Ajuda): «Como se faz», os
   tutoriais num carrossel (ajuda.js:tutoriaisNaAjuda); as «Apresentações» —
   as boas-vindas e a de cada separador —, no mesmo carrossel
@@ -7701,7 +7959,27 @@ os escreve (worker/src/lib/permissoes.js:projetarCasa,
 worker/src/lib/permissoes.js:fundirCasa). O saldos.js:quotasFiscais dá a
 quota de cada um num dia, com quem saiu a contar nos dias em que era dono; a
 Declaração conta com ela, movimento a movimento
-(fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje.
+(fisco-titulares.js:fiscoQuota); os Saldos contam com as de hoje, menos nos
+períodos com a marca `saldos` (a seguir).
+
+**Os movimentos antigos quando as quotas mudam.** Se há movimentos de antes
+do dia em que as quotas novas começam, divididos por quotas, e a divisão
+deles muda mesmo ao cêntimo (saldos.js:quotasMovimentosAntigos), a app diz
+quantos são e pergunta o que lhes acontece (imovel.js:imvPerguntarMovimentos):
+ficam com as quotas antigas, por omissão, ou passam às novas. Sem nenhum, ou
+com «desde sempre», não pergunta. A escolha vai na proposta
+(`share_proposals.movimentos`: 'antigas', 'entrada' ou 'novas'), quem
+confirma lê-a com o número dos que vê (imovel.js:imvFraseDosMovimentos), e só
+se aplica com a proposta. Os movimentos não se reescrevem: cada período que
+fica por trás do dia novo leva `saldos` ({ownerIds, ownerShares}), as quotas
+com que os Saldos contam os movimentos dele (saldos.js:quotasDosSaldos,
+worker/src/lib/acesso.js:quotasComHistorico). Um período já marcado não muda
+com a escolha seguinte. Se quem tinha quota saiu, a parte dele reparte-se
+pelos que ficam, na proporção deles, e a soma dá sempre o total. Quando a
+pergunta é sobre quem acabou de entrar «desde um dia», as antigas são as de
+antes de ele entrar ('entrada'), e a proposta espera pelo sim dele mesmo com
+a divisão igual (worker/src/rotas/casas.js:propostaSemMudanca). O IRS não lê
+a marca.
 
 **O perfil de quem partilha.** O perfil completo de uma pessoa (NIF, Cartão de
 Cidadão, nascimento, morada fiscal, telemóvel) só vai a quem ela escolheu: o
@@ -7757,7 +8035,12 @@ de fora é a conta que entrou. Apagar um imóvel com outros donos diz quem
 mais o perde e, a quem pode, oferece «Transferir o controlo»
 (imovel.js:imvAvisoDeApagarPartilhado); apagar a conta diz o que acontece
 aos imóveis com outros donos e às quotas nos dos outros
-(cloud/partilha.js:fraseApagarContaAosOutros). A ficha do dono tem, entre as despesas fixas e as tarefas, o cartão «Quotas»:
+(cloud/partilha.js:fraseApagarContaAosOutros). A janela de apagar a conta
+pergunta ao /api/me se a conta tem palavra-passe: com ela, o campo é obrigatório;
+só com o Google, o campo não existe; sem resposta, aparece com a nota «Só fica
+vazia se entras com o Google». O nome de quem apagou a conta é «Conta apagada»:
+na base, as lápides antigas continuam com «[deleted]», e o rotas/estado.js
+traduz-as. A ficha do dono tem, entre as despesas fixas e as tarefas, o cartão «Quotas»:
 cada conta e cada um de fora com a quota da casa toda, «desde» quando há
 histórico, «por confirmar» e a proposta pendente (imovel.js:imvQuotasCartao).
 A pergunta dos donos fora da app responde-se também onde aparece: o aviso
@@ -8002,7 +8285,7 @@ recebe fica ligado ao aceitar. O rodapé é Cancelar e «Enviar pedido»
 (cloud/partilha.js:CW.pedirTransferencia); um segundo toque com o pedido a
 meio não repete. Com a resposta a folha fecha, o aviso diz a quem foi o
 pedido (todos os comproprietários: «Pedido enviado a Bruno e Ana. Até os dois
-aceitarem, nada muda: …»), e o estado relê-se. Um erro do servidor sobre
+aceitarem, nada muda: …»), e a ficha mostra logo o pedido pendente. Um erro do servidor sobre
 quem recebe (já não é comproprietário) vai para o «Para quem»; os outros,
 num aviso, com a folha aberta.
 
@@ -8084,6 +8367,11 @@ divisórias e a caixa de 22px (cloud/colaboradores.js:caixaDeCasa,
 estilos.css:.colab-casas). As caixas Ver, Adicionar e Editar da janela do
 cargo têm o rótulo como área de toque, de 44px no dedo
 (cloud/colaboradores.js:caixaPerm, estilos.css:.colab-perm-caixa).
+
+Aceite um convite, a janela «Agora colaboras com…» abre logo, e os imóveis vêm
+na leitura, por trás. O «Ver os imóveis» espera por ela: se ainda não
+chegaram, o botão roda e diz «A trazer os imóveis…», e a lista abre já com
+eles (cloud/colaboradores.js:CW.verOndeColaboro).
 
 Quem colabora vê nos Colaboradores «Colaboras com <dono>», o cargo, o que o
 cargo deixa fazer e em que imóveis, e — quando o cargo não vê os movimentos
@@ -8180,8 +8468,8 @@ toda ou só uma parte e, sendo parte, a renda dessa parte, todos obrigatórios
 — o que o quadro 5 pede (imovel.js:imvSubSect, imovel.js:imvSubErro). Depois,
 sempre aberto, o grupo «Para o Anexo F · da caderneta predial»
 (imovel.js:imvAnexoFSect), em que o código da freguesia preenche o
-distrito, o concelho e, quando a app sabe o nome, a freguesia dos Dados
-registais — só nos campos vazios ou que foram preenchidos por ele, nunca por
+distrito, o concelho e, quando a app sabe o nome, a freguesia dos «Dados
+oficiais» — só nos campos vazios ou que foram preenchidos por ele, nunca por
 cima do que a pessoa escreveu —, com a linha do que preencheu por baixo
 (freguesias.js:freguesiaLugar, imovel.js:imvLugarPreencher; os distritos e os
 concelhos do INE, revisão de 2025; os nomes das freguesias só das repostas em
@@ -8192,8 +8480,8 @@ fixas, com a frase das prestações do IMI escrita enquanto se escreve, que diz
 a nota de cada dono com os imóveis que estão na app (imovel.js:imvFraseImi,
 imovel.js:imvFraseDasNotas, imovel.js:imvImiMudou) e, por baixo do condomínio, a
 regra do fundo comum de reserva, a mesma do mapa das categorias
-(imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os dados
-registais (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a
+(imovel.js:imvFraseCondominio). Recolhidos ficam as fotos, os «Dados
+oficiais» (imovel.js:imvRegistaisCampos: os do contrato em PDF, o VPT, a
 afetação, o 6A e o 6B) e o anúncio com os comentários.
 
 Cada campo do imóvel aparece quando as respostas de cima o fazem contar, e
@@ -8230,11 +8518,15 @@ nuvem preenche com as quotas por proposta quando há sessão
 escritas à mão sobre a casa toda e a pergunta dos donos fora da app (ver «As
 quotas com data», em «Grupos partilhados»). O IMI das despesas fixas é o
 «IMI do prédio (€/ano)»: o do prédio todo, a soma do que cada dono paga na
-sua nota de cobrança (imovel.js:fixasSect). A frase das prestações e a dica
-dizem sempre o que é a nota de cobrança do IMI antes de falarem dela — a que
-a AT manda a cada dono, com todos os prédios dele, e cujo total diz as
-prestações (imovel.js:IMV_NOTA_DE_COBRANCA) —, porque a palavra sozinha não
-se percebe (KAN-231). Na dobra dos dados registais vai a «Afetação
+sua nota de cobrança (imovel.js:fixasSect). A frase das prestações diz o
+que é a nota (imovel.js:IMV_NOTA_DE_COBRANCA), e a dica são duas frases: as
+datas de cada planeado, e que as prestações do IMI são as do total da nota que a
+AT manda a cada dono, com todos os prédios dele (KAN-231). Guardar um imóvel diz
+quantos planeados nasceram, «Imóvel guardado. Nasceram 3 planeados.», com «Ver»
+para os Planeados; num imóvel novo o «Ver» leva à ficha. A divisão entre donos
+chama-se «quota» no formulário e na partilha, com o % junto ao número, e um erro
+diz de quem é a quota a escrever, ou quanto as quotas somam
+(imovel.js:imvFraseSoma). Na dobra «Dados oficiais» vai a «Afetação
 (da caderneta)» (imovel.js:IMV_AFETACOES), que decide o quadro 9 do AIMI.
 
 O código da freguesia aceita o formato da AT, quatro algarismos e dois
@@ -8449,7 +8741,12 @@ pede, opcionais, o NIF de quem paga e o n.º da cedência
 (movimento.js:txPedeRecibo). A coluna do Anexo F é sempre o seletor, com
 a regra da categoria na primeira opção («Pela categoria: Condomínio»)
 (movimento.js:txColunaHtml), e só numa despesa de um imóvel arrendado
-nesse ano ou que não é de uso próprio (movimento.js:txAnexoFAplica); «Pela
+nesse ano ou que não é de uso próprio (movimento.js:txAnexoFAplica). Num dia
+sem contrato em vigor no imóvel, a ficha e o formulário dizem «Não conta no
+IRS» e a razão em todas as categorias, e também sem categoria (KAN-416:
+movimento.js:txForaSemContrato), também na casa de uso próprio, que fica sem
+o seletor (movimento.js:txSemColunaHtml); só se calam quando conta mesmo (o
+IMI de um ano com rendas, a coluna escolhida à mão, o AIMI). «Pela
 categoria: a confirmar — escolhe a coluna» onde a categoria não decide, e
 até se escolher não conta (movimento.js:txDicaDaColunaHtml); numa categoria
 fora dos totais, «não conta no Anexo F»; o AIMI não tem coluna: vai ao
@@ -8457,7 +8754,7 @@ quadro 9 (movimento.js:txFraseDoAimi). A dica diz o que a Declaração faz à
 despesa, pela regra do resumo (movimento.js:txFraseDoDestino), e uma coluna
 escolhida numa altura sem contrato diz se a despesa passa a contar
 (movimento.js:txContaForaDoContrato). Onde a subcategoria decide a coluna, a
-opção vazia é «— escolhe —». Numa despesa de um imóvel com mais de um dono
+opção vazia é «Escolhe a subcategoria». Numa despesa de um imóvel com mais de um dono
 na data, «É o total da casa» / «É só a minha parte» (t.notaPropria; no IMI,
 «É o IMI do prédio todo» / «É a minha nota de IMI», obrigatória:
 movimento.js:txParteHtml, movimento.js:txNotaPropriaAplica). Uma divisão
@@ -8542,7 +8839,7 @@ lista-movimentos.js:txMatch). Num acerto, a opção vazia continua a ser
 Com frações do mesmo prédio na divisão entre imóveis (saldos.js:mesmoPredio:
 o mesmo artigo urbano na mesma freguesia, ou a mesma rua e porta; sem dados
 não se adivinha), a dica diz a regra da permilagem do CIRS art. 41.º n.º 3 e
-manda para «Quotas a definir» com a permilagem do título
+manda para «Partes à escolha» com a permilagem do título
 (saldos.js:psplitFrasePermilagem).
 
 ## O capital em dívida deriva-se
@@ -8734,18 +9031,38 @@ por cima do #view), e passa-se de um ao vizinho também a deslizar de lado
 como o render (ver «O motor das listas»).
 
 O sino abre o «Pede atenção» (notificacoes.js:notifModal,
-notificacoes.js:atencaoCorpo): chips Tudo, Por confirmar, Prazos e Pedidos,
-numa fila só que rola de lado (estilos.css:.chips-fila.atencao-chips), que
+notificacoes.js:atencaoCorpo): chips Tudo, Por confirmar, Prazos, Pedidos e
+Atualizações, numa fila só que rola de lado (estilos.css:.chips-fila.atencao-chips), que
 refazem a mesma janela; os pedidos respondem-se ali; os por confirmar
 confirmam-se ali (ou abrem para rever, ou silenciam-se), só no que o cargo
 deixa, e Confirmar e Silenciar refazem a janela com o mesmo filtro; o valor
 de cada um tem as cores dos Planeados (planeados.js:recValor: a prestação
 roxa); os prazos dizem o que falta (prazos.js:pzQuando), com a cor no selo
 (prazos.js:pzSelo), e levam ao sítio deles — um prazo sem destino é uma
-linha, não um botão; e a atividade nas casas partilhadas, com quem saiu delas
-(notificacoes.js:notifSaidas). «Marcar tudo como
-lido» só aparece com atividade por ler. O sino diz ao leitor de ecrã quantos
-há: «Pede atenção: N por ver» (notificacoes.js:notifSino).
+linha, não um botão; e as «Atualizações», o que os outros, a equipa e a app fizeram na conta
+(notificacoes.js:notifTodas). O que a própria pessoa faz não aparece. O chip
+«Atualizações» mostra só essas. As novas ficam por cima, com o selo «Nova» e o
+título a cheio; as «Já lidas» por baixo, com o título em letra apagada e sem
+selo, durante 90 dias. Tocar numa lê só essa e abre o registo dela
+(notificacoes.js:notifAbrir); se já não existe, um aviso di-lo e nada se abre.
+Uma linha sem nada para abrir não é um botão. Três ou mais do mesmo tipo e da
+mesma pessoa, com menos de dez minutos entre si, são uma linha só
+(notificacoes.js:notifJuntar): «30 movimentos». Veem-se 20 de cada vez, com
+«Ver mais (N)» (notificacoes.js:notifVerMais).
+
+Abrir o sino não marca nada como lido. «Marcar tudo como lido» só aparece com
+atualizações novas, e passa-as para as lidas. O número conta os planeados em
+atraso, os pedidos por responder e as atualizações novas
+(notificacoes.js:notifConta). O sino diz ao leitor de ecrã quantos há: «Pede
+atenção: N por ver» (notificacoes.js:notifSino). Na vista da equipa nada se marca
+como lido, e o botão não aparece.
+
+O que o sino mostra e não se lê nos registos vem do servidor
+(worker/src/lib/notificacoes.js:lerNotificacoes). Cada pessoa recebe só o dos
+imóveis a que chega agora e o que o cargo dela deixa ver. Uma notificação do
+telemóvel fica escrita antes de sair (worker/src/lib/push.js:notificar), em todas as contas. Um
+pedido da equipa para ver a conta aparece uma vez: como pedido enquanto espera, e
+já lido depois da resposta.
 
 A barra de baixo tem quatro destinos, a um toque (navegacao.js:TABBAR,
 navegacao.js:buildTabbar): Início, Casas, Dinheiro e Agenda — duas portas e
@@ -9115,7 +9432,12 @@ correio.js:COR_ESCURO) — quem muda um token da app que o email usa muda-o lá
 também —, a marca como tabela (correio.js:marca), um botão cobalto de 48px
 (correio.js:botao), e cada email uma carta pura com a versão em texto das
 mesmas partes (correio.js:cartaPedidoRecebido, correio.js:cartaReporPassword,
-correio.js:cartaRespostaPedido, correio.js:cartaAtrasos).
+correio.js:cartaRespostaPedido, correio.js:cartaAtrasos). O rodapé é de cada
+email: diz porque chegou àquela pessoa e, quando não foi ela a pedir, o que
+fazer; não há rodapé comum. Um email que pede resposta sai do support@, e nunca
+do no-reply. O dos planeados em atraso diz «Falta confirmar N recebimentos, desde
+dd/mm/aaaa» (correio.js:cartaAtrasos), e nunca «tens … em atraso»: numa renda,
+quem se atrasou é o inquilino.
 
 Os emails de um pedido de ajuda dizem só o que a app faz: o pedido
 acompanha-se na app (Definições › Ajuda e sugestões), numa janela só de
@@ -9362,17 +9684,33 @@ avisos_atraso) só quando o Resend aceitou o email. Desliga-se por conta, nas
 Definições (users.avisos_email), e quem tem os Planeados desligados não o
 recebe.
 
-Quando os Termos ou a Política sobem de versão, a app pede a aceitação a quem
-a abre, e quem ainda não a deu recebe um email (avisos-termos.js:avisarTermos;
-KAN-364). Só em produção, uma vez por versão, a quem aceitou uma versão mais
+Quando os Termos ou a Política sobem de versão, a app avisa quem a abre e o
+email avisa toda a gente (avisos-termos.js:avisarTermos; KAN-364). A quem já
+aceitou a versão de 31/12/2026, os dois dizem o dia em que a nova passa a valer,
+30 dias depois do primeiro aviso, e continuar a usar a app a partir daí é
+aceitá-la (lib/termos.js:termosDaPessoa, KAN-582); aos outros, a app pede a
+aceitação com um toque. O email vai só em produção, uma vez por versão, a quem aceitou uma versão mais
 antiga, tem o email confirmado e não está suspenso. Corre no mesmo cron, depois
 dos atrasos e só de manhã, das 9h às 13h de Lisboa (avisos-termos.js:horaDosTermos):
 até 20 emails por hora entre os dois e 50 dos Termos em 24 horas
 (avisos-termos.js:MAX_TERMOS_POR_DIA), que o Resend grátis dá 100 por dia e
 também leva as confirmações. A carta (correio.js:cartaTermos) não tem texto
-legal próprio: o que mudou é a lista do ecrã da aceitação (web/legal.js, MUDA), e
-a data é a da versão. Não se desliga nas Definições, porque é um aviso do
+legal próprio: o que mudou são as linhas do ecrã dos Termos, de todas as versões
+depois da que vale para a pessoa (web/legal.js:mudaDesde), e a data é a da versão. Não se desliga nas Definições, porque é um aviso do
 serviço, e a Política di-lo no ponto 4.
+
+Quando sai uma versão da app, cada pessoa recebe um email com as novidades
+(avisos-novidades.js:avisarNovidades, KAN-581). Só em produção, a quem tem o
+email confirmado, já aceitou a versão dos Termos que o diz e não os desligou.
+Corre depois dos dois de cima, com os lugares que sobram dos 20 por hora, até 30
+em 24 horas, e ninguém recebe dois no mesmo dia: o que sai entretanto vai junto.
+A carta (correio.js:cartaNovidades) usa o texto da app (web/avisos.js), sem o que
+só existe no dev; as versões mais recentes vão por extenso até 12 pontos e as
+outras pelo título. Só leva novidades: nada de preços, convites ou parceiros. No
+corpo, e não só no rodapé, diz quem envia e tem «Deixar de receber», que abre
+/sem-novidades (rotas/novidades.js) sem iniciar sessão: abrir mostra um botão, e
+é o botão que desliga, para um antivírus que abre as ligações não decidir por
+ninguém. O Gmail mostra o botão dele pelo cabeçalho List-Unsubscribe.
 
 O back office tem um endereço só dele: equipa.rendorium.com, e no dev
 equipa-dev.rendorium.com (worker/src/equipa.js:portaDaEquipa). O /equipa da
@@ -9714,9 +10052,8 @@ numa chave feita da TESTE_CHAVE (teste.js:cifrarLigacao). Um código mexido ou
 de outra chave não decifra e é recusado (teste.js:decifrarLigacao). Abre uma
 vez: a primeira abertura marca o hash do código no KV até ao fim da
 validade, e as seguintes são recusadas (teste.js:rotaTeste). O 302 vai para
-«/?entrou=1» só com o cookie da sessão; o token nunca vai no endereço. Até a
-produção emitir o código, o dev aceita também o formato assinado que ela
-emite, com os campos à vista e o HMAC (teste.js:lerLigacao).
+«/?entrou=1» só com o cookie da sessão; o token nunca vai no endereço. É a
+única forma: uma ligação sem o código é inválida (teste.js:lerLigacao).
 
 A APK de dev abre as ligações do /test direto na app, e não no browser: sem
 elas o WebView dela nunca teria a sessão e via só o 404. O intent-filter (VIEW
@@ -9772,6 +10109,16 @@ ou «Back office: ficou na APK.» (cloud/qa.js:qaResumoDoDiagnostico), com o
 copiar (cloud/qa.js:qaDiagAlternar). O botão esconde-se pela caixa que o
 contém, e não pelo `hidden` dele: o estilo dos botões do menu ganharia ao
 `hidden`.
+
+## A escrita dos guias, da montra e dos documentos
+- Cada guia é uma página de entrada: cada sigla vem por extenso na primeira vez que aparece nele, também no «Em resumo» (`testes/textos-guias.test.js`).
+- Um termo da lei fica, com a explicação colada na primeira vez («em mora, isto é, em atraso»).
+- Uma proposta de lei diz primeiro a consequência («não é lei, e valem as regras deste guia»), depois o que o Parlamento já votou e o que falta. «Generalidade» e «especialidade» só aparecem explicadas.
+- Um campo do Anexo F diz-se pelo nome da coluna do impresso e pelo número que se escreve (4001, 4501, 5001).
+- O IMI do T2 Paranhos das maquetes tem as prestações da app: três, em maio, agosto e novembro (`landing.js:IMI_DO_T2`). O ecrã do IRS conta as duas que cabem nos dez meses.
+- A marca é masculina: «o Rendorium», também no texto das imagens.
+- Os Termos têm a «Última alteração» com o que mudou, como a Política (`legal.js:topo`). Serve só para o que explica melhor sem mudar direitos, deveres, dados nem prazos. Qualquer outra mudança sobe a versão, que volta a pedir a aceitação e manda o email.
+- Uma sigla ou um termo jurídico leva a explicação ao lado, na primeira vez.
 
 ## A app em serviços
 Cada separador da barra lateral é um serviço com manifesto próprio, e as
@@ -9917,6 +10264,12 @@ que quem testa arrasta para onde estorvar menos. O menu começa pela secção
 «Ver tickets»; um traço separa-a dos «Modelos de dados» (cloud/modelos.js:mdlAbrir),
 e outro separa as idas à montra, à app e ao back office. Chama-se Lab porque já
 não serve só para os tickets (KAN-167).
+
+Quando a versão aberta é mais antiga do que a publicada, a janela dos tickets e
+a de um ticket dizem-no em cima, numa faixa (cloud/qa.js:qaHtmlVersao,
+.qa-versao), com «Atualizar» (KAN-571): os passos do «O que testar» são os da
+versão nova. A pergunta ao /versao.json vai com cada carregamento da lista
+(cloud/qa.js:qaVerVersao), porque a app só a faz ao arrancar.
 
 **Os modelos de dados** (KAN-167). São cenários prontos a carregar na conta de
 teste em que se está. Os de base vêm do código (app/modelos-cenarios.js:MODELOS_CENARIOS),
@@ -10224,8 +10577,7 @@ com o que lá estiver escrito (cloud/qa.js:qaRepintarTicket).
 
 Quem escreveu um ticket numa conta de teste é a conta do Discord que pediu a
 ligação do /test, e não a conta de teste: a ligação leva o nome do Discord
-cifrado dentro do código (teste.js:ligacaoTeste; no formato assinado, o
-parâmetro n, que a assinatura só conta quando vem), abri-la guarda-o no KV
+cifrado dentro do código (teste.js:ligacaoTeste), abri-la guarda-o no KV
 (teste.js:chaveNomeDev), e criar o ticket
 copia o id (users.test_owner) e o nome para o próprio ticket
 (worker/src/teste.js:discordDoAutor), porque o /test limpar apaga as
@@ -10997,12 +11349,17 @@ no-cache e Vary: Cookie, em landing.js:paginaLanding).
 
 A app pergunta numa janela da casa, e não num portão (cloud/rasto.js:rstPerguntar):
 uma vez, com a escolha por fazer, e só com o ecrã livre em duas tentativas
-seguidas (cloud/rasto.js:rstTentarPergunta) — a régua da apresentação
+seguidas (cloud/rasto.js:rstTentarPergunta), com a pessoa parada há 3 segundos,
+sem tocar, rolar nem escrever (cloud/rasto.js:rstParada), e só a quem já guardou
+um registo seu (cloud/rasto.js:rstJaGuardou) — a régua da apresentação
 (apresentacao.js:aprEcraOcupado), mais as boas-vindas, a apresentação do
 separador por abrir (apresentacao.js:aprQueAbrir) e as novidades
 (novidades.js:ecraLivre). O título é «Ajudas-nos a melhorar o Rendorium?», a
 frase é a da montra, e Recusar e Aceitar têm o mesmo peso (dois .btn, sem
-primário). Fechá-la no ✕, no fundo ou no voltar não é escolha: o aparelho
+primário). No primeiro segundo, um toque no fundo não a fecha
+(cloud/rasto.js:rstVeuCedoDemais) e um toque em Recusar ou Aceitar não lhe
+responde (cloud/rasto.js:rstAcabouDeAbrir): vinha a caminho de outra coisa.
+Fechá-la no ✕, no fundo ou no voltar não é escolha: o aparelho
 guarda só a hora em que se fechou (cloud/rasto.js:rstMarcarPerguntado), e a
 pergunta volta numa abertura da app passados 7 dias
 (cloud/rasto.js:rstJaPerguntado). Nas Definições, na secção App a seguir à
@@ -11261,6 +11618,35 @@ regra que o `el.style` continue a vencer, como o `:empty` dos dois botões do
 cabeçalho (estilos.css:#hdrBell).
 
 ## Escrita
+Os indicadores têm nome em português, igual na app, nas apresentações e na
+montra, e o «porquê» explica a conta (a decisão de 2026-12-26):
+
+| No código | No ecrã | A conta |
+|---|---|---|
+| `cf` | Fluxo de caixa (acumulado, por imóvel) | receitas − despesas − prestações − amortizações |
+| `noi`, `noiAnual` | Resultado (sem o crédito); Resultado anual (sem o crédito) | rendas − despesas; no ano em curso, levado a 12 meses |
+| `grossYield` | Rentabilidade bruta | rendas de um ano ÷ valor dos arrendados |
+| `cap` | Rentabilidade líquida | resultado anual ÷ valor de mercado |
+| `ltv` | Dívida face ao valor | dívida ÷ valor de mercado |
+| `value − debt` | Património líquido (nunca «Capital próprio», que é o dinheiro que a pessoa já investiu, e a app não o calcula) | valor de mercado − dívida |
+| `capTarget` | Rentabilidade que queres ter | a percentagem que dá o valor por rendimento |
+
+No cartão da lista dos Imóveis (e nas maquetes dele) a rentabilidade bruta
+escreve-se «Rentabilidade», porque a coluna tem 75 px no telemóvel; o nome
+inteiro vai no title. As chaves guardadas não mudam com o nome: `card:Cashflow
+acumulado` e `card:Cashflow por imóvel` (vão no data-bloco,
+painel-geral.js:vgCard), `yield` na ordenação dos Imóveis e `capTarget`.
+
+Os movimentos chamam-se «Receita», «Despesa», «Hipoteca» (por extenso «Pagamento
+da hipoteca»), «Empréstimo recebido», «Devolução de empréstimo» e
+«Transferência». «Créditos» é só o nome do separador. No segmentado do telemóvel,
+«Emprést.» e «Transf.» são abreviaturas, com o nome inteiro no aria-label. As
+datas de um planeado são «Previsto para», «Em atraso depois de» e «Termina a
+(opcional)» (planeados.js:recSect). O ecrã inicial chama-se «Visão geral» em toda
+a parte; na barra de baixo fica «Início», que é o que cabe. Entre proprietários há
+«acertos» («Registar acerto», «Está tudo acertado.»), e as contas dizem de onde
+são (vistas.js:contasDeOnde).
+
 Português de Portugal, e trata-se por tu: «Tens alterações por guardar»
 (componentes.js:closeModal), «Começa por adicionar um imóvel»
 (painel-geral.js:vDashboard), «Dá um nome ao imóvel» (imovel.js:propModal),
@@ -11269,7 +11655,7 @@ Português de Portugal, e trata-se por tu: «Tens alterações por guardar»
 Na interface adiciona-se e remove-se, e nunca se «põe» nem se «tira»:
 «Vamos adicionar as tuas casas à app» (guia.js:boasVindas), «os que os
 membros adicionarem» (entrada.js:modalGrupo, web/cloud/grupos.js:corpoDoGrupo,
-web/cloud/grupos.js:desfechoDoGrupo), «Reativar o contrato de X?»
+web/cloud/grupos.js:desfechoDoGrupo), «Retomar o contrato de X?»
 (contrato.js:reactivateContract). O testes/grupos-linguagem.test.js apanha
 também o futuro do conjuntivo (puserem, puserdes, pusermos). E não se
 presume o género de quem lê: «convida-te para ajudar a gerir 2 imóveis»
@@ -11279,8 +11665,8 @@ A partilha diz o que a app faz, e não quem é dono. Aceitar um convite,
 entrar num grupo, sair de um imóvel ou apagar a conta não dá nem tira a
 propriedade, que vem da escritura ou da herança. As frases dizem o efeito na
 app: «passas a ver e a gerir estes imóveis» (entrada.js:modalLigar), «passa
-a ver e a gerir os imóveis do grupo» (definicoes.js:vGrupos), «a tua
-Declaração do IRS na app» (cloud/selecao-listas.js:selLSaidaFrase). Nunca
+a ver e a gerir os imóveis do grupo» (definicoes.js:vGrupos), «o teu
+IRS na app» (cloud/selecao-listas.js:selLSaidaFrase). Nunca
 «passas a comproprietário», «ficas com a compropriedade», «deixou de ser
 dono» nem «foste dono». «Comproprietários» continua a ser o nome das outras
 contas de uma casa (as quotas a confirmar, passar o controlo). Junto de cada
@@ -11298,12 +11684,47 @@ presume género (partilha.js:fraseRemoverLigacao).
 O aviso de um registo novo diz «adicionado/adicionada» («Movimento
 recorrente adicionado.», «Modelo adicionado e movimento registado.»), e não
 «criado» nem «guardado»: «guardado» é o de uma edição. Confirmar um planeado
-diz «Movimento confirmado.».
+diz «Movimento confirmado.». «Criar» fica para a conta, as ligações de convite e
+a janela do +.
 
 Os textos que ensinam um caminho dizem-no com os nomes da navegação:
 «Dinheiro → Créditos», «Dinheiro → Planeados» e «Casas → Grupos», pelo grupo
 da barra lateral, «Definições → Categorias, etiquetas e IRS» e «Definições →
-Segurança».
+Segurança». O caminho vai inteiro, com «→»: «Casas → Pessoas → Proprietários». O
+«›» fica para os menus do Portal das Finanças, nos guias.
+
+Cada coisa tem um nome só, em todos os ecrãs:
+
+| A coisa | Escreve-se |
+|---|---|
+| a entidade dos impostos | «as Finanças»; o sítio é o «Portal das Finanças». «Autoridade Tributária e Aduaneira (AT)» só no contrato em PDF, nos guias e nas listas oficiais |
+| o separador do resumo do Anexo F | «a página do IRS», e o que conta «conta no IRS». A declaração, com minúscula, é a que se entrega. O serviço continua `Declaração` no catálogo (servicos.js:nomeNoEcra) |
+| um contrato a correr | «em vigor»; o par de «Terminar» é «Retomar» (contrato.js:ctTerminarOuReativar) |
+| a explicação passo a passo | «Como se faz», nunca «tutorial» (guia.js:TUTORIAIS) |
+
+Uma sigla vem com o nome por extenso na primeira vez de cada ecrã, janela ou
+notificação: «valor patrimonial tributário (VPT)». Num selo pequeno vai a
+palavra: «Cartão de Cidadão caduca a…». As tabelas oficiais do Anexo F ficam
+como as Finanças as escrevem, e a nota do quadro explica a sigla.
+
+A app não fala de si em «nós» nem em «eu»: «Não foi possível…», «Recebes um
+email…», «Ligação nova enviada.». Falam em «nós» quem trata os dados (a pergunta
+sobre o uso da app, os Termos e a Política) e os emails que a equipa escreve.
+Num botão, quem fala pode ser a pessoa («Percebi»).
+
+A percentagem escreve-se sem espaço, como a do formato.js:pct («12,5%»); nos
+guias leva um espaço que não parte, posto pela página
+(guia-vista.js:percentagensJuntas): no texto do guia escreve-se um normal. As
+aspas são «…».
+
+O que a app escreve num motivo pode ser lido por outra função: o
+fisco-avisos.js procura «IHRU», «já era teu» e «já o tinha» no texto do irs.js
+para juntar a posição das Finanças ou o botão do envio. Quem muda essas frases
+muda também a procura.
+
+O testes/escrita-da-app.test.js lê os textos da app inteira e acusa o que foge a
+estas regras; um texto que tem mesmo de fugir entra na lista de exceções dele,
+com o porquê.
 
 Frases curtas, com ponto final nos toasts: «Movimento apagado.»
 (movimento.js:delTx), «Anulado.» (componentes.js:comDesfazer).
@@ -11451,10 +11872,27 @@ efetivo é a interseção com o do html), e não se tiram.
 Em ecrã de dedo, nada abaixo do mínimo de toque, e só aí: no rato os
 tamanhos compactos continuam certos (estilos.css:@media(pointer:coarse)).
 44px os botões, os itens da gaveta e os cabeçalhos das dobras; 40 o
-.btn.sm. O toque longo dispara aos 480 ms — entra na seleção onde a há, e
+.btn.sm. 44px também os chips (estilos.css:.chip), as abas das áreas e as
+opções de um segmentado (estilos.css:.segm). As abas são <a> sem classe nem
+data-click, por isso têm regra própria no percurso (testes/ui/invariantes.js,
+4b), e sem teto. Na fila dos filtros das listas o chip fica com 36px e alarga o
+toque com um ::after, para as filas não engrossarem. O toque longo dispara aos 480 ms — entra na seleção onde a há, e
 sem a nuvem abre as opções do cartão —, com vibração,
 e engole o clique que vem a seguir (componentes.js:_lpT e os ouvintes de
 pointer que o usam).
+
+Na APK a letra segue a do telemóvel, de 100 a 130%
+(MainActivity.java:zoomDaLetra), que é até onde os ecrãs foram conferidos: lê-se
+ao abrir, ao voltar à app e quando muda com ela à frente. As escolhas e os
+separadores que não cabem com a letra maior passam para uma segunda linha
+(estilos.css, «as escolhas que já iam justas»). Só a letra cresce: a
+pinça e o zoom ao tocar num campo continuam desligados.
+
+Fechada, a gaveta do telemóvel não se alcança: fica com visibility:hidden no fim
+da saída (estilos.css:aside), e o Tab e o leitor de ecrã passam do cabeçalho ao
+conteúdo. Ao fechar, o foco volta ao «Menu» (navegacao.js:closeDrawer). O
+percurso falha se um destino dela se alcançar com ela fechada
+(testes/ui/invariantes.js, 6c).
 
 Puxar para atualizar é da app, em todo o lado onde há dedo (cloud/puxar.js):
 na APK, que é uma WebView sem gesto nenhum, na app instalada e numa aba. O do

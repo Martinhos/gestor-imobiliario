@@ -313,7 +313,7 @@ function aprCCriarCorpo(rotulo, icone, outros) {
   var tipo = function (i, tom, r) { return '<span class="apr-c-criar-tipo">' + aprIcone(i, { tom: tom }) + '<b>' + esc(r) + '</b></span>'; };
   return '<span class="apr-c-criar-aqui apr-alvo">' + ic(icone, 13) + '<span><b>' + esc(rotulo) + '</b><span class="apr-c-neste">neste ecrã</span></span></span>' +
     '<span class="apr-m-rot apr-m-maiusc">Novo movimento</span>' +
-    '<span class="apr-c-criar-tipos">' + tipo('up', 'in', 'Receita') + tipo('dn', 'out', 'Despesa') + tipo('bank', 'loan', 'Pagamento de crédito') + '</span>' +
+    '<span class="apr-c-criar-tipos">' + tipo('up', 'in', 'Receita') + tipo('dn', 'out', 'Despesa') + tipo('bank', 'loan', 'Pagamento da hipoteca') + '</span>' +
     '<span class="apr-m-rot apr-m-maiusc">Outros registos</span>' +
     '<span class="apr-c-criar-outros">' + (outros || []).map(function (x) { return '<span>' + ic(x[0], 12) + '<b>' + esc(x[1]) + '</b></span>'; }).join('') + '</span>';
 }
@@ -572,7 +572,7 @@ function aprCMes() {
 
 /* A lista dos Imóveis (lista-imoveis.js:vProperties): a pesquisa com o
    funil, o chip do estado e os cartões por origem, cada um com a capa, o
-   estado, a renda, a yield e a dívida, e os selos do que pede atenção
+   estado, a renda, a rentabilidade bruta e a dívida, e os selos do que pede atenção
    (lista-imoveis.js:imvCartao) — a renda do Tomás Matos em atraso no T3
    Bonfim, que é por quartos.
    Devolve: o HTML da imagem. */
@@ -602,7 +602,7 @@ function aprCImoveisFicha() {
   var corpo = aprCCapaLarga(p.tom, 3) + '<span class="apr-m-sub">' + esc(p.morada) + '</span>' +
     '<span class="apr-m-selos">' + aprSelo('Arrendado', 'in') + aprSelo('Arrendamento · imóvel inteiro', 'grey') + '</span>' +
     aprCAcoes([aprCChipAcao('Movimentos · 26', 'lista', true), aprCChipAcao('Novo contrato', 'plus'), aprCChipAcao('Registar despesa', 'dn')]) +
-    aprCNumeros([['Renda em vigor', aprDinheiro(ct.renda) + '/mês'], ['Yield', pct(ct.renda * 12 / p.valor, 1)]]);
+    aprCNumeros([['Renda em vigor', aprDinheiro(ct.renda) + '/mês'], ['Rentabilidade bruta', pct(ct.renda * 12 / p.valor, 1)]]);
   return aprCena(aprCFicha(p.nome, corpo), { tom: 't2' });
 }
 
@@ -656,7 +656,7 @@ registarApresentacao('properties', {
   nome: 'Imóveis',
   imagens: [
     { titulo: 'Cada imóvel, um cartão',
-      texto: 'Em <b>Casas → Imóveis</b>, cada cartão mostra a capa, o estado, a renda, a yield e a dívida, e os selos do que pede atenção. Por cima, a pesquisa e o funil dos filtros.',
+      texto: 'Em <b>Casas → Imóveis</b>, cada cartão mostra a capa, o estado, a renda, a rentabilidade bruta e a dívida, e os selos do que pede atenção. Por cima, a pesquisa e o funil dos filtros.',
       maquete: aprCImoveisLista },
     { titulo: 'A ficha do imóvel', texto: aprCImoveisFichaTexto, maquete: aprCImoveisFicha },
     { titulo: 'Segura para escolher vários', texto: aprCImoveisSelecaoTexto, maquete: aprCImoveisSelecao },
@@ -802,7 +802,7 @@ function aprCContratosFicha() {
    não pode.
    Devolve: o HTML do texto. */
 function aprCContratosFichaTexto() {
-  return 'Na ficha está quanto falta do prazo, a renda e o que fica líquido, os inquilinos e como está perante a AT. ' +
+  return 'Na ficha está quanto falta do prazo, a renda e o que fica líquido, os inquilinos e o que há a comunicar às Finanças. ' +
     (aprPodeCriar('contracts', 'contract.add') ? '<b>Editar</b> fica no rodapé; renovar, terminar e o contrato em PDF, no <b>⋮</b>.' : 'O contrato em PDF está no <b>⋮</b>.');
 }
 
@@ -825,7 +825,7 @@ function aprCContratosNovo() {
    Devolve: o HTML do texto. */
 function aprCContratosNovoTexto() {
   if (!aprCComCasas('contract.add')) {
-    return 'Um contrato liga um imóvel aos inquilinos: cria primeiro o imóvel, em <b>Casas → Imóveis</b>, e o ' +
+    return 'Um contrato liga um imóvel aos inquilinos: adiciona primeiro o imóvel, em <b>Casas → Imóveis</b>, e o ' +
       (aprCLargo() ? '<b>Novo contrato</b> passa a estar no cabeçalho.' : '<b>Contrato</b> passa a estar no <b>+</b>.');
   }
   return (aprCLargo() ? '<b>Novo contrato</b>, no cabeçalho, abre o formulário' : 'No <b>+</b> da barra de baixo, <b>Contrato</b> vem à cabeça') +
@@ -929,16 +929,16 @@ function aprCDonosLista() {
     { tom: 't3', arranjo: 'tela' });
 }
 
-/* Ligar-se a outra conta (cloud/partilha.js:comproprietariosCorpo): o id
-   desta conta com o Copiar em destaque, o campo do id do outro com o
+/* Ligar-se a outra conta (cloud/partilha.js:comproprietariosCorpo): o código
+   desta conta com o Copiar em destaque, o campo do código do outro com o
    Ligar, e a ligação de partilha.
    Devolve: o HTML da imagem. */
 function aprCDonosLigar() {
   return aprCena(aprColuna([
-    aprCartao('<span class="apr-c-meuid"><span><span class="apr-m-sub">O teu id</span><b>' + esc(aprCMeuId()) + '</b></span>' + aprBotao('Copiar', { pequeno: true, alvo: true }) + '</span>' +
-      '<span class="apr-c-ligar">' + aprCampo('O id do outro utilizador', '', { obrigatorio: true, vazio: 'Ex: A7KQ2MPX' }) + aprBotao('Ligar', { primario: true, pequeno: true }) + '</span>' +
+    aprCartao('<span class="apr-c-meuid"><span><span class="apr-m-sub">O teu código de partilha</span><b>' + esc(aprCMeuId()) + '</b></span>' + aprBotao('Copiar', { pequeno: true, alvo: true }) + '</span>' +
+      '<span class="apr-c-ligar">' + aprCampo('O código do outro utilizador', '', { obrigatorio: true, vazio: 'Ex: A7KQ2MPX' }) + aprBotao('Ligar', { primario: true, pequeno: true }) + '</span>' +
       '<span class="apr-m-sub">Depois de aceite, cada um escolhe que casas partilha.</span>', { flutua: true }),
-    aprCartao('<span class="apr-m-cartao-cab"><b>A minha ligação de partilha</b>' + aprSelo('Sem ligação', 'grey') + '</span>' +
+    aprCartao('<span class="apr-m-cartao-cab"><b>A minha ligação de partilha</b>' + aprSelo('Por criar', 'grey') + '</span>' +
       '<span class="apr-c-botoes">' + aprBotao('Criar ligação', { primario: true, pequeno: true, icone: 'key' }) + '</span>'),
   ]), { tom: 't0', arranjo: 'coluna' });
 }
@@ -946,7 +946,7 @@ function aprCDonosLigar() {
 /* A ficha de outro proprietário com conta (pessoas.js:pesFichaDono): o
    selo da conta, as contas entre proprietários, os imóveis com a quota e a
    renda que lhe cabe; no rodapé, «Editar casas partilhadas»
-   (pessoas.js:casasPartilhadasDaFicha), e o ⋮ do «Remover ligação» — os dois
+   (pessoas.js:casasPartilhadasDaFicha), e o ⋮ do «Remover das contas ligadas» — os dois
    da partilha entre contas, do serviço Colaboradores.
    Devolve: o HTML da imagem. */
 function aprCDonosFicha() {
@@ -963,7 +963,7 @@ function aprCDonosFicha() {
 function aprCDonosFichaTexto() {
   var base = 'Na ficha estão as casas em comum, com as quotas, e as contas entre proprietários.';
   return servicoLigado('colaboradores')
-    ? base + ' Em <b>Editar casas partilhadas</b>, no rodapé, adicionas e removes casas e propões as quotas; no <b>⋮</b>, <b>Remover ligação</b>.'
+    ? base + ' Em <b>Editar casas partilhadas</b>, no rodapé, adicionas e removes casas e propões as quotas; no <b>⋮</b>, <b>Remover das contas ligadas</b>.'
     : base;
 }
 
@@ -974,7 +974,7 @@ registarApresentacao('owners', {
       texto: 'Em <b>Casas → Pessoas → Proprietários</b> estão as contas Rendorium com quem partilhas casas: as casas em comum e a parte da renda de cada uma. Não se criam à mão: a lista enche-se quando te ligas a outra conta.',
       maquete: aprCDonosLista },
     { titulo: 'Ligar-te a outra conta',
-      texto: 'Por baixo da lista, em <b>Partilhar com outras contas</b>, dás o teu id (o <b>Copiar</b> copia-o) e escreves o do outro utilizador. Depois de aceite, cada um escolhe que casas partilha.',
+      texto: 'Por baixo da lista, em <b>Partilhar com outras contas</b>, está o teu código de partilha. Envia-o à outra pessoa (o <b>Copiar</b> copia-o), ou escreve o dela em baixo. Depois de o convite ser aceite, cada um escolhe que casas partilha.',
       maquete: aprCDonosLigar, quando: function () { return !!(window.CW && CW.user) && servicoLigado('colaboradores'); } },
     { titulo: 'A ficha de cada conta', texto: aprCDonosFichaTexto, maquete: aprCDonosFicha },
   ],
@@ -1082,7 +1082,7 @@ registarApresentacao('colaboradores', {
     { titulo: aprCColabQuemTitulo, texto: aprCColabQuemTexto, maquete: aprCColabQuem },
     { titulo: aprCColabCargosTitulo, texto: aprCColabCargosTexto, maquete: aprCColabCargos },
     { titulo: 'Convidar com uma ligação',
-      texto: '<b>Convidar colaborador</b> cria uma ligação de uso único, que vale 7 dias: escolhes o cargo e os imóveis, e envias. As que esperam ficam em <b>Convites por usar</b>, onde as revogas.',
+      texto: '<b>Convidar colaborador</b> cria uma ligação de uso único, que vale 7 dias: escolhes o cargo e os imóveis, e envias. As que esperam ficam em <b>Convites por usar</b>, onde as podes apagar.',
       maquete: aprCColabConvidar, quando: function () { return !aprSoColabora(); } },
     { titulo: 'Onde és tu a colaborar',
       texto: 'Os imóveis onde és tu quem colabora ficam em <b>Onde colaboras</b>, no fim da página, com o cargo e o que ele deixa fazer. <b>Deixar de colaborar</b> sai deles, e o que registaste fica com o dono.',
@@ -1129,7 +1129,7 @@ function aprCVisitasFicha() {
    Devolve: o HTML do texto. */
 function aprCVisitasFichaTexto() {
   return aprCConverte()
-    ? 'Na ficha estão o dia por extenso, o contacto, que liga ou escreve, e os comentários. Numa visita com interesse, <b>Converter em inquilino</b> cria a ficha da pessoa, e o contrato já a encontra.'
+    ? 'Na ficha estão o dia por extenso, o contacto, que liga ou escreve, e os comentários. Numa visita com interesse, <b>Converter em inquilino</b> adiciona a ficha da pessoa, e o contrato já a encontra.'
     : 'Na ficha estão o dia por extenso, o imóvel, o contacto, que liga ou escreve, e os comentários.';
 }
 

@@ -186,8 +186,8 @@ describe('N010 · o Anexo J é individual: um por titular, sem o total dos dois'
   test('conjunta: o texto tem um bloco por titular e o CSV diz o Anexo J de cada um em anexo_destino', () => {
     conjunta(); paris();
     const t = app.fiscoTexto();
-    assert.match(t, /\nANEXO J DO TITULAR A · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50 % · titular A: /);
-    assert.match(t, /\nANEXO J DO TITULAR B · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50 % · titular B: /);
+    assert.match(t, /\nANEXO J DO TITULAR A · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50% · titular A: /);
+    assert.match(t, /\nANEXO J DO TITULAR B · QUADRO 7A \(imóveis fora de Portugal[^\n]*\n {2}Paris — Studio Paris · quota-parte 50% · titular B: /);
     assert.doesNotMatch(t, /\nANEXO J · QUADRO/);
     assert.ok(t.includes('Fora do Anexo F: Anexo J do titular A (quadro 7A) — rendas ' + e2(6000) + ', líquido ' + e2(6000) + ' · Anexo J do titular B (quadro 7A) — rendas ' + e2(6000)));
     assert.ok(t.includes('O Anexo J é individual: cada titular entrega o seu, com o NIF dele no quadro 3A'));
@@ -244,7 +244,7 @@ describe('N039 · o 4.2C no CSV e no texto, como no PDF', () => {
     assert.equal(q.limite_n23_4_2c, 'sim');
     assert.match(q.contrato, /cumprem o n\.º 23 do art\. 72\.º do CIRS\? Celebrados desde 01\/01\/2024: Benfica longo · resposta Sim \(01\)\./);
     const t = app.fiscoTexto();
-    assert.match(t, /\nQUADRO 4\.2C · LIMITE DAS RENDAS \(n\.º 23 do art\. 72\.º\)\n {2}Celebrados desde 01\/01\/2024: Benfica longo · resposta Sim \(01\)\n {2}O 4\.2C pergunta se nenhum destes contratos passa 150 % dos limites de renda/);
+    assert.match(t, /\nQUADRO 4\.2C · LIMITE DAS RENDAS \(n\.º 23 do art\. 72\.º\)\n {2}Celebrados desde 01\/01\/2024: Benfica longo · resposta Sim \(01\)\n {2}O 4\.2C pergunta se nenhum destes contratos passa 150% dos limites de renda/);
   });
 
   test('por confirmar: «por confirmar» na coluna, e o rodapé e o texto nomeiam o contrato', async () => {
@@ -331,7 +331,7 @@ describe('N108 · o PDF pela ordem das colunas do impresso', () => {
     mov({ kind: 'expense', category: 'Condomínio', amount: 300, date: '2026-04-10' });
     const p = await pdf(), ns = nomes(cartao(p, 'Arroios · T2 Arroios'));
     const i = (n) => { const k = ns.indexOf(n); assert.ok(k > -1, 'falta o campo ' + n + ' em ' + ns.join(' | ')); return k; };
-    const ordem = ['Campo', 'N.º do contrato na AT', 'Início do contrato', 'Freguesia (código)', 'Tipo de prédio', 'Artigo matricial', 'Fração', 'Titular',
+    const ordem = ['Campo', 'N.º do contrato nas Finanças', 'Início do contrato', 'Freguesia (código)', 'Tipo de prédio', 'Artigo matricial', 'Fração', 'Titular',
       'Rendas ilíquidas', 'Natureza', 'Retenções na fonte', 'Inquilino', 'Condomínio', 'Taxa', 'Estimativa da app'];
     const pos = ordem.map(i);
     assert.deepEqual(pos.slice().sort((a, b) => a - b), pos, 'pela ordem do impresso: ' + ns.join(' | '));
@@ -353,7 +353,7 @@ describe('N108 · o PDF pela ordem das colunas do impresso', () => {
     imovel({ subarrendamento: { ativo: true, nifSenhorio: '123456789', rendaMensal: 600 } }); contrato({ rent: 900 });
     rendas(900);
     const p = await pdf(), ns = nomes(comCampo(p, 'Renda paga ao senhorio'));
-    const ordem = ['Campo', 'Titular', 'N.º do contrato na AT', 'Data de início', 'Renda recebida', 'Natureza', 'Retenções na fonte', 'Atualização da renda superior a 1,02?', 'Sublocatário', 'Renda paga ao senhorio', 'NIF do senhorio'];
+    const ordem = ['Campo', 'Titular', 'N.º do contrato nas Finanças', 'Data de início', 'Renda recebida', 'Natureza', 'Retenções na fonte', 'Atualização da renda superior a 1,02?', 'Subarrendatário', 'Renda paga ao senhorio', 'NIF do senhorio'];
     assert.deepEqual(plano(ns.slice(0, ordem.length)), ordem, 'pela ordem do impresso: ' + ns.join(' | '));
     assert.equal(campoDe(comCampo(p, 'Renda paga ao senhorio'), 'NIF do senhorio'), '123456789');
   });
@@ -409,11 +409,11 @@ describe('N110 e N082 · o texto do quadro 8', () => {
 describe('N120, N123 e N124 · o imposto estimado nas saídas', () => {
   test('N120: a ressalva dos Açores junto do imposto estimado, no texto, no CSV e no PDF', async () => {
     imovel(); contrato(); rendas(1000);
-    const ress = 'taxas do continente; nos Açores a AT aplica menos 30 %';
+    const ress = 'taxas do continente; nos Açores as Finanças aplicam menos 30%';
     assert.ok(app.fiscoTexto().includes('(sem englobamento) — ' + ress));
     assert.ok(csv().rows.find((x) => x.declarado === 'imposto').contrato.includes('Estimativa sem englobamento, com as ' + ress + '.'));
     const p = await pdf();
-    assert.match(campoDe(comCampo(p, 'Imposto estimado'), 'Imposto estimado'), / · sem englobamento · taxas do continente; nos Açores a AT aplica menos 30 %$/);
+    assert.match(campoDe(comCampo(p, 'Imposto estimado'), 'Imposto estimado'), / · sem englobamento · taxas do continente; nos Açores as Finanças aplicam menos 30%$/);
   });
 
   test('N120: sem as regras do ano não há imposto, nem a ressalva', () => {
@@ -443,7 +443,7 @@ describe('N120, N123 e N124 · o imposto estimado nas saídas', () => {
 
   test('N124: sem abate e com anos da janela sem dados, o texto, o CSV e o PDF dizem que esses prejuízos não entram', async () => {
     imovel(); contrato({ start: '2025-01-01' }); rendas(1000);
-    const frase = 'Prejuízos de anos que não estão na app (de 2019 a 2024) não entram nesta estimativa; a AT abate-os na liquidação.';
+    const frase = 'Prejuízos de anos que não estão na app (de 2019 a 2024) não entram nesta estimativa; as Finanças abatem-nos na liquidação.';
     ajustar((r) => { r.reporte = { porTitular: {}, usado: 0, imposto: 0, anosSemDados: [2019, 2020, 2021, 2022, 2023, 2024] }; });
     assert.ok(app.resumoFiscal(ANO).totais.imposto > 0, 'há imposto');
     assert.ok(app.fiscoTexto().includes('\n' + frase + '\n'));

@@ -141,13 +141,13 @@ describe('as taxas de cada ano', () => {
     assert.equal(app.irsRate(longo, 2029), 13, 'a primeira renovação igual: −2');
     assert.equal(app.irsRate(longo, 2050), 5, 'nunca abaixo do mínimo');
     const curtaDepois = ct({ rent: 2500, start: '2024-01-01', end: '2028-12-31', fisco: { finalidade: 'hp', renovacoes: [{ inicio: '2029-01-01', fim: '2030-12-31' }] } });
-    assert.equal(app.irsRate(curtaDepois, 2029), 25, 'uma renovação de dois anos não tem redução (e acima de 2 300 € não há os 10 %)');
+    assert.equal(app.irsRate(curtaDepois, 2029), 25, 'uma renovação de dois anos não tem redução (e acima de 2 300 € não há os 10%)');
   });
 
   test('o regime de 2019 vale até à renovação para quem começou antes de 7 de outubro de 2023, e fica a mais baixa com os 25 %', () => {
-    assert.equal(app.irsRate(ct({ rent: 2500, start: '2020-03-01', end: '2025-02-28' }), 2024), 23, '5 anos em 2020: 23 %');
-    assert.equal(app.irsRate(ct({ rent: 2500, start: '2021-01-01', end: '2023-12-31' }), 2023), 25, '3 anos: 26 % do regime antigo, fica o 25');
-    assert.equal(app.irsRate(ct({ rent: 2500, start: '2020-01-01', end: '2039-12-31' }), 2025), 10, 'vinte anos no regime antigo: 10 %');
+    assert.equal(app.irsRate(ct({ rent: 2500, start: '2020-03-01', end: '2025-02-28' }), 2024), 23, '5 anos em 2020: 23%');
+    assert.equal(app.irsRate(ct({ rent: 2500, start: '2021-01-01', end: '2023-12-31' }), 2023), 25, '3 anos: 26% do regime antigo, fica o 25');
+    assert.equal(app.irsRate(ct({ rent: 2500, start: '2020-01-01', end: '2039-12-31' }), 2025), 10, 'vinte anos no regime antigo: 10%');
     assert.equal(app.irsRate(ct({ rent: 2500, start: '2017-01-01', end: '2027-12-31' }), 2025), 25, 'antes de 2019 não há redução');
   });
 
@@ -157,7 +157,7 @@ describe('as taxas de cada ano', () => {
     assert.equal(app.irsRate(ct({ rent: 800, fisco: { finalidade: 'hnp' } }), 2026), 10);
     assert.equal(app.irsRate(ct({ rent: 800, fisco: {} }), 2026), 10, 'finalidade por indicar: assume-se habitação');
     assert.equal(app.irsRate(ct({ rent: 800, fisco: { finalidade: 'nh' } }), 2026), 28);
-    assert.equal(app.irsRate(ct({ rent: 800, start: '2026-01-01', end: '2045-12-31' }), 2026), 5, 'vinte anos: 5 %');
+    assert.equal(app.irsRate(ct({ rent: 800, start: '2026-01-01', end: '2045-12-31' }), 2026), 5, 'vinte anos: 5%');
     const t = copia(app.irsTaxa(ct({ rent: 800, start: '2026-01-01', end: '2030-12-31' }), 2026));
     assert.equal(t.taxa, 10); assert.equal(t.motivo, 'moderada');
     assert.equal(t.reducao.taxa, 15, 'a redução pela duração continua lá: é ela que manda o contrato para o 4.2');
@@ -175,9 +175,9 @@ describe('as taxas de cada ano', () => {
 
   test('a frase das taxas sai da versão: em 2026 fala das rendas moderadas, em 2025 não', () => {
     const t26 = app.irsTaxasTexto(2026), t25 = app.irsTaxasTexto(2025);
-    assert.match(t26, /25 % \(28 % no não habitacional\)/);
-    assert.match(t26, /15 % com 5 anos, 10 % com 10 anos, 5 % com 20 anos ou mais/);
-    assert.match(t26, /Até 2029, as rendas de habitação até 2\s300\s€ por mês pagam 10 %/);
+    assert.match(t26, /25% \(28% no não habitacional\)/);
+    assert.match(t26, /15% com 5 anos, 10% com 10 anos, 5% com 20 anos ou mais/);
+    assert.match(t26, /Até 2029, as rendas de habitação até 2\s300\s€ por mês pagam 10%/);
     assert.doesNotMatch(t25, /moderad|2029/);
   });
 });
@@ -212,7 +212,7 @@ describe('os prazos da AT vêm da versão do ano', () => {
   test('o Modelo 2 lembra o imposto do selo, que é dedutível', () => {
     monta({ start: '2026-09-15', fisco: { estado: '' } });
     const m = app.prazosDe('2026-10-08').find((p) => p.tipo === 'modelo2');
-    assert.match(m.sub, /imposto do selo \(10 % de uma renda\), que é dedutível/);
+    assert.match(m.sub, /imposto do selo \(10% de uma renda\), que é dedutível/);
   });
 });
 
@@ -312,7 +312,7 @@ describe('o resumo do Anexo F', () => {
     gasto('g', 'Condomínio', '2025-02-10', 250);
     let r = app.resumoFiscal(2025, '');
     perto(r.linhas[0].liquido, 1000, 1e-9, '1 250 ilíquidos − 250');
-    perto(r.totais.imposto, 250, 1e-9, '25 % em 2025');
+    perto(r.totais.imposto, 250, 1e-9, '25% em 2025');
     gasto('g2', 'Manutenção e reparações', '2025-03-10', 3000);
     r = app.resumoFiscal(2025, '');
     perto(r.totais.liquido, -2000, 1e-9);
@@ -345,7 +345,7 @@ describe('a página Declaração', () => {
     assert.match(html, /Quadro 4\.2A · datas de cada contrato/);
     assert.match(html, /<p class="lbl fis-ctc-grupo">Quadro 4\.2A<\/p>/, 'e o 4.2A no cartão do contrato');
     assert.doesNotMatch(html, /Quadro 4\.1 · sem redução/, 'sem contratos sem redução, o 4.1 não se escreve');
-    assert.match(html, /taxa 15 % · pela duração/);
+    assert.match(html, /taxa 15% · pela duração/);
   });
 
   test('2026: provisória, dita num aviso cinzento, e os 10 % na linha', () => {
@@ -353,7 +353,7 @@ describe('a página Declaração', () => {
     const html = app.vFisco();
     assert.doesNotMatch(html, /Versão provisória|O que mudou em/);
     assert.match(html, /<span class="badge grey fis-num">\d+<\/span><p>O Anexo F em vigor, o da Portaria 72-B\/2025\/1, serve também os rendimentos de 2026/);
-    assert.match(html, /taxa 10 % · renda moderada/);
+    assert.match(html, /taxa 10% · renda moderada/);
   });
 
   test('um ano sem versão diz que usa a mais recente, em «A tratar antes de entregar»', () => {
@@ -380,8 +380,8 @@ describe('a página Declaração', () => {
     app.db.contracts[0].end = '2027-12-31';
     // a ficha do contrato é desde 2026-10 um conjunto de cartões (contrato.js:ctFicha), sem o componentes.js:ficha
     const html = app.ctFicha('c1');
-    assert.match(html, /10%<\/b><span class="small">renda moderada · estim\./);
-    assert.match(html, /taxa de 10 % das rendas moderadas \(EBF art\. 45\.º-C\)/);
+    assert.match(html, /10%<\/b><span class="small">renda moderada · estimativa/);
+    assert.match(html, /taxa de 10% das rendas moderadas \(EBF art\. 45\.º-C\)/);
   });
 });
 

@@ -88,15 +88,15 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
   const estado = orcamento.blocos.find((b) => b.grupo && /estado da lei/.test(b.grupo));
 
   test('o título diz a data, e o «hoje» sem data já não está', () => {
-    assert.equal(estado.grupo, 'O estado da lei a 19 de dezembro de 2026');
+    assert.equal(estado.grupo, 'O estado da lei a 26 de dezembro de 2026');
     assert.doesNotMatch(texto(RM), /estado da lei hoje/);
   });
 
   test('a redação final de 9 de dezembro já não se diz como por fazer', () => {
     const t = texto(estado);
     assert.doesNotMatch(t, /Faltam a redação final, que vai até/);
-    assert.match(t, /marcava a redação final até 9 de dezembro/);
-    assert.match(t, /A 19 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada/);
+    assert.match(t, /marcava a redação final, o acerto do texto aprovado, até 9 de dezembro/);
+    assert.match(t, /A 26 de dezembro de 2026, a lei do Orçamento do Estado para 2027 não estava publicada/);
     assert.match(t, /\|caloe\}/);
     assert.match(t, /\|lei74a1\}/);
   });
@@ -104,7 +104,8 @@ describe('KAN-360: o estado do Orçamento do Estado para 2027 com a data em que 
   test('as frases do estado da publicação têm todas a mesma data, e o aviso di-la', () => {
     const t = texto(RM);
     assert.doesNotMatch(t, /(publicad[ao]|publicar) a 3 de dezembro|A 3 de dezembro de 2026 a lei|Ainda não é lei: a 3 de/);
-    assert.match(texto(RM.aviso), /o estado do Orçamento do Estado para 2027 a 19 de dezembro de 2026/);
+    assert.doesNotMatch(t, /19 de dezembro de 2026/, 'nenhuma ficou com a data de antes');
+    assert.match(texto(RM.aviso), /o estado do Orçamento do Estado para 2027 a 26 de dezembro de 2026/);
   });
 });
 
@@ -115,7 +116,7 @@ describe('KAN-428: o RSAA de um contrato de antes de 1 de setembro de 2026 fica 
     const t = rsaa({ inicio: '2026-06-01', prazo: 5 });
     assert.doesNotMatch(t, /Não se aplica|só contratos celebrados desde/);
     assert.match(t, /^Por confirmar: a lei não diz se um contrato celebrado antes de 1 de setembro de 2026 pode entrar no RSAA/);
-    assert.match(t, /confirma com o IHRU ou com a AT/);
+    assert.match(t, /confirma com o Instituto da Habitação e da Reabilitação Urbana \(IHRU\) ou com as Finanças/);
     assert.match(t, /As rendas de antes dessa data não ficam isentas/);
   });
 
@@ -130,7 +131,7 @@ describe('KAN-428: o RSAA de um contrato de antes de 1 de setembro de 2026 fica 
     assert.doesNotMatch(rsaa({}), /só contratos celebrados desde/);
     const parte = texto(SIM.partes.find((p) => p.id === 'opcoes').seccoes.find((s) => s.id === 'rsaa'));
     assert.doesNotMatch(parte, /só conta para contratos celebrados desde então|pela data e pelo prazo/);
-    assert.match(parte, /a lei não diz se pode entrar no RSAA: confirma com o IHRU ou com a AT/);
+    assert.match(parte, /a lei não diz se pode entrar no RSAA: confirma com o Instituto da Habitação e da Reabilitação Urbana \(IHRU\) ou com a AT/);
     assert.match(parte, /\{Decreto-Lei n\.º 97\/2026, artigo 18\.º, n\.º 1, alínea c\)\|dl97a18\}/);
     assert.match(parte, /desde a celebração do contrato \(\{anexo III, artigo 6\.º, n\.os 3 e 4\|dl97x3\}\)/);
     assert.ok(fonte(SIM, 'dl97a18'));
@@ -238,7 +239,7 @@ describe('KAN-430: o quarto no arrendamento acessível, isento de IRS e de selo'
 
   test('a parte de comunicar o contrato diz que o selo não se paga no RSAA, sem o prometer', () => {
     const t = texto(parte('financas'));
-    assert.match(t, /Se o contrato do quarto cumprir o RSAA[^]*não paga este selo/);
+    assert.match(t, /Se o contrato do quarto cumprir o Regime Simplificado de Arrendamento Acessível \(RSAA\)[^]*não paga este selo/);
     assert.match(t, /Comunicas o contrato às Finanças na mesma/);
   });
 
@@ -325,7 +326,7 @@ describe('Correções do verificador (2026-12-19)', () => {
   test('KAN-360 (verificador): o guia não fala do que dizem as notícias, que nenhuma fonte oficial decide', () => {
     const t = texto(RM);
     assert.doesNotMatch(t, /notícias/);
-    assert.match(t, /Este guia diz só o que está nos documentos da Assembleia da República e do Diário da República, e muda quando a lei sair/);
+    assert.match(t, /Este guia diz só o que está nos documentos da Assembleia da República, da Presidência da República e do Diário da República, e muda quando a lei sair/);
   });
 
   test('KAN-351 (verificador): a hospedagem não tem o máximo de 3, mas tem o de 9 quartos e 27 hóspedes', () => {

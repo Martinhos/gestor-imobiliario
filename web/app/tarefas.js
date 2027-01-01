@@ -41,7 +41,7 @@
    acende e largar põe a tarefa em 1.º lugar dela; entre duas tarefas aparece
    uma linha e largar põe-na aí. A ordem é a do array itens, e mais nada
    (tfMoverEm). Ao teclado, a pega abre o «Mover tarefa» (tfMoverTarefa). E o
-   formulário escolhe a secção, ou cria uma ali mesmo («+ Criar secção…»,
+   formulário escolhe a secção, ou adiciona uma ali mesmo («+ Adicionar secção…»,
    como a categoria de um movimento), que entra no rascunho com a tarefa.
 
    Uma tarefa pode ter um dia, e nele uma hora (KAN-227): por cumprir, o dia
@@ -75,13 +75,13 @@ const TF_BOTAO_NOVA='Adicionar';
 const TF_BOTAO_EDITAR='Aplicar';
 /* a frase por baixo do dia e da hora no formulário (tfFormTarefa): para que
    servem, e o que quer dizer deixar a hora em branco */
-const TF_DICA_DIA='Opcional. Com um dia, a tarefa aparece no Calendário e no calendário do telemóvel, se o ligaste nas Definições. Sem hora, fica o dia todo.';
+const TF_DICA_DIA='Opcional. Com um dia, a tarefa aparece no Calendário e no calendário do telemóvel, se o ligaste em Definições → Calendário do telemóvel. Sem hora, fica o dia todo.';
 /* a tarefa em edição no formulário (tfFormTarefa): o id, ou '' numa nova */
 let tfEmEdicao='';
-/* as secções criadas no formulário aberto pelo «+ Criar secção…», ainda por
+/* as secções criadas no formulário aberto pelo «+ Adicionar secção…», ainda por
    levar ao rascunho ([{id,nome}]): entram com a tarefa, e um Cancelar deita-as fora */
 let tfSecNovas=[];
-/* a secção escolhida no formulário antes do «+ Criar secção…»: é a que volta
+/* a secção escolhida no formulário antes do «+ Adicionar secção…»: é a que volta
    ao seletor se o nome for cancelado */
 let tfSecAntes='';
 /* o que a janela «Mover tarefa» ou «Mover secção» move (tfMoverTarefa,
@@ -341,7 +341,7 @@ function tfGuardar(){
    Recebe: alvo — o {tipo,id} do registo; t — as tarefas ({seccoes, itens}).
    Devolve: true se gravou; false se foi recusado (com o toast da frase). */
 function tfGravar(alvo,t){
-  const recusa=tfRecusa(alvo.tipo,alvo.id);if(recusa){toast(recusa);return false}
+  const recusa=tfRecusa(alvo.tipo,alvo.id);if(recusa){avisoComAjuda(recusa,'sem-permissao');return false}
   tfRegisto(alvo.tipo,alvo.id).tarefas=normTarefas(t);
   save();render();
   return true;
@@ -406,7 +406,7 @@ function tfPassa(x,cam,ramo){
 function tfLista(){
   const r=tfAlvo&&tfRegisto(tfAlvo.tipo,tfAlvo.id);if(!r)return '';
   const t=tfTarefas(),ok=tfPodeAlterar(tfAlvo.tipo,tfAlvo.id);
-  if(!t.itens.length&&!t.seccoes.length)return `<div class="hint">${ok?'Ainda não há tarefas. Adiciona a primeira; ao adicioná-la, escolhes a secção ou crias uma nova.':'Ainda não há tarefas.'}${tfPorGuardarHtml()}</div>`;
+  if(!t.itens.length&&!t.seccoes.length)return `<div class="hint">${ok?'Ainda não há tarefas. Adiciona a primeira; ao adicioná-la, escolhes a secção ou adicionas uma nova.':'Ainda não há tarefas.'}${tfPorGuardarHtml()}</div>`;
   const filtrado=!!(tfFiltro.q.trim()||tfFiltro.seccao||tfFiltro.estado);
   const ramo=tfFiltro.seccao&&tfFiltro.seccao!=='__sem__'?tfRamo(t,tfFiltro.seccao):null;
   const c={t:t,ok:ok,filtrado:filtrado,ramo:ramo,por:tfMudou()?tfPorEnviar(t,JSON.parse(tfOriginal)):[],mostradas:0};
@@ -636,7 +636,7 @@ function tfFiltrar(){
    Devolve: true se mudou o rascunho; false se foi recusado. */
 function tfMudar(mudar,tudo){
   if(!tfAlvo||!tfRascunho)return false;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa){toast(recusa);tfPintar();return false}
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa){avisoComAjuda(recusa,'sem-permissao');tfPintar();return false}
   mudar(tfRascunho);
   tfRascunho=normTarefas(tfRascunho);
   tfRascAcompanhar();
@@ -678,7 +678,7 @@ function tfEditarTarefa(tid){
    subscrição do calendário do telemóvel, e sem hora é do dia todo) e, numa que já
    existe, se está cumprida. O ⋯ tem o «Remover tarefa». O seletor da secção
    está sempre lá, mesmo sem secções: «Sem secção», as secções, e no fim o
-   «+ Criar secção…» (tfSecMudou). O botão de baixo diz o que faz: numa
+   «+ Adicionar secção…» (tfSecMudou). O botão de baixo diz o que faz: numa
    tarefa nova «Adicionar» (à lista da janela, que só o Guardar dela grava),
    numa que existe «Aplicar» — um segundo «Guardar» fazia crer que já estava
    gravado.
@@ -686,7 +686,7 @@ function tfEditarTarefa(tid){
    Devolve: nada — abre a janela por cima da lista. */
 function tfFormTarefa(x,sid){
   if(!tfAlvo||!tfRascunho)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const t=tfTarefas();
   tfEmEdicao=x?x.id:'';
   tfSecNovas=[];
@@ -707,13 +707,13 @@ function tfFormTarefa(x,sid){
 }
 /* As opções do seletor da secção no formulário: «Sem secção», as secções
    (as do rascunho e as criadas neste formulário), cada uma pelo caminho e
-   pela ordem da árvore, e, no fim, «+ Criar secção…».
+   pela ordem da árvore, e, no fim, «+ Adicionar secção…».
    Recebe: t — as tarefas ({seccoes, itens}).
    Devolve: a lista de opções do sel() ([{v,label}]). */
 function tfOpcoesDoFormulario(t){
   return [{v:'',label:'Sem secção'}]
     .concat(tfOpcoesArvore({seccoes:t.seccoes.concat(tfSecNovas),itens:[]}))
-    .concat([{v:'__new__',label:'+ Criar secção…'}]);
+    .concat([{v:'__new__',label:'+ Adicionar secção…'}]);
 }
 /* O seletor da secção do formulário.
    Recebe: t — as tarefas; v — o id da secção escolhida ('' para nenhuma).
@@ -728,7 +728,7 @@ function tfRepintarSelSeccao(v){
   const w=document.getElementById('sel_tf_sec');if(w)w.outerHTML=tfSelSeccao(t,v);
   const i=document.getElementById('tf_sec');if(i)i.value=v;
 }
-/* Mudou a secção no formulário. O «+ Criar secção…» pede o nome (como a
+/* Mudou a secção no formulário. O «+ Adicionar secção…» pede o nome (como a
    categoria de um movimento, movimento.js:onCatChange) e deixa a secção nova
    escolhida. O nome pode ser um caminho, a partir do topo («Obras/Cozinha»):
    as secções que faltam criam-se, umas dentro das outras (tfResolverCaminho),
@@ -739,7 +739,7 @@ function tfRepintarSelSeccao(v){
 function tfSecMudou(){
   const v=val('tf_sec');
   if(v!=='__new__'){tfSecAntes=v;return}
-  tfRepintarSelSeccao(tfSecAntes);   // um Cancelar no nome não deixa «+ Criar secção…» escolhido
+  tfRepintarSelSeccao(tfSecAntes);   // um Cancelar no nome não deixa «+ Adicionar secção…» escolhido
   promptModal('Nova secção','Nome da secção','',nm=>{
     const t=tfTarefas(),partes=tfPartes(nm);
     if(!partes.length)return;
@@ -809,7 +809,7 @@ function tfRemoverTarefa(tid){
    Devolve: nada — abre a janela do nome. */
 function tfNovaSeccao(){
   if(!tfAlvo||!tfRascunho)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   promptModal('Nova secção','Nome da secção','',v=>{
     const partes=tfPartes(v);if(!partes.length)return;
     const r=tfResolverCaminho(tfTarefas().seccoes,partes);
@@ -828,7 +828,7 @@ function tfNovaSeccao(){
 function tfMudarNomeSeccao(sid){
   if(!tfAlvo||!tfRascunho)return;
   const t0=tfTarefas(),s=t0.seccoes.find(x=>x.id===sid);if(!s)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   promptModal('Mudar o nome da secção','Nome da secção',tfCaminhoTexto(t0,sid,true),v=>{
     const t=tfTarefas(),partes=tfPartes(v);if(!partes.length)return;
     const nome=partes.pop(),ramo=tfRamo(t,sid);
@@ -1235,7 +1235,7 @@ function tfPegaClique(tid){
    Devolve: nada — abre a janela por cima da lista. */
 function tfMoverTarefa(tid){
   if(!tfAlvo)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const t=tfTarefas(),x=t.itens.find(i=>i.id===tid);if(!x)return;
   tfMovendo=tid;
   const secs=[{v:'',label:'Sem secção'}].concat(tfOpcoesArvore(t));
@@ -1305,7 +1305,7 @@ function tfPegaSecClique(sid){
    Devolve: nada — abre a janela por cima da lista. */
 function tfMoverSeccao(sid){
   if(!tfAlvo)return;
-  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return toast(recusa);
+  const recusa=tfRecusa(tfAlvo.tipo,tfAlvo.id);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const t=tfTarefas(),s=t.seccoes.find(x=>x.id===sid);if(!s)return;
   tfMovendo=sid;
   openModal('Mover secção',`<div class="form">

@@ -195,9 +195,9 @@ describe('N042 — o «Fora dos totais» tira a despesa do Anexo F, e a página 
     app.toggleExc('cats', 'Manutenção e reparações');
     app.toggleExc('cats', 'Impostos');
     const h = pagina('cats');
-    assert.match(h, /Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração\./);
-    assert.match(h, /Sai dos totais e dos gráficos\. Na Declaração fica só uma parte\./);
-    assert.match(app.defCatExplica('cats', 'Impostos', '').join(' '), /«IMI» e «Imposto do selo» continuam a declarar-se\. As outras despesas saem do Anexo F e não contam na Declaração\./, 'por inteiro no «?»');
+    assert.match(h, /Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam no IRS\./);
+    assert.match(h, /Sai dos totais e dos gráficos\. No IRS fica só uma parte\./);
+    assert.match(app.defCatExplica('cats', 'Impostos', '').join(' '), /«IMI» e «Imposto do selo» continuam a declarar-se\. As outras despesas saem do Anexo F e não contam no IRS\./, 'por inteiro no «?»');
   });
 
   test('irsColunaSemFora diz a coluna que a despesa teria: é o que a lista das despesas tiradas usa', () => {
@@ -414,7 +414,7 @@ describe('N004 e N038 — os cartões da cópia de segurança e do Splitwise', (
 
   test('o Splitwise lança o custo dos donos: sem a parte de quem não é dono', () => {
     const h = app.vImport();
-    assert.match(h, /A app lança o custo de cada uma — sem a parte de quem não é dono, se o grupo tiver o inquilino — e a Declaração conta a tua quota do imóvel\./);
+    assert.match(h, /A app lança o custo de cada uma — sem a parte de quem não é dono, se o grupo tiver o inquilino — e no IRS conta a tua quota do imóvel\./);
     assert.doesNotMatch(h, /A app lança o custo total de cada uma/);
   });
 });

@@ -39,7 +39,7 @@ export const KIND_PERM = { tx: 'tx', rec: 'rec', visit: 'visit', contract: 'cont
 export const CARGOS_EXEMPLO = [
   { nome: 'Gestor de visitas',
     perms: ['visit.view', 'visit.add', 'tenant.view', 'tenant.add'],
-    sub: 'Marca visitas e cria fichas de quem quer arrendar.' },
+    sub: 'Marca visitas e adiciona as fichas de quem quer arrendar.' },
   { nome: 'Contabilista',
     perms: ['tx.view', 'tx.add', 'rec.view', 'rec.add', 'contract.view', 'loan.view',
       'file.view', 'file.add', 'report.view'],
@@ -153,7 +153,7 @@ function campoFechado(k, perms) {
 // A casa como um cargo a vê: sem os campos de CAMPOS_DA_CASA de cada
 // permissão que o cargo não tem, e nunca as quotas (nem os comproprietários
 // sem conta, nem o histórico delas). O que fica é o que qualquer colaborador
-// vê: nome, morada, quartos, dados registais (a afetação incluída), a venda
+// vê: nome, morada, quartos, dados oficiais (a afetação incluída), a venda
 // e o subarrendamento.
 // Recebe: data — o JSON da casa já interpretado (objeto); perms — Set ou array.
 // Devolve: um objeto novo, despido; data não é alterado.

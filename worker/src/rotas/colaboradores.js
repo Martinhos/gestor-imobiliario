@@ -41,7 +41,7 @@ const MAX_NOME_CARGO = 40;
 const MAX_LABEL = 60;
 const TOKEN_RE = /^[a-f0-9]{64}$/;
 const ERRO_CONVITE = 'Essa ligação já foi usada, expirou, ou não existe. Pede outra a quem te convidou.';
-const ERRO_LIGACAO = 'Esta ligação não serve.';
+const ERRO_LIGACAO = 'Esta ligação expirou, foi trocada ou foi desativada. Pede uma nova a quem ta enviou.';
 
 // A identidade com que um utilizador da app assina a auditoria.
 // Recebe: me — o utilizador com sessão.
@@ -350,7 +350,7 @@ export async function rotasColaboradores(c) {
     const emUso = await env.DB.prepare('SELECT COUNT(*) AS n FROM collaborators WHERE role_id = ?').bind(id).first();
     const n = (emUso && emUso.n) || 0;
     if (n > 0) {
-      return err(409, 'Este cargo está atribuído a ' + n + (n === 1 ? ' pessoa' : ' pessoas') + ' — troca-lhes o cargo primeiro.');
+      return err(409, 'Este cargo está atribuído a ' + n + (n === 1 ? ' pessoa: troca-lhe' : ' pessoas: troca-lhes') + ' o cargo primeiro.');
     }
     await env.DB.batch([
       env.DB.prepare('UPDATE roles SET deleted = 1, updated_at = ? WHERE id = ?').bind(now(), id),
@@ -387,7 +387,7 @@ export async function rotasColaboradores(c) {
       'SELECT COUNT(*) AS n FROM collab_invites WHERE owner_id = ? AND used_at IS NULL AND revoked_at IS NULL AND expires_at >= ?'
     ).bind(me.id, now()).first();
     if (((pendentes && pendentes.n) || 0) >= MAX_CONVITES_PENDENTES) {
-      return err(429, 'Tens ' + MAX_CONVITES_PENDENTES + ' convites por usar — revoga algum antes de criar outro.');
+      return err(429, 'Tens ' + MAX_CONVITES_PENDENTES + ' convites por usar. Apaga um para criares outro.');
     }
     const token = randomToken();
     const hash = await sha256hex(token);
@@ -640,8 +640,11 @@ export async function rotasColaboradores(c) {
       const meus = await env.DB.prepare(
         'SELECT COUNT(*) AS n FROM share_requests WHERE from_user = ? AND created_at >= ?'
       ).bind(me.id, t - 86400000).first();
-      if (((meus && meus.n) || 0) + pedir.length > MAX_PEDIDOS_POR_DIA) {
-        return err(429, 'Já enviaste ' + MAX_PEDIDOS_POR_DIA + ' pedidos de partilha hoje — tenta amanhã.');
+      const livres = Math.max(0, MAX_PEDIDOS_POR_DIA - ((meus && meus.n) || 0));
+      if (pedir.length > livres) {
+        return err(429, livres
+          ? 'Só podes pedir ' + MAX_PEDIDOS_POR_DIA + ' imóveis em 24 horas. Escolhe ' + (livres === 1 ? 'só um' : 'até ' + livres) + ' agora, ou tenta amanhã.'
+          : 'Já pediste ' + MAX_PEDIDOS_POR_DIA + ' imóveis nas últimas 24 horas. Tenta amanhã.');
       }
       /* a linha antiga reabre-se seja qual for o desfecho que teve: recusada,
          ou aceite e entretanto cortada (a partilha já não existe — foi isso

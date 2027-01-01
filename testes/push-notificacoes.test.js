@@ -63,11 +63,11 @@ function ouvir() {
   return { toasts, relatos };
 }
 
-/* O HTML do cartão das Definições, com o estado de agora.
+/* O HTML da página «Notificações» das Definições, com o estado de agora.
    Devolve: o texto. */
 const cartao = () => app.avtCartao();
 
-describe('o cartão diz a verdade: «Ligadas» só com o registo feito', () => {
+describe('a página diz a verdade: «Ligadas» só com o registo feito', () => {
   test('«a-ligar» é «A ligar…», com «Desligar»', () => {
     ponteNova('a-ligar');
     const h = cartao();
@@ -118,7 +118,7 @@ describe('o cartão diz a verdade: «Ligadas» só com o registo feito', () => {
     p.estado = 'falhou';
     p.diag = { codigo: 'servidor-401', mensagem: '' };
     app.__avisosTelemovel('falhou');
-    assert.deepEqual(toasts.slice(1), ['Não deu para ligar as notificações. Tenta outra vez em Definições › Notificações.']);
+    assert.deepEqual(toasts.slice(1), ['Não deu para ligar as notificações. Tenta outra vez em Definições → Comunicações.']);
   });
 
   test('a ponte aceita os estados novos e só esses', () => {
@@ -189,7 +189,7 @@ describe('uma falha relata-se ao servidor, uma vez por código, sem identificado
     const { relatos } = ouvir();
     app.CW.user = { id: 'u1', name: 'Maria Costa', email: 'maria@rendorium.test' };
     app.avtCartao();
-    assert.equal(relatos.length, 0, 'pintar o cartão não relata');
+    assert.equal(relatos.length, 0, 'pintar a página não relata');
     vm.runInContext('render()', app.__ctx);
     vm.runInContext('render()', app.__ctx);
     assert.deepEqual(relatos.map((r) => r.msg), ['push: sem-firebase']);
@@ -239,7 +239,7 @@ describe('os Termos por aceitar não são uma falha das notificações (KAN-567)
     p.estado = 'ligados'; p.diag = { codigo: 'registado', mensagem: '' };
     app.__avisosTelemovel('ligados');
     assert.deepEqual(relatos, []);
-    assert.deepEqual(toasts, ['Obrigado. Bom trabalho.'], 'sem um aviso que a pessoa não pediu');
+    assert.deepEqual(toasts, ['Termos aceites.'], 'sem um aviso que a pessoa não pediu');
   });
 
   test('confirmar o email também', () => {
@@ -285,7 +285,7 @@ describe('a janela e o cartão sem o Firebase nem a Google, com a ligação à P
     assert.equal(L.t, 'Notificações');
     assert.doesNotMatch(L.b + L.f, /Firebase|Google|Estados Unidos|EUA/i);
     assert.match(L.b, /como um pedido da equipa para a ver/, 'o que chega');
-    assert.match(L.b, /Desligas quando quiseres em Definições › Notificações/, 'onde se desliga');
+    assert.match(L.b, /Desligas quando quiseres em Definições → Comunicações/, 'onde se desliga');
     assert.match(L.b, POLITICA, 'quem quiser saber mais, tem a Política');
     assert.doesNotMatch(L.b + L.f, /!/);
     assert.ok(!SEM_EM_LINHA.test(L.b + L.f));
@@ -309,9 +309,9 @@ describe('o nome é «Notificações» (KAN-527-13)', () => {
     for (const [k, v] of Object.entries(t)) {
       assert.doesNotMatch(v, /\bavisos?\b|Avisos? no telemóvel/i, k + ': ' + v);
     }
-    for (const k of ['desligar', 'avisoNao', 'avisoNaoLigou']) assert.match(t[k], /Definições › Notificações/, k);
+    for (const k of ['desligar', 'avisoNao', 'avisoNaoLigou']) assert.match(t[k], /Definições → Comunicações/, k);
     ponteNova('desligados');
-    assert.match(cartao(), /Notificações/);
+    assert.match(cartao(), /class="title">Notificações</);
   });
 
   test('na Política: o nome e o caminho das Definições; o resto do texto legal fica', () => {
@@ -320,7 +320,7 @@ describe('o nome é «Notificações» (KAN-527-13)', () => {
     const P = janela.LEGAL.privacidade.replace(/<[^>]+>/g, '');
     assert.doesNotMatch(P, /Avisos no telemóvel|avisos no telemóvel|avisos para o telemóvel/);
     assert.match(P, /Notificações no telemóvel, só se usares a app para Android/);
-    assert.match(P, /Desligas quando quiseres em Definições › Notificações, na app, ou nas definições de notificações do Android/);
+    assert.match(P, /Desligas quando quiseres em Definições → Comunicações, na app, ou nas definições de notificações do Android/);
     assert.match(P, /Firebase Cloud Messaging/, 'quem entrega continua na Política');
   });
 

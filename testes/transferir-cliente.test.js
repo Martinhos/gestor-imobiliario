@@ -120,10 +120,10 @@ describe('pedir para transferir o controlo', () => {
   });
 
   test('o ⋯ da ficha tem «Transferir o controlo» antes do «Apagar imóvel», só no que criei e tem comproprietários', () => {
-    assert.deepEqual([...app.imvMenuDaFicha('H1')].map((x) => x.label), ['Transferir o controlo', 'Marcar como vendido', 'Apagar imóvel']);
-    assert.equal(app.imvMenuDaFicha('H1')[0].act, "imvTransferir('H1')");
-    assert.ok(!app.imvMenuDaFicha('H1')[0].danger, 'transferir o controlo não destrói: não é vermelho');
-    assert.deepEqual([...app.imvMenuDaFicha('H7')].map((x) => x.label), ['Marcar como vendido', 'Apagar imóvel'], 'sem comproprietários, não há a quem passar');
+    assert.deepEqual([...app.imvMenuDaFicha('H1')].map((x) => x.label), ['Partilhar', 'Transferir o controlo', 'Marcar como vendido', 'Apagar imóvel']);
+    assert.equal(app.imvMenuDaFicha('H1')[1].act, "imvTransferir('H1')");
+    assert.ok(!app.imvMenuDaFicha('H1')[1].danger, 'transferir o controlo não destrói: não é vermelho');
+    assert.deepEqual([...app.imvMenuDaFicha('H7')].map((x) => x.label), ['Partilhar', 'Marcar como vendido', 'Apagar imóvel'], 'sem comproprietários, não há a quem passar');
     assert.deepEqual([...app.imvMenuDaFicha('H2')].map((x) => x.label), ['Marcar como vendido', 'Apagar imóvel'], 'num que não criei, só o sair (e a venda, que é de todos os donos)');
     let ficha = null;
     app.abrirFicha = (o) => { ficha = o; return {}; };
@@ -134,7 +134,7 @@ describe('pedir para transferir o controlo', () => {
   test('sem o campo transfers no estado (um servidor de antes), sem sessão ou com um pedido pendente, não há «Transferir o controlo»', () => {
     delete app.CW.state.transfers;
     assert.equal(app.imvPossoTransferir('H1'), false, 'o servidor não sabe: levava a um 404');
-    assert.deepEqual([...app.imvMenuDaFicha('H1')].map((x) => x.label), ['Marcar como vendido', 'Apagar imóvel']);
+    assert.deepEqual([...app.imvMenuDaFicha('H1')].map((x) => x.label), ['Partilhar', 'Marcar como vendido', 'Apagar imóvel']);
     app.CW.state.transfers = { incoming: [], outgoing: [{ lote: 'LT', to: { id: 'BRUNO', name: 'Bruno' }, houses: [{ id: 'H1', name: 'T2 Benfica' }], at: 1 }] };
     assert.equal(app.imvPossoTransferir('H1'), false, 'um pendente por casa');
     assert.equal(app.imvPossoTransferir('H6'), true);
@@ -166,8 +166,8 @@ describe('pedir para transferir o controlo', () => {
   test('a frase: só muda o controlo, continuo comproprietário com a minha quota, nada mais muda, o colaborador pelo nome, aceitar', () => {
     app.imvTransferir('H1');
     assert.equal(app.imvTrfFrase(),
-      'Só muda quem controla <b>T2 Benfica</b> na app: <b>Bruno</b> passa a gerir as partilhas, os colaboradores e o apagar. ' +
-      'Continuas comproprietário com a tua quota (60%), e nada muda nas quotas, nos grupos nem nos outros comproprietários. ' +
+      'Só muda quem controla <b>T2 Benfica</b> na app: <b>Bruno</b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar o imóvel. ' +
+      'Manténs a tua quota (60%), e nada muda nas quotas, nos grupos nem nos outros comproprietários. ' +
       'O teu colaborador Rita Colab continua neste imóvel com o mesmo cargo e passa a ser gerido por Bruno; é avisado. ' +
       'Bruno tem de aceitar: até lá nada muda, e podes cancelar o pedido na ficha do imóvel.');
   });
@@ -225,7 +225,7 @@ describe('pedir para transferir o controlo', () => {
     const chk = esp.api.filter((x) => x.m === 'POST /api/transfers/check');
     assert.equal(chk.length, 1, 'com o Bruno já escolhido, pergunta logo');
     assert.deepEqual(simples(chk[0].corpo), { houseIds: ['H1'], toUserId: 'BRUNO' });
-    assert.equal(txt.textContent, 'Carla e Duarte ainda não têm ligação a Bruno: a ligação fica feita quando aceitarem.');
+    assert.equal(txt.textContent, 'As contas de Carla e Duarte e a de Bruno ainda não estão ligadas: ficam ligadas quando aceitarem.');
     assert.equal(liga.classList.u, false, 'à vista');
     app.imvTrfPedir();
     await espera();
@@ -234,7 +234,7 @@ describe('pedir para transferir o controlo', () => {
   });
 
   test('a linha de quem fica ligado no singular, vazia sem ninguém, e uma resposta de uma escolha que já mudou não conta', async () => {
-    assert.equal(app.imvTrfFraseLiga('Bruno', ['Carla']), 'Carla ainda não tem ligação a Bruno: a ligação fica feita quando aceitar.');
+    assert.equal(app.imvTrfFraseLiga('Bruno', ['Carla']), 'A conta de Carla e a de Bruno ainda não estão ligadas: ficam ligadas quando Carla aceitar.');
     assert.equal(app.imvTrfFraseLiga('Bruno', []), '');
     const txt = app.document.getElementById('trfLigaTxt');
     const antes = app.CW.verificarTransferencia;
@@ -252,7 +252,7 @@ describe('pedir para transferir o controlo', () => {
       assert.equal(txt.textContent, '', 'a resposta sobre a Ana chegou tarde: o Bruno é que está escolhido');
       solta({ ok: true, semLigacao: [{ id: 'X', name: 'Xavier' }] });
       await espera();
-      assert.equal(txt.textContent, 'Xavier ainda não tem ligação a Bruno: a ligação fica feita quando aceitar.');
+      assert.equal(txt.textContent, 'A conta de Xavier e a de Bruno ainda não estão ligadas: ficam ligadas quando Xavier aceitar.');
     } finally { app.CW.verificarTransferencia = antes; }
   });
 
@@ -278,10 +278,10 @@ describe('pedir para transferir o controlo', () => {
     assert.match(L.corpo, /<b>Partilhada<\/b> fica de fora: só quem criou um imóvel lhe transfere o controlo\. <b>Sozinha<\/b> fica de fora: não tem comproprietários\./);
     assert.match(L.corpo, /a um comproprietário de todos estes imóveis\./);
     const f = app.imvTrfFrase();
-    assert.match(f, /^Só muda quem controla <b>T2 Benfica<\/b> e <b>Loja<\/b> na app: <b>Bruno<\/b> passa a gerir/);
-    assert.match(f, /Continuas comproprietário com as tuas quotas, e nada muda/);
+    assert.match(f, /^Só muda quem controla <b>T2 Benfica<\/b> e <b>Loja<\/b> na app: <b>Bruno<\/b> passa a gerir as partilhas e os colaboradores, e é quem pode apagar os imóveis\./);
+    assert.match(f, /Manténs as tuas quotas, e nada muda/);
     assert.match(f, /Os teus colaboradores Rita Colab e Tó Colab continuam nestes imóveis com o mesmo cargo e passam a ser geridos por Bruno; são avisados\./);
-    assert.match(f, /Cada imóvel passa quando todos os comproprietários dele aceitarem \(Bruno e Ana\): até lá nada muda nele, e podes cancelar o pedido na ficha de cada imóvel\.$/);
+    assert.match(f, /O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem \(Bruno e Ana\): até lá nada muda nele, e podes cancelar o pedido na ficha de cada imóvel\.$/);
   });
 
   test('enviar com vários comproprietários: o aviso diz a quem foi o pedido e que até os dois aceitarem nada muda', async () => {
@@ -298,7 +298,7 @@ describe('pedir para transferir o controlo', () => {
     app.imvTransferir(['H2']);
     assert.equal(esp.toasts.at(-1), 'Só quem criou o imóvel lhe transfere o controlo.');
     app.imvTransferir('H7');
-    assert.equal(esp.toasts.at(-1), 'Só transferes o controlo a um comproprietário, e este imóvel ainda não tem nenhum. Partilha-o primeiro em Pessoas › Proprietários.');
+    assert.equal(esp.toasts.at(-1), 'Só transferes o controlo a um comproprietário, e este imóvel ainda não tem nenhum. Partilha-o primeiro em Casas → Pessoas → Proprietários.');
     app.imvTransferir(['H2', 'H7']);
     assert.equal(esp.toasts.at(-1), 'Partilhada fica de fora: só quem criou um imóvel lhe transfere o controlo. Sozinha fica de fora: não tem comproprietários.');
     assert.equal(esp.modais.length, 0);
@@ -309,7 +309,7 @@ describe('pedir para transferir o controlo', () => {
     const L = esp.modais[0];
     assert.equal(L.title, 'Transferir o controlo de 2 imóveis');
     assert.match(L.corpo, /Só transferes o controlo a um comproprietário, e ninguém é comproprietário de todos estes imóveis\./);
-    assert.match(L.corpo, /Escolhe só imóveis que partilhas com a mesma pessoa, ou partilha-os com ela primeiro em Pessoas › Proprietários\./);
+    assert.match(L.corpo, /Escolhe só imóveis que partilhas com a mesma pessoa, ou partilha-os com ela primeiro em Casas → Pessoas → Proprietários\./);
     assert.deepEqual(acoes(L.pe), ['closeModal()', 'imvTrfLigar()']);
     assert.match(L.pe, />Ir para os proprietários<\/button>$/);
   });
@@ -389,10 +389,10 @@ describe('o pendente e a resposta', () => {
     const L = esp.modais[0];
     assert.equal(L.title, 'Pedido de Rui');
     assert.match(L.corpo, /<p>Rui quer transferir o controlo de <b>Partilhada<\/b> e <b>Casa Z<\/b> a ti\.<\/p>/);
-    assert.match(L.corpo, /Só muda quem os controla na app: passas a gerir as partilhas, os colaboradores e o apagar\./);
+    assert.match(L.corpo, /Só muda quem os controla na app: passas a gerir as partilhas e os colaboradores, e és quem pode apagar os imóveis\./);
     assert.match(L.corpo, /Rui fica com a quota que tem, tu ficas com a tua, e nada muda nas quotas, nos grupos nem nos outros comproprietários\./);
     assert.match(L.corpo, /O colaborador de Rui nestes imóveis, Tiago, continua com o mesmo cargo e passa a ser gerido por ti\./);
-    assert.match(L.corpo, /Cada imóvel passa quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel\./);
+    assert.match(L.corpo, /O controlo de cada imóvel muda quando todos os comproprietários dele aceitarem; se alguém recusar, o pedido cai nesse imóvel\./);
     assert.match(L.corpo, /<ul class="trf-prog"><li><b>Partilhada<\/b> Já aceitou: Ana\. Falta a tua resposta\.<\/li><li><b>Casa Z<\/b> Falta responder: Zé e tu\.<\/li><\/ul>/);
     assert.match(L.corpo, /Nada muda até todos aceitarem\./);
     assert.doesNotMatch(L.corpo, /pt-quota|espaço de armazenamento|perdem o acesso|ligação/);
@@ -409,9 +409,9 @@ describe('o pendente e a resposta', () => {
     app.notifTransfVer('LT2');
     let L = esp.modais.at(-1);
     assert.match(L.corpo, /<p>Rui quer transferir o controlo de <b>Partilhada<\/b> a Bruno\.<\/p>/);
-    assert.match(L.corpo, /Só muda quem o controla na app: Bruno passa a gerir as partilhas, os colaboradores e o apagar\./);
+    assert.match(L.corpo, /Só muda quem o controla na app: Bruno passa a gerir as partilhas e os colaboradores, e é quem pode apagar o imóvel\./);
     assert.match(L.corpo, /O colaborador de Rui neste imóvel, Tiago, continua com o mesmo cargo e passa a ser gerido por Bruno\./);
-    assert.match(L.corpo, /Ainda não tens ligação a Bruno: a ligação fica feita quando aceitares\./);
+    assert.match(L.corpo, /A tua conta e a de Bruno ainda não estão ligadas: ficam ligadas quando aceitares\./);
     assert.match(L.corpo, /Todos os comproprietários têm de aceitar; se alguém recusar, o pedido cai\.<\/p><p class="small trf-prog-um">Falta responder: Bruno e tu\.<\/p>/);
     assert.deepEqual(acoes(L.pe), ["notifTransfRecusar('LT2')", "notifTransfAceitar('LT2')"]);
     // já ligado ao Bruno: não há ligação a fazer

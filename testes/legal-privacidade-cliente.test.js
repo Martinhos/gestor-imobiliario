@@ -46,7 +46,8 @@ describe('o «Guardar uma cópia» no ecrã dos termos (KAN-434)', () => {
     assert.ok(ecra, 'o ecrã abriu');
     assert.match(ecra.innerHTML, /data-click="CW\.copiaNosTermos\(\)"[^>]*>[\s\S]*?Guardar uma cópia<\/button>/);
     // e diz o que muda na versão nova (KAN-338), da lista do web/legal.js
-    assert.match(ecra.innerHTML, /<p class="tg-aviso-tit">O que muda<\/p><ul><li>Podes ter uma foto de perfil/);
+    assert.match(ecra.innerHTML, /<p class="tg-aviso-tit">O que muda<\/p><ul><li>Das próximas vezes que estes documentos mudarem/);
+    assert.match(ecra.innerHTML, /<li>Podes ter uma foto de perfil/);
     assert.match(ecra.innerHTML, /Esse registo apaga-se 90 dias depois da última tentativa/);
     assert.equal((ecra.innerHTML.match(/<li>/g) || []).length, globalThis.LEGAL.muda.length + 4, 'a lista do que muda e os quatro avisos');
     const abertas = janelasFalsas(a);
@@ -162,19 +163,17 @@ describe('a Política diz o que é preciso para criar a conta (KAN-363, RGPD 13.
 describe('as alterações dos Termos avisam-se na app e por email (KAN-364)', () => {
   const T = globalThis.LEGAL.termos;
   const P = globalThis.LEGAL.privacidade;
-  test('os Termos e a Política dizem quem recebe o email: quem aceitou uma versão anterior, tem o email confirmado e ainda não aceitou a nova', () => {
-    const frase = /se já tinhas aceitado uma versão anterior, tens o email confirmado e ainda não aceitaste a nova, mandamos-te também um email com o que mudou\./i;
+  test('os Termos e a Política dizem que avisam 30 dias antes, na app e, com o email confirmado, por email', () => {
+    const frase = /pelo menos 30 dias antes<\/b>, na aplicação e, se tiveres o email confirmado, (também )?por email/i;
     assert.match(T, frase);
     assert.match(P, frase);
-    assert.match(T, /Alterações significativas são comunicadas na aplicação: da próxima vez que a abrires, mostra-te a nova versão e pede-te que a aceites/);
+    assert.match(T, /<b>Se continuares a usar a aplicação a partir desse dia, passa a valer para ti a versão nova\.<\/b>/);
     assert.match(P, /alterações aos termos e a esta política e os avisos dos movimentos planeados em atraso dos imóveis que geres; só estes últimos podes desligar, nas Definições/);
-    // os Termos de produção já falavam deste email: não é novidade para quem lá está
-    assert.ok(!globalThis.LEGAL.muda.some((l) => /mandamos-te também um email/.test(l)), 'e a lista do que mudou não o dá como novo');
   });
 
   test('e o que prometem é o que se faz: o ecrã dos termos abre com a versão nova por aceitar', () => {
     const entrada = readFileSync(new URL('../web/cloud/entrada.js', import.meta.url), 'utf8');
-    assert.match(entrada, /\.terms !== \w+\.termsCurrent\) showTermsGate\(\)/);
+    assert.equal((entrada.match(/tratarTermos\(\w\);/g) || []).length, 2, 'ao entrar e ao abrir com a sessão guardada (testes/termos-pelo-uso.test.js)');
     const indice = readFileSync(new URL('../worker/src/index.js', import.meta.url), 'utf8');
     assert.match(indice, /await avisarTermos\(env, agora,/, 'e o cron manda o email');
   });

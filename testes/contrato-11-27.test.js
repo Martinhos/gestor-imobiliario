@@ -80,7 +80,7 @@ describe('KAN-126-10 · a isenção que as datas abrem', () => {
   test('no contrato de 1985 (renda antiga) a frase por baixo da particularidade fiscal diz a do 6H, e a lista oferece-a', () => {
     monta({ start: '1985-06-01', rent: 215, fisco: { celebracao: '1985-05-15', atualizacao2023: 'nao' } });
     abre();
-    assert.equal(app.ctParticularidadeCaso(app.cForm), 'Pelas datas, este contrato pode ter a isenção do quadro 6H, renda antiga (anterior ao RAU). Escolhe-a em «Isenção de IRS», se se aplicar.');
+    assert.equal(app.ctParticularidadeCaso(app.cForm), 'Pelas datas, este contrato pode ter a isenção do quadro 6H, renda antiga. Escolhe-a em «Isenção de IRS», se se aplicar.');
     const h = app.fiscoSect();
     assert.match(h, /<div class="hint ct-colado ct-caso" id="c_fpartCaso">Pelas datas, este contrato pode ter a isenção do quadro 6H/);
     const ops = app.ctIsencoesOferecidas(app.cForm).map((o) => o.v);
@@ -214,7 +214,7 @@ describe('KAN-129-4 · o resto da renda paga em parte, em dívida', () => {
     assert.match(l, /Em dívida: 300,00 € da renda de setembro \(pagos 500,00 € de 800,00 €\)/);
     assert.match(l, /<div class="plan-valor">[^]*300,00[^]*<\/div>/);
     assert.doesNotMatch(l.slice(l.indexOf('plan-valor')), /800,00/);
-    assert.equal(app.pendTotal([r]), 300);
+    assert.equal(app.pendTotal([r]), 1900, 'o resto de setembro, outubro e novembro inteiros: o total conta os três (KAN-389)');
     assert.equal(app.recMontanteAPedir(r), 300);
   });
 

@@ -22,25 +22,25 @@ const IMPLICA={'tx.add':['tx.view'],'rec.add':['rec.view'],'visit.add':['visit.v
   'tenant.add':['tenant.view'],'file.add':['file.view'],'house.edit':['loan.view','file.view']};
 /* Rótulo, hint e grupo de cada permissão, para o modal do cargo e para as frases de recusa. */
 const ROTULOS={
-  'tx.view':{rotulo:'Ver movimentos',hint:'Movimentos, os indicadores de receita, despesas, prestações e cashflow, e o donut destes imóveis.',grupo:'Movimentos'},
-  'tx.add':{rotulo:'Adicionar movimentos',hint:'Registar renda, despesa, pagamento de crédito e amortização.',grupo:'Movimentos'},
+  'tx.view':{rotulo:'Ver movimentos',hint:'Movimentos, os indicadores de receita, despesas, prestações e fluxo de caixa, e o gráfico das despesas destes imóveis.',grupo:'Movimentos'},
+  'tx.add':{rotulo:'Adicionar movimentos',hint:'Registar renda, despesa, pagamento da hipoteca e amortização.',grupo:'Movimentos'},
   'rec.view':{rotulo:'Ver planeados',hint:'Planeados, o cartão «por confirmar», o calendário e as despesas fixas do imóvel (IMI, condomínio e seguro).',grupo:'Planeados'},
-  'rec.add':{rotulo:'Adicionar e confirmar planeados',hint:'Confirmar, silenciar e criar planeados.',grupo:'Planeados'},
+  'rec.add':{rotulo:'Adicionar e confirmar planeados',hint:'Adicionar, confirmar e silenciar planeados.',grupo:'Planeados'},
   'visit.view':{rotulo:'Ver visitas',hint:'Visitas e o calendário.',grupo:'Visitas'},
   'visit.add':{rotulo:'Marcar visitas',hint:'Marcar, dar por realizada ou por falta, comentar. Converter em inquilino pede «Adicionar inquilinos».',grupo:'Visitas'},
   'contract.view':{rotulo:'Ver contratos',hint:'Renda, datas, IBAN, inventário e o PDF.',grupo:'Contratos'},
-  'contract.add':{rotulo:'Adicionar contratos',hint:'Criar contratos e terminar ou reativar os próprios. Traz consigo os planeados.',grupo:'Contratos'},
-  'tenant.view':{rotulo:'Ver fichas de inquilinos',hint:'Contactos, NIF, CC, documentos e notas.',grupo:'Inquilinos'},
-  'tenant.add':{rotulo:'Adicionar inquilinos',hint:'Criar fichas de inquilino.',grupo:'Inquilinos'},
+  'contract.add':{rotulo:'Adicionar contratos',hint:'Adicionar contratos e terminar ou retomar os próprios. Traz consigo os planeados.',grupo:'Contratos'},
+  'tenant.view':{rotulo:'Ver fichas de inquilinos',hint:'Contactos, NIF, Cartão de Cidadão, documentos e notas.',grupo:'Inquilinos'},
+  'tenant.add':{rotulo:'Adicionar inquilinos',hint:'Adicionar fichas de inquilino.',grupo:'Inquilinos'},
   'loan.view':{rotulo:'Ver hipotecas',hint:'Créditos, banco, capital, plano e documentos da hipoteca. Editar hipotecas é editar a ficha do imóvel.',grupo:'Hipotecas'},
   'file.view':{rotulo:'Ver fotos e documentos',hint:'As fotos do imóvel e os anexos dos registos.',grupo:'Anexos'},
   'file.add':{rotulo:'Adicionar fotos e documentos',hint:'Nos registos que pode adicionar.',grupo:'Anexos'},
-  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, VPT, aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a Declaração (o resumo do Anexo F).',grupo:'Avaliação'},
-  'house.edit':{rotulo:'Editar a ficha do imóvel',hint:'Nome, morada, quartos, dados registais, hipotecas, fotos e anúncio. Nunca donos, quotas nem apagar.',grupo:'Imóvel'}
+  'report.view':{rotulo:'Ver valores e avaliação',hint:'Valor de mercado, valor patrimonial tributário (VPT), aquisição (o valor e a data), dívida, património, Avaliação, Projeções, mais-valias e a página do IRS (o resumo do Anexo F).',grupo:'Avaliação'},
+  'house.edit':{rotulo:'Editar a ficha do imóvel',hint:'Nome, morada, quartos, dados oficiais, hipotecas, fotos e anúncio. Nunca donos, quotas nem apagar.',grupo:'Imóvel'}
 };
 /* Os três cargos prontos do modal «Novo cargo» — iguais aos do servidor. */
 const CARGOS_EXEMPLO=[
-  {nome:'Gestor de visitas',perms:['visit.view','visit.add','tenant.view','tenant.add'],sub:'Marca visitas e cria fichas de quem quer arrendar.'},
+  {nome:'Gestor de visitas',perms:['visit.view','visit.add','tenant.view','tenant.add'],sub:'Marca visitas e adiciona as fichas de quem quer arrendar.'},
   {nome:'Contabilista',perms:['tx.view','tx.add','rec.view','rec.add','contract.view','loan.view','file.view','file.add','report.view'],sub:'Regista movimentos e vê contratos, hipotecas e avaliação. Não mexe nas fichas.'},
   {nome:'Ver tudo',perms:['tx.view','rec.view','visit.view','contract.view','tenant.view','loan.view','file.view','report.view'],sub:'Vê tudo sobre o imóvel, sem alterar nada.'}
 ];
@@ -146,7 +146,7 @@ function motivoRecusa(pid,perm,x,acao){
    Devolve: a frase da recusa (texto), ou '' quando posso registar pagamentos de crédito. */
 function motivoCredito(pid){
   if(!pode(pid,'tx.add'))return fraseSemPerm('tx.add');
-  return pode(pid,'house.edit')?'':'Registar pagamentos de crédito precisa de poder editar a ficha do imóvel — pede ao dono.';
+  return pode(pid,'house.edit')?'':'Para registar pagamentos da hipoteca, precisas de poder editar a ficha do imóvel. Pede ao dono.';
 }
 // A frase «Não tens permissão para <rótulo> neste imóvel — pede ao dono.».
 // Recebe: perm — a chave da permissão em falta.
@@ -260,6 +260,17 @@ function cargosDoEstado(st,myId){
   ((st&&st.people)||[]).forEach(pe=>{if(pe&&pe.id)pessoas[pe.id]={name:pe.name||'',kind:pe.kind||'owner',roleName:pe.roleName||''}});
   ((st&&st.houses)||[]).forEach(h=>{if(h.ownerId&&!pessoas[h.ownerId])pessoas[h.ownerId]={name:h.ownerName||'',kind:'owner',roleName:''}});
   return {cargos,pessoas,ownersIds};
+}
+
+/* Depois de uma ação que o servidor confirmou (sair de um imóvel, as quotas,
+   o controlo): o ecrã muda já com o que a resposta diz, e o estado lê-se por
+   trás (cloud/nucleo.js:aposAcao, KAN-576). Sem a nuvem carregada, só repinta.
+   Recebe: mudar (opcional) — função que recebe o CW.state e muda o que a
+   resposta diz.
+   Devolve: a promessa da leitura (nunca rejeita). */
+function depoisDaAcao(mudar){
+  if(typeof aposAcao==='function')return aposAcao(mudar);
+  render();return Promise.resolve();
 }
 
 /* Lê a porta de entrada do URL: ?convite=<token> (ligação de convite, uso
@@ -394,7 +405,7 @@ function marcarVisitaNoImovel(pid,rid){
    Devolve: nada — abre a escolha do tipo e, depois, o formulário. */
 function registarMovimentoNoImovel(pid){
   chamarServico('transactions','newTxPick',k=>{
-    if(k==='loan'){const rc=motivoCredito(pid);if(rc)return toast(rc)}
+    if(k==='loan'){const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao')}
     chamarServico('transactions','txModal',{kind:k,propId:pid});
   });
 }
@@ -403,7 +414,7 @@ function registarMovimentoNoImovel(pid){
    Devolve: nada — abre o formulário do imóvel (ou, antes, a escolha). */
 function editarFichaDeColaboracao(){
   const cs=casasDeColaboracao().filter(p=>pode(p.id,'house.edit'));
-  if(!cs.length)return toast(fraseSemPerm('house.edit'));
+  if(!cs.length)return avisoComAjuda(fraseSemPerm('house.edit'),'sem-permissao');
   if(cs.length===1)return chamarServico('properties','propModal',cs[0].id);
   pickModal('Que imóvel?',cs.map(p=>({v:p.id,label:p.name||p.address||'imóvel',sub:p._sharedFrom?'de '+p._sharedFrom:'',icon:'building'})),
     o=>{closeModal();chamarServico('properties','propModal',o.v)});

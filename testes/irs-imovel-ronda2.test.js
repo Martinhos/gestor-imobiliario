@@ -260,8 +260,8 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     assert.match(html, /Conclusão <span class="req">\*<\/span><input id="p_reabConclusao" type="date"/);
     assert.match(html, /<input type="checkbox" role="switch" id="p_reabCertificado"> Tenho o certificado da câmara do início e da conclusão/);
     assert.match(html, /Data de aquisição <span class="req">\*<\/span><input id="p_purchaseDate"/);
-    assert.match(html, /as rendas pagam 5 %/, 'o texto da versão do ano');
-    assert.match(html, /diz se já eras dono a 6 de outubro de 2023/);
+    assert.match(html, /as rendas pagam 5%/, 'o texto da versão do ano');
+    assert.match(html, /diz se o imóvel já era teu a 6 de outubro de 2023/);
     conferir('imóvel reabilitado', html, { obrigatorios: ['p_name', 'p_reabInicio', 'p_reabConclusao', 'p_purchaseDate'], exemplos: { p_freguesiaCodigo: true, p_fraction: true, p_floor: true,
       p_registry: true, p_postalCode: true, p_matrix: true, p_licence: true, p_energyCert: true, p_energyClass: true }, deixados: ['p_share_', 'p_room_', 'fn_'] });
   });
@@ -272,7 +272,7 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     assert.equal(tenta({}), 'Indica quando começou a reabilitação.');
     assert.equal(tenta({ p_reabInicio: '2018-02-01' }), 'Indica quando ficou concluída a reabilitação.');
     assert.equal(tenta({ p_reabInicio: '2018-02-01', p_reabConclusao: '2017-12-01' }), 'A conclusão é antes do início.');
-    assert.equal(tenta({ p_reabInicio: '2018-02-01', p_reabConclusao: '2019-06-30' }), 'Indica a data de aquisição: o 6A só vale se já eras dono a 6 de outubro de 2023.');
+    assert.equal(tenta({ p_reabInicio: '2018-02-01', p_reabConclusao: '2019-06-30' }), 'Indica a data de aquisição: o 6A só vale se o imóvel já era teu a 6 de outubro de 2023.');
     assert.equal(app.db.properties.length, 0, 'nada gravado');
   });
 
@@ -286,7 +286,7 @@ describe('D117 · o imóvel reabilitado (quadro 6A)', () => {
     const t = app.irsTaxa(c, 2025);
     assert.equal(t.motivo, 'reabilitacao');
     assert.equal(t.taxa, 5);
-    assert.match(app.propFicha(p.id), /imóvel reabilitado \(ARU, com certificado\) · quadro 6A/);
+    assert.match(app.propFicha(p.id), /imóvel reabilitado \(numa área de reabilitação urbana, com certificado\) · quadro 6A/);
   });
 
   test('voltar a «Não» tira a reabilitação inteira ao guardar', () => {
@@ -308,7 +308,7 @@ describe('D121 · a Loja com História (quadro 6B)', () => {
     app.pForm.afetacao = 'comercio';
     const html = app.propBody();
     assert.match(html, /<input type="checkbox" role="switch" id="p_lojaHistoria"> Reconhecido como Loja com História \(Lei 42\/2017\)/);
-    assert.match(html, /as obras de conservação dos 24 meses antes do arrendamento contam 110 %\. Quadro 6B\./);
+    assert.match(html, /as obras de conservação dos 24 meses antes do arrendamento contam 110%\. Quadro 6B\./);
     app.pForm.afetacao = 'habitacao'; app.pForm.lojaComHistoria = true;
     assert.match(app.propBody(), /id="p_lojaHistoria" checked>/, 'marcada, fica à vista para se desmarcar');
   });

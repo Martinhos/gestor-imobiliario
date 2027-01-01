@@ -28,7 +28,7 @@ export async function rotasTickets(c) {
     const id = crypto.randomUUID(), t = now();
     const row = {
       id, kind, subject, body: text, status: 'criado', created_at: t,
-      context: String((b && b.context) || '').slice(0, 300),
+      context: String((b && b.context) || '').slice(0, 900),
     };
     await env.DB.prepare(
       `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, context, created_at, updated_at)

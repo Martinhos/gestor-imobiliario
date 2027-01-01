@@ -257,7 +257,7 @@ describe('N061 — os três estados respondem à pergunta do grupo', () => {
   test('«Não vou declarar» não diz que o Modelo 2 deixa de ser devido; fora de Portugal a pergunta é outra', () => {
     monta({ fisco: { estado: 'naoDeclarado' } });
     fisco();
-    assert.match(app.ctAjudaTexto('at', app.cForm), /\(o Modelo 2\) é do Imposto do Selo: esta escolha só diz respeito ao IRS\./);
+    assert.match(app.ctAjudaTexto('at', app.cForm), /\(o Modelo 2\) é do imposto do selo: esta escolha só diz respeito ao IRS\./);
     monta({ fisco: { estado: '' } }, { pais: 'França', paisCodigo: '250' });
     const h = fisco();
     assert.match(h, /Vais declarar estas rendas no IRS\?/);
@@ -376,7 +376,7 @@ describe('N127 — a gestão florestal marcada num imóvel que deixou de ser rú
     assert.equal(aVista(h, 'c_fegf'), true);
     assert.match(h, /id="c_fegf" checked/);
     assert.match(app.ctEgfDica(app.cForm), /Atenção: em 2026 não conta/);
-    assert.match(texto(app.ctAtDaFicha(c)), /Gestão florestal arrendado a uma EGF ou UGF/);
+    assert.match(texto(app.ctAtDaFicha(c)), /Gestão florestal arrendado a uma entidade ou unidade de gestão florestal/);
     assert.match(texto(app.ctAtDaFicha(c)), /o quadro 6C não conta em 2026/);
     monta({ fisco: { egf: false } }, { tipoPredio: 'U' });
     assert.equal(aVista(fisco(), 'c_fegf'), null, 'desligada num urbano, nada');
@@ -542,7 +542,7 @@ describe('N055 — a ficha lê a dispensa dos recibos da situação fiscal do an
     const c = monta({ start: '2025-03-01', end: '2030-02-28' });
     app.db.transactions = [app.normTx({ kind: 'income', category: 'Rendas', sub: 'Renda mensal', amount: 900, date: '2026-10-05', propertyId: 'P1', contractId: 'C1', recibo: false })];
     app.db.settings.irs = { dispensaRecibos: false, porAno: { 2026: { dispensaRecibos: true } } };
-    assert.match(texto(app.ctAtDaFicha(c)), /Recibos eletrónicos dispensado · Modelo 44/);
+    assert.match(texto(app.ctAtDaFicha(c)), /Recibos eletrónicos com dispensa · Modelo 44/);
     app.db.settings.irs = { dispensaRecibos: true, porAno: { 2026: { dispensaRecibos: false } } };
     assert.match(texto(app.ctAtDaFicha(c)), /Recibos eletrónicos 1 de 1 por emitir em 2026/);
   });

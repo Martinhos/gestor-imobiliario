@@ -94,7 +94,7 @@ describe('as isenções da renda antiga (6H) e do ex-alojamento local (6F) (D18)
     assert.match(t, /rendas antigas/);
     assert.match(t, /ex-alojamento local/);
     assert.match(t, /entre outros/);
-    assert.match(t, /a taxa estimada passa a 0 %/);
+    assert.match(t, /a taxa estimada passa a 0%/);
   });
 
   test('a renda antiga de 1987: o formulário oferece o 6H; confirmada a pergunta, as rendas de 2025 ficam isentas no 6H', () => {
@@ -107,7 +107,7 @@ describe('as isenções da renda antiga (6H) e do ex-alojamento local (6F) (D18)
     app.db.contracts[0].fisco.isencao = 'prerau';
     h = form(app);
     assert.equal(caixa(h, 'c_fnrauBox'), '');
-    assert.match(h, /<label>O contrato é anterior ao RAU \(1990\) e ficou sujeito aos arts\. 35\.º ou 36\.º do NRAU\?<div class="sel" id="sel_c_fnrau">/);
+    assert.match(h, /<label>O contrato é anterior ao Regime do Arrendamento Urbano \(RAU\), de 1990, e ficou sujeito aos arts\. 35\.º ou 36\.º do Novo Regime do Arrendamento Urbano \(NRAU\)\?<div class="sel" id="sel_c_fnrau">/);
     assert.match(h, /id="c_aj_nrau"/, 'a explicação no «?» (KAN-161)');
     assert.match(app.ctAjudaTexto('nrau', app.cForm), /EBF art\. 46\.º-A/);
     assert.match(app.ctAjudaTexto('nrau', app.cForm), /Em «Não sei», a isenção não conta\./);
@@ -192,7 +192,7 @@ describe('as condições das isenções: o envio ao IHRU e a data do PAA (D46)',
     const h = form(app);
     assert.ok(opcoes(app, 'c_fisen').includes('paa'));
     assert.match(h, /Atenção: a isenção só vale para contratos celebrados até 31\/08\/2026\./);
-    assert.match(app.ctFicha('C1'), /Isenção escolhida: PAA\. Nas rendas de 2026, a isenção só vale para contratos celebrados até 31\/08\/2026\./);
+    assert.match(app.ctFicha('C1'), /Isenção escolhida: Programa de Apoio ao Arrendamento\. Nas rendas de 2026, a isenção só vale para contratos celebrados até 31\/08\/2026\./);
   });
 
   test('o liveNet refaz a escolha da isenção quando a celebração muda', () => {
@@ -219,8 +219,8 @@ describe('as condições das isenções: o envio ao IHRU e a data do PAA (D46)',
       monta(b, { name: 'RSAA', rent: 700, start: '2026-10-01', end: '2029-09-30', fisco: { celebracao: '2026-09-20', isencao: 'rsaa' } });
       const h = form(b);
       assert.equal(caixa(h, 'c_fihruBox'), '');
-      assert.match(h, /<label>Enviado ao IHRU a<input id="c_fihru" type="date" value="" max="2027-01-20"/);
-      assert.match(b.ctAjudaTexto('ihru', b.cForm), /plataforma do IHRU até 15\/01\/2027: sem isso, as rendas não ficam isentas de IRS/);
+      assert.match(h, /<label>Enviado ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\) a<input id="c_fihru" type="date" value="" max="2027-01-20"/);
+      assert.match(b.ctAjudaTexto('ihru', b.cForm), /plataforma do Instituto da Habitação e da Reabilitação Urbana \(IHRU\) até 15\/01\/2027: sem isso, as rendas não ficam isentas de IRS/);
       assert.equal(b.irsRate(b.cForm, 2026), 10, 'sem o dia, passado o prazo, a isenção não conta');
       domCom(b, { c_rent: '700', c_fisen: 'rsaa', c_fihru: '2027-01-10' });
       b.collectCt();
@@ -235,10 +235,10 @@ describe('as condições das isenções: o envio ao IHRU e a data do PAA (D46)',
       assert.equal(b.ctFiscoErro(b.cForm), null);
       // a ficha diz o dia
       b.db.contracts[0].fisco.ihru = '2027-01-10';
-      assert.match(b.ctFicha('C1'), /<span>Envio ao IHRU<\/span><b>10\/01\/2027<\/b>/);
+      assert.match(b.ctFicha('C1'), /<span>Contrato enviado<\/span><b>ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\), a 10\/01\/2027<\/b>/);
       // sem o dia: a ficha diz porque não conta, com o caminho para a pergunta
       b.db.contracts[0].fisco.ihru = '';
-      assert.match(b.ctFicha('C1'), /Nas rendas de 2027, sem a data do envio ao IHRU, a isenção não conta\.[\s\S]*data-click="ctIrParaPergunta\('C1','c_fihru'\)">Responder</);
+      assert.match(b.ctFicha('C1'), /Nas rendas de 2027, sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana \(IHRU\), a isenção não conta\.[\s\S]*data-click="ctIrParaPergunta\('C1','c_fihru'\)">Responder</);
     } finally { repor(b); }
   });
 });
@@ -318,7 +318,7 @@ describe('o que se paga à parte e o limite das rendas moderadas (D48)', () => {
     assert.match(h, /id="c_aj_extras"/, 'a explicação no «?» da pergunta (KAN-161)');
     const ex = app.ctAjudaTexto('extras', app.cForm);
     assert.match(ex, /ligados ao imóvel com carácter de permanência e pelos serviços que o valorizam, mesmo num contrato separado/);
-    assert.match(ex, /Para o limite das rendas moderadas \(10 % até 2[\s.  ]?300[\s  ]€ por mês\) soma-se à renda o que o inquilino paga à parte pelos móveis/);
+    assert.match(ex, /Para o limite das rendas moderadas \(10% até 2[\s.  ]?300[\s  ]€ por mês\) soma-se à renda o que o inquilino paga à parte pelos móveis/);
     assert.equal(app.irsRate(app.cForm, 2026), 10);
     domCom(app, { c_rent: '2250', c_start: '2024-03-01', c_end: '2029-02-28', c_fextras: '100' });
     app.collectCt();
@@ -334,7 +334,7 @@ describe('a taxa escrita que não é a da lei do ano (D17)', () => {
     monta(app, { rent: 900, taxRate: 25, start: '2024-03-01', end: '2027-02-28' });
     app.cForm = app.normContract(copia(app.contract('C1')));
     let h = app.ctBody();
-    assert.match(h, /<p class="hint ct-colado" id="c_taxAviso"><b>Escreveste 25 %, e pelas regras de 2026 a taxa deste contrato é 10 % \(renda moderada\)\. Na Declaração conta sempre a da lei de cada ano: a escrita serve só para a renda líquida\.<\/b><\/p>/);
+    assert.match(h, /<p class="hint ct-colado" id="c_taxAviso"><b>Escreveste 25%, e pelas regras de 2026 a taxa deste contrato é 10% \(renda moderada\)\. No IRS conta sempre a da lei de cada ano: a escrita serve só para a renda líquida\.<\/b><\/p>/);
     app.cForm.taxRate = 10;
     h = app.ctBody();
     assert.match(h, /<p class="hint ct-colado" id="c_taxAviso" hidden>/);
@@ -348,7 +348,7 @@ describe('a taxa escrita que não é a da lei do ano (D17)', () => {
     const els = domCom(app, { c_rent: '900', c_tax: '28', c_taxAviso: '' });
     app.liveNet();
     assert.equal(els.c_taxAviso.hidden, false);
-    assert.match(els.c_taxAviso.innerHTML, /Escreveste 28 %/);
+    assert.match(els.c_taxAviso.innerHTML, /Escreveste 28%/);
     els.c_tax.value = '';
     app.liveNet();
     assert.equal(els.c_taxAviso.hidden, true);
@@ -476,7 +476,7 @@ describe('a atualização da renda de 2023 (D76)', () => {
     monta(app, { start: '2020-03-01', end: '2030-02-28' });
     const h = form(app);
     assert.equal(caixa(h, 'c_fat23Box'), '');
-    assert.match(h, /<label>A renda de 2023 subiu mais de 2 %\?<div class="sel" id="sel_c_fat23">/);
+    assert.match(h, /<label>A renda de 2023 subiu mais de 2%\?<div class="sel" id="sel_c_fat23">/);
     assert.match(app.ctAjudaTexto('at23', app.cForm), /coeficiente de 1,02/);
     for (const v of ['sim', 'nao', '']) {
       domCom(app, { c_rent: '1000', c_fat23: v });
@@ -484,7 +484,7 @@ describe('a atualização da renda de 2023 (D76)', () => {
       assert.equal(app.cForm.fisco.atualizacao2023, v);
     }
     app.db.contracts[0].fisco.atualizacao2023 = 'nao';
-    assert.match(app.ctFicha('C1'), /<span>Renda de 2023<\/span><b>não subiu mais de 2 %<\/b>/);
+    assert.match(app.ctFicha('C1'), /<span>Renda de 2023<\/span><b>não subiu mais de 2%<\/b>/);
     monta(app, { start: '2022-01-01', end: '2027-12-31' });
     assert.equal(caixa(form(app), 'c_fat23Box'), ' hidden', 'começado em 2022: não se aplica');
   });
@@ -495,7 +495,7 @@ describe('a ficha leva à pergunta que falta', () => {
     const o = semEcra(app);
     monta(app, { start: '1987-01-01', end: '', fisco: { isencao: 'prerau' } });
     const h = app.ctFicha('C1');
-    assert.match(h, /Isenção escolhida: renda antiga \(anterior ao RAU\)\. Nas rendas de 2026, sem confirmares que o contrato está sujeito aos arts\. 35\.º ou 36\.º do NRAU, a isenção não conta\./);
+    assert.match(h, /Isenção escolhida: renda antiga\. Nas rendas de 2026, sem confirmares que o contrato está sujeito aos arts\. 35\.º ou 36\.º do Novo Regime do Arrendamento Urbano \(NRAU\), a isenção não conta\./);
     assert.match(h, /data-click="ctIrParaPergunta\('C1','c_fnrau'\)">Responder<\/button>/);
     app.ctIrParaPergunta('C1', 'c_fnrau');
     assert.equal(o.abertas[o.abertas.length - 1].t, 'Editar contrato');

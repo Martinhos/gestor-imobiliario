@@ -45,7 +45,7 @@ describe('a jornada no lugar da vista geral', () => {
     semear(app, true);
     const html = app.vDashboard();
     assert.match(html, /<!--jornada-->/, 'a marca da jornada');
-    assert.doesNotMatch(html, /class="grid"|Receita|Cashflow|Entradas e saídas|chartbox|donutCard/, 'sem a fila dos indicadores nem os gráficos');
+    assert.doesNotMatch(html, /class="grid"|Receita|Fluxo de caixa|Entradas e saídas|chartbox|donutCard/, 'sem a fila dos indicadores nem os gráficos');
     assert.doesNotMatch(html, /Ainda não há nada registado/);
     const passos = fita(html);
     igual(passos.map((p) => [p.rotulo, p.classe]), [[PERFIL, 'feito'], [IMOVEIS, 'feito'], [CONTRATOS, 'atual'], [MOVS, '']]);
@@ -56,7 +56,7 @@ describe('a jornada no lugar da vista geral', () => {
     assert.match(html, /<span>Imóveis<\/span><b>1<\/b>/);
     assert.match(html, /<span>Valor de mercado<\/span><b>200/);
     assert.match(html, /<span>Património líquido<\/span>/);
-    assert.doesNotMatch(html, /Contratos ativos|Renda contratada|mais-valias/);
+    assert.doesNotMatch(html, /Contratos em vigor|Renda contratada|mais-valias/);
     assert.equal(vezes(html, 'Primeiros passos'), 1, 'o cartão dos passos uma vez só');
   });
 
@@ -90,10 +90,10 @@ describe('a jornada no lugar da vista geral', () => {
     assert.equal(passos[0].resto, '<span class="small">Nome e NIF preenchidos.</span>');
     assert.equal(passos[1].resto, '<span class="small">1 imóvel adicionado.</span>');
     assert.equal(passos[3].resto, '<span class="small">É daqui que saem os números da Visão geral.</span>');
-    // visto até ao fim, o botão passa a «Rever o tutorial»
+    // visto até ao fim, o botão passa a «Ver outra vez»
     app.localStorage.setItem('gi_guia_feitos', JSON.stringify({ contratos: 1 }));
     html = app.vDashboard();
-    assert.match(html, /data-click="CW\.guiaAbrir\('contratos'\)">Rever o tutorial</);
+    assert.match(html, /data-click="CW\.guiaAbrir\('contratos'\)">Ver outra vez</);
   });
 
   test('a lista: o título em cada passo, o visto nos feitos (anunciado «Feito») e o número nos outros, e «Dispensar os primeiros passos» por baixo', () => {
@@ -135,7 +135,7 @@ describe('a jornada no lugar da vista geral', () => {
     assert.match(html, /Receita/);
     assert.equal(vezes(html, 'Primeiros passos'), 1, 'uma vez só');
     assert.ok(html.indexOf('Primeiros passos') < html.indexOf('class="grid"'), 'e por cima');
-    assert.doesNotMatch(html, /pp-boas|Vamos adicionar/, 'as boas-vindas são só da jornada');
+    assert.doesNotMatch(html, /pp-boas|Adiciona as tuas casas/, 'as boas-vindas são só da jornada');
     const passos = fita(html);
     igual(passos.map((p) => [p.rotulo, p.classe]), [[PERFIL, 'feito'], [IMOVEIS, 'feito'], [CONTRATOS, 'atual'], [MOVS, 'feito']]);
     assert.equal(passos[3].resto, '<span class="small">1 movimento registado.</span>');
@@ -146,17 +146,17 @@ describe('a jornada no lugar da vista geral', () => {
     const app = montar();
     app.CW.user.name = 'Maria Costa';
     semear(app, false);
-    app.db.owners[0].nif = '';   // nada feito: o perfil é o primeiro
+    app.db.owners[0].name = '';   // nada feito: o perfil é o primeiro
     let html = app.vDashboard();
     assert.match(html, /<section class="pp-boas" aria-label="Boas-vindas"><div class="pp-boas-mosaico mosaico mosaico-t0" aria-hidden="true"><\/div>/);
-    assert.match(html, /<h2>Olá, Maria\. Vamos adicionar as tuas casas à app\.<\/h2>/);
+    assert.match(html, /<h2>Olá, Maria\. Adiciona as tuas casas à app\.<\/h2>/);
     assert.match(html, /<p>Os números da Visão geral saem dos movimentos\. Começa pelo teu perfil; o resto vem a seguir\.<\/p>/);
-    app.db.owners[0].nif = '123456789';
+    app.db.owners[0].name = 'Maria Costa';
     html = app.vDashboard();
     assert.match(html, /Continua pelos imóveis; o resto vem a seguir\./);
     // sem nome, só o olá
     app.CW.user.name = '';
-    assert.match(app.vDashboard(), /<h2>Olá\. Vamos adicionar/);
+    assert.match(app.vDashboard(), /<h2>Olá\. Adiciona/);
   });
 
   test('dispensado (gi_passos_fora) e sem movimentos: nem indicadores a 0 nem gráficos — o vazio que leva aos Movimentos, e o portefólio', () => {
@@ -186,14 +186,14 @@ describe('a jornada no lugar da vista geral', () => {
     assert.doesNotMatch(com, /Ainda não há dados para mostrar|<!--sem-movimentos-->/);
   });
 
-  test('o vazio sem movimentos não escreve o «Personalizar painel» nem o FAB, que saiu: o movimento cria-se no +', () => {
+  test('o vazio sem movimentos não escreve o «Personalizar a Visão geral» nem o FAB, que saiu: o movimento cria-se no +', () => {
     const app = montar();
     semear(app, true);
     app.localStorage.setItem('gi_passos_fora', '1');
     const fixos = elementos(app);
     fixos.view.innerHTML = app.vDashboard();
     app.dashDepois();
-    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar painel/);
+    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar a Visão geral/);
     assert.doesNotMatch(fixos.view.innerHTML, /class="fab|fabpad/);
     assert.ok(Array.from(app.acoesDeAdicionar(), (a) => a.id).includes('movimento'), 'o «Movimento» está no +');
   });
@@ -226,7 +226,7 @@ describe('a jornada no lugar da vista geral', () => {
     assert.doesNotMatch(html, /Perfil|editProfile/);
     igual(fita(html).map((p) => [p.rotulo, p.classe]), [[IMOVEIS, 'feito'], [CONTRATOS, 'atual'], [MOVS, '']]);
     assert.match(html, /1 de 3 feitos/);
-    assert.match(html, /<h2>Olá\. Vamos adicionar as tuas casas à app\.<\/h2>/, 'sem sessão não há nome');
+    assert.match(html, /<h2>Olá\. Adiciona as tuas casas à app\.<\/h2>/, 'sem sessão não há nome');
     assert.match(html, /<span>Imóveis<\/span><b>1<\/b>/);
   });
 
@@ -263,20 +263,20 @@ describe('a jornada no lugar da vista geral', () => {
     }
   });
 
-  test('o «depois» da vista geral não escreve o «Personalizar painel» na jornada (não há blocos para arrumar); o movimento é o passo seguinte, e está no +', () => {
+  test('o «depois» da vista geral não escreve o «Personalizar a Visão geral» na jornada (não há blocos para arrumar); o movimento é o passo seguinte, e está no +', () => {
     const app = montar();
     semear(app, true);
     const fixos = elementos(app);
     fixos.view.innerHTML = app.vDashboard();
     app.dashDepois();
-    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar painel/);
+    assert.doesNotMatch(fixos.view.innerHTML, /Personalizar a Visão geral/);
     assert.doesNotMatch(fixos.view.innerHTML, /class="fab|fabpad/, 'o FAB saiu');
     assert.ok(Array.from(app.acoesDeAdicionar(), (a) => a.id).includes('movimento'), 'o «Movimento» está no +');
     // e com movimentos, o botão volta
     app.db.transactions.push(app.normTx({ id: 'X1', kind: 'income', category: 'Rendas', amount: 800, propertyId: 'P1', date: app.YEAR + '-01-05' }));
     fixos.view.innerHTML = app.vDashboard();
     app.dashDepois();
-    assert.match(fixos.view.innerHTML, /Personalizar painel/);
+    assert.match(fixos.view.innerHTML, /Personalizar a Visão geral/);
   });
 
   test('jornadaInicial devolve o cartão dos passos com as boas-vindas, e vazio quando não há passos por fazer', () => {

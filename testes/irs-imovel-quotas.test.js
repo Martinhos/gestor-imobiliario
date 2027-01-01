@@ -103,13 +103,13 @@ describe('D08 — os comproprietários fora da app, sem nuvem', () => {
     escreve('p_fn_0', 'Irmão');
     escreve('p_fq_0', '100');
     app.onSave();
-    assert.equal(avisos.at(-1), 'A quota é uma percentagem entre 0 e 100.');
+    assert.equal(avisos.at(-1), 'Escreve a quota de Irmão: um número entre 0 e 100.');
     escreve('p_fq_0', '60');
     app.imvForaAdicionar('p');
     escreve('p_fn_1', 'Prima');
     escreve('p_fq_1', '40');
     app.onSave();
-    assert.equal(avisos.at(-1), 'As quotas de quem está fora da app têm de somar menos de 100 %.');
+    assert.equal(avisos.at(-1), 'As quotas de quem está fora da app têm de somar menos de 100%.');
     assert.equal(app.prop('v1').comproprietariosFora, null, 'nada gravado');
     app.imvForaRemover('p', 1);
     escreve('p_fn_0', 'Irmão');
@@ -143,7 +143,7 @@ describe('D93 e D29 — as quotas sem nuvem: somam 100 com os de fora, e mudam c
     escreve('p_share_ana', '25');
     escreve('p_share_bruno', '25');
     app.onSave();
-    assert.match(avisos.at(-1), /^As quotas somam 50 %, e têm de somar 100 %\./);
+    assert.match(avisos.at(-1), /^As quotas somam 50%, e têm de somar 100%\./);
     igual(app.prop('v1').ownerShares, {}, 'nada gravado');
     escreve('p_foraEstado', 'sim');
     app.imvForaMudouNoForm();
@@ -271,7 +271,7 @@ describe('D08, D29 e D93 com nuvem — a proposta leva os de fora, a data e as p
     await espera();
     igual(esp.api.map((x) => [x.m, x.p, x.b.shares, x.b.fora.map((f) => [f.nome, f.quota]), x.b.desde]),
       [['POST', '/api/houses/H1/proposal', { EU: 100 }, [['Irmão', 50]], 'sempre']]);
-    assert.equal(esp.toasts[0], 'Imóvel atualizado.');
+    assert.equal(esp.toasts[0], 'Imóvel guardado.');
   });
 
   test('num imóvel novo só meu, a resposta dos de fora fica no imóvel (sobe com ele) e o botão morto já não existe (N059)', () => {
@@ -335,7 +335,7 @@ describe('D08, D29 e D93 com nuvem — a proposta leva os de fora, a data e as p
     app.onSave();
     await espera();
     igual(esp.api, []);
-    assert.equal(esp.toasts.at(-1), 'As percentagens têm de somar 100 (agora somam 99,6).');
+    assert.equal(esp.toasts.at(-1), 'As quotas somam 99,6%, e têm de somar 100%.');
     app.closeAllModals();
     app.CW.proposeShares('H3');
     for (const u of ['EU', 'RUI', 'ANA']) escreve('cw_pp_' + u, '33,33');
@@ -390,7 +390,7 @@ describe('D08, D29 e D93 com nuvem — a proposta leva os de fora, a data e as p
     const { esp } = nuvem();
     app.delProp('H5');
     const txt = esp.confirmados[0].txt;
-    assert.match(txt, /deixa de entrar na tua Declaração do IRS/);
+    assert.match(txt, /deixa de entrar no teu IRS na app/);
     assert.match(txt, /data-click="imvExportarAno\('pdf',2026\)"/);
     assert.match(txt, /data-click="imvExportarAno\('csv',2026\)"/);
     assert.match(txt, /As quotas de antes ficam guardadas até ontem/);
@@ -419,7 +419,7 @@ describe('D33 — o imóvel vendido', () => {
     app.delProp('v2');
     const txt = confirmados[0].txt;
     assert.equal(confirmados[0].t, 'Apagar imóvel');
-    assert.ok(txt.includes('As rendas de 2026 deste imóvel (' + app.euro2(3000) + ') deixam de entrar na Declaração do IRS'), txt);
+    assert.ok(txt.includes('As rendas de 2026 deste imóvel (' + app.euro2(3000) + ') deixam de entrar na página do IRS'), txt);
     assert.doesNotMatch(txt, /2025/, 'a Declaração de 2025 já se entregou (até 30 de junho)');
     assert.match(txt, /data-click="closeModal\(\);imvVendidoModal\('v2'\)">Marcar como vendido</);
     assert.ok(app.prop('v2'), 'sem o sim, nada sai');
@@ -493,7 +493,7 @@ describe('D33 — o imóvel vendido', () => {
     app.CW.selLApagar();
     const txt = confirmados[0].txt;
     assert.equal(confirmados[0].t, 'Apagar 2 imóveis');
-    assert.ok(txt.includes('As rendas de 2026 de «T2 herdado» (' + app.euro2(8800) + ') e de «T1 Benfica» (' + app.euro2(3000) + ') deixam de entrar na Declaração do IRS'), txt);
+    assert.ok(txt.includes('As rendas de 2026 de «T2 herdado» (' + app.euro2(8800) + ') e de «T1 Benfica» (' + app.euro2(3000) + ') deixam de entrar na página do IRS'), txt);
     assert.match(txt, /data-click="closeModal\(\);CW\.selLSair\(\);imvVendidoModal\('v2'\)">Marcar «T1 Benfica» como vendido</);
     assert.ok(app.prop('v2') && app.prop('v1'), 'sem o sim, nada sai');
     // um só marcado: a frase do apagar de um
@@ -534,10 +534,10 @@ describe('D100 — o cashflow das Projeções diz que o IRS é sobre a renda bru
 });
 
 describe('D52, D32 e D71 — o subarrendamento, o IMI do prédio e a afetação', () => {
-  test('«Não sou dono: arrendo-o ao senhorio e subarrendo-o» pede o NIF do senhorio, a renda paga e se é a casa toda, e grava-os', () => {
+  test('«O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o» pede o NIF do senhorio, a renda paga e se é a casa toda, e grava-os', () => {
     const { abertas, avisos } = local();
     abrirForm('v1');
-    assert.match(abertas[0].b, /Não sou dono: arrendo-o ao senhorio e subarrendo-o/);
+    assert.match(abertas[0].b, /O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o/);
     assert.doesNotMatch(abertas[0].b, /p_sub_nif/, 'desligado, sem os campos');
     el('p_sub_ativo').checked = true;
     app.imvSubMudou();
@@ -564,7 +564,7 @@ describe('D52, D32 e D71 — o subarrendamento, o IMI do prédio e a afetação'
     const { abertas } = local();
     abrirForm('v1');
     assert.match(abertas[0].b, /IMI do prédio \(€\/ano\)<input id="p_imi"/);
-    assert.match(abertas[0].b, /O IMI é o do prédio todo: havendo mais donos, a soma do que cada um paga\./);
+    assert.match(abertas[0].b, /O IMI é o do prédio todo \(havendo mais donos, a soma do que cada um paga\)/);
   });
 
   test('a afetação da caderneta escolhe-se no formulário, grava-se e lê-se na ficha', () => {

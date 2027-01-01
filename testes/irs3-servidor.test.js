@@ -421,7 +421,7 @@ describe('N018 no cliente — a entrada por um grupo ou por um pedido abre a jan
     const j = janelasDasQuotas(abertas)[0];
     assert.equal(j.t, 'Divisão de quotas · T3 Braga');
     // quem entrou é quem aceitou: a pergunta é-lhe feita a ela
-    assert.match(j.b, /Já eras dono antes de entrar na app\?|Ana \(tu\)<\/b> já era dono antes de entrar na app\?/);
+    assert.match(j.b, /O imóvel já era teu antes de entrares na app\?|Ana \(tu\)<\/b> já era dono antes de entrar na app\?/);
     ap.document.getElementById('cw_pp_' + A.id).value = '50';
     ap.document.getElementById('cw_pp_' + B.id).value = '50';
     ap.onSave();

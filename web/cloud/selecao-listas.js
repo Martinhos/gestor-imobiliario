@@ -579,7 +579,7 @@ CW.selLMudo = function () {
   if (!modo) return toast('Não está nada selecionado.');
   if (modo === 'misto') return toast('Há ativos e silenciados: escolhe só uns para silenciar ou reativar.');
   var r = recMudarVarios(ids, modo === 'silenciar');
-  if (!r.feitos.length) return toast(r.recusa);
+  if (!r.feitos.length) return avisoComAjuda(r.recusa, 'sem-permissao');
   save(); CW.selLSair(); buildNav();
   var n = r.feitos.length, um = n === 1;
   var msg = n + (um ? ' planeado ' : ' planeados ') + (modo === 'silenciar'
@@ -634,11 +634,11 @@ function selLAvisoContratos(cs) {
   var cada = com.map(function (x) {
     return '«' + esc(ctName(x.c)) + '»' + esc(ctValorPorEntregar(x.c, x.rs));
   });
-  return 'As rendas de ' + listaE(as) + ' de ' + listaE(cada) + ' ficam sem contrato, e a Declaração do IRS ' +
+  return 'As rendas de ' + listaE(as) + ' de ' + listaE(cada) + ' ficam sem contrato, e o IRS ' +
     (umAno ? 'desse ano, ainda por entregar, perde' : 'desses anos, ainda por entregar, perde') + ' a linha de cada um: a taxa e as datas' +
     (todos ? ' e a cessação.' : terminados ? ', e a cessação nos que já terminaram.' : '.') +
-    (todos ? (com.length === 1 ? ' Já está terminado: assim, fica na Declaração com o dia em que acabou.' : ' Já estão terminados: assim, ficam na Declaração com o dia em que acabaram.')
-      : ' Se um contrato acabou, termina-o em vez de o apagar: fica na Declaração com o dia em que acabou.');
+    (todos ? (com.length === 1 ? ' Já está terminado: assim, fica no IRS com o dia em que acabou.' : ' Já estão terminados: assim, ficam no IRS com o dia em que acabaram.')
+      : ' Se um contrato acabou, termina-o em vez de o apagar: fica no IRS com o dia em que acabou.');
 }
 
 /* Apagar em massa, com os números à vista e o Anular por baixo: um imóvel
@@ -693,7 +693,7 @@ CW.selLApagar = function () {
    antes ficam guardadas até ontem, e o IRS dos outros conta com elas nos
    dias em que eras dono —, os saldos passam a contar com as novas, e os
    imóveis saem da tua Declaração do IRS, também nos anos em que foste dono,
-   com o PDF e o CSV dos anos por entregar à mão (imovel.js:imvExportarAno,
+   com o PDF e a folha de cálculo dos anos por entregar à mão (imovel.js:imvExportarAno,
    D29, N067); não se desfaz, e como se volta.
    Recebe: ps — os imóveis (objetos de db.properties), dois ou mais.
    Devolve: a frase (HTML, com os nomes escapados, e os botões da exportação). */
@@ -706,16 +706,16 @@ function selLSaidaFrase(ps) {
     var um = co.length === 1, nomeCo = um ? '<b>' + esc(co[0].name || 'Sem nome') + '</b>' : '';
     f += ' ' + (um ? 'Em ' + nomeCo + ', que partilhas com outras contas,' : 'Nos ' + co.length + ' que partilhas com outras contas,') +
       ' a tua quota passa, na app, para quem fica, na proporção das quotas de cada pessoa (sem quotas escritas, em partes iguais), a partir de hoje. ' +
-      'As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados.';
+      'As quotas de antes ficam guardadas até ontem: o IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados.';
     var cids = co.map(function (p) { return p.id; });
     var anos = servicoLigado('fisco') && servicoLigado('properties') ? imvAnosPorEntregar().filter(function (a) {
       return (db.transactions || []).some(function (t) { return cids.indexOf(t.propertyId) > -1 && String(t.date || '').indexOf(String(a)) === 0; });
     }) : [];
-    f += ' ' + (um ? nomeCo + ' deixa' : 'Deixam') + ' de entrar na tua Declaração do IRS na app, também nos anos de antes' +
+    f += ' ' + (um ? nomeCo + ' deixa' : 'Deixam') + ' de entrar no teu IRS na app, também nos anos de antes' +
       (anos.length ? ': antes de saíres, guarda o PDF ou a folha de cálculo ' + listaE(anos.map(function (a) { return 'de ' + a; })) : '') + '.';
     if (anos.length) exportar = '<div class="imv-botoes u-mt-12px">' + anos.map(function (a) {
       return '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'pdf\',' + a + ')">PDF de ' + a + '</button>' +
-        '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'csv\',' + a + ')">CSV de ' + a + '</button>';
+        '<button type="button" class="btn" data-toca="nada" data-click="imvExportarAno(\'csv\',' + a + ')">Folha de cálculo de ' + a + '</button>';
     }).join('') + '</div>';
   }
   return f + ' Não se desfaz: para voltares a um deles, ' + (co.length && col ? 'o dono tem de te enviar um convite novo ou voltar a partilhá-lo contigo.'
@@ -743,11 +743,11 @@ function selLAvisoPartilhados(meus, total) {
   if (com.length === 1) {
     var x = com[0], um = x.outros.length === 1;
     frase = (total === 1 ? 'O imóvel' : '<b>' + esc(x.p.name || 'Sem nome') + '</b>') + ' desaparece também para ' + nomes(x.outros) +
-      (um ? ', que deixa de o ter na lista e na Declaração do IRS, também nos meses em que foi dono, e recebe um aviso.'
-        : ', que deixam de o ter na lista e na Declaração do IRS, também nos meses em que foram donos, e recebem um aviso.');
+      (um ? ', que deixa de o ter na lista e no IRS, também nos meses em que foi dono, e recebe um aviso.'
+        : ', que deixam de o ter na lista e no IRS, também nos meses em que foram donos, e recebem um aviso.');
   } else {
     frase = listaE(com.map(function (y) { return '<b>' + esc(y.p.name || 'Sem nome') + '</b> (de ' + nomes(y.outros) + ')'; })) +
-      ' desaparecem também para os outros donos, que deixam de os ter na lista e na Declaração do IRS, também nos meses em que foram donos, e recebem um aviso.';
+      ' desaparecem também para os outros donos, que deixam de os ter na lista e no IRS, também nos meses em que foram donos, e recebem um aviso.';
   }
   var transf = com.filter(function (y) { return imvPossoTransferir(y.p.id); }), u1 = transf.length === 1;
   if (!transf.length) return frase;
@@ -828,7 +828,8 @@ function selLApagarImoveisLocal(ids, cts, txs) {
    servidor (cloud/partilha.js:CW.sairDaCasa), o que não se desfaz. Os
    pedidos vão todos; um que falhe não trava os outros, e o aviso, um só,
    espera pelas respostas e diz o que ficou como estava e porquê
-   (selLImoveisAviso). Com saídas feitas, o estado volta a ler-se. Só com os
+   (selLImoveisAviso). Os de que saí deixam logo a lista, e o estado volta a
+   ler-se por trás (nucleo.js:casasQueDeixei, aposAcao). Só com os
    meus, é o de sempre: apaga e oferece o Anular logo.
    Recebe: ids — os ids marcados (array).
    Devolve: nada — pede confirmação; só depois apaga, sai e avisa. */
@@ -850,12 +851,12 @@ function selLApagarImoveis(ids) {
     });
     Promise.all(nos).then(function (rs) {
       var ok = rs.filter(function (r) { return r.ok; }), falhas = rs.filter(function (r) { return !r.ok; });
-      ok.forEach(function (r) { if (dashProp === r.p.id) dashProp = ''; if (txProp === r.p.id) txProp = ''; });
       var msg = selLImoveisAviso(meus.length, ok.length, falhas);
       if (local) comDesfazer(msg, local.repor, local.liquidar);
-      else toast(msg, falhas.length ? { ms: 6000 } : undefined);
+      else if (falhas.length) avisoComAjuda(msg, 'imoveis-varios', { ms: 6000 });
+      else toast(msg);
       if (!ok.length) return;
-      return Promise.resolve(pullNow(true)).catch(function () {}).then(function () { render(); });
+      return aposAcao(function () { casasQueDeixei(ok.map(function (r) { return r.p.id; })); });
     });
   });
 }
@@ -888,11 +889,11 @@ function selLImoveisAviso(apagados, saidas, falhas) {
 function selLApagarPlaneados(ids) {
   if (typeof recApagarVarios !== 'function') return;
   var pode = recPodeApagar(ids);
-  if (!pode.ok.length) return toast(pode.recusa || 'Não está nada selecionado.');
+  if (!pode.ok.length) return pode.recusa ? avisoComAjuda(pode.recusa, 'sem-permissao') : toast('Não está nada selecionado.');
   var n = pode.ok.length;
   confirmModal('Apagar ' + n + (n === 1 ? ' planeado' : ' planeados'), recApagarFrase(ids), function () {
     var r = recApagarVarios(ids);
-    if (!r.feitos.length) return toast(r.recusa);
+    if (!r.feitos.length) return avisoComAjuda(r.recusa, 'sem-permissao');
     save(); CW.selLSair(); buildNav();
     var k = r.feitos.length;
     comDesfazer(k + (k === 1 ? ' planeado apagado.' : ' planeados apagados.') + selLFora(r.fora), function () {
@@ -964,10 +965,10 @@ function selLAvisoInquilinos(ps) {
   });
   if (!cada.length) return '';
   var as = Object.keys(anos).sort(), um = cada.length === 1, umAno = as.length === 1;
-  return 'A Declaração do IRS de ' + listaE(as) + ', ainda por entregar, tem rendas dos contratos de ' + listaE(cada) +
+  return 'O IRS de ' + listaE(as) + ', ainda por entregar, tem rendas dos contratos de ' + listaE(cada) +
     ': sem ' + (um ? 'esta ficha' : 'estas fichas') + ', a linha de cada contrato fica sem o inquilino, e o Anexo F pede o NIF dele. Guarda-' +
     (um ? 'a' : 'as') + ' até entregares ' + (umAno ? 'essa declaração.' : 'essas declarações.') +
-    (vivos ? ' Se saíram, termina os contratos em vez de apagar as fichas: ficam na Declaração com eles, nos anos em que lá moraram.' : '');
+    (vivos ? ' Se saíram, termina os contratos em vez de apagar as fichas: ficam no IRS com eles, nos anos em que lá moraram.' : '');
 }
 
 /* Apagar vários inquilinos, com as regras do pessoas.js:delPerson a cada um
@@ -987,7 +988,7 @@ function selLApagarInquilinos(ids) {
   var tem = function (c) { return (c.tenantIds || []).some(function (t) { return oids.indexOf(t) > -1; }); };
   var comCt = servicoLigado('contracts'), nc = comCt ? db.contracts.filter(tem).length : 0;
   // como o delPerson: o nome de quem sai, quando é um só
-  var quem = n === 1 ? 'Apagar “' + esc(q.ok[0].name || '(sem nome)') + '”? ' : '';
+  var quem = n === 1 ? 'Apagar «' + esc(q.ok[0].name || '(sem nome)') + '»? ' : '';
   var frase = !comCt ? '' : nc ? (n === 1 ? 'Sai de ' : 'Saem de ') + nc + (nc === 1 ? ' contrato, que se mantém.' : ' contratos, que se mantêm.') : 'Sem contratos ligados.';
   var aviso = nc ? selLAvisoInquilinos(q.ok) : '';
   confirmModal('Apagar ' + n + (n === 1 ? ' inquilino' : ' inquilinos'), ((quem + frase).trim() || 'As fichas saem da lista.') + selLFora(q.fora) + (aviso ? ' ' + aviso : ''), function () {
@@ -1022,7 +1023,7 @@ function selLApagarInquilinos(ids) {
    Devolve: nada — pede confirmação; só depois apaga e oferece o Anular. */
 function selLApagarVisitas(ids) {
   var q = selLQuemPode(db.visits, 'vis', ids);
-  if (!q.ok.length) return toast(q.recusa || 'Não está nada selecionado.');
+  if (!q.ok.length) return q.recusa ? avisoComAjuda(q.recusa, 'sem-permissao') : toast('Não está nada selecionado.');
   var vids = q.ok.map(function (v) { return v.id; }), n = vids.length;
   confirmModal('Apagar ' + n + (n === 1 ? ' visita' : ' visitas'),
     (n === 1 ? 'Sai da lista e da Agenda.' : 'Saem da lista e da Agenda.') + selLFora(q.fora), function () {
@@ -1096,7 +1097,8 @@ function selLApagarGrupos(ids) {
       var apagados = priv.length + ok.filter(function (r) { return r.g._meu; }).length, saidas = ok.length - (apagados - priv.length);
       var msg = selLGruposAviso(apagados, saidas, falhas);
       if (copia) comDesfazer(msg, function () { gruposReporLocal(copia); });
-      else toast(msg, falhas.length ? { ms: 6000 } : undefined);
+      else if (falhas.length) avisoComAjuda(msg, 'grupos-varios', { ms: 6000 });
+      else toast(msg);
       if (!ok.length) return;
       return Promise.resolve(pullNow(true)).catch(function () {}).then(function () { render(); });
     });

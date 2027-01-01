@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo;
 import android.content.pm.InstallSourceInfo;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.res.Configuration;
 import android.content.pm.ResolveInfo;
 import android.content.pm.Signature;
 import android.net.Uri;
@@ -150,6 +151,9 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
 
+        // os PDF abertos da ultima vez ja nao sao precisos (KAN-578)
+        if (state == null) FicheirosProvider.limpar(this);
+
         // Lembretes dos movimentos recorrentes: canal + autorizacao (Android 13+).
         Reminders.ensureChannel(this);
         // e o canal dos avisos do servidor (KAN-527-6)
@@ -211,7 +215,7 @@ public class MainActivity extends Activity {
         s.setBuiltInZoomControls(false);
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
-        s.setTextZoom(100);
+        letraDoSistema();
 
         // A sessao vive num cookie: persisti-lo evita voltar a pedir login.
         CookieManager.getInstance().setAcceptCookie(true);
@@ -254,7 +258,7 @@ public class MainActivity extends Activity {
                     return true;
                 } catch (Exception e) {
                     formCallback = null;
-                    toast("Nao foi possivel abrir o seletor de ficheiros.");
+                    toast("Não foi possível abrir a escolha de ficheiros. Tenta outra vez.");
                     return false;
                 }
             }
@@ -849,11 +853,40 @@ public class MainActivity extends Activity {
         avisosNaPagina();
     }
 
+    /**
+     * O tamanho da letra da pagina, em percentagem, para a escala de letra do
+     * Android (KAN-413): a do telemovel, nunca abaixo de 100 nem acima de 130,
+     * que e ate onde os ecras da app foram conferidos.
+     * Recebe: escala - o fontScale do sistema (1 = normal).
+     * Devolve: a percentagem para o setTextZoom.
+     */
+    static int zoomDaLetra(float escala) {
+        return Math.max(100, Math.min(130, Math.round(escala * 100)));
+    }
+
+    /**
+     * Poe na pagina a letra escolhida nas definicoes do Android. So a letra: a
+     * pinca e o zoom ao tocar num campo continuam desligados (setSupportZoom).
+     */
+    private void letraDoSistema() {
+        if (web == null) return;
+        web.getSettings().setTextZoom(zoomDaLetra(getResources().getConfiguration().fontScale));
+    }
+
+    // O fontScale esta no configChanges do manifesto: mudar a letra nao refaz a
+    // pagina (perdia-se um formulario a meio), so lhe muda o tamanho.
+    @Override
+    public void onConfigurationChanged(Configuration nova) {
+        super.onConfigurationChanged(nova);
+        letraDoSistema();
+    }
+
     // De volta a frente (do browser, ou de outra app): a pagina fica a saber,
     // com o codigo do browser se o ha (window.__appVoltou, cloud/entrada.js).
     @Override
     protected void onResume() {
         super.onResume();
+        letraDoSistema();   // de volta das definicoes do Android, a letra pode ser outra
         entregarRegresso();
         pushAgora();
         avisosNaPagina();   // de volta das definicoes do Android, o estado pode ter mudado
@@ -917,7 +950,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, u));
         } catch (ActivityNotFoundException e) {
-            toast("Nao ha nenhum browser para entrar com o Google.");
+            toast("Não há nenhum browser neste aparelho para entrar com o Google.");
         }
     }
 
@@ -973,8 +1006,29 @@ public class MainActivity extends Activity {
             "fetch(h).then(function(r){return r.blob()}).then(function(b){" +
             "var f=new FileReader();f.onloadend=function(){" +
             "Android.saveAs(n,b.type||'',String(f.result).split(',')[1])};" +
-            "f.readAsDataURL(b)})['catch'](function(e){Android.toast('Nao foi possivel exportar: '+e)});return;}" +
+            "f.readAsDataURL(b)})['catch'](function(){Android.toast('Não foi possível exportar o ficheiro. Tenta outra vez.')});return;}" +
             "}catch(e){}return c.apply(this,arguments)}})()";
+
+    /** Os bytes sao de um PDF? Comecam por "%PDF-". Funcao pura. */
+    static boolean ePdf(byte[] b) {
+        return b != null && b.length > 5 && b[0] == '%' && b[1] == 'P' && b[2] == 'D' && b[3] == 'F' && b[4] == '-';
+    }
+
+    /**
+     * O seletor "guardar em" do Android para os bytes em pendingBytes (o
+     * onActivityResult escreve-os no sitio escolhido). Na thread da interface.
+     */
+    private void pedirOndeGuardar(String name, String type) {
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType(type);
+        i.putExtra(Intent.EXTRA_TITLE, name == null || name.isEmpty() ? "ficheiro" : name);
+        try {
+            startActivityForResult(i, REQ_CREATE_DOC);
+        } catch (ActivityNotFoundException e) {
+            toast("Não há nenhuma app neste aparelho para guardar ficheiros.");
+        }
+    }
 
     private final class Bridge {
 
@@ -989,7 +1043,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivity(Intent.createChooser(i, "Partilhar"));
                 } catch (ActivityNotFoundException e) {
-                    toast("Nenhuma app disponivel para partilhar.");
+                    toast("Não há nenhuma app neste aparelho para partilhar.");
                 }
             });
         }
@@ -1000,20 +1054,44 @@ public class MainActivity extends Activity {
             try {
                 pendingBytes = Base64.decode(base64, Base64.DEFAULT);
             } catch (Exception e) {
-                toast("Conteudo invalido.");
+                toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
                 return;
             }
             final String type = (mime == null || mime.isEmpty()) ? "application/octet-stream"
                     : mime.split(";")[0].trim();
+            runOnUiThread(() -> pedirOndeGuardar(name, type));
+        }
+
+        /**
+         * Abre um PDF na app de PDF do telemovel (KAN-578, APK 38.0), sem
+         * passar pelo "guardar em". O ficheiro fica na cache da app, que so ela
+         * le, e a app de PDF recebe licenca para ler so esse
+         * (FicheirosProvider). Sem nenhuma app de PDF, ou se o ficheiro nao se
+         * escrever, cai no "guardar em" de sempre.
+         */
+        @JavascriptInterface
+        public void abrirPdf(final String name, final String base64) {
+            final byte[] bytes;
+            try {
+                bytes = Base64.decode(base64, Base64.DEFAULT);
+            } catch (Exception e) {
+                toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
+                return;
+            }
+            if (!ePdf(bytes)) {
+                toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
+                return;
+            }
             runOnUiThread(() -> {
-                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType(type);
-                i.putExtra(Intent.EXTRA_TITLE, name == null || name.isEmpty() ? "ficheiro" : name);
                 try {
-                    startActivityForResult(i, REQ_CREATE_DOC);
-                } catch (ActivityNotFoundException e) {
-                    toast("Nao ha nenhuma app para guardar ficheiros.");
+                    Uri u = FicheirosProvider.guardarPdf(MainActivity.this, name, bytes);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(u, "application/pdf");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    startActivity(i);
+                } catch (Exception e) {  // sem app de PDF, ou sem espaco para o ficheiro
+                    pendingBytes = bytes;
+                    pedirOndeGuardar(name, "application/pdf");
                 }
             });
         }
@@ -1031,7 +1109,7 @@ public class MainActivity extends Activity {
                 try {
                     startActivityForResult(i, REQ_OPEN_DOC);
                 } catch (ActivityNotFoundException e) {
-                    toast("Nao ha nenhuma app para escolher ficheiros.");
+                    toast("Não há nenhuma app neste aparelho para escolher ficheiros.");
                 }
             });
         }
@@ -1185,7 +1263,7 @@ public class MainActivity extends Activity {
                 out.write(bytes);
                 toast("Guardado.");
             } catch (Exception e) {
-                toast("Nao foi possivel guardar: " + e.getMessage());
+                toast("Não foi possível guardar o ficheiro. Tenta outra vez ou escolhe outra pasta.");
             }
             return;
         }
@@ -1206,7 +1284,7 @@ public class MainActivity extends Activity {
                         + JSONObject.quote(name) + "," + JSONObject.quote(text) + ")";
                 runOnUiThread(() -> web.evaluateJavascript(js, null));
             } catch (Exception e) {
-                toast("Nao foi possivel ler o ficheiro: " + e.getMessage());
+                toast("Não foi possível abrir o ficheiro. Tenta outra vez ou escolhe outro.");
             }
         }
     }

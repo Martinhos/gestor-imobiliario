@@ -1,7 +1,7 @@
 /* ================= NAVEGAÇÃO ================= */
 const TABS=[
   {id:'dashboard',icon:'painel',label:'Visão geral',sub:'Indicadores do portefólio'},
-  {id:'properties',icon:'building',label:'Imóveis',sub:'Dados, fotos, proprietários e crédito'},
+  {id:'properties',icon:'building',label:'Imóveis',sub:'Dados, fotos, proprietários e hipotecas'},
   {id:'groups',icon:'layers',label:'Grupos',sub:'Imóveis em conjunto, só teus ou partilhados'},
   {id:'contracts',icon:'contract',label:'Contratos',sub:'Renda, impostos, inventário e anexos'},
   {id:'visits',icon:'door',label:'Visitas',sub:'Quem vem ver as casas'},
@@ -412,7 +412,7 @@ function abrirAdicionar(){
 function criarMovimento(k){
   if(tab==='transactions')return chamarServico('transactions','newTxFromFilters',k);
   const pid=tab==='dashboard'&&dashProp&&!String(dashProp).startsWith('g:')?dashProp:null;
-  if(k==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return toast(rc)}
+  if(k==='loan'&&pid){const rc=motivoCredito(pid);if(rc)return avisoComAjuda(rc,'sem-permissao')}
   chamarServico('transactions','txModal',{kind:k||'income',propId:pid});
 }
 /* Um toque numa opção da folha «Criar»: fecha a folha e corre a ação pela
@@ -460,7 +460,7 @@ function go(id){
   const lado=_ladoSep,desde=_desdeSep;_ladoSep=0;_desdeSep=0;
   /* um separador de um serviço desligado nesta conta não abre: diz-se
      porquê e fica-se onde se está (um atalho antigo, um endereço guardado) */
-  if(typeof separadorLigado==='function'&&!separadorLigado(id)){toast(hintServicoDesligado(servicoDoSeparador(id)));return}
+  if(typeof separadorLigado==='function'&&!separadorLigado(id)){avisoComAjuda(hintServicoDesligado(servicoDoSeparador(id)),'servico-desligado');return}
   /* o filtro do contrato é de quem veio de um aviso: sair dos Movimentos tira-o */
   if(id!=='transactions')txCt='';
   const area=areaDe(id);if(area)_ultimoNaArea[area]=id;
@@ -1263,7 +1263,7 @@ function contagemDePessoas(id){
 }
 /* o rótulo do botão da ação do ecrã no cabeçalho, pela ação */
 const ROTULO_ACAO={movimento:'Novo movimento',imovel:'Novo imóvel',contrato:'Novo contrato',inquilino:'Novo inquilino',
-  visita:'Marcar visita',planeado:'Novo recorrente',hipoteca:'Nova hipoteca'};
+  visita:'Marcar visita',planeado:'Novo movimento recorrente',hipoteca:'Nova hipoteca'};
 /* As ações secundárias do cabeçalho do computador, por separador: só as que o
    canvas desenha no cabeçalho e que a app já tem. Hoje é uma — o «Exportar
    folha de cálculo» dos Movimentos (D-Movimentos), a mesma exportação das Definições →
@@ -1383,6 +1383,10 @@ function closeFilterPanels(){
 // Fecha a gaveta se estiver aberta e destrava o scroll do fundo. fromPop marca
 // as chamadas vindas do voltar do sistema (de momento não muda o comportamento).
 // Recebe: fromPop (opcional) — verdadeiro nas chamadas vindas do voltar do sistema (sem efeito de momento).
+// O foco que estava lá dentro volta ao botão que a abriu: a gaveta fechada sai
+// do Tab (estilos.css:aside), e o foco perdia-se.
 // Devolve: nada — fecha a gaveta e destrava o scroll.
 function closeDrawer(fromPop){if(!document.body.classList.contains('open'))return;document.body.classList.remove('open');lockPage();
-  const b=document.querySelector('.burger');if(b)b.setAttribute('aria-expanded','false')}
+  const b=document.querySelector('.burger');if(!b)return;
+  b.setAttribute('aria-expanded','false');
+  const el=document.activeElement;try{if(el&&el.closest&&el.closest('aside'))b.focus({preventScroll:true})}catch(e){}}

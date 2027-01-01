@@ -133,7 +133,7 @@ describe('D29 — as quotas com data: cada renda pela quota do seu dia', () => {
     app.db.owners = app.db.owners.filter((o) => o.id !== 'bruno');
     const b26 = app.resumoFiscal(2026, 'bruno');
     perto(b26.totais.rendas, 4500, 0.01);
-    assert.equal(b26.imoveis, 1, 'o imóvel continua na Declaração dele de 2026');
+    assert.equal(b26.imoveis, 1, 'o imóvel continua a contar no IRS dele de 2026');
     perto(app.resumoFiscal(2026, 'ana').totais.rendas, 7500, 0.01);
     perto(app.resumoFiscal(2025, 'ana').totais.rendas, 6000, 0.01);
     perto(app.resumoFiscal(2025, 'bruno').totais.rendas, 6000, 0.01);
@@ -352,7 +352,7 @@ describe('D71 — o quadro 9: os prédios sobre os quais o AIMI incide, e a demo
     igual(a.predios.map((p) => p.imovel), []);
     const x = a.excluidos.find((e) => e.imovel === 'Moradia arrendada');
     assert.equal(x.motivo, 'paa');
-    assert.match(x.porque, /PAA/);
+    assert.match(x.porque, /Programa de Apoio ao Arrendamento/);
   });
 
   test('o AIMI de 700 € pago pela Ana no prédio a meias é 700 €, não 350 €', () => {

@@ -70,7 +70,8 @@ describe('regressão: o render de cada um dos quinze separadores, com tudo carre
 
 describe('regressão: cada serviço desligado pinta o ecrã que diz o nome e quem o liga', () => {
   for (const s of SERVICOS_FICHEIROS) {
-    test('desligado: «' + s.id + '» no separador dele mostra «' + s.nome + ' está desligado nesta conta»', () => {
+    const nome = s.id === 'fisco' ? 'IRS' : s.nome;   // no ecrã, o nome do menu
+    test('desligado: «' + s.id + '» no separador dele mostra «' + nome + ' está desligado nesta conta»', () => {
       const app = carregarApp();
       const fixos = elementos(app);
       semear(app);
@@ -79,7 +80,7 @@ describe('regressão: cada serviço desligado pinta o ecrã que diz o nome e que
       app.tab = s.id;
       app.render();
       const html = fixos.view.innerHTML;
-      assert.ok(html.includes(app.esc(s.nome) + ' está desligado nesta conta'), html.slice(0, 200));
+      assert.ok(html.includes(app.esc(nome) + ' está desligado nesta conta'), html.slice(0, 200));
       assert.match(html, /O suporte pode ligá-lo quando quiseres\./);
       assert.match(html, /data-toca="ecra" data-click="go\(primeiroSeparadorLigado\(\)\)"/, 'o Voltar tem data-toca e vai ao primeiro ligado');
       assert.doesNotMatch(html, /não podes|não tens|erro/i, 'sem culpa');
@@ -123,7 +124,7 @@ describe('regressão: o toque longo de cada prefixo abre com o serviço dono lig
     semear(app);
     const vistas = folhas(app);
     app.lpMenu('prop:p1');
-    igual(vistas[0].labels, ['Editar imóvel', 'Novo contrato', 'Registar despesa', 'Pagamento de crédito', 'Amortização', 'Apagar imóvel']);
+    igual(vistas[0].labels, ['Editar imóvel', 'Novo contrato', 'Registar despesa', 'Pagamento da hipoteca', 'Amortização', 'Apagar imóvel']);
     assert.equal(vistas[0].titulo, 'T2 Lisboa');
     // os vizinhos desligados levam as suas opções e as dos imóveis ficam
     app.definirServicosDesligados(['contracts', 'transactions']);
@@ -293,7 +294,7 @@ describe('regressão: o que o go, o botão de filtros e os «depois de pintar» 
   });
 
   // o FAB saiu (cria-se no + e na ação do cabeçalho): o «depois» da visão geral é só o personalizar
-  test('a visão geral ganha o «Personalizar painel» uma vez só, depois dos cartões, e nenhum FAB; sem os Movimentos o personalizar fica', () => {
+  test('a visão geral ganha o «Personalizar a Visão geral» uma vez só, depois dos cartões, e nenhum FAB; sem os Movimentos o personalizar fica', () => {
     const app = carregarApp();
     const fixos = elementos(app);
     semear(app);
@@ -302,13 +303,13 @@ describe('regressão: o que o go, o botão de filtros e os «depois de pintar» 
     const html = fixos.view.innerHTML;
     assert.doesNotMatch(html, /class="fab|fabpad/, 'nenhum FAB');
     assert.equal((html.match(/id="dashPersonalizar"/g) || []).length, 1, 'uma vez só');
-    assert.ok(html.indexOf('Personalizar painel') > html.indexOf('donutCard'), 'entra depois dos cartões');
+    assert.ok(html.indexOf('Personalizar a Visão geral') > html.indexOf('donutCard'), 'entra depois dos cartões');
     assert.match(html, /id="pendCard"/, 'o cartão dos por confirmar (dos Planeados) está');
     app.definirServicosDesligados(['transactions']);
     app.render();
     const sem = fixos.view.innerHTML;
     assert.doesNotMatch(sem, /class="fab|fabpad/);
-    assert.match(sem, /Personalizar painel/);
+    assert.match(sem, /Personalizar a Visão geral/);
   });
 
   test('o crachá dos Planeados na gaveta e o do Calendário na barra de baixo vêm do registo, com o número e a cor de antes, e pulsam quando o número muda', () => {
@@ -359,7 +360,7 @@ describe('regressão: o que o go, o botão de filtros e os «depois de pintar» 
     assert.equal(app.addDays('2026-03-01', -1), '2026-02-28');
     assert.equal(app.dayInMonth(2026, 1, 31), '2026-02-28');
     assert.equal(app.deacc('Água Fria'), 'agua fria');
-    assert.equal(app.nomeDoTipo('debt'), 'Dívidas');
+    assert.equal(app.nomeDoTipo('debt'), 'Empréstimos');
     assert.equal(app.nomeDoTipo('xyz'), 'xyz');
   });
 

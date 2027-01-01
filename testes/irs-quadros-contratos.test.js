@@ -97,7 +97,7 @@ describe('D01 · D35 · a comunicação do 4.2A é do período', () => {
     const r = resumoAMao(2025, (l) => { if (l.contratoId === 'L1') Object.assign(l, { comunicado: '2025-03-01',
       comunicacao: { periodoInicio: '2024-03-01', chave: '2024', prazo: '2025-02-15', data: '2025-03-01', foraDePrazo: true } }); });
     const c = campo(app.fiscoCamposDe(r, linhaDe(r, 'L1')), 'Quadro 4.2A', 'Comunicação');
-    assert.equal(c.valor, 'comunicada fora do prazo (a 01/03/2025) — no 4.2A é NÃO');
+    assert.equal(c.valor, 'comunicada fora do prazo (a 01/03/2025): no 4.2A a resposta é «Não»');
     assert.equal(c.aviso, true);
     const card = texto(app.fiscoQuadroCard(r, '4.2'));
     assert.match(card, /1 contrato comunicado fora do prazo/);
@@ -115,7 +115,7 @@ describe('D01 · D35 · a comunicação do 4.2A é do período', () => {
     const r = resumoAMao(2025, (l) => { if (l.contratoId === 'L1') Object.assign(l, { comunicado: '',
       comunicacao: { periodoInicio: '2024-03-01', chave: '2024', prazo: '2025-02-15', data: '', foraDePrazo: false } }); });
     const c = campo(app.fiscoCamposDe(r, linhaDe(r, 'L1')), 'Quadro 4.2A', 'Comunicação');
-    assert.equal(c.valor, 'por comunicar · o prazo acabou a 15/02/2025 — no 4.2A é NÃO');
+    assert.equal(c.valor, 'por comunicar · o prazo acabou a 15/02/2025: no 4.2A a resposta é «Não»');
     assert.equal(c.aviso, true);
   });
 
@@ -124,7 +124,7 @@ describe('D01 · D35 · a comunicação do 4.2A é do período', () => {
     const card = texto(app.fiscoQuadroCard(r, '4.2'));
     assert.match(card, /uma vez por período/);
     assert.match(card, /ano seguinte ao início do contrato ou de cada renovação/);
-    assert.doesNotMatch(card, /comunicadas no Portal até \d\d\/\d\d\/\d{4}/, 'sem o 15 de fevereiro do ano dos rendimentos');
+    assert.doesNotMatch(card, /comunicadas no Portal das Finanças até \d\d\/\d\d\/\d{4}/, 'sem o 15 de fevereiro do ano dos rendimentos');
   });
 
   test('de ponta a ponta: a comunicação de 2025 do período de 2024 vale em 2026', () => {
@@ -214,7 +214,7 @@ describe('D36 · D37 · o 4.2B', () => {
     assert.equal(campo(cs, 'Quadro 4.2B', 'N.º do contrato anterior').valor, '999');
     const h = texto(app.fiscoReducoesHtml(r, [l]));
     assert.match(h, /Quadro 4\.2B/);
-    assert.match(h, /a AT pode aplicar os 5 pontos/);
+    assert.match(h, /as Finanças podem aplicar os 5 pontos/);
   });
 
   test('sem o facto, não há 4.2B', () => {
@@ -231,15 +231,15 @@ describe('D41 · D15 · a taxa por período', () => {
   test('uma renovação a meio do ano: «15 % até 28/02, 10 % depois», no resumo e no cartão', () => {
     const r = resumoAMao(2026, (l) => { if (l.contratoId === 'L1') l.segmentos = [seg('2026-01-01', '2026-02-28', 15, { rendas: 1200 }), seg('2026-03-01', '2026-12-31', 10, { rendas: 6000 })]; });
     const card = app.fiscoQuadroCard(r, '4.2');
-    assert.match(texto(card), /15 % até 28\/02, 10 % depois/);
-    assert.match(texto(app.fiscoContratoHtml(r, linhaDe(r, 'L1'))), /15 % até 28\/02, 10 % depois/);
+    assert.match(texto(card), /15% até 28\/02, 10% depois/);
+    assert.match(texto(app.fiscoContratoHtml(r, linhaDe(r, 'L1'))), /15% até 28\/02, 10% depois/);
   });
 
   test('rendas depois do termo sem renovação registada: a taxa base, e a nota', () => {
     const r = resumoAMao(2026, (l) => { if (l.contratoId === 'L1') l.segmentos = [seg('2026-01-01', '2026-02-28', 10, { rendas: 1200 }),
       seg('2026-03-01', '2026-12-31', 25, { motivo: 'semRenovacao', reducao: false, semRenovacao: true, rendas: 6000 })]; });
     const t = texto(app.fiscoContratoHtml(r, linhaDe(r, 'L1')));
-    assert.match(t, /10 % até 28\/02, 25 % depois do termo, sem renovação registada/);
+    assert.match(t, /10% até 28\/02, 25% depois do termo, sem renovação registada/);
     assert.match(t, /Rendas depois do termo \(28\/02\/2026\) sem renovação registada/);
   });
 
@@ -248,12 +248,12 @@ describe('D41 · D15 · a taxa por período', () => {
       seg('2026-04-01', '2026-12-31', 25, { motivo: 'semRenovacao', reducao: false, semRenovacao: true, rendas: 9000 })]; });
     const t = texto(app.fiscoContratoHtml(r, linhaDe(r, 'C1')));
     assert.doesNotMatch(t, /depois do termo/);
-    assert.match(t, /taxa \d+ % · /, 'a taxa da linha, só');
+    assert.match(t, /taxa \d+% · /, 'a taxa da linha, só');
   });
 
   test('o ano da cessação com o n.º 20: a taxa que tinha', () => {
     const r = resumoAMao(2026, (l) => { if (l.contratoId === 'L1') l.segmentos = [seg('2026-01-01', '2026-04-30', 25, { regulariza: true, taxaAntes: 10, rendas: 2400 })]; });
-    assert.match(texto(app.fiscoContratoHtml(r, linhaDe(r, 'L1'))), /taxa 25 % \(era 10 %, n\.º 20\)/);
+    assert.match(texto(app.fiscoContratoHtml(r, linhaDe(r, 'L1'))), /taxa 25% \(era 10%, n\.º 20\)/);
   });
 
   test('um só período: sem a frase', () => {
@@ -303,7 +303,7 @@ describe('D49 · a taxa de 10 % num ano de regras provisórias', () => {
     const r = app.resumoFiscal(2026, '');
     const l = linhaDe(r, 'C1');
     assert.equal(l.motivoTaxa, 'moderada', 'controlo: 1 000 € sem termo em 2026');
-    const c = campo(app.fiscoCamposDe(r, l), '', 'Taxa de 10 % (EBF 45.º-C)');
+    const c = campo(app.fiscoCamposDe(r, l), '', 'Taxa de 10% (EBF 45.º-C)');
     assert.ok(c, 'o campo está lá');
     assert.equal(c.valor, 'campo do modelo novo por conhecer');
     assert.equal(c.aviso, true);
@@ -312,9 +312,9 @@ describe('D49 · a taxa de 10 % num ano de regras provisórias', () => {
   test('com o modelo oficial, ou fora das moderadas, não', () => {
     const r = app.resumoFiscal(2026, '');
     r.versao = Object.assign({}, r.versao, { modelo: { oficial: true, texto: '' } });
-    assert.equal(campo(app.fiscoCamposDe(r, linhaDe(r, 'C1')), '', 'Taxa de 10 % (EBF 45.º-C)'), undefined);
+    assert.equal(campo(app.fiscoCamposDe(r, linhaDe(r, 'C1')), '', 'Taxa de 10% (EBF 45.º-C)'), undefined);
     const r25 = app.resumoFiscal(2025, '');
-    assert.equal(campo(app.fiscoCamposDe(r25, linhaDe(r25, 'C1')), '', 'Taxa de 10 % (EBF 45.º-C)'), undefined);
+    assert.equal(campo(app.fiscoCamposDe(r25, linhaDe(r25, 'C1')), '', 'Taxa de 10% (EBF 45.º-C)'), undefined);
   });
 });
 

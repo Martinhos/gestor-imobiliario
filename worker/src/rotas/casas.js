@@ -6,7 +6,7 @@ import {
   participantsOf, acessoACasa, redistribuirQuotas, avisoDeSaida,
   gravarCasa, comCasaFresca, casaMudou, FRASE_CASA_MUDOU,
   convitesSemCasa, SAIU_DA_CASA, anexosAoDono,
-  aplicarQuotas, acertarQuotas, validarFora, diaValido, diaEmLisboa, estadoDasQuotas, fecharQuotasHoje,
+  aplicarQuotas, escolhaDosMovimentos, MOVIMENTOS_ANTIGOS, acertarQuotas, validarFora, diaValido, diaEmLisboa, estadoDasQuotas, fecharQuotasHoje,
   DESDE_SEMPRE, fracoesDasQuotas, quotasIguais,
 } from '../lib/acesso.js';
 import { normalizarPerms } from '../lib/permissoes.js';
@@ -178,9 +178,12 @@ async function sairDaCasaUmaVez(env, me, houseId, ownerId) {
      assim»: valem também para trás, e quem entrou na app já era dono,
      N018/N019); sem ele, o dia em que a proposta se aplica (e os de fora por
      confirmar passam a confirmados também para trás: acesso.js:aplicarQuotas).
+   - movimentos (opcional, KAN-580): o que acontece aos movimentos de antes
+     desse dia divididos por quotas (acesso.js:MOVIMENTOS_ANTIGOS); sem ele
+     contam pelas quotas de hoje. Com 'sempre' não os há, e não conta.
    Recebe: b — o corpo lido; parts — os participantes; eu — quem propõe.
-   Devolve: { quotas, fora, desde } (fora undefined sem mudança, desde null
-   sem data) ou { erro } com a frase do 400. */
+   Devolve: { quotas, fora, desde, movimentos } (fora undefined sem mudança,
+   desde null sem data, movimentos null sem escolha) ou { erro } com a frase do 400. */
 function propostaDoCorpo(b, parts, eu) {
   if (!b || typeof b !== 'object') return { erro: 'Corpo inválido — envia { shares: { utilizador: percentagem } }.' };
   let shares = b.shares && typeof b.shares === 'object' && !Array.isArray(b.shares) ? b.shares : null;
@@ -205,7 +208,12 @@ function propostaDoCorpo(b, parts, eu) {
     if (!desde) return { erro: 'A data em que as quotas mudam não é válida.' };
     if (desde > diaEmLisboa()) return { erro: 'A data em que as quotas mudam não pode ser depois de hoje.' };
   }
-  return { quotas: q.quotas, fora, desde };
+  let movimentos = null;
+  if (b.movimentos !== undefined && b.movimentos !== null && b.movimentos !== '') {
+    if (!MOVIMENTOS_ANTIGOS.includes(b.movimentos)) return { erro: 'A escolha para os movimentos antigos não é válida.' };
+    if (desde !== DESDE_SEMPRE) movimentos = b.movimentos;
+  }
+  return { quotas: q.quotas, fora, desde, movimentos };
 }
 
 /* Uma passagem do «aplica-se já» de uma casa com um dono só (a rota
@@ -233,11 +241,14 @@ async function quotasDeUmDonoUmaVez(env, houseId, parts, p) {
    acertarQuotas aceita (0,05 pontos: 49,99/50,01 é 50/50), e os de fora
    iguais, ou não trazidos (acesso.js:quotasIguais: «por confirmar» e «não
    há outros» contam como iguais). É o «50/50 → 50/50» que a partilha de
-   uma casa a meias mandava ao outro confirmar (KAN-127-7).
+   uma casa a meias mandava ao outro confirmar (KAN-127-7). A que põe os
+   movimentos antigos como antes de alguém entrar muda o que cada um deve, e
+   vai a confirmar mesmo com a divisão igual (KAN-580).
    Recebe: data — o JSON da casa; parts — os participantes; p — a proposta
    validada (propostaDoCorpo).
    Devolve: true quando não muda nada hoje. */
 export function propostaSemMudanca(data, parts, p) {
+  if (escolhaDosMovimentos(data, parts, p.movimentos) === 'entrada') return false;
   const antes = estadoDasQuotas(data, parts);
   const fa = fracoesDasQuotas(parts, antes.ownerShares), fb = fracoesDasQuotas(parts, p.quotas);
   if (parts.some((u) => Math.abs((fa[u] || 0) - (fb[u] || 0)) > 0.0005)) return false;
@@ -268,6 +279,35 @@ async function propostaIgualUmaVez(env, houseId, parts, p) {
   return true;
 }
 
+/* O SQL que grava uma proposta, no lugar da que lá estivesse.
+   Recebe: cols — os nomes das colunas (texto nosso, nunca do pedido), pela
+   ordem dos valores a dar ao bind() depois do id da casa.
+   Devolve: o SQL (texto). */
+function sqlGravarProposta(cols) {
+  return `INSERT INTO share_proposals (house_id, ${cols.join(', ')}) VALUES (?${', ?'.repeat(cols.length)})
+     ON CONFLICT (house_id) DO UPDATE SET ${cols.map((c) => c + ' = excluded.' + c).join(', ')}`;
+}
+
+/* Guarda a proposta de uma casa, no lugar da que lá estivesse, com o sim de
+   quem a fez. Numa base ainda sem a coluna movimentos (a migração 0048 por
+   aplicar) grava-se sem ela; se a proposta traz a escolha, não se grava: os
+   movimentos antigos mudavam contra o que a pessoa escolheu.
+   Recebe: env — o ambiente do worker; houseId — a casa; eu — quem propõe; p —
+   a proposta validada (propostaDoCorpo).
+   Devolve: promessa de true quando ficou guardada, false quando não pôde. */
+async function guardarProposta(env, houseId, eu, p) {
+  const gravar = (cols, vals) => env.DB.prepare(sqlGravarProposta(cols)).bind(houseId, ...vals).run();
+  const cols = ['proposed_by', 'shares', 'approvals', 'created_at', 'fora', 'desde'];
+  const vals = [eu, JSON.stringify(p.quotas), JSON.stringify([eu]), now(), p.fora === undefined ? null : JSON.stringify(p.fora), p.desde];
+  try { await gravar([...cols, 'movimentos'], [...vals, p.movimentos]); }
+  catch (e) {
+    if (!/no column named movimentos|no such column/i.test(String((e && e.message) || e))) throw e;
+    if (p.movimentos) return false;
+    await gravar(cols, vals);
+  }
+  return true;
+}
+
 /* Uma passagem do aceitar de uma proposta de divisão (a rota repete-a
    quando outra escrita passou à frente): relê a proposta e os participantes,
    junta a minha aprovação e, com todos, aplica as quotas à casa. Duas
@@ -277,7 +317,8 @@ async function propostaIgualUmaVez(env, houseId, parts, p) {
    Ao aplicar, as quotas novas valem a partir do desde da proposta (o dia em
    que se aplicam, se não o tiver; também para trás, com 'sempre'), os de
    fora mudam se a proposta os trouxer,
-   e o estado de antes vai para o quotasHist até à véspera
+   e o estado de antes vai para o quotasHist até à véspera, com a escolha dos
+   movimentos antigos que a proposta trouxer
    (acesso.js:aplicarQuotas).
    Recebe: env — o ambiente do worker; me — quem aprova (da sessão);
    houseId — a casa.
@@ -303,7 +344,7 @@ async function aceitarPropostaUmaVez(env, me, houseId) {
   if (parts.every((u) => approvals.has(u))) {
     const casa = await lerCasa(env, houseId);
     const data = casa.data || {};
-    aplicarQuotas(data, parts, quotas, fora, row.desde === DESDE_SEMPRE ? DESDE_SEMPRE : diaValido(row.desde) || null);
+    aplicarQuotas(data, parts, quotas, fora, row.desde === DESDE_SEMPRE ? DESDE_SEMPRE : diaValido(row.desde) || null, row.movimentos);
     await env.DB.batch([
       gravarCasa(env, houseId, casa.rev, { data: JSON.stringify(data) }, now()),
       env.DB.prepare('DELETE FROM share_proposals WHERE house_id = ? AND created_at = ?').bind(houseId, row.created_at),
@@ -414,7 +455,7 @@ export async function rotasCasas(c) {
     if (casaDesligada(desligados)) return err(403, FRASE_DESLIGADO('properties'));
     const acesso = await acessoACasa(env, me.id, houseId);
     if (!acesso.ok) return err(404, 'Casa não encontrada.');
-    if (acesso.owner) return err(400, 'Criaste este imóvel: para o tirar da tua lista, apaga-o.');
+    if (acesso.owner) return err(400, 'Criaste este imóvel: para o removeres da tua lista, apaga-o.');
     if (acesso.collab && colabDesligado(desligados)) return err(403, FRASE_DESLIGADO('colaboradores'));
     if (acesso.coowner) return sairComoComproprietario(env, me, houseId, acesso.ownerId);
     // o colaborador não mexe na casa: só o nome, para o aviso
@@ -453,16 +494,7 @@ export async function rotasCasas(c) {
         await auditar(env, quemSou(me), 'quotas.propor', houseId, JSON.stringify(p.quotas));
         return json({ ok: true, applied: true, igual: true }, 201);
       }
-      await env.DB.prepare(
-        `INSERT INTO share_proposals (house_id, proposed_by, shares, approvals, created_at, fora, desde)
-         VALUES (?, ?, ?, ?, ?, ?, ?)
-         ON CONFLICT (house_id) DO UPDATE SET proposed_by = excluded.proposed_by,
-           shares = excluded.shares, approvals = excluded.approvals, created_at = excluded.created_at,
-           fora = excluded.fora, desde = excluded.desde`
-      )
-        .bind(houseId, me.id, JSON.stringify(p.quotas), JSON.stringify([me.id]), now(),
-          p.fora === undefined ? null : JSON.stringify(p.fora), p.desde)
-        .run();
+      if (!(await guardarProposta(env, houseId, me.id, p))) return err(409, 'A app está a ser atualizada. Tenta outra vez daqui a pouco.');
       await auditar(env, quemSou(me), 'quotas.propor', houseId, JSON.stringify(p.quotas));
       return json({ ok: true, applied: false }, 201);
     }
@@ -484,6 +516,8 @@ export async function rotasCasas(c) {
 
     if (seg[4] === 'reject' && seg.length === 5) {
       await env.DB.prepare('DELETE FROM share_proposals WHERE house_id = ?').bind(houseId).run();
+      // os outros donos leem no sino que a proposta caiu (lib/notificacoes.js)
+      await auditar(env, quemSou(me), 'quotas.recusar', houseId, null);
       return json({ ok: true });
     }
   }

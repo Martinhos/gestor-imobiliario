@@ -571,7 +571,9 @@ describe('a conta suspensa vista da app', () => {
     const { readFileSync } = await import('node:fs');
     const fonte = readFileSync(new URL('../worker/src/rotas/auth.js', import.meta.url), 'utf8');
     const verifica = fonte.indexOf('conferePalavra(env, String(b.password)');
-    const suspensa = fonte.indexOf('está suspensa');
-    assert.ok(verifica > -1 && suspensa > verifica, 'a suspensão só se revela a quem tem a password');
+    // a frase é uma constante (KAN-400): conta o primeiro sítio que a usa, e não o que a escreve
+    const usos = [...fonte.matchAll(/FRASE_SUSPENSA(?! =)/g)].map((m) => m.index);
+    assert.match(fonte, /const FRASE_SUSPENSA = 'Esta conta está suspensa\./);
+    assert.ok(verifica > -1 && usos.length && usos[0] > verifica, 'a suspensão só se revela a quem tem a password');
   });
 });

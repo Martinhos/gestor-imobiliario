@@ -581,14 +581,15 @@ async function entrar(pagina, anotar, registar) {
   // fechar os avisos de primeira abertura, que não são o objeto deste percurso
   await pagina.evaluate(() => { try { CW.acceptLegal && CW.acceptLegal(); } catch (e) {} });
   if (criada) await fecharBoasVindas(pagina);
+  // a pergunta do rasto só vem depois do primeiro registo: primeiro os dados
+  await preparar(pagina);
   await responderAoRasto(pagina);
   await repouso(pagina);
-  await preparar(pagina);
 }
 
 /* A pergunta do rasto das pessoas (cloud/rasto.js:rstPerguntar): uma conta
-   que ainda não escolheu vê-a uma vez, depois das boas-vindas e com o ecrã
-   livre, com Recusar e Aceitar do mesmo peso. Responde-se «Aceitar», o
+   que ainda não escolheu vê-a uma vez, depois do primeiro registo guardado
+   (rasto.js:rstJaGuardou; aqui, os dados de exemplo) e com o ecrã livre, com Recusar e Aceitar do mesmo peso. Responde-se «Aceitar», o
    caminho que exercita a recolha: os toques do percurso seguem para o
    /api/rasto. Uma conta que já escolheu (os ecrãs seguintes, que entram com
    a mesma conta) não a vê. A escolha chega do servidor depois do estado
@@ -614,6 +615,9 @@ async function responderAoRasto(pagina) {
   await repouso(pagina);
   const botoes = await pagina.$$eval('.modal.open.rst-pergunta .foot .btn', (bs) => bs.map((b) => b.textContent.trim() + '|' + b.className));
   if (botoes.join() !== 'Recusar|btn,Aceitar|btn') throw new Error('a pergunta do rasto não tem Recusar e Aceitar do mesmo peso: ' + botoes.join(', '));
+  // no primeiro segundo a pergunta não aceita respostas (rasto.js:rstAcabouDeAbrir)
+  await pagina.waitForFunction(() => { const L = window.rstCamadaDeCima(); return !!(L && L.rstPergunta && !window.rstAcabouDeAbrir(L.rstPergunta)); },
+    null, { timeout: 5000 });
   // armada ANTES do clique, para não perder uma resposta rápida
   const resposta = pagina.waitForResponse((r) => r.request().method() === 'POST' &&
     new URL(r.url()).pathname === '/api/rasto/escolha', { timeout: 15000 }).catch(() => null);

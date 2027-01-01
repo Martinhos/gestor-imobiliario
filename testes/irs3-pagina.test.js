@@ -111,16 +111,16 @@ describe('N066 · a ordem da Declaração (maqueta 6) e o cartão do quadro', ()
     const sit = html.indexOf('A tua situação fiscal em 2026'), aviso = html.indexOf('fis-aviso');
     assert.ok(sit > -1 && kpis > sit && tratar > kpis && q41 > tratar && aviso > q41, 'situação < kpis < A tratar < 4.1 < aviso');
     assert.ok(sit < html.indexOf('fiscoPilha'), 'a situação antes da pilha dos quadros');
-    assert.doesNotMatch(html, /Prazos da AT|Nada para já/, 'sem prazos, sem o cartão');
-    assert.doesNotMatch(html, /Os prazos com data estão nos Prazos da AT/, 'nem a frase que aponta para ele');
+    assert.doesNotMatch(html, /Prazos das Finanças|Nada para já/, 'sem prazos, sem o cartão');
+    assert.doesNotMatch(html, /Os prazos com data estão nos Prazos das Finanças/, 'nem a frase que aponta para ele');
   });
 
   test('com prazos ativos, o cartão dos prazos vem depois da situação', () => {
     contrato({ id: 'C1' }); rendas('C1', 2026, 1000, 1, 10);
     app.prazosAtivos = () => [{ tipo: 'irs', titulo: 'Entrega do IRS', sub: 'até 30/06', data: '2027-06-30', abrir: '' }];
     const html = app.vFisco();
-    assert.ok(html.indexOf('<h2 class="ana-tit">Prazos da AT') > html.indexOf('<h2 class="ana-tit">A tua situação fiscal'), 'os prazos depois da situação');
-    assert.match(html, /Os prazos com data estão nos Prazos da AT, depois dos quadros\./);
+    assert.ok(html.indexOf('<h2 class="ana-tit">Prazos das Finanças') > html.indexOf('<h2 class="ana-tit">A tua situação fiscal'), 'os prazos depois da situação');
+    assert.match(html, /Os prazos com data estão nos Prazos das Finanças, depois dos quadros\./);
   });
 
   test('um contrato só: o quadro 4.1 sem «Total do quadro 4.1»; com dois, o total volta', () => {
@@ -152,7 +152,7 @@ describe('N066 · a ordem da Declaração (maqueta 6) e o cartão do quadro', ()
   test('a situação fiscal fecha no resumo, no porquê e em «Mudar a situação fiscal» (KAN-127-10); abre e fecha', () => {
     contrato({ id: 'C1' }); rendas('C1', 2026, 1000);
     let s = cartao(app.vFisco(), 'A tua situação fiscal em 2026');
-    assert.match(s, /<span class="small">Declaração em separado, és o titular A · passas recibos eletrónicos<\/span>/);
+    assert.match(s, /<span class="small">Declaração em separado, és titular A · passas recibos eletrónicos<\/span>/);
     assert.match(s, /id="fiscoSitMudar"[^>]*data-click="fiscoSitMudar\(true\)" aria-expanded="false" aria-controls="fiscoSitCorpo">Mudar a situação fiscal<\/button>/);
     assert.match(s, /<div class="fis-sit-corpo" id="fiscoSitCorpo" hidden>/, 'fechado, o corpo escondido');
     assert.match(s, /id="fiscoConjunta"/, 'os interruptores estão lá, escondidos');
@@ -170,7 +170,7 @@ describe('N066 · a ordem da Declaração (maqueta 6) e o cartão do quadro', ()
     contrato({ id: 'C1' }); rendas('C1', 2026, 1000);
     app.db.settings.irs = app.normIrsDefs({ porAno: { 2026: { conjunta: true, conjugeId: 'rui', minhaLetra: 'B', dispensaRecibos: true } } });
     let s = cartao(app.vFisco(), 'A tua situação fiscal em 2026');
-    assert.match(texto(s), /Declaração conjunta com Rui, és o titular B · tens dispensa dos recibos eletrónicos/);
+    assert.match(texto(s), /Declaração conjunta com Rui, és titular B · tens dispensa dos recibos eletrónicos/);
     assert.match(s, /id="fiscoSitCorpo" hidden/);
     app.db.settings.irs = app.normIrsDefs({ porAno: { 2026: { conjunta: true } } });
     s = cartao(app.vFisco(), 'A tua situação fiscal em 2026');
@@ -212,7 +212,7 @@ describe('N063 e N030 · «A tua situação fiscal», aberta', () => {
     app.db.settings.irs = app.normIrsDefs({ porAno: { 2026: { dispensaRecibos: true } } });
     assert.match(texto(sit()), /Entregas o Modelo 44 das rendas de 2026 até ao fim de fevereiro de 2027\./);
     const t = ajuda('dispensa');
-    assert.match(t, /Em 2026 tem dispensa quem a 31 de dezembro de 2025 tinha 65 anos ou mais, ou quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu rendas de 2025 até [^(]+\(duas vezes o IAS de 2025\) — ou não as recebeu e não conta passar esse valor em 2026 \(Portaria 98-A\/2015, art\. 5\.º\)\./);
+    assert.match(t, /Em 2026 tem dispensa quem a 31 de dezembro de 2025 tinha 65 anos ou mais, ou quem não tem nem é obrigado a ter caixa postal eletrónica e recebeu rendas de 2025 até [^(]+, duas vezes o indexante dos apoios sociais \(IAS\) de 2025 — ou não as recebeu e não conta passar esse valor em 2026 \(Portaria 98-A\/2015, art\. 5\.º\)\./);
     assert.doesNotMatch(t, /e o arrendamento rural/, 'o rural não está entre quem tem dispensa');
     assert.match(t, /As rendas de um arrendamento rural não pedem recibo eletrónico \(art\. 5\.º n\.º 3 a\)\): isso marca-se no contrato, e não aqui, e não te dispensa dos recibos dos outros contratos; podes declará-las no Modelo 44, se quiseres\./);
     assert.match(t, /o Modelo 44, a declaração anual das rendas de 2026, até ao fim de fevereiro de 2027/);
@@ -256,13 +256,13 @@ describe('N051 e N120 · o que fica de fora do imposto, à vista', () => {
     const k = kpiDe(app.fiscoKpis(r), 'Imposto estimado');
     assert.equal(k.valor, app.euro(7200));
     assert.ok(k.pes.includes('sem as rendas do Anexo J: a app não as estima'), k.pes.join(' | '));
-    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores a AT aplica menos 30 %');
+    assert.equal(k.pes[k.pes.length - 1], 'taxas do continente; nos Açores as Finanças aplicam menos 30%');
   });
 
   test('o porquê: as taxas do continente e os Açores, sem a Madeira', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({})), 'Imposto estimado');
-    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores a AT aplica menos 30 %']);
-    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores a AT aplica-as 30 % mais baixas, pela residência/);
+    assert.deepEqual(k.pes, ['sem englobamento', 'taxas do continente; nos Açores as Finanças aplicam menos 30%']);
+    assert.match(k.expl, /com as taxas do continente: a quem reside nos Açores as Finanças aplicam-nas 30% mais baixas, pela residência/);
     assert.doesNotMatch(k.expl, /Madeira/);
   });
 });
@@ -273,7 +273,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
     const k = kpiDe(app.fiscoKpis(resumoFeito({ imposto: 7200, impostoDepoisDoReporte: 5850, retencoes: 600 }, { reporte })), 'Imposto estimado');
     assert.equal(k.valor, app.euro(5850), 'o número de cima é o de depois (D73)');
     assert.equal(k.pes[0], 'depois dos prejuízos de anos anteriores: −' + app.euro(5400) + ' ao rendimento (−' + app.euro(1350) + ' de imposto)');
-    assert.ok(k.pes.includes('já retido ' + app.euro(600) + ' · falta ' + app.euro(5250)));
+    assert.ok(k.pes.includes('já retido ' + app.euro(600) + ' · falta pagar ' + app.euro(5250)));
     assert.ok(k.expl.includes('O imposto estimado das linhas é ' + eu(7200) + ';'), k.expl);
     assert.ok(k.expl.includes('depois dos prejuízos de anos anteriores fica em ' + eu(5850)), k.expl);
     assert.doesNotMatch(k.expl, /não entram nesta estimativa/, 'com abate, a frase do reporte já diz o que pode faltar');
@@ -283,7 +283,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
     const reporte = { porTitular: {}, usado: 0, imposto: 0, anosSemDados: [2020, 2021, 2022, 2023, 2024] };
     const r = resumoFeito({ imposto: 1200, impostoDepoisDoReporte: 1200 }, { reporte });
     const k = kpiDe(app.fiscoKpis(r), 'Imposto estimado');
-    assert.ok(k.expl.includes('Prejuízos de anos que não estão na app (de 2020 a 2024) não entram nesta estimativa; a AT abate-os na liquidação.'), k.expl);
+    assert.ok(k.expl.includes('Prejuízos de anos que não estão na app (de 2020 a 2024) não entram nesta estimativa; as Finanças abatem-nos na liquidação.'), k.expl);
     assert.ok(!k.pes.some((p) => /prejuízos/.test(p)), 'nenhum rodapé');
     assert.doesNotMatch(app.fiscoObrigacoesCard(r, false), /não entram nesta estimativa/, 'nunca em «A tratar»');
     assert.equal(app.fiscoKpiAnos([2019, 2021, 2023]), 'de 2019, 2021 e 2023');
@@ -294,7 +294,7 @@ describe('N123 e N124 · os prejuízos de anos anteriores no imposto', () => {
 describe('N151 · os benefícios do EBF e as dívidas', () => {
   test('uma linha a 10 % (rendas moderadas): o porquê diz que só vale sem dívidas', () => {
     const r = resumoFeito({ imposto: 2880 }, { linhas: [{ contratoId: 'C1', titularId: 'ana', titular: 'A', quadro: '4.1', motivoTaxa: 'moderada', taxa: 10 }] });
-    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10 % das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\. Não conta a dívida que reclamaste, impugnaste ou a que te opuseste, com garantia quando a lei a exige, nem a de um plano de prestações autorizado que estás a cumprir\./);
+    assert.match(kpiDe(app.fiscoKpis(r), 'Imposto estimado').expl, /A taxa de 10% das rendas moderadas é um benefício fiscal: perde-se num ano com impostos do fim desse ano ainda por pagar no fim do prazo da audição da liquidação do IRS, ou com contribuições à Segurança Social por regularizar quando a tua situação é consultada \(EBF art\. 14\.º n\.os 5 a 7\)\. Não conta a dívida que reclamaste, impugnaste ou a que te opuseste, com garantia quando a lei a exige, nem a de um plano de prestações autorizado que estás a cumprir\./);
   });
 
   test('isentos e o 6A: no plural; só a redução pela duração não é do EBF', () => {
@@ -344,8 +344,8 @@ describe('N010 e N142 · o Anexo J', () => {
   test('o líquido negativo vai a âmbar, e os imóveis do mesmo país podem somar-se numa linha', () => {
     const r = resumoFeito({}, { anexoJ: [j1({ titularId: 'ana', titular: 'A', quota: 1, rendas: 2000, gastos: 5000, liquido: -3000 })] });
     const h = app.fiscoAnexoJCard(r), t = texto(h);
-    assert.match(t, /Gastos acima das rendas: confirma no Portal como o campo aceita o valor\./);
-    assert.match(h, /<dt>Rendimento líquido<span class="small">as rendas menos os gastos<\/span><\/dt><dd><span class="cp-eur">-3<span class="cp-g">000<\/span>,00<\/span> <span class="badge amber">confirma no Portal<\/span><\/dd>/);
+    assert.match(t, /Gastos acima das rendas: confirma no Portal das Finanças como o campo aceita o valor\./);
+    assert.match(h, /<dt>Rendimento líquido<span class="small">as rendas menos os gastos<\/span><\/dt><dd><span class="cp-eur">-3<span class="cp-g">000<\/span>,00<\/span> <span class="badge amber">confirma no Portal das Finanças<\/span><\/dd>/);
     assert.match(t, /os imóveis do mesmo país podem somar-se numa linha/);
     assert.doesNotMatch(t, /uma linha por imóvel/);
     assert.ok(cartao(h, 'Anexo J · quadro 7A'), 'fora da conjunta, sem «do titular»');
@@ -376,7 +376,7 @@ describe('N075 · as outras receitas prediais', () => {
     contrato({ id: 'C1' });
     const r = resumoFeito({}), l = { contratoId: 'C1', nome: 'Lumiar', imovel: 'T2 Lumiar', titularId: 'ana', titular: 'A', quadro: '4.1', papel: 'outra', natureza: '02',
       motivoTaxa: 'nh', taxa: 28, quota: 1, rendas: 2400, liquido: 2160, imposto: 604.8, gastos: {}, obras24: { valor: 0 }, inquilinos: [], faltas: [], datas: {} };
-    assert.match(texto(app.fiscoContratoHtml(r, l)), /vão numa linha à parte, com a natureza 02 \(CIRS art\. 8\.º n\.º 2\), a 28 %: não é arrendamento habitacional \(CIRS art\. 72\.º n\.º 1 e\)\)\./);
+    assert.match(texto(app.fiscoContratoHtml(r, l)), /vão numa linha à parte, com a natureza 02 \(CIRS art\. 8\.º n\.º 2\), a 28%: não é arrendamento habitacional \(CIRS art\. 72\.º n\.º 1 e\)\)\./);
   });
 
   test('N077: a 02 pede recibo eletrónico, como as rendas; a indemnização (05) não', () => {
@@ -443,7 +443,7 @@ describe('N116 · as obras de um contrato que começou num ano sem rendas', () =
     const r = resumoFeito({ obras24: 2000 }, { linhas: [{ contratoId: 'C1', nome: 'Lumiar', imovel: 'T2 Lumiar', titular: 'A', quadro: '4.1', campo: '4001',
       inicio: '2025-12-10', obras24: { valor: 2000, inicioGastos: '2025-11-15' } }] });
     const t = texto(app.fiscoObrasCard(r));
-    assert.match(t, /As instruções pedem estas obras no ano do início do contrato; se o Portal não aceitar o início em 2025 nesta declaração, confirma com a AT \(e-balcão\)\./);
+    assert.match(t, /As instruções pedem estas obras no ano do início do contrato; se o Portal das Finanças não aceitar o início em 2025 nesta declaração, confirma com as Finanças \(e-balcão\)\./);
     const r2 = resumoFeito({ obras24: 2000 }, { linhas: [Object.assign({}, r.linhas[0], { inicio: '2026-02-01' })] });
     assert.doesNotMatch(texto(app.fiscoObrasCard(r2)), /e-balcão/, 'no ano do início, nada a confirmar');
   });

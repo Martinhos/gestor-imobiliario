@@ -553,7 +553,7 @@ const DEDUCOES = [
     { p: 'Às rendas brutas de cada prédio, ou de cada parte de um prédio, podes abater os gastos que cumpram estas ' +
       'cinco condições, todas ao mesmo tempo ({artigo 41.º, n.os 1 e 9, do Código do IRS|cirs41}):' },
     { cond: [
-      'Foste tu, senhorio, quem os suportou.',
+      'Foste tu quem os suportou.',
       'Já estão pagos.',
       'Foram precisos para receberes ou garantires as rendas.',
       'São do imóvel que te deu essas rendas.',
@@ -623,9 +623,15 @@ const DEDUCOES = [
         'A casa de onde saíste está arrendada para habitação.',
         'Os dois contratos de arrendamento estão registados no Portal das Finanças.',
       ] },
-      { p: 'Estas rendas têm um quadro próprio: declara-las no quadro 4.4 do Anexo F, com o campo da ' +
-        'linha da casa que arrendaste, o número do contrato em que és tu o inquilino, a identificação matricial da casa nova e as rendas que pagaste no ano ' +
-        '({instruções do quadro 4.4 do Anexo F|anexoF}).' },
+      { p: 'Estas rendas têm um quadro próprio: declara-las no quadro 4.4 do Anexo F. Cada linha ' +
+        'pede quatro dados ({instruções do quadro 4.4 do Anexo F|anexoF}):' },
+      { info: [
+        'Quadro/Campo: o número do campo da linha do quadro 4.1 ou 4.2 onde declaraste a casa de onde saíste. No 4.1 é ' +
+          '4001, 4002 e por aí fora; no 4.2 começa em 4501.',
+        'Número de contrato: o do contrato da casa nova, a que arrendas para viver.',
+        'Identificação matricial: a freguesia, o tipo, o artigo e a fração ou secção da casa nova, como no quadro 4.1.',
+        'Rendas pagas: o que pagaste pela casa nova no ano da declaração.',
+      ] },
     ] },
   ] },
 
@@ -762,7 +768,7 @@ const GUIA = [
         // D118 (2026-11-17): os 5 % da reabilitação, pela doutrina da AT, que já mudou uma vez
         '5 % nas rendas de um imóvel reabilitado, em área de reabilitação urbana ou do {Novo Regime do ' +
           'Arrendamento Urbano|nrau}, com a reabilitação comprovada pela câmara, se ela começou entre 2 de janeiro de ' +
-          '2008 e 6 de outubro de 2023 e já eras dono do imóvel a 6 de outubro de 2023. A norma que dava esta ' +
+          '2008 e 6 de outubro de 2023 e o imóvel já era teu a 6 de outubro de 2023. A norma que dava esta ' +
           'taxa ({artigo 71.º, n.º 7, do Estatuto dos Benefícios Fiscais|ebf71}) foi revogada pela {Lei n.º 56/2023|lei56}, ' +
           'mas a AT continua a aplicá-la a estes donos, também nas rendas depois dessa data ({informação vinculativa, ' +
           'processo 28153, de 25 de setembro de 2026|piv28153}). A AT já mudou de posição: em 2025 só a aplicava às rendas ' +
@@ -786,7 +792,7 @@ const GUIA = [
           'decreto-lei|dl97a15}). Se o teu contrato é de 2026, confirma com a AT se está abrangido.',
         'As dos contratos do Regime Simplificado de Arrendamento Acessível, desde 1 de setembro de 2026, se o ' +
           'contrato cumprir as condições dele, entre elas a renda até ao limite da tipologia no concelho, que a ' +
-          '{Portaria n.º 454/2026/1|portaria454} fixou, e se o submeteres ao IHRU até 15 de janeiro do ano seguinte ao da ' +
+          '{Portaria n.º 454/2026/1|portaria454} fixou, e se o submeteres ao Instituto da Habitação e da Reabilitação Urbana (IHRU) até 15 de janeiro do ano seguinte ao da ' +
           'celebração ({Decreto-Lei n.º 97/2026, anexo III, artigos 4.º e 6.º|dl97x3}). O modelo do Anexo F em vigor ainda ' +
           'não tem código para ele no quadro 6D: confirma o quadro nas instruções do modelo do teu ano.',
         'As de um imóvel que passou do alojamento local para arrendamento para habitação permanente, se o ' +
@@ -899,7 +905,7 @@ const GUIA = [
         'A identificação matricial: o código da freguesia, de seis caracteres (quatro algarismos e dois algarismos ou, ' +
           'nalgumas freguesias, duas letras, como mostra a {tabela de correspondência das freguesias da AT|reposicao}), ' +
           'que está nos documentos de cobrança do ' +
-          'IMI, o tipo de prédio (U, urbano, ou R, rústico), o artigo e a fração. Tira-os da caderneta predial ' +
+          'IMI, o tipo de prédio (U, urbano, ou R, rústico), o artigo e a fração. Copia-os da caderneta predial ' +
           'atual, que obténs no Portal das Finanças, ou da nota de cobrança do IMI mais recente.',
         'Em outubro de 2025 foram repostas cerca de 300 freguesias que estavam agregadas em uniões de freguesias, ' +
           'e os prédios delas passaram para as freguesias repostas ({Lei n.º 25-A/2025|lei25a}; {AT, reposição das ' +
@@ -908,8 +914,8 @@ const GUIA = [
           'liquida-se com as matrizes a 31 de dezembro ({artigo 113.º, n.º 1, do Código do IMI|cimi113}): a nota do IMI de ' +
           '2025, que pagas em 2026, já traz os novos.',
         'O titular das rendas: A ou B, a posição de cada um no rosto da declaração (o sujeito passivo A no quadro ' +
-          '3, o B no quadro 5A), ou o código do dependente (D1, D2…). O B só existe quando és casado ou unido de ' +
-          'facto e optam pela tributação conjunta. Aí a declaração é uma só, com as rendas de todo o agregado, as ' +
+          '3, o B no quadro 5A), ou o código do dependente (D1, D2…). O B só existe quando há casamento ou união ' +
+          'de facto e optam pela tributação conjunta. Aí a declaração é uma só, com as rendas de todo o agregado, as ' +
           'tuas e as do teu cônjuge também, cada linha ' +
           'com a letra de quem é titular delas ({artigo 59.º, n.º 2, alínea a)|cirs59}; {instruções do quadro 3 e da ' +
           'coluna Titular do Anexo F|anexoF}).',
@@ -970,18 +976,18 @@ const GUIA = [
           'arrendaste, se esta foi a tua habitação própria e permanente durante pelo menos 12 meses e os dois ' +
           'contratos estão registados no Portal das Finanças. Abatem às rendas brutas de arrendamento habitacional, até ao valor ' +
           'delas ({artigo 41.º, n.º 8|cirs41}; vê a parte 4).',
-        'Quadro 5: a sublocação. Se és inquilino de um imóvel e o subarrendas, declaras aqui a renda que recebes e ' +
+        'Quadro 5: a sublocação. Se arrendas um imóvel de outra pessoa e o subarrendas, declaras aqui a renda que recebes e ' +
           'a que pagas ao senhorio, e não no 4.1 nem no 4.2.',
         'Quadros 6D, 6F e 6H: os contratos com rendas isentas, que declaraste no quadro 4.1 (vê «Rendas isentas», ' +
           'na parte 1).',
         // KAN-461: o subarrendamento isento (instruções do quadro 6E do Anexo F)
         'Quadro 6E: os subarrendamentos isentos, num imóvel que arrendas e subarrendas, de um programa municipal de ' +
-          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do RSAA): indicas o campo do ' +
-          'quadro 5 onde ficou a renda, a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
+          'arrendamento acessível ou de alojamento estudantil (e, desde setembro de 2026, do Regime Simplificado de Arrendamento Acessível, o RSAA): indicas o número do campo ' +
+          'do quadro 5 onde ficou a renda (5001, 5002 e por aí fora), a identificação matricial, o n.º do contrato e o código do programa. Vão ao 6E, ' +
           'e não ao 6D.',
         // D118 (2026-11-17): os benefícios raros, cada um indicado pelos campos do quadro 4.1
-        'Quadros 6A, 6B e 6C: benefícios de linhas que declaraste no quadro 4.1, indicadas pelo campo de cada ' +
-          'uma. No 6A, o imóvel reabilitado com a taxa de 5 % (vê «A taxa», na parte 1). No 6B, um prédio ' +
+        'Quadros 6A, 6B e 6C: benefícios de linhas que declaraste no quadro 4.1. Para dizeres qual é a linha, ' +
+          'escreves o número do campo dela (4001, 4002 e por aí fora). No 6A, o imóvel reabilitado com a taxa de 5 % (vê «A taxa», na parte 1). No 6B, um prédio ' +
           'arrendado que o município reconheceu como loja com história ({Lei n.º 42/2017|lei42}): as obras de conservação ' +
           'e manutenção dos 24 meses antes do arrendamento contam 110 % ({artigo 59.º-I, n.º 2, do Estatuto dos ' +
           'Benefícios Fiscais|ebf59i}). No 6C, um prédio rústico florestal arrendado a uma entidade ou unidade de gestão ' +
@@ -1025,7 +1031,7 @@ const GUIA = [
           'rural (agrícola, florestal ou de campanha) e nas que tributas na categoria B, que levam a fatura, a ' +
           'fatura-recibo ou o recibo da tua atividade ({artigo 115.º, n.º 1, alínea a)|cirs115}). E o Modelo 44 é só de quem ' +
           'está dispensado dele e não o passa — quem não tem nem é obrigado a ter caixa postal eletrónica e, no ano ' +
-          'anterior, não recebeu mais de duas vezes o IAS em rendas (ou não as recebeu e não conta passar esse ' +
+          'anterior, não recebeu mais de duas vezes o indexante dos apoios sociais (IAS) em rendas (ou não as recebeu e não conta passar esse ' +
           'valor), ou quem tinha 65 anos ou mais a 31 de dezembro do ano anterior ({Portaria n.º 98-A/2015, artigos ' +
           '5.º e 8.º|portaria98a}). As rendas de um arrendamento rural podes declará-las no Modelo 44, se quiseres; isso não te ' +
           'dispensa dos recibos das outras rendas ({artigo 5.º, n.º 3, alínea a)|portaria98a5}, e {artigo 8.º, n.º 4, ' +
@@ -1056,18 +1062,16 @@ const GUIA = [
    .unlazy/guias-rendas/PLAN.md, «Os dados de um guia»), para o mesmo
    desenho (paginaGuia) o servir como serve os outros. Os textos são os de
    antes de 2026-12-02, tal e qual: a introdução leva a quebra de linha que a
-   página sempre teve, porque o corpo (da introdução à nota de segurança) tem
-   de sair igual, byte a byte. A nota de segurança é o `aviso`, com o nome
-   que o índice lhe dá (`indice`) e o aviso da Declaração por baixo
-   (`destaque`), à letra. */
+   página sempre teve, porque o corpo (da introdução ao aviso do fim) tem
+   de sair igual, byte a byte. O aviso do fim é o `aviso`, com o da
+   Declaração por baixo (`destaque`), à letra. */
 export const GUIA_IRS = {
   slug: 'declarar-rendas',
   h1: H1,
   descricao: DESCRICAO,
   nomeCurto: NOME_CURTO,
   chapeu: 'Guia · IRS do senhorio',
-  sub: 'Neste guia podes encontrar se tens de declarar as rendas no IRS, como o fazer e algumas despesas que podes ' +
-    'descontar.',
+  sub: 'Se tens de declarar as rendas no IRS, como o fazes e que despesas podes deduzir.',
   paraQuem: 'Para ti, se és residente em Portugal e recebes rendas de imóveis em Portugal, que declaras como rendimentos ' +
     'prediais, da categoria F, sem teres escolhido as regras da categoria B. As de um imóvel fora de Portugal vão ao ' +
     'Anexo J.',
@@ -1080,9 +1084,9 @@ export const GUIA_IRS = {
   // (KAN-213; as perguntas 1, 3, 4 e 5 com o KAN-205): o texto da folha 2.1, 2026-12-03
   resposta: 'As rendas de um imóvel em Portugal declaram-se no IRS do ano seguinte, de 1 de abril a 30 de junho, ' +
     'no Modelo 3, com o Anexo F ({artigo 57.º do Código do IRS|cirs57}; {artigo 60.º, n.º 1|cirs60}). Pagam uma ' +
-    'taxa autónoma de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
+    'taxa autónoma, à parte dos teus outros rendimentos, de 25 % no arrendamento habitacional e de 28 % no não habitacional, mais baixa nos contratos longos ' +
     '({artigo 72.º|cirs72}) e nas rendas moderadas de contratos só para habitação ({artigo 45.º-C do Estatuto dos ' +
-    'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
+    'Benefícios Fiscais|ebf45c}), ou as taxas gerais, se optares por englobar, ou seja, por juntá-las aos teus outros rendimentos ({artigo 72.º, n.º 13|cirs72}). Abates às rendas os ' +
     'gastos que pagaste para as obter, como o IMI, o imposto do selo, o condomínio, o seguro de renda e as obras de ' +
     'conservação e manutenção, com os documentos que o provam ({artigo 41.º|cirs41}).',
   perguntas: [
@@ -1102,7 +1106,7 @@ export const GUIA_IRS = {
           'rendimento, já depois das deduções, multiplicado por um coeficiente menor do que 1, como 0,90. Num contrato mais ' +
           'recente as {instruções|anexoF} não dizem o que assinalar: se o Portal te pedir resposta, confirma com a AT.' },
       ] },
-    // KAN-205: as regras já estão na parte 4; a frase da Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
+    // KAN-205: as regras já estão na parte 4; a frase do Rendorium é a app (web/app/dados.js:IRS_COLUNAS)
     { p: 'O que conta como «conservação e manutenção» no Anexo F?',
       r: [
         { p: 'Os gastos que mantêm ou repõem o imóvel, pagos por ti no tempo em que esteve arrendado e com os ' +
@@ -1116,7 +1120,7 @@ export const GUIA_IRS = {
         { p: 'A lista e os casos que a AT já respondeu estão em {As deduções|#deducoes}. Não contam os móveis nem os ' +
           'eletrodomésticos, uma obra que amplia ou valoriza o imóvel pode não contar, e as obras dos 24 meses antes do ' +
           'arrendamento têm colunas próprias ({artigo 41.º, n.os 1 e 7|cirs41}).' },
-        { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F põe-na na ' +
+        { p: 'No Rendorium, cada despesa que registas fica no imóvel a que pertence, e o resumo do Anexo F leva-a à ' +
           'coluna da sua categoria, diz-te quando não é dedutível ou pede-te que a confirmes.' },
       ] },
     // KAN-213 (sugestões do Google: «rendimentos prediais retenção na fonte»): NOVA — o Martinho verifica
@@ -1124,7 +1128,7 @@ export const GUIA_IRS = {
       r: [
         { p: 'Só quando o inquilino é uma entidade que tem, ou deve ter, contabilidade organizada, como uma empresa:' },
         { info: [
-          'Retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
+          'Retém 25 % da renda ilíquida quando a paga, ou 10 % nas rendas com a taxa de 10 % das rendas moderadas ' +
             '({artigo 101.º, n.os 1 e 8, do Código do IRS|cirs101}).',
           'Não retém quando a retenção seria inferior a 25 € ({artigo 101.º-B, n.º 1, alínea d)|cirs101b}).',
         ] },
@@ -1137,7 +1141,7 @@ export const GUIA_IRS = {
     { p: 'A caução declara-se no IRS? E tem retenção na fonte?',
       r: 'Declara-se: para a AT, a caução é renda do ano em que a recebes, e entra nas rendas desse ano, na ' +
         'linha do contrato ({Ofício-Circulado n.º 20256, ponto 4|oc20256}). Tem retenção na fonte se o inquilino ' +
-        'for uma entidade que tem, ou deve ter, contabilidade organizada, que retém sobre ela como sobre as rendas, em regra 25 % ' +
+        'for uma entidade que tem, ou deve ter, contabilidade organizada, que retém sobre ela como sobre as rendas, em regra 25 % ' +
         '({ponto 5 do mesmo ofício|oc20256}; {artigo 101.º, n.º 1, alínea e), do Código do IRS|cirs101}). ' +
         'Quando a devolves, o que devolves pode ser abatido como gasto no Anexo F desse ano, e a retenção que ' +
         'houve já contou no ano em que a recebeste ({ponto 6 do mesmo ofício|oc20256}).' },
@@ -1149,7 +1153,7 @@ export const GUIA_IRS = {
         'vives fora da União Europeia e do Espaço Económico Europeu, a lei pede-te um representante fiscal em ' +
         'Portugal, cujo NIF indicas no mesmo quadro ({artigo 130.º do Código do IRS|cirs130}): confirma com a AT ' +
         'se o teu caso o dispensa. ' +
-        'Pagam as mesmas taxas autónomas, 25 % no arrendamento habitacional e 28 % no não habitacional ({artigo ' +
+        'Pagam as mesmas taxas autónomas, 25 % no arrendamento habitacional e 28 % no não habitacional ({artigo ' +
         '72.º, n.os 1 e 2|cirs72}). O englobamento por opção é só dos residentes (quem reside noutro país da União ' +
         'Europeia ou do Espaço Económico Europeu tem opções próprias no quadro 8B), e o resto deste guia é ' +
         'escrito para residentes: confirma o teu caso com a AT ({artigo 72.º, n.os 13 e 15|cirs72}).' },
@@ -1173,20 +1177,19 @@ export const GUIA_IRS = {
       ] },
   ],
   aviso: {
-    titulo: 'Uma nota de segurança',
-    indice: 'A nota de segurança',
+    titulo: 'Na dúvida, não deduzas',
     paragrafos: [
       'As informações vinculativas que a AT publica mostram como ela leu casos concretos. Se o teu caso for diferente, ' +
         'ou a despesa for fora do comum, não substituem uma informação vinculativa pedida por ti. Se tiveres uma ' +
         'despesa importante que não encaixe bem nas listas de cima, o mais seguro é não a deduzir até teres uma ' +
         'resposta escrita da AT.',
-      'Se preparas a declaração com o resumo do IRS da Rendorium, lembra-te:',
+      'Se preparas a declaração com o resumo do IRS do Rendorium, lembra-te:',
     ],
     destaque: IRS_AVISO_GUIA,
   },
   fecho: {
     titulo: 'As rendas e as despesas, imóvel a imóvel',
-    texto: 'A Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento. ' +
+    texto: 'O Rendorium regista cada renda e cada despesa no imóvel a que pertence, e lembra-te de cada pagamento. ' +
       'Grátis, sem planos.',
   },
   fontes: FONTES,
@@ -2405,7 +2408,18 @@ ${partesDaPagina(guia).map((s, i) => parteDoGuia(s, i, cx)).join('\n\n')}${aviso
   <p class="voltar"><a class="btn" href="${inicio}">${icone(VOLTAR, 'seta')}<span>Voltar ao início</span></a></p>
 
 ${fimDasPaginas(guia.fecho, inicio, qa, cx, setaDoTopo())}`;
-  return respostaDaPagina(html, raiz);
+  const corpo = html.indexOf('<main');
+  return respostaDaPagina(html.slice(0, corpo) + percentagensJuntas(html.slice(corpo)), raiz);
+}
+
+/* O número e o % na mesma linha: o espaço entre os dois passa a um que não
+   parte. É aqui, na página já escrita, e não frase a frase, para valer em
+   todos os guias e nos que vierem (KAN-308: no telemóvel lia-se «Os 20» numa
+   linha e «% não entram» na seguinte). Só mexe no texto entre as etiquetas:
+   os atributos (a minuta que se copia) ficam como estão.
+   Recebe: html — o corpo da página. Devolve: o mesmo, com as percentagens juntas. */
+function percentagensJuntas(html) {
+  return html.replace(/>[^<]*</g, (t) => t.replace(/(\d) %/g, '$1&nbsp;%'));
 }
 
 /* O cartão de um guia nas listas (a /guias e a /guias/todos): o chapéu, o
@@ -3179,7 +3193,7 @@ a.chip:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-r
 .vazio-tit{font-size:18px;font-weight:600;color:var(--ink)}
 .guias-vazio a.btn{margin-top:8px}
 
-/* a nota de segurança: um cartão de contorno cobalto, que fecha o guia */
+/* o aviso do fim: um cartão de contorno cobalto, que fecha o guia */
 .seguranca{margin-top:32px;display:flex;gap:16px;align-items:flex-start;padding:clamp(24px,4vw,40px);
   border-radius:16px;background:var(--card);border:2px solid var(--accent);scroll-margin-top:calc(80px + var(--inset-top))}
 .seguranca h2{font-size:24px;margin-bottom:8px}

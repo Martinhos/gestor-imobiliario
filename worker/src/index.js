@@ -218,9 +218,10 @@ export default {
            já gasta lá a sua parte das consultas que o plano gratuito deixa
            fazer numa invocação. A hora é a do agendamento (scheduledTime).
            Os lugares que sobram desses 20 são, de manhã, do email da versão
-           nova dos Termos (lib/avisos-termos.js, só em produção), que só
-           deixa linha no op_log quando mandou ou falhou. Os 20 são para os
-           dois juntos: o plano gratuito dá 50 pedidos para fora por
+           nova dos Termos e, a seguir, do email das novidades da app
+           (lib/avisos-termos.js e lib/avisos-novidades.js, só em produção),
+           que só deixam linha no op_log quando mandaram ou falharam. Os 20
+           são para os três juntos: o plano gratuito dá 50 pedidos para fora por
            invocação, e a vigia também gasta alguns. */
         try {
           const { resumoDosAtrasos, horaDosAvisos, MAX_EMAILS_POR_EXECUCAO } = await import('./lib/avisos-atraso.js');
@@ -232,6 +233,9 @@ export default {
             if (horaDosTermos(agora)) {
               const t = await avisarTermos(env, agora, MAX_EMAILS_POR_EXECUCAO - a.pessoas);
               if (t.tentados || !t.ok) await registarOp(env, 'termos', t.ok, t.detalhe);
+              const { avisarNovidades } = await import('./lib/avisos-novidades.js');
+              const n = await avisarNovidades(env, agora, MAX_EMAILS_POR_EXECUCAO - a.pessoas - t.tentados);
+              if (n.tentados || !n.ok) await registarOp(env, 'novidades', n.ok, n.detalhe);
             }
           }
         } catch (e) {
@@ -288,6 +292,15 @@ export default {
         await registarOp(env, 'autorizacoes', p.ok, p.ok ? p.autorizacoes + ' autorizações podadas' : 'a poda falhou');
       } catch (e) {
         await registarOp(env, 'autorizacoes', false, String((e && e.message) || e));
+      }
+      /* as atualizações do sino vivem 90 dias (lib/notificacoes.js:podarNotificacoes,
+         que nunca lança e tem um teto por passagem) */
+      try {
+        const { podarNotificacoes } = await import('./lib/notificacoes.js');
+        const p = await podarNotificacoes(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'notificacoes', p.ok, p.ok ? p.apagadas + ' atualizações do sino podadas' : 'a poda falhou');
+      } catch (e) {
+        await registarOp(env, 'notificacoes', false, String((e && e.message) || e));
       }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
@@ -382,6 +395,13 @@ export default {
       return harden(url.pathname === '/consentimento'
         ? await rotaConsentimento(env, request, url)
         : await rotaRastoDaMontra(env, request, url));
+    }
+
+    /* A saída dos emails das novidades (KAN-581): a ligação vai no email e
+       abre sem sessão; o POST é o botão da página e o do Gmail. */
+    if (url.pathname === '/sem-novidades') {
+      const { rotaSemNovidades } = await import('./rotas/novidades.js');
+      return harden(await rotaSemNovidades(env, request, url));
     }
 
     /* O robots.txt e o sitemap.xml (landing.js): na raiz abrem a montra e o
@@ -645,7 +665,9 @@ export default {
         // esse não pode ficar nos relatos
         ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
           request.method + ' ' + mascararTokens(url.pathname) + '\n' + String((e && e.stack) || '').slice(0, 800)));
-        return new Response(JSON.stringify({ error: 'Erro interno do servidor.' }), {
+        // a app mostra esta frase tal e qual; no ecrã de entrada (/api/auth/) não há Ajuda para onde mandar
+        const ajuda = url.pathname.startsWith('/api/auth/') ? '' : ' Se continuar, conta-nos em «Ajuda e sugestões».';
+        return new Response(JSON.stringify({ error: 'O servidor teve um problema. Tenta daqui a pouco.' + ajuda }), {
           status: 500,
           headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
         });

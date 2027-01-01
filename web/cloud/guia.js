@@ -161,10 +161,10 @@ function guiaPintar() {
   var fita = '';
   for (var k = 0; k < n; k++) fita += '<span' + (k <= guia.i ? ' class="on"' : '') + '></span>';
   el.innerHTML =
-    '<section class="guia-cartao" role="region" aria-label="' + esc('Tutorial: ' + t.titulo) + '">' +
+    '<section class="guia-cartao" role="region" aria-label="' + esc('Como se faz: ' + t.titulo) + '">' +
       '<div class="guia-cab">' +
         '<p class="guia-conta num">' + esc(t.titulo) + ' · passo ' + (guia.i + 1) + ' de ' + n + '</p>' +
-        '<button type="button" class="guia-fechar" aria-label="Fechar o tutorial" data-toca="camada" data-click="CW.guiaFechar()">' + ic('x', 18) + '</button>' +
+        '<button type="button" class="guia-fechar" aria-label="Fechar o Como se faz" data-toca="camada" data-click="CW.guiaFechar()">' + ic('x', 18) + '</button>' +
       '</div>' +
       '<h2 class="guia-tit">' + esc(p.titulo) + '</h2>' +
       '<p class="guia-txt">' + p.texto + '</p>' +
@@ -206,8 +206,8 @@ var TUTORIAIS = {
       },
       {
         titulo: 'O que vale a pena preencher já',
-        texto: 'O <b>nome</b> e o <b>NIF</b> chegam para começar. A morada e o IBAN só fazem falta ' +
-          'quando gerares o primeiro contrato.',
+        texto: 'O <b>nome</b> chega para começar. O <b>NIF</b> entra nos contratos e no IRS, e a morada e o IBAN ' +
+          'só fazem falta quando gerares o primeiro contrato.',
       },
     ],
   },
@@ -223,7 +223,7 @@ var TUTORIAIS = {
       },
       {
         titulo: 'Para render ou para viver?',
-        texto: 'Ao criar o imóvel, escolhe <b>Arrendamento</b> se é para render, ou <b>Uso próprio</b> se vives lá. ' +
+        texto: 'Ao adicionar o imóvel, escolhe <b>Arrendamento</b> se é para render, ou <b>Uso próprio</b> se vives lá. ' +
           'Só os de arrendamento pedem contratos e entram nas contas da rentabilidade.',
       },
       {
@@ -232,7 +232,7 @@ var TUTORIAIS = {
           'escreve o de aquisição nos dois e corriges depois.',
       },
       {
-        titulo: 'Se tiveres crédito',
+        titulo: 'Se tiveres uma hipoteca',
         texto: 'Dentro do imóvel podes registar a hipoteca. A partir daí a prestação aparece ' +
           'sozinha nos movimentos por confirmar, todos os meses.',
       },
@@ -250,7 +250,7 @@ var TUTORIAIS = {
       },
       {
         titulo: 'Casa inteira ou por quartos',
-        texto: 'Se arrendas por quartos, cria um contrato por quarto. A app percebe quando a casa ' +
+        texto: 'Se arrendas por quartos, adiciona um contrato por quarto. A app percebe quando a casa ' +
           'está só parcialmente ocupada.',
       },
       {
@@ -266,7 +266,7 @@ var TUTORIAIS = {
     passos: [
       {
         titulo: 'O que entra e o que sai',
-        texto: 'Rendas recebidas, despesas pagas, prestações do crédito. É daqui que saem todos ' +
+        texto: 'Rendas recebidas, despesas pagas, prestações da hipoteca. É daqui que saem todos ' +
           'os números da Visão geral.',
         ir: 'transactions',
       },
@@ -316,8 +316,23 @@ function euSou() {
   return (db.owners || []).find(function (o) { return o.id === id; }) || null;
 }
 
+/* O planeado mais antigo que espera por mim nos Planeados: com ele, o passo
+   dos movimentos leva lá, e não à lista vazia dos Movimentos (KAN-387: quem
+   registava a renda à mão ficava com ela em dobro ao confirmar o planeado).
+   Só os que posso confirmar, e só depois de se saber o estado
+   (espera.js:sabemosOEstado).
+   Devolve: {renda} — o mês da renda, por extenso, ou '' quando o planeado não
+   é uma renda; null sem nenhum. */
+function passoPorConfirmar() {
+  if (!sabemosOEstado()) return null;
+  var rs = servicoLigado('recurring') ? recActive().filter(function (x) { return !recusaConfirmar(x); }) : [];
+  var r = rs.sort(function (a, b) { return a.next < b.next ? -1 : a.next > b.next ? 1 : 0; })[0];
+  if (!r) return null;
+  return { renda: servicoLigado('recurring') && ehRenda(r.tx || {}) ? recMesPorExtenso(recPeriodo(r)) : '' };
+}
+
 /* A lista de primeiros passos com o estado calculado da base local: perfil
-   (há NIF?), imóveis, contratos e movimentos. O passo dos contratos salta
+   (há nome? O NIF não é condição, KAN-386), imóveis, contratos e movimentos. O passo dos contratos salta
    quando não há imóveis para arrendar; quem é só colaborador salta os de
    dono (perfil, imóveis, contratos) e o dos movimentos se nenhum cargo lhos
    deixa adicionar, e tem o de marcar a primeira visita quando o cargo o
@@ -335,6 +350,9 @@ function euSou() {
    feito, botao, mais, toca, act, fase}). */
 function passos() {
   var eu = euSou();
+  // sem nome na conta, a ficha mostra o email no lugar dele (nucleo.js): não é um nome escrito (KAN-386)
+  var nome = eu ? String(eu.name || '').trim() : '';
+  var temNome = !!nome && !(CW.user && !CW.user.name && nome === CW.user.email);
   // só colaboradora (souSoColaborador, web/app/acessos.js): os passos de dono não lhe dizem respeito
   var colab = souSoColaborador();
   // uma visita é minha se o servidor a marcou como minha, ou se ainda não subiu (acessos.js:podeEditar)
@@ -345,13 +363,14 @@ function passos() {
   });
   var podeMovimentos = !colab || casasComo('tx.add').length > 0;
   var nImoveis = (db.properties || []).length, nMovs = (db.transactions || []).length;
+  var pend = nMovs ? null : passoPorConfirmar();
   return [
     {
       id: 'perfil',
       titulo: 'Preenche o teu perfil',
       porque: 'Os teus dados entram nos contratos que a app gera.',
-      feitoTxt: eu && eu.name ? 'Nome e NIF preenchidos.' : 'NIF preenchido.',
-      feito: !!(eu && eu.nif),
+      feitoTxt: eu && eu.nif ? 'Nome e NIF preenchidos.' : 'Nome preenchido. O NIF entra nos contratos e no IRS: preenche-o quando quiseres.',
+      feito: temNome,
       salta: colab || !CW.user,
       botao: 'Preencher o perfil',
       toca: 'camada',
@@ -402,14 +421,14 @@ function passos() {
     },
     {
       id: 'movimentos',
-      titulo: 'Confirma os primeiros movimentos',
-      porque: 'É daqui que saem os números da Visão geral.',
+      titulo: pend && pend.renda ? 'Confirma a renda de ' + pend.renda : 'Confirma os primeiros movimentos',
+      porque: pend ? 'Está à tua espera nos Planeados. Os números da Visão geral saem do que confirmas.' : 'É daqui que saem os números da Visão geral.',
       feitoTxt: nMovs === 1 ? '1 movimento registado.' : nMovs + ' movimentos registados.',
       feito: nMovs > 0,
       salta: !podeMovimentos || !servicoLigado('transactions'),
-      botao: 'Ir para os movimentos',
+      botao: pend ? 'Ir para os planeados' : 'Ir para os movimentos',
       toca: 'ecra',
-      act: "go('transactions')",
+      act: pend ? "go('recurring')" : "go('transactions')",
       fase: 'pelos movimentos',
     },
   ].filter(function (p) { return !p.salta; });
@@ -449,7 +468,7 @@ function estadoDosPassos() {
    no atual, o número em cinzento nos que faltam —, o título e a frase. O
    feito lê-se riscado, com o que já se fez; o atual tem a faixa cobalto
    suave, o título maior, o porquê, e os dois botões: a ação do passo e o
-   tutorial dele («Como se faz · N passos», ou «Rever o tutorial» depois de
+   tutorial dele («Como se faz · N passos», ou «Ver outra vez» depois de
    visto até ao fim). Só o atual tem botões: a pessoa só tem de decidir uma
    coisa de cada vez.
    Recebe: q — o passo (de passos()); i — a posição dele; atual — o índice
@@ -470,7 +489,7 @@ function linhaDoPasso(q, i, atual, f) {
         '<button type="button" class="btn primary" data-toca="' + q.toca + '" data-click="' + q.act + '">' +
           (q.mais ? ic('plus', 18) : '') + esc(q.botao) + '</button>' +
         (t ? '<button type="button" class="btn" data-toca="ecra" data-click="CW.guiaAbrir(\'' + q.id + '\')">' +
-          (f[q.id] ? 'Rever o tutorial' : 'Como se faz · ' + t.passos.length + ' passos') + '</button>' : '') +
+          (f[q.id] ? 'Ver outra vez' : 'Como se faz · ' + t.passos.length + ' passos') + '</button>' : '') +
       '</span>';
   }
   return '<li class="jornada-passo' + (q.feito ? ' feito' : agora ? ' atual' : '') + '"' + (agora ? ' aria-current="step"' : '') + '>' +
@@ -489,7 +508,7 @@ function boasVindas(e) {
   return '<section class="pp-boas" aria-label="Boas-vindas">' +
     '<div class="pp-boas-mosaico mosaico mosaico-t0" aria-hidden="true"></div>' +
     '<div class="pp-boas-txt">' +
-      '<h2>Olá' + (nome ? ', ' + esc(nome) : '') + '. Vamos adicionar as tuas casas à app.</h2>' +
+      '<h2>Olá' + (nome ? ', ' + esc(nome) : '') + '. Adiciona as tuas casas à app.</h2>' +
       '<p>Os números da Visão geral saem dos movimentos. ' + (e.nFeitos ? 'Continua ' : 'Começa ') + esc(p.fase) + '; o resto vem a seguir.</p>' +
     '</div></section>';
 }

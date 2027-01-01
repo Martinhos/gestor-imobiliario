@@ -27,6 +27,333 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 156,
+    data: '2027-01-01',
+    titulo: 'Os Termos e a Política de Privacidade de 01/01/2027',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Os Termos e a Política de Privacidade novos têm a data de 01/01/2027. A app pede-te que os aceites uma última vez, e o ecrã que os pede diz o que muda.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 155,
+    data: '2027-01-01',
+    titulo: 'O contrato em PDF abre logo',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O contrato em PDF e o acordo para acabar o contrato abrem logo, para os leres antes de os guardar ou enviar.',
+          'Na app para Android é preciso a versão 38.0, que se descarrega nas Definições. Num browser que não mostra PDF, o ficheiro continua a descarregar.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 154,
+    data: '2027-01-01',
+    titulo: 'O acordo para acabar o contrato, completo',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O acordo para acabar o contrato passa a ter tudo: a vistoria, as chaves, as contas, o que se devolve e o que fica da caução, e a quitação dos dois lados.',
+          'Traz também o auto de restituição da casa. Se a entrega for depois de assinarem o acordo, sai numa página à parte, para assinar nesse dia.',
+        ],
+      },
+      {
+        titulo: 'Definições',
+        afeta: ['conta'],
+        itens: [
+          '«Comunicações» passou a ser uma página só dela, na Conta, com os emails e as notificações.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 153,
+    data: '2026-12-31',
+    titulo: 'Tudo o que a app te manda, num só sítio',
+    seccoes: [
+      {
+        titulo: 'Definições',
+        afeta: ['conta'],
+        itens: [
+          'As Definições têm uma página nova, «Comunicações», com os avisos por email, as novidades por email e as notificações do telemóvel.',
+          'Criar conta deixou de perguntar pelas novidades por email: começam ligadas, e desligas quando quiseres nessa página.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 152,
+    data: '2026-12-31',
+    titulo: 'As novidades da app, agora por email',
+    seccoes: [
+      {
+        titulo: 'Emails',
+        afeta: ['conta'],
+        itens: [
+          'Quando sai uma versão nova, recebes um email com o que mudou. Desligas em Definições → Comunicações, ou na ligação de cada email, sem iniciar sessão.',
+        ],
+      },
+      {
+        titulo: 'Termos e Política de Privacidade',
+        afeta: ['conta'],
+        itens: [
+          'Deixas de os aceitar a cada mudança. Avisamos-te 30 dias antes, na app e por email, e continuar a usar a app passa a contar como aceitar.',
+          'O que precisa mesmo do teu sim, como o rasto de utilização ou as notificações no telemóvel, continua a pedir-se à parte.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 151,
+    data: '2026-12-31',
+    titulo: 'Contratos que acabam quando combinas, e um sino que se lembra',
+    seccoes: [
+      {
+        titulo: 'Contratos e imóveis',
+        afeta: ['contratos', 'imoveis'],
+        itens: [
+          'Podes terminar um contrato num dia que ainda vem: continua em vigor até lá e depois termina sozinho. Até esse dia, podes mudá-lo ou desistir.',
+          'Combinaste com o inquilino acabar antes do prazo? A app faz o acordo em PDF, pronto a assinar: está nas opções do contrato e em «Terminar contrato».',
+          'Na ficha do imóvel, os dados da caderneta, do registo e da licença chamam-se agora «Dados oficiais».',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha', 'movimentos'],
+        itens: [
+          'Ao mudar as quotas de um imóvel, escolhes se os movimentos antigos ficam com as quotas antigas ou passam às novas. A app diz quantos são.',
+          'O sino mostra o que as outras pessoas mudaram nos imóveis e nos grupos que partilhas, e guarda durante 90 dias o que já leste.',
+        ],
+      },
+      {
+        titulo: 'Conta e ajuda',
+        afeta: ['conta', 'suporte'],
+        itens: [
+          'Quando não consegues fazer uma coisa, o aviso traz «Pedir ajuda»: abre a resposta, ou um pedido já escrito para enviares.',
+          'O email de confirmar a conta tem um botão «Não fui eu»: se alguém usou o teu email, apagas essa conta em dois toques.',
+          'Nos avisos, «Já vi» passou a «Fechar».',
+        ],
+      },
+    ],
+  },
+  {
+    v: 150,
+    data: '2026-12-31',
+    titulo: 'Partilhar e gerir pessoas, sem esperas',
+    seccoes: [
+      {
+        titulo: 'Colaboradores',
+        afeta: ['colaboradores'],
+        itens: [
+          'Ao mudar um cargo, criar ou apagar um convite e remover alguém, a lista muda logo que a ação fica feita.',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha'],
+        itens: [
+          'O mesmo ao ligar contas, partilhar imóveis, responder a uma divisão de quotas, transferir o controlo e sair de um imóvel.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 147,
+    data: '2026-12-26',
+    titulo: 'O aviso «Antes de começares»',
+    seccoes: [
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'O aviso «Antes de começares» aparece uma só vez em cada aparelho. Já não volta quando os Termos são atualizados.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 146,
+    data: '2026-12-26',
+    titulo: 'As despesas de uma casa sem contrato e o IRS',
+    seccoes: [
+      {
+        titulo: 'Movimentos e IRS',
+        afeta: ['app'],
+        itens: [
+          'Numa casa sem contrato, a ficha e o formulário de uma despesa dizem que não conta no IRS, e porquê, em todas as categorias.',
+        ],
+      },
+      {
+        titulo: 'Rendas por confirmar',
+        afeta: ['app'],
+        itens: [
+          'No telemóvel, os botões de cada renda por confirmar ficam alinhados.',
+          'A Agenda e os Contratos contam as rendas em atraso mês a mês, com o mesmo número do sino.',
+        ],
+      },
+      {
+        titulo: 'Partilha',
+        afeta: ['partilha'],
+        itens: [
+          'Ao partilhar um imóvel acabado de adicionar, a janela mostra a tua quota e a da outra pessoa, em partes iguais.',
+          'A janela de um grupo sem imóveis diz onde se cria um grupo partilhado: no +, em «Grupo» e em «Partilhado».',
+        ],
+      },
+      {
+        titulo: 'Hipotecas',
+        afeta: ['app'],
+        itens: [
+          'O formulário e o calendário do telemóvel dizem sempre «hipoteca», e não «crédito».',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Com a letra do telemóvel no máximo, os separadores de Pessoas e de Grupos leem-se inteiros.',
+          'Nos guias, o sinal de percentagem fica sempre na linha do número.',
+        ],
+      },
+      {
+        titulo: 'Primeiros passos',
+        afeta: ['app'],
+        itens: [
+          'Numa conta criada sem nome, o passo do perfil fica por fazer até escreveres o teu nome.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 145,
+    data: '2026-12-26',
+    titulo: 'O teu património com um nome só',
+    seccoes: [
+      {
+        titulo: 'Análise',
+        afeta: ['app'],
+        itens: [
+          'O valor de mercado menos a dívida chama-se «Património líquido» na Visão geral e na Avaliação.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'No sino, os botões são mais altos no telemóvel e tocam-se melhor.',
+          'Os Termos explicam as datas que têm no início.',
+        ],
+      },
+    ],
+  },
+  {
+    v: 144,
+    data: '2026-12-26',
+    titulo: 'As mesmas palavras em toda a app',
+    seccoes: [
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Um contrato terminado antes do tempo tem agora «Retomar contrato», e o cartão do que há a comunicar chama-se «Finanças».',
+        ],
+      },
+      {
+        titulo: 'Análise e IRS',
+        afeta: ['app'],
+        itens: [
+          'O IRS diz «as Finanças», e as siglas trazem o nome por extenso na primeira vez que aparecem.',
+          'Ao escolher uma categoria ou uma coluna, a app diz se o movimento conta no IRS.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'Quando a app te manda a um sítio, diz o caminho completo: «Casas → Pessoas → Proprietários».',
+          'Um registo novo fica «adicionado» e um que alteraste fica «guardado».',
+        ],
+      },
+    ],
+  },
+  {
+    v: 143,
+    data: '2026-12-26',
+    titulo: 'Textos mais claros em toda a app',
+    seccoes: [
+      {
+        titulo: 'Movimentos e planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Três rendas por receber contam como três: a app, o sino e o email dizem quantas são, de que meses e o total.',
+          'Ao preencher rendas antigas, o mês que deixares vazio fica por pagar.',
+          'Nomes mais claros nos movimentos: «Hipoteca», «Empréstimo recebido», «Devolução de empréstimo» e «Partes à escolha».',
+        ],
+      },
+      {
+        titulo: 'Imóveis e portefólio',
+        afeta: ['imoveis'],
+        itens: [
+          'Partilha um imóvel a partir da ficha dele: toca no ⋯ e em «Partilhar».',
+          'O IMI, o condomínio e o seguro têm entrada própria na ficha do imóvel, e a app diz quantos planeados nasceram.',
+        ],
+      },
+      {
+        titulo: 'Contratos e inquilinos',
+        afeta: ['contratos'],
+        itens: [
+          'Os prazos na lista dos contratos dizem-se por palavras: «Aviso de não renovação tem de chegar até 31/10», «Comunicar às Finanças até 31/01».',
+          'Num contrato não habitacional, escreves a atividade do inquilino, e ela sai no contrato em PDF como o único uso do imóvel.',
+        ],
+      },
+      {
+        titulo: 'Análise e IRS',
+        afeta: ['app'],
+        itens: [
+          'Os indicadores passaram a ter nome em português: «Fluxo de caixa» em vez de «Cashflow», «Rentabilidade bruta» em vez de «Yield», «Dívida face ao valor» em vez de «LTV». As contas são as mesmas.',
+          'O IRS explica as siglas das Finanças, como o VPT, o AIMI e o IAS, e diz «falta pagar» no imposto estimado.',
+          'Os guias explicam os termos da lei e dizem em que ponto está cada proposta de lei.',
+        ],
+      },
+      {
+        titulo: 'Partilha entre proprietários',
+        afeta: ['partilha', 'colaboradores'],
+        itens: [
+          'O sino avisa-te quando alguém quer ligar-se a ti, propõe novas quotas ou partilha uma casa contigo.',
+          'O código que dás a alguém para partilharem casas chama-se «código de partilha» em todo o lado.',
+        ],
+      },
+      {
+        titulo: 'Conta e entrada',
+        afeta: ['conta'],
+        itens: [
+          'O ecrã da palavra-passe nova tem «Mostrar» e diz o que falta à palavra-passe enquanto a escreves.',
+          'Ao apagar a conta, a palavra-passe só se pede a quem a tem.',
+          'Os Termos e a Política de Privacidade explicam as siglas e os termos técnicos. O que dizem não mudou, e não tens de os aceitar outra vez.',
+        ],
+      },
+      {
+        titulo: 'A aplicação em geral',
+        afeta: ['app'],
+        itens: [
+          'A app para Android segue o tamanho de letra do teu telemóvel, até 130%. Precisa da versão 37.0 da app.',
+          'Num telemóvel novo com rede lenta, a app espera pelos teus dados em vez de mostrar a conta vazia.',
+          'Quando o servidor falha, a app diz o que fazer e que alterações ainda não foram enviadas.',
+        ],
+      },
+    ],
+  },
+  {
     v: 142,
     data: '2026-12-26',
     titulo: 'Os Termos e a Política de Privacidade de 26/12/2026',
@@ -793,7 +1120,7 @@ var AVISOS = [
         afeta: ['app'],
         itens: [
           'O aviso do reembolso do seguro diz porque pergunta e põe as duas hipóteses lado a lado: com um só reembolso, «É uma indemnização» muda a Categoria e a Subcategoria, e «Fechar» esconde o aviso sem mudar a receita.',
-          'O aviso das despesas que a AT não aceita tem «Confirmar as N», que as marca como não dedutíveis e o tira da lista.',
+          'O aviso das despesas que a AT não aceita tem «Confirmar as N», que as marca como não dedutíveis e remove o aviso da lista.',
           'Os avisos cinzentos, que só informam, têm «Já vi»: saem da lista até mudarem, e «Mostrar» trá-los de volta.',
         ],
       },
@@ -1231,7 +1558,7 @@ var AVISOS = [
         titulo: 'As categorias',
         afeta: ['app'],
         itens: [
-          'Mudar o nome a uma categoria que o IRS lê (as Rendas, o IMI, as Devoluções…) já não a tira da Declaração, e essas categorias já não se removem por engano. As colunas do Anexo F ganham «A confirmar em cada despesa», e as Projeções dizem que o IRS é sobre as rendas brutas.',
+          'Mudar o nome a uma categoria que o IRS lê (as Rendas, o IMI, as Devoluções…) já não a faz sair da Declaração, e essas categorias já não se removem por engano. As colunas do Anexo F ganham «A confirmar em cada despesa», e as Projeções dizem que o IRS é sobre as rendas brutas.',
         ],
       },
       {
@@ -1461,14 +1788,14 @@ var AVISOS = [
         titulo: 'Créditos à habitação',
         afeta: ['creditos'],
         itens: [
-          'No topo do formulário da hipoteca há «Ler a partir da FINE ou do contrato»: escolhes o PDF do banco e a app preenche o banco, o capital, o prazo, o tipo de taxa, as taxas, o indexante e as comissões, e põe nos produtos da hipoteca os produtos facultativos que o documento indicar, desligados. Confirmas antes de guardar, ou preenches à mão por baixo. Lês até 5 documentos por dia.',
+          'No topo do formulário da hipoteca há «Ler a partir da FINE ou do contrato»: escolhes o PDF do banco e a app preenche o banco, o capital, o prazo, o tipo de taxa, as taxas, o indexante e as comissões, e adiciona aos produtos da hipoteca os produtos facultativos que o documento indicar, desligados. Confirmas antes de guardar, ou preenches à mão por baixo. Lês até 5 documentos por dia.',
         ],
       },
       {
         titulo: 'Política de privacidade',
         afeta: ['conta'],
         itens: [
-          'A política de privacidade diz como se lê a FINE ou o contrato: só quando o pedes, por um modelo do Workers AI da Cloudflare, sem guardar o texto nem a resposta. Ao abrires a app, a versão nova aparece para aceitares.',
+          'A política de privacidade diz como se lê a FINE ou o contrato: só quando o pedes, por um modelo de inteligência artificial da Cloudflare, sem guardar o texto nem a resposta. Ao abrires a app, a versão nova aparece para aceitares.',
         ],
       },
     ],
@@ -1822,7 +2149,7 @@ var AVISOS = [
         itens: [
           'Quem cria conta com email e palavra-passe recebe um email para o confirmar. Até lá a app funciona, com uma faixa a lembrar; passados 7 dias sem confirmar, só se entra depois de clicar na ligação do email.',
           'No ecrã de confirmação há «Pedir ajuda», para falares com a equipa se o email não chegar.',
-          'As contas que já existiam e as que entram pela Google contam como confirmadas. Entrar pela Google numa conta por confirmar confirma-a e remove a palavra-passe que lá estivesse.',
+          'As contas que já existiam e as que entram com o Google contam como confirmadas. Entrar com o Google numa conta por confirmar confirma-a e remove a palavra-passe que lá estivesse.',
         ],
       },
       {
@@ -1954,7 +2281,7 @@ var AVISOS = [
         afeta: ['app'],
         itens: [
           'O ícone da app passou a cobalto, a cor da marca.',
-          'No iPhone, para o ver no ecrã principal, remove a app de lá e adiciona-a de novo. Na app Android, descarrega o APK nas Definições e instala por cima.',
+          'No iPhone, para o ver no ecrã principal, remove a app de lá e adiciona-a de novo. Na app Android, descarrega a app para Android nas Definições e instala por cima.',
         ],
       },
       {
@@ -2139,7 +2466,7 @@ var AVISOS = [
           'Para criar um grupo, usa o + em baixo: «Grupo» deixa-te escolher se é de imóveis, de proprietários, de contratos ou partilhado.',
           'No telemóvel, as janelas fecham-se a puxar para baixo, pela barra ou pelo título. Se tiveres alterações por guardar, a app pergunta primeiro.',
           'As abas das Casas e do Dinheiro têm cada uma a largura do seu nome, e as cinco das Casas cabem no ecrã sem teres de as arrastar para o lado.',
-          'Apagar um imóvel em que colaboras tira-o da tua lista e retira as tuas permissões nele. O dono deixa de te ver como colaborador e recebe um aviso. Não se desfaz: para voltares, pedes-lhe um convite novo.',
+          'Apagar um imóvel em que colaboras remove-o da tua lista e retira as tuas permissões nele. O dono deixa de te ver como colaborador e recebe um aviso. Não se desfaz: para voltares, pedes-lhe um convite novo.',
           'Apagar um imóvel que alguém partilha contigo faz-te deixar de ser comproprietário dele. A tua quota é dividida pelos que ficam, na proporção das quotas deles, e todos recebem um aviso. Para voltares, quem o criou tem de o partilhar contigo outra vez.',
         ],
       },
@@ -2296,12 +2623,11 @@ var AVISOS = [
         ],
       },
       {
-        titulo: 'Cada separador é um serviço',
+        titulo: 'O suporte pode desligar uma parte da app',
         afeta: ['app'],
         itens: [
-          'Por dentro, cada separador da barra lateral — imóveis, contratos, movimentos, planeados, visitas, pessoas, colaboradores, créditos, calendário, projeções, avaliação e declaração — passou a ser um serviço com manifesto próprio. As Definições e os Grupos são a base. Para ti nada muda: os mesmos ecrãs, no mesmo sítio.',
-          'O suporte pode ligar ou desligar um serviço a uma conta. Um serviço desligado sai do menu e os seus dados ficam guardados no servidor, à espera de o voltar a ligar; nada se apaga.',
-          'Se chegares a um separador desligado por um atalho antigo, a app diz-te o nome do serviço e que o suporte o liga — em vez de dar erro.',
+          'O suporte pode desligar um separador numa conta e voltar a ligá-lo. Desligado, sai do menu e os dados dele ficam guardados; nada se apaga.',
+          'Se abrires um separador desligado por um atalho antigo, a app diz-te qual é e que o suporte o liga.',
         ],
       },
       {
@@ -2799,7 +3125,7 @@ var AVISOS = [
         titulo: 'Recuperar a palavra-passe, e respostas por email',
         afeta: ['conta', 'suporte'],
         itens: [
-          '«Esqueci-me da palavra-passe» no ecrã de entrada: chega-te uma ligação por email, válida 1 hora, para definires uma nova — também serve a quem entra pela Google e quer ter palavra-passe.',
+          '«Esqueci-me da palavra-passe» no ecrã de entrada: chega-te uma ligação por email, válida 1 hora, para definires uma nova — também serve a quem entra com o Google e quer ter palavra-passe.',
           'Quando respondemos a um pedido de ajuda, recebes um email — deixa de ser preciso ir à app ver se já há resposta.',
         ],
       },
@@ -3047,7 +3373,7 @@ var VERSAO = AVISOS[0].v;
 /* Versão mínima aceite. Subir isto obriga toda a gente a atualizar antes de
    continuar a usar a app — é para quando uma versão antiga passa a estar
    errada, não para empurrar novidades. */
-var VERSAO_MINIMA = 82;
+var VERSAO_MINIMA = 151;
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { AVISOS: AVISOS, VERSAO: VERSAO, VERSAO_MINIMA: VERSAO_MINIMA, FUNCIONALIDADES: FUNCIONALIDADES };

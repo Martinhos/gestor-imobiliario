@@ -47,11 +47,11 @@ describe('KAN-460 · não habitacional nos cinco primeiros anos (CC art. 1110.º
     assert.doesNotMatch(fim.sub, /Sem oposição/);
   });
 
-  test('a frase do formulário e a da ficha dizem o mesmo, sem o «avisa o inquilino até»', () => {
+  test('a frase do formulário e a da ficha dizem o mesmo, sem o «tem de chegar até» da oposição', () => {
     const { app, c, pz } = noDia('2026-08-20', { start: '2025-01-01', end: '2026-12-31' }, NH);
     const f = app.ctFraseDoPrazo(c);
     assert.match(f, /^2 anos\. Nos cinco primeiros anos do contrato, até 31\/12\/2029/);
-    assert.doesNotMatch(f, /avisa o inquilino/);
+    assert.doesNotMatch(f, /tem de chegar até/);
     const topo = app.ctTopoDaFicha(c, app.db.properties[0], pz);
     assert.match(topo, /<p class="small ct-op">Nos cinco primeiros anos do contrato, até 31\/12\/2029/);
     assert.doesNotMatch(topo, /tem de chegar até/);
@@ -67,7 +67,7 @@ describe('KAN-460 · não habitacional nos cinco primeiros anos (CC art. 1110.º
     const o = app.pzOposicao(c);
     assert.equal(o.semOposicaoAte, undefined);
     assert.equal(o.alvo, '2030-05-05');
-    assert.match(app.ctFraseDoPrazo(c), /Para não renovar, avisa o inquilino até 05\/05\/2030 \(240 dias\)/);
+    assert.match(app.ctFraseDoPrazo(c), /Para não renovar, o aviso ao inquilino tem de chegar até 05\/05\/2030 \(240 dias\)/);
     const op = tipo(app.prazosDe('2030-04-01'), 'oposicao');
     assert.match(op.sub, /tem de chegar até 05\/05\/2030/);
   });

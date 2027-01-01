@@ -11,9 +11,11 @@
    A decisão pura — quem pode o quê em cada imóvel — vive em
    web/app/acessos.js (pode, souDono, temPerm, ROTULOS, CARGOS_EXEMPLO), para
    o arnês a testar sem esta camada. Aqui só se fala com o servidor e se
-   desenham os modais; o servidor decide, o cliente esconde. Depois de cada
-   ação: pullNow(true) e render() — render() repinta o separador aberto, seja
-   ele qual for, por isso nenhuma ação precisa de saber para onde voltar. A
+   desenham os modais; o servidor decide, o cliente esconde. Quando o servidor
+   confirma uma ação, o estado em memória muda aqui e o ecrã repinta-se logo;
+   o estado lê-se a seguir, por trás (nucleo.js:aposAcao, KAN-576) — render()
+   repinta o separador aberto, seja ele qual for, por isso nenhuma ação
+   precisa de saber para onde voltar. A
    página do separador (paginaDosColaboradores, o canvas de 2026-10:
    D-Colaboradores) e as janelas do convite (M-Convidar, M-ConviteCriado)
    vivem aqui, no fim. */
@@ -161,7 +163,7 @@ CW.cargoModal = function (id) {
   var body = '<div class="form">' + exemplos +
     '<label>Nome do cargo <span class="req">*</span><input id="cg_nome" maxlength="40" value="' + esc(r ? r.name : '') + '" placeholder="Ex: Gestor de visitas" autocomplete="off"></label>' +
     '<div><div class="flabel">O que pode fazer <span class="req">*</span></div>' + linhas +
-    '<div class="hint u-mt-8px">«Adicionar» inclui ver, e editar ou apagar só o que o próprio criar. ' +
+    '<div class="hint u-mt-8px">«Adicionar» inclui ver, e editar ou apagar só o que o próprio adicionar. ' +
     'Editar a ficha do imóvel traz as hipotecas e os documentos; adicionar contratos traz os planeados. ' +
     'Um colaborador nunca tem quota-parte nem entra nas contas entre proprietários.</div></div></div>';
   var m = r ? menu('cargo', [{ label: 'Apagar cargo', icon: 'trash', danger: true, toca: 'dados', risco: 'destroi', act: "CW.apagarCargo('" + jsq(id) + "')" }]) : '';
@@ -206,9 +208,56 @@ CW.cargoExemplo = function (i) {
   CW.cargoImplica();
 };
 
+/* Quem colabora em cada imóvel meu, refeito a partir da lista dos
+   colaboradores depois de ela mudar aqui: é o que o cartão e a ficha do
+   imóvel mostram (p._colaboradores). O servidor manda a mesma lista casa a
+   casa (nucleo.js:colaboradoresDaCasa).
+   Devolve: nada — mexe em CW.state.houses e em db.properties. */
+function acertarQuemColabora() {
+  listaDoEstado(CW.state, 'houses').forEach(function (h) {
+    if (!h || !h.mine) return;
+    if (Array.isArray(h.collaborators)) h.collaborators = colaboradoresDe(CW.state, h.id);
+    var p = prop(h.id);
+    if (p) p._colaboradores = colaboradoresDaCasa(CW.state, h);
+  });
+}
+
+/* Um cargo gravado, posto já na lista: o que existe muda no sítio dele, o
+   novo entra no fim (o servidor ordena-os pela criação), e quem o tem e os
+   convites por usar passam a dizer o nome novo.
+   Recebe: id, nome, perms — o cargo como o servidor o gravou.
+   Devolve: nada — mexe em CW.state. */
+function cargoGravadoAqui(id, nome, perms) {
+  var cargos = listaDoEstado(CW.state, 'roles'), r = cargos.find(function (x) { return x.id === id; });
+  if (r) { r.name = nome; r.perms = perms; } else cargos.push({ id: id, name: nome, perms: perms, n: 0 });
+  listaDoEstado(CW.state, 'collaborators').concat(listaDoEstado(CW.state, 'invites')).forEach(function (x) { if (x.roleId === id) x.roleName = nome; });
+  acertarQuemColabora();
+}
+
+/* Um colaborador com o cargo ou os imóveis mudados, posto já na lista com as
+   regras do servidor (worker/src/rotas/colaboradores.js, PUT
+   /api/collaborators/:id): se a pessoa já tinha outra linha com o cargo novo,
+   fica essa e a de antes sai; cada imóvel tem um cargo só por pessoa, por isso
+   os escolhidos saem das outras linhas dela; e uma linha sem imóveis sai.
+   Recebe: id — a linha mudada; fica — a linha com que o servidor ficou (a
+   mesma, ou a outra a que a juntou); roleId — o cargo; houseIds — os imóveis.
+   Devolve: nada — mexe em CW.state. */
+function colaboradorMudadoAqui(id, fica, roleId, houseIds) {
+  var todos = listaDoEstado(CW.state, 'collaborators'), c = colaboradorDoEstado(id);
+  if (!c) return;
+  var linha = colaboradorDoEstado(fica) || c, quem = c.userId;
+  linha.roleId = roleId; linha.roleName = nomeDoCargo(roleId) || linha.roleName;
+  todos.forEach(function (x) {
+    if (x !== linha && x.userId === quem) x.houses = (x.houses || []).filter(function (h) { return houseIds.indexOf(h.id) < 0; });
+  });
+  linha.houses = houseIds.map(function (h) { return { id: h, name: propName(h) }; });
+  CW.state.collaborators = todos.filter(function (x) { return x === linha || (x !== c && (x.userId !== quem || (x.houses || []).length > 0)); });
+  acertarQuemColabora();
+}
+
 /* Grava o cargo do modal aberto: exige nome e pelo menos uma permissão, e
    envia PUT /api/roles/:id (cria ou atualiza; um id novo nasce aqui). Se a
-   janela do convite está por baixo (o «Criar outro cargo»), repinta-se com o
+   janela do convite está por baixo (o «Adicionar outro cargo»), repinta-se com o
    cargo novo.
    Recebe: nada (lê o formulário aberto).
    Devolve: nada — fecha o modal, avisa e sincroniza quando o servidor aceitar. */
@@ -220,9 +269,13 @@ CW.guardarCargo = function () {
   if (!perms.length) return toast('Marca pelo menos uma permissão.');
   var novo = !CW._cargoId, id = CW._cargoId || (typeof uid === 'function' ? uid() : 'r' + Date.now());
   api('PUT', '/api/roles/' + encodeURIComponent(id), { name: nome, perms: permsFechadas(perms) })
-    .then(function () { closeModal(); toast('Cargo guardado.'); return pullNow(true); })
-    .then(function () { render(); repintarConvite(novo ? id : ''); })
-    .catch(function (e) { toast(e.message); });
+    .then(function (r) {
+      var g = (r && r.role) || {};
+      closeModal(); toast(novo ? 'Cargo adicionado.' : 'Cargo guardado.');
+      aposAcao(function () { cargoGravadoAqui(id, g.name || nome, g.perms || permsFechadas(perms)); });
+      repintarConvite(novo ? id : '');
+    })
+    .catch(function (e) { avisoComAjuda(e.message, 'cargo-guardar', { erro: e }); });
 };
 
 /* Apaga um cargo depois de confirmar. O servidor recusa (409) um cargo que
@@ -234,9 +287,15 @@ CW.apagarCargo = function (id) {
   var nome = nomeDoCargo(id) || 'este cargo';
   confirmModal('Apagar cargo', 'O cargo <b>' + esc(nome) + '</b> desaparece da lista. Não há como desfazer.', function () {
     api('DELETE', '/api/roles/' + encodeURIComponent(id))
-      .then(function () { closeAllModals(); toast('Cargo apagado.'); return pullNow(true); })
-      .then(function () { render(); })
-      .catch(function (e) { toast(e.message, { ms: 6000 }); });
+      .then(function () {
+        closeAllModals(); toast('Cargo apagado.');
+        // os convites por usar com este cargo ficam sem efeito no servidor
+        return aposAcao(function (st) {
+          st.roles = listaDoEstado(st, 'roles').filter(function (r) { return r.id !== id; });
+          st.invites = listaDoEstado(st, 'invites').filter(function (i) { return i.roleId !== id; });
+        });
+      })
+      .catch(function (e) { avisoComAjuda(e.message, 'cargo-apagar', { ms: 6000, erro: e }); });
   });
 };
 
@@ -313,21 +372,26 @@ CW.criarConvite = function () {
       CW._conviteJanela = null;
       openModal('Convite pronto', corpoDoConvitePronto(r.url || '', cargo, houseIds, r.expiresAt),
         '<button class="btn" data-toca="camada" data-click="closeModal()">Feito</button>');
-      return pullNow(true);
+      return aposAcao(function (st) {
+        if (!r.id) return;
+        listaDoEstado(st, 'invites').unshift({ id: r.id, label: label, roleId: roleId, roleName: cargo,
+          houses: houseIds.map(function (h) { return { id: h, name: propName(h) }; }), createdAt: Date.now(), expiresAt: r.expiresAt });
+      });
     })
-    .then(function () { render(); })
-    .catch(function (e) { toast(e.message, { ms: 6000 }); });
+    .catch(function (e) { avisoComAjuda(e.message, 'convite-criar', { ms: 6000, erro: e }); });
 };
 
-// Revoga um convite por usar (DELETE /api/collab-invites/:id): a ligação deixa de abrir.
+// Apaga um convite por usar (DELETE /api/collab-invites/:id): a ligação deixa de abrir.
 // Recebe: id — o id do convite, como o estado o traz.
 // Devolve: nada — pede confirmação, chama a API e sincroniza.
 CW.revogarConvite = function (id) {
-  confirmModal('Revogar convite', 'A ligação deixa de funcionar. Quem ainda não a abriu já não entra por ela.', function () {
+  confirmModal('Apagar o convite', 'A ligação deixa de funcionar. Quem ainda não a abriu já não entra por ela.', function () {
     api('DELETE', '/api/collab-invites/' + encodeURIComponent(id))
-      .then(function () { toast('Convite revogado.'); return pullNow(true); })
-      .then(function () { render(); })
-      .catch(function (e) { toast(e.message); });
+      .then(function () {
+        toast('Convite apagado.');
+        return aposAcao(function (st) { st.invites = listaDoEstado(st, 'invites').filter(function (i) { return i.id !== id; }); });
+      })
+      .catch(function (e) { avisoComAjuda(e.message, 'convite-apagar', { erro: e }); });
   });
 };
 
@@ -394,9 +458,11 @@ CW.mudarColaborador = function (id) {
     var houseIds = casasMarcadas('cw_col_h_');
     if (!houseIds.length) return toast('Marca pelo menos um imóvel — ou remove o colaborador.');
     api('PUT', '/api/collaborators/' + encodeURIComponent(id), { roleId: roleId, houseIds: houseIds })
-      .then(function () { closeModal(); toast('Colaborador atualizado.'); return pullNow(true); })
-      .then(function () { render(); })
-      .catch(function (e) { toast(e.message); });
+      .then(function (r) {
+        closeModal(); toast('Colaborador atualizado.');
+        return aposAcao(function () { colaboradorMudadoAqui(id, (r && r.id) || id, roleId, houseIds); });
+      })
+      .catch(function (e) { avisoComAjuda(e.message, 'colaborador-mudar', { erro: e }); });
   };
 };
 
@@ -410,9 +476,14 @@ CW.removerColaborador = function (id) {
   var onde = c && c.houses && c.houses.length ? esc(nomesDeCasas(c.houses)) : 'estes imóveis';
   confirmModal('Remover colaborador', '<b>' + quem + '</b> deixa de ver ' + onde + '. Os registos que criou ficam.', function () {
     api('DELETE', '/api/collaborators/' + encodeURIComponent(id))
-      .then(function () { toast('Colaborador removido — deixa de ver estes imóveis.'); return pullNow(true); })
-      .then(function () { render(); })
-      .catch(function (e) { toast(e.message); });
+      .then(function () {
+        toast('Colaborador removido — deixa de ver estes imóveis.');
+        return aposAcao(function (st) {
+          st.collaborators = listaDoEstado(st, 'collaborators').filter(function (x) { return x.id !== id; });
+          acertarQuemColabora();
+        });
+      })
+      .catch(function (e) { avisoComAjuda(e.message, 'colaborador-remover', { erro: e }); });
   });
 };
 
@@ -434,9 +505,11 @@ CW.sairDeImovel = function (collabId) {
     ' da tua lista. O que registaste fica com ' + (dono || 'o dono') + '. Não se desfaz: para voltares a ter acesso, pede ' + (dono ? 'a ' + dono : 'ao dono') + ' um convite novo.';
   confirmModal(titulo, frase, function () {
     api('DELETE', '/api/collaborators/' + encodeURIComponent(collabId))
-      .then(function () { toast('Saíste de ' + nomes + '.'); return pullNow(true); })
-      .then(function () { render(); })
-      .catch(function (e) { toast(e.message); });
+      .then(function () {
+        toast('Saíste de ' + nomes + '.');
+        return aposAcao(function () { casasQueDeixei(casas.map(function (p) { return p.id; })); });
+      })
+      .catch(function (e) { avisoComAjuda(e.message, 'imovel-sair', { erro: e }); });
   });
 };
 
@@ -462,10 +535,9 @@ function ligacaoNova(msg) {
       toast(msg);
       ligacaoModal('A minha ligação de partilha', r.url || '',
         'Quem a abrir escolhe que imóveis partilha contigo; tu aceitas ou recusas cada pedido. Não tem prazo — podes alterá-la ou desativá-la quando quiseres.');
-      return pullNow(true);
+      return aposAcao(function (st) { st.shareLink = { ativo: true, uses: 0, createdAt: Date.now() }; });
     })
-    .then(function () { render(); })
-    .catch(function (e) { toast(e.message, { ms: 6000 }); });
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-ligacao', { ms: 6000, erro: e }); });
 }
 
 // Cria a ligação de partilha permanente (uma por utilizador).
@@ -476,8 +548,8 @@ CW.ligacaoCriar = function () { ligacaoNova('Ligação de partilha criada — co
 // continua à espera da resposta.
 // Devolve: nada — pede confirmação; depois mostra a ligação nova e sincroniza.
 CW.ligacaoRodar = function () {
-  confirmModal('Alterar a ligação', 'A ligação antiga deixa de funcionar e nasce uma nova. Quem já pediu continua à espera da tua resposta.', function () {
-    ligacaoNova('Ligação nova — a antiga já não funciona.');
+  confirmModal('Alterar a ligação', 'A ligação de agora deixa de funcionar e é trocada por uma nova, para enviares. Quem já pediu continua à espera da tua resposta.', function () {
+    ligacaoNova('Ligação trocada por uma nova. A antiga já não funciona.');
   });
 };
 
@@ -489,10 +561,9 @@ CW.ligacaoDesativar = function () {
       .then(function () {
         guardarLigacao('');
         toast('Ligação de partilha desativada — quem já pediu continua à espera da tua resposta.', { ms: 6000 });
-        return pullNow(true);
+        return aposAcao(function (st) { if (st.shareLink) st.shareLink.ativo = false; });
       })
-      .then(function () { render(); })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'partilha-ligacao', { erro: e }); });
   });
 };
 
@@ -517,8 +588,18 @@ function pedidoDoEstado(id) {
   return (sr.incoming || []).concat(sr.outgoing || []).find(function (x) { return x.id === id; }) || null;
 }
 
+// Um pedido de partilha que já teve resposta (ou foi cancelado) sai das duas
+// listas do estado: o sino e o cartão deixam de o mostrar.
+// Recebe: st — o CW.state; id — o id do pedido.
+// Devolve: nada — mexe em st.shareRequests.
+function pedidoResolvidoAqui(st, id) {
+  var sr = st.shareRequests || (st.shareRequests = {});
+  ['incoming', 'outgoing'].forEach(function (k) { sr[k] = listaDoEstado(sr, k).filter(function (x) { return x.id !== id; }); });
+}
+
 // Aceita um pedido de partilha (POST /api/share-requests/:id/accept): passo a
-// comproprietário do imóvel de quem pediu. Se o servidor fechou o período das
+// comproprietário do imóvel de quem pediu. O pedido sai logo; o imóvel, que a
+// app ainda não tem, chega com a leitura. Se o servidor fechou o período das
 // quotas com a minha entrada, abre-se a janela das quotas a perguntar desde
 // quando já era dono (partilha.js:abrirJanelasDaEntrada, N018).
 // Recebe: id — o id do pedido.
@@ -529,13 +610,12 @@ CW.pedidoAceitar = function (id) {
     .then(function () {
       toast('Partilha aceite: passas a ver e a gerir ' + ((p && p.houseName) || 'o imóvel') +
         (p && p.fromName ? ', de ' + p.fromName : '') + '.', { ms: 5000 });
-      return pullNow(true);
+      return aposAcao(function (st) { pedidoResolvidoAqui(st, id); });
     })
     .then(function () {
-      render();
       if (p && p.houseId) abrirJanelasDaEntrada([p.houseId], [meuId()]);
     })
-    .catch(function (e) { toast(e.message); });
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-responder', { erro: e }); });
 };
 
 // Recusa um pedido de partilha (POST /api/share-requests/:id/reject).
@@ -543,9 +623,8 @@ CW.pedidoAceitar = function (id) {
 // Devolve: nada — chama a API, avisa e sincroniza.
 CW.pedidoRecusar = function (id) {
   api('POST', '/api/share-requests/' + encodeURIComponent(id) + '/reject')
-    .then(function () { toast('Pedido recusado.'); return pullNow(true); })
-    .then(function () { render(); })
-    .catch(function (e) { toast(e.message); });
+    .then(function () { toast('Pedido recusado.'); return aposAcao(function (st) { pedidoResolvidoAqui(st, id); }); })
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-responder', { erro: e }); });
 };
 
 // Cancela um pedido que eu enviei e ainda não foi respondido (DELETE /api/share-requests/:id).
@@ -553,32 +632,29 @@ CW.pedidoRecusar = function (id) {
 // Devolve: nada — chama a API, avisa e sincroniza.
 CW.pedidoCancelar = function (id) {
   api('DELETE', '/api/share-requests/' + encodeURIComponent(id))
-    .then(function () { toast('Pedido cancelado.'); return pullNow(true); })
-    .then(function () { render(); })
-    .catch(function (e) { toast(e.message); });
+    .then(function () { toast('Pedido cancelado.'); return aposAcao(function (st) { pedidoResolvidoAqui(st, id); }); })
+    .catch(function (e) { avisoComAjuda(e.message, 'partilha-pedir', { erro: e }); });
 };
 
 /* ---------------- aterragem: aceitar um convite, pedir uma partilha ---------------- */
 
 /* Aceita um convite (POST /api/convite/:token/aceitar) — só aqui se gasta a
-   ligação. Com sucesso, sincroniza e mostra «Agora colaboras com…» com
-   «Ver os imóveis». Um erro definitivo (ligação usada, expirada, minha)
+   ligação. Com sucesso, mostra logo «Agora colaboras com…» com «Ver os
+   imóveis», e os imóveis vêm na leitura, por trás. Um erro definitivo (ligação usada, expirada, minha)
    esquece o token guardado, para não voltar a perguntar.
    Recebe: token — o token da ligação de convite (64 hex).
    Devolve: nada — o desfecho aparece num modal ou num toast. */
 CW.aceitarConvite = function (token) {
   // chega-se aqui por uma ligação, não por um botão que se esconde: com o
   // serviço desligado nesta conta, diz-se e não se gasta a ligação
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var prev = CW._convitePrev || {};
   api('POST', '/api/convite/' + encodeURIComponent(token) + '/aceitar')
     .then(function (r) {
       try { sessionStorage.removeItem('gi_convite'); } catch (e) {}
       CW._convitePrev = null;
       closeAllModals();
-      return pullNow(true).then(function () { return r; });
-    })
-    .then(function (r) {
+      aposAcao();
       var perms = permsFechadas(prev.perms || []);
       var pode = perms.map(rotuloDe).map(function (t) { return t.charAt(0).toLowerCase() + t.slice(1); });
       var saltadas = (r.saltadas || []).map(function (s) { return s.name || s; });
@@ -588,8 +664,8 @@ CW.aceitarConvite = function (token) {
         (pode.length ? '<div class="hint">Podes: ' + esc(pode.join(', ')) + '.</div>' : '') +
         (saltadas.length ? '<div class="hint">Já partilhavas ' + esc(saltadas.join(', ')) + ' com essa conta: aí fica tudo como estava.</div>' : '') +
         '<div class="hint">Os cartões desses imóveis levam o selo «de ' + esc(r.ownerName || prev.ownerName || '') + ' · ' + esc(r.roleName || prev.roleName || '') +
-        '». Podes sair quando quiseres em Pessoas → Colaboradores.</div></div>',
-        '<button class="btn primary" data-toca="ecra" data-click="closeAllModals();go(\'properties\')">Ver os imóveis</button>');
+        '». Podes sair quando quiseres em Casas → Pessoas → Colaboradores.</div></div>',
+        '<button class="btn primary" data-toca="ecra" data-click="CW.verOndeColaboro(this)">Ver os imóveis</button>');
     })
     .catch(function (e) {
       if (e && (e.status === 404 || e.status === 400 || e.status === 410)) {
@@ -600,8 +676,27 @@ CW.aceitarConvite = function (token) {
         CW._convitePrev = null;
         closeAllModals();
       }
-      toast(e.message || 'Não deu para aceitar o convite.', { ms: 6000 });
+      avisoComAjuda(e.message || 'Não deu para aceitar o convite.', 'convite-aceitar', { ms: 6000, erro: e });
     });
+};
+
+/* «Ver os imóveis», depois de aceitar um convite: vai para as Casas quando a
+   leitura que os traz acabar. Antes disso a lista não os tinha, e numa conta
+   nova abria vazia; o botão diz que estão a chegar.
+   Recebe: botao — o botão tocado (o this da ação).
+   Devolve: a promessa, que resolve já nas Casas. */
+CW.verOndeColaboro = function (botao) {
+  var chegou = false;
+  var fim = Promise.resolve(leituraDaAcao).then(function () { chegou = true; closeAllModals(); go('properties'); });
+  // com a leitura já feita vai-se logo, sem o botão piscar
+  Promise.resolve().then(function () {}).then(function () {
+    if (chegou || !botao) return;
+    // com o rótulo guardado, o ocupado não leva o desbotado de desativado (estilos.css)
+    botao.setAttribute('data-rotulo', botao.textContent);
+    botao.setAttribute('aria-busy', 'true'); botao.setAttribute('aria-disabled', 'true');
+    botao.innerHTML = '<span class="imv-roda" aria-hidden="true"></span>A trazer os imóveis…';
+  });
+  return fim;
 };
 
 /* Pede a quem tem a ligação de partilha que passe a comproprietário dos meus
@@ -610,7 +705,7 @@ CW.aceitarConvite = function (token) {
    Recebe: token — o token da ligação (64 hex); houseIds — os ids dos meus imóveis.
    Devolve: nada — avisa por toast e sincroniza. */
 CW.pedirPartilha = function (token, houseIds) {
-  if (!servicoLigado('colaboradores')) return toast(hintServicoDesligado('colaboradores'), { ms: 6000 });
+  if (!servicoLigado('colaboradores')) return avisoComAjuda(hintServicoDesligado('colaboradores'), 'servico-desligado', { ms: 6000 });
   var dono = (CW._ligarPrev && CW._ligarPrev.ownerName) || 'o dono da ligação';
   if (!houseIds || !houseIds.length) return toast('Marca pelo menos um imóvel.');
   api('POST', '/api/ligar/' + encodeURIComponent(token) + '/pedir', { houseIds: houseIds })
@@ -620,14 +715,13 @@ CW.pedirPartilha = function (token, houseIds) {
       closeAllModals();
       if (!r.pedidos && (r.saltadas || []).length) toast(dono + ' já vê e gere esses imóveis.', { ms: 5000 });
       else toast('Pedido enviado — ' + dono + ' tem de aceitar.', { ms: 5000 });
-      return pullNow(true);
+      return aposAcao();   // o pedido por responder vem na leitura, com o id que o cancela
     })
-    .then(function () { render(); })
     .catch(function (e) {
       if (e && (e.status === 404 || e.status === 400)) {
         try { sessionStorage.removeItem('gi_ligar'); } catch (x) {}
       }
-      toast(e.message || 'Não deu para enviar o pedido.', { ms: 6000 });
+      avisoComAjuda(e.message || 'Não deu para enviar o pedido.', 'partilha-pedir', { ms: 6000, erro: e });
     });
 };
 
@@ -698,7 +792,7 @@ function quemColaboraCard() {
 
 /* O cartão «Convites por usar»: cada ligação ainda por abrir, com o cargo, a
    nota que lhe deste, os imóveis, quando expira e quantos dias faltam, e
-   «Revogar». Sem convites, nada.
+   «Apagar». Sem convites, nada.
    Recebe: nada.
    Devolve: o HTML do cartão (texto), ou ''. */
 function convitesCard() {
@@ -711,7 +805,7 @@ function convitesCard() {
         '<span class="colab-txt"><b class="u-d-block">' + esc(i.roleName || 'Cargo') + (i.label ? ' · «' + esc(i.label) + '»' : '') + '</b>' +
         '<span class="small">' + esc(nomesDeCasas(i.houses || [])) + (data ? ' · expira a ' + data : '') + '</span></span>' +
         seloDoConvite(i.expiresAt) +
-        '<span class="colab-acoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.revogarConvite(\'' + jsq(i.id) + '\')">Revogar</button></span></div>';
+        '<span class="colab-acoes"><button type="button" class="btn sm" data-toca="dados" data-click="CW.revogarConvite(\'' + jsq(i.id) + '\')">Apagar</button></span></div>';
     }).join('') + '</section>';
 }
 
@@ -782,7 +876,7 @@ function cargosTabelaCard() {
       tabelaDePermissoes(r, i, aberto) + '</div>';
   });
   var corpo = !cada.length
-    ? '<p class="small">Cria um cargo para dizeres o que um colaborador pode ver e adicionar — ou começa por um dos três prontos: Gestor de visitas, Contabilista, Ver tudo.</p>'
+    ? '<p class="small">Adiciona um cargo para dizeres o que um colaborador pode ver e adicionar — ou começa por um dos três prontos: Gestor de visitas, Contabilista, Ver tudo.</p>'
     : cada.length === 1 ? cada[0]
       : '<div class="colab-cargos-dois">' + cada[0] + '<div class="colab-cargos-resto">' + cada.slice(1).join('') + '</div></div>';
   return '<section class="card colab-cartao colab-cargos-cartao"><div class="def-bloco-cab"><h3>Cargos</h3>' +
@@ -839,7 +933,7 @@ function colaboroCartao() {
 function paginaDosColaboradores() {
   if (!servicoLigado('colaboradores')) return servicoDesligadoHtml('colaboradores');
   if (!CW.user) {
-    return '<div class="empty"><b>Sem sessão iniciada</b>Convidar quem ajuda a gerir precisa de conta: é ela que guarda os cargos e os convites.' +
+    return '<div class="empty"><b>Precisas de uma conta</b>Os colaboradores são pessoas que te ajudam a gerir os imóveis na app, com um cargo que escolhes. Para os convidares, entra na tua conta ou cria uma.' +
       '<div><button type="button" class="btn primary" data-toca="camada" data-click="CW.showAuth()">Iniciar sessão</button></div></div>';
   }
   var intro = '<p class="def-intro">Quem te ajuda a gerir, sem ser dono: vê e faz só o que o cargo deixa, nos imóveis que escolheres — sem quota-parte e sem entrar nas contas entre proprietários.</p>';
@@ -913,7 +1007,7 @@ function corpoDoConvite(form) {
       return '<button type="button" role="radio" aria-checked="' + on + '" class="colab-cargo-op' + (on ? ' on' : '') + '" data-id="' + esc(r.id) + '" data-toca="rascunho" data-click="CW.conviteCargo(this)">' +
         '<span class="colab-radio" aria-hidden="true"></span><span class="colab-txt"><b class="u-d-block">' + esc(r.name) + '</b><span class="small">' + esc(resumoPerms(r.perms)) + '</span></span></button>';
     }).join('') +
-    '<button type="button" class="btn ghost sm" data-toca="camada" data-click="CW.cargoModal()">' + ic('plus', 16) + ' Criar outro cargo</button></div>' +
+    '<button type="button" class="btn ghost sm" data-toca="camada" data-click="CW.cargoModal()">' + ic('plus', 16) + ' Adicionar outro cargo</button></div>' +
     '<div><p class="flabel">Imóveis <span class="req">*</span></p>' +
     (grupos.length ? '<div class="colab-grupos"><span class="small">Escolher pelo grupo:</span>' + grupos.map(function (g) {
       return '<button type="button" class="chip" data-toca="rascunho" data-click="CW.conviteGrupo(\'' + jsq(g.id) + '\')">' + esc(g.name) + '</button>';
@@ -938,7 +1032,7 @@ CW.conviteModal = function () {
   }
   if (!imoveisMeus().length) {
     var ligado = servicoLigado('properties');
-    openModal('Convidar colaborador', '<div class="form"><p class="hint u-fs-14px">Ainda não tens imóveis teus para partilhar — um colaborador entra nos imóveis que criaste. Cria um primeiro.</p>' +
+    openModal('Convidar colaborador', '<div class="form"><p class="hint u-fs-14px">Ainda não tens imóveis teus para partilhar — um colaborador entra nos imóveis que criaste. Adiciona um primeiro.</p>' +
       (ligado ? '' : vazioServicoDesligado('properties')) + '</div>',
       '<button class="btn' + (ligado ? '' : ' primary') + '" data-toca="camada" data-click="closeModal()">Fechar</button>' +
       (ligado ? '<button class="btn primary" data-toca="camada" data-click="closeModal();propModal()">Adicionar imóvel</button>' : ''));
@@ -982,7 +1076,7 @@ function corpoDoConvitePronto(url, cargo, casas, expira) {
     '<div class="def-botoes"><button type="button" class="btn primary" data-toca="nada" data-click="CW.copiar(\'' + jsq(url) + '\')">Copiar ligação</button>' +
     (navigator.share ? '<button type="button" class="btn" data-toca="nada" data-click="CW.partilharLigacao(\'' + jsq(url) + '\')">Partilhar…</button>' : '') + '</div>' +
     '<p class="small">Serve uma vez' + (data ? ' · expira a ' + data : '') + '</p></div>' +
-    '<p class="colab-aviso">' + ic('aviso', 18) + '<span>Esta ligação só se vê agora. Se a perderes, revoga o convite e cria outro.</span></p></div>';
+    '<p class="colab-aviso">' + ic('aviso', 18) + '<span>Esta ligação só se vê agora. Se a perderes, apaga o convite e cria outro.</span></p></div>';
 }
 /* Quantas pessoas colaboram nos meus imóveis, para o terceiro segmento das
    Pessoas (navegacao.js:contagemDePessoas): cada pessoa uma vez, mesmo que

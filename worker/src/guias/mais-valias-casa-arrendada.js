@@ -296,7 +296,7 @@ function calcular(v) {
       ' por mês, parte ou toda a mais-valia pode ficar de fora: vê {O reinvestimento|#reinvestimento}.');
   }
   if (r.usouVpt) notas.push('O valor patrimonial é maior do que o preço, e a lei conta-o como valor de realização ({artigo 44.º, ' +
-    'n.º 2, do Código do IRS|cirs44}), salvo se provares, num pedido à AT pelo procedimento do Código do IRC que o ' +
+    'n.º 2, do Código do IRS|cirs44}), salvo se provares, num pedido às Finanças pelo procedimento do Código do IRC que o ' +
     '{artigo 44.º, n.os 5 e 6|cirs44} prevê, que o preço foi o real.');
   notas.push(r.corrigido
     ? 'O coeficiente de ' + anoAq + ' para as vendas de ' + ANO_DAS_VENDAS + ' é ' + coeficiente(r.coeficiente) + ' ({' + PORTARIA + '|p457}).'
@@ -384,7 +384,7 @@ export const GUIA = semQuebrasNosNumeros({
         { p: 'Pelas regras do {Código do IRS|cirs10}, por esta ordem:' },
         { info: [
           'O valor de realização é o preço, ou o valor patrimonial se for maior ({artigo 44.º|cirs44}).',
-          'O valor de aquisição é o que pagou IMT na compra, ou o do imposto do selo na herança ({artigos 45.º|cirs45} e {46.º|cirs46}).',
+          'O valor de aquisição é o que serviu para calcular o imposto municipal sobre as transmissões (IMT) na compra, ou o imposto do selo na herança ({artigos 45.º|cirs45} e {46.º|cirs46}).',
           'Com mais de 24 meses, o valor de aquisição multiplica-se pelo coeficiente do ano ({artigo 50.º|cirs50}; {' + PORTARIA + '|p457}).',
           'Abatem-se as despesas da compra e da venda e as obras de valorização dos últimos 12 anos ({artigo 51.º|cirs51}).',
           'Da mais-valia, conta ' + METADE + ', somada aos outros rendimentos ({artigo 43.º, n.º 2|cirs43}).',
@@ -434,7 +434,7 @@ export const GUIA = semQuebrasNosNumeros({
         'IRS|cirs10}). A lei diz o que conta em cada um:' },
       { info: [
         'O valor de realização é o preço da venda. Se o valor patrimonial tributário da casa for maior, conta esse ({artigo ' +
-          '44.º, n.º 2|cirs44}), salvo se provares que o preço foi o real, num pedido à AT pelo procedimento do Código do IRC ' +
+          '44.º, n.º 2|cirs44}), salvo se provares que o preço foi o real, num pedido às Finanças (a Autoridade Tributária, AT) pelo procedimento do Código do IRC ' +
           'que o {artigo 44.º, n.os 5 e 6|cirs44} prevê.',
         'O valor de aquisição de uma casa comprada é o que serviu ao IMT ({artigo 46.º, n.º 1|cirs46}): o preço da escritura, ' +
           'ou o valor patrimonial, se foi maior ({artigo 12.º do Código do IMT|cimt12}).',
@@ -496,7 +496,7 @@ export const GUIA = semQuebrasNosNumeros({
     ] },
     { id: 'englobamento', titulo: 'Os 50 % e o englobamento', blocos: [
       { p: 'O saldo das mais-valias e das menos-valias de imóveis do ano conta só em ' + METADE + ' ({artigo 43.º, n.º 2, alínea b), ' +
-        'do Código do IRS|cirs43}). Ao contrário das rendas, não há taxa especial nem escolha: o artigo das taxas especiais ' +
+        'do Código do IRS|cirs43}). Ao contrário das rendas, não há uma taxa especial (fixa, fora dos escalões) nem escolha: o artigo das taxas especiais ' +
         'não as inclui ({artigo 72.º, n.º 1|cirs72}), e somam-se aos teus outros rendimentos ({artigo 22.º, n.os 1 e 3|cirs22}).' },
       { info: [
         'O total paga as taxas dos escalões, de ' + pct(ESC[0].taxa) + ' até ' + eurosRedondos(ESC[0].ate) + ' a ' +
@@ -590,7 +590,7 @@ export const GUIA = semQuebrasNosNumeros({
         colunas: ['O caso', 'A mais-valia', 'O que conta', 'O IRS estimado'],
         linhas: [
           ['Casa comprada em 2005 por 100 000 €, com 4 000 € de IMT, selo e escritura, arrendada, 10 000 € de obras em 2018, ' +
-            'vendida por 220 000 € com 6 000 € de comissão. Sozinho, com 30 000 € de salários.',
+            'vendida por 220 000 € com 6 000 € de comissão. Declaração individual, com 30 000 € de salários.',
           euros(EX1.maisValia),
           METADE + ': ' + euros(EX1.tributavel),
           euros(EX1.englobamento.imposto)],
@@ -630,8 +630,9 @@ export const GUIA = semQuebrasNosNumeros({
         'As deduções à coleta (os filhos, a saúde, a educação, as despesas gerais) não entram ({artigo 78.º do Código do ' +
           'IRS|cirs78}).',
         'O mínimo de existência entra só com os salários e as pensões que escreves e com a mais-valia ({artigo 70.º|cirs70}). ' +
-          'Outros rendimentos teus mudam-no, e os tributados a taxas liberatórias acima de 14 vezes o indexante dos apoios ' +
-          'sociais por pessoa tiram-no ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
+          'Outros rendimentos teus mudam-no, e deixas de o ter com os que pagam taxas liberatórias, em que o imposto fica logo retido ' +
+          'na fonte, se não os englobares e se, somados aos dos teus dependentes, passarem 14 vezes o indexante dos apoios ' +
+          'sociais por contribuinte (os dependentes não contam para o limite) ({n.º 4, alínea b), do artigo 70.º|cirs70}).',
         'Só entram os salários e as pensões, com a dedução específica mínima. Ficam de fora as rendas que englobes, os outros ' +
           'rendimentos e os descontos para a segurança social acima dessa dedução.',
         'Só entra uma venda. As mais-valias e as menos-valias de imóveis do mesmo ano somam-se antes dos ' + METADE +
@@ -722,7 +723,8 @@ export const GUIA = semQuebrasNosNumeros({
       { nome: 'dataaquisicao', grupo: 'A compra ou a herança', rotulo: 'Data da compra ou do óbito', tipo: 'data', exemplo: 'Ex: 10/03/2005',
         ajuda: 'Na compra, a da escritura. Na herança, a do óbito.' },
       { nome: 'aquisicao', grupo: 'A compra ou a herança', rotulo: 'Valor de aquisição', tipo: 'euros', exemplo: 'Ex: 100 000,00',
-        ajuda: 'Na compra, o que pagou IMT: o preço da escritura ou o valor patrimonial, se foi maior. Na herança, o valor ' +
+        ajuda: 'Na compra, o valor da casa que serviu para calcular o imposto municipal sobre as transmissões (IMT), e não o imposto que pagaste: o preço da ' +
+          'escritura ou o valor patrimonial, se foi maior. Na herança, o valor ' +
           'patrimonial à data do óbito.' },
       { nome: 'despcompra', grupo: 'A compra ou a herança', rotulo: 'Despesas da compra', tipo: 'euros', exemplo: 'Ex: 4 000,00',
         opcional: true, ajuda: 'O IMT, o imposto do selo, a escritura e os registos.' },
@@ -732,7 +734,7 @@ export const GUIA = semQuebrasNosNumeros({
         min: 1, max: 100, exemplo: 'Ex: 50', opcional: true, ajuda: 'Em branco: a casa toda. Em conjunto, a soma das partes dos ' +
           'dois: uma casa só do casal é 100.' },
       { nome: 'declaracao', grupo: 'O teu IRS', rotulo: 'Entregas o IRS', tipo: 'escolha', omissao: 'sozinho', opcoes: [
-        { valor: 'sozinho', rotulo: 'Sozinho' },
+        { valor: 'sozinho', rotulo: 'Individualmente' },
         { valor: 'conjunta', rotulo: 'Em conjunto, com o cônjuge ou unido de facto' },
       ] },
       // KAN-419 (2026-12-19): em conjunto, a mais-valia conta nos rendimentos brutos de quem é dono, para o mínimo de

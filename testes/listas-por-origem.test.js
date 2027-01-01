@@ -214,8 +214,8 @@ describe('com uma só origem, a secção tem o título à mesma', () => {
     for (const k of Object.keys(app.listF)) delete app.listF[k];
     assert.match(app.vProperties(), /Sem imóveis/);
     assert.match(app.vTenants(), /Sem inquilinos/);
-    assert.match(app.vVisits(), /Ainda não há visitas/);
-    assert.match(app.vContracts(), /Cria primeiro um imóvel/);
+    assert.match(app.vVisits(), /Adiciona primeiro um imóvel/);
+    assert.match(app.vContracts(), /Adiciona primeiro um imóvel/);
     for (const v of ['vProperties', 'vTenants', 'vVisits', 'vContracts']) assert.doesNotMatch(app[v](), /org-seccao|org-tit/, v + ': sem título');
     // um imóvel sem contratos: os Contratos dizem o seu vazio, sem título
     db.properties.push(app.normProp({ id: 'P1', name: 'T2 Lisboa', use: 'investimento', rentalMode: 'inteiro' }));

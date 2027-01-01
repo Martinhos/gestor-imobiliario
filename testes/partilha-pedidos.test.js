@@ -405,10 +405,10 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     marcar(app, 'H5', true);
     const b = bloco(app, 'H5');
     // uma linha por pessoa (o canvas M-Quotas): o nome, o campo com nome para o leitor de ecrã, e o %
-    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Eu \(tu\)<\/span><input id="cw_q_H5_EU" type="text" inputmode="decimal" value="50" aria-label="Eu \(tu\), quota em %" autocomplete="off"><span class="pt-pct" aria-hidden="true">%<\/span><\/label>/);
-    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Rui<\/span><input id="cw_q_H5_RUI" type="text" inputmode="decimal" value="50" aria-label="Rui, quota em %" autocomplete="off">/);
-    // a frase diz o que a casa conta até lá — nunca «fica em partes iguais», que só é verdade numa casa sem quotas (N017)
-    assert.match(b, /A divisão só entra em vigor depois de Rui confirmar; até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais\./);
+    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Eu \(tu\)<\/span><input id="cw_q_H5_EU" type="text" inputmode="decimal" value="50" aria-label="Eu \(tu\), quota em %" autocomplete="off" data-input="CW\.shareQuotasMudaram\('H5'\)"><span class="pt-pct" aria-hidden="true">%<\/span><\/label>/);
+    assert.match(b, /<label class="pt-quota"><span class="pt-quota-nome">Rui<\/span><input id="cw_q_H5_RUI" type="text" inputmode="decimal" value="50" aria-label="Rui, quota em %" autocomplete="off" data-input="CW\.shareQuotasMudaram\('H5'\)">/);
+    // a meias já é a divisão de hoje: o servidor aplica-a logo, e a frase di-lo (KAN-382)
+    assert.match(b, /A casa fica partilhada já, a meias, desde sempre: as contas da casa mudam também nos meses que já passaram\./);
     assert.doesNotMatch(b, /até lá fica em partes iguais/);
     // desde quando o Rui é dono (N018): «desde sempre» por omissão, sem campo de data
     assert.match(b, /Rui já era dono deste imóvel\?/);
@@ -417,6 +417,17 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     assert.equal((b.match(/<input id="cw_q_/g) || []).length, 2);
     marcar(app, 'H5', false);
     assert.equal(bloco(app, 'H5'), '');
+  });
+
+  test('KAN-258: uma casa acabada de adicionar, ainda sem os donos que o servidor manda, mostra-me a mim e ao par, a 50 cada um', () => {
+    const { app } = abrir();
+    app.db.properties.push(app.normProp({ id: 'NOVA', name: 'Casa nova' }));
+    assert.equal(app.prop('NOVA').ownerIds.length, 0);
+    marcar(app, 'NOVA', true);
+    const b = bloco(app, 'NOVA');
+    for (const u of ['EU', 'RUI']) assert.match(b, new RegExp('id="cw_q_NOVA_' + u + '" [^>]*value="50"'));
+    assert.equal((b.match(/<input id="cw_q_/g) || []).length, 2);
+    assert.match(b, /A casa fica partilhada já, a meias/);
   });
 
   test('com três donos (a casa já a meias com a Ana) os campos são três, a 33,3', () => {
@@ -445,14 +456,14 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     esp.abertas[0].onSave();
     await espera();
     assert.deepEqual(esp.api, []);
-    assert.deepEqual(esp.toasts, ['As percentagens de Segunda têm de somar 100 (agora somam 120).']);
+    assert.deepEqual(esp.toasts, ['As quotas de Segunda somam 120%, e têm de somar 100%.']);
     assert.equal(app.modalStack.length, 1, 'o modal não fechou');
     // uma percentagem negativa também
     escreve(app, 'H5', { EU: '-10', RUI: '110' });
     esp.abertas[0].onSave();
     await espera();
     assert.deepEqual(esp.api, []);
-    assert.equal(esp.toasts[1], 'Percentagens inválidas em Segunda.');
+    assert.equal(esp.toasts[1], 'Escreve uma quota entre 0 e 100 para cada dono de Segunda.');
   });
 
   test('guardar com 60/40 (com vírgula decimal) faz o PUT das partilhas e depois o POST da proposta com essas quotas', async () => {
@@ -543,7 +554,7 @@ describe('as quotas ao escolher a casa a partilhar', () => {
     c.esp.abertas[0].onSave();
     await espera();
     assert.deepEqual(c.esp.api, []);
-    assert.deepEqual(c.esp.toasts, ['As percentagens de Minha têm de somar 100 (agora somam 110).']);
+    assert.deepEqual(c.esp.toasts, ['As quotas de Minha somam 110%, e têm de somar 100%.']);
   });
 
   test('a proposta por responder mostra-se: a do outro confirma-se ali; a minha diz de quem se espera e cancela-se', async () => {
@@ -656,7 +667,7 @@ describe('os pedidos ficam à frente do guia', () => {
 
 /* ------------------------------------------------ remover e aceitar uma ligação */
 
-/* Em toda a página o nome é «ligação» (o ⋯ diz «Remover ligação»): a janela,
+/* Em toda a página o nome é «ligação» (o ⋯ diz «Remover das contas ligadas»): a janela,
    o aceitar e o remover diziam «conexão», que é o do Brasil. E a janela de
    confirmação diz com números o que vai junto (contrato §4), sem «casa(s)». */
 describe('remover e aceitar uma ligação', () => {
@@ -664,13 +675,13 @@ describe('remover e aceitar uma ligação', () => {
     const { app, esp } = comEstado((st) => { st.connections[0].myShares = ['H1', 'H5']; st.connections[0].peerShares = ['X1']; });
     app.CW.delConn('K1');
     const j = esp.abertas[0];
-    assert.equal(j.t, 'Remover a ligação a Rui');
+    assert.equal(j.t, 'Remover Rui das contas ligadas');
     assert.ok(j.b.includes('Deixas de partilhar 2 casas com Rui, e a casa que recebes deixa de aparecer. Os dados de cada um não são apagados.'), j.b);
     assert.match(j.f, /<button class="btn danger" data-toca="dados" data-click="_ok\(\)">Remover<\/button>/);
     app._ok();
     await espera();
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path), ['DELETE /api/connections/K1']);
-    assert.deepEqual(esp.toasts, ['Ligação removida.']);
+    assert.deepEqual(esp.toasts, ['As contas deixaram de estar ligadas.']);
   });
 
   test('no singular, só num sentido, e sem casas nenhumas', () => {
@@ -681,18 +692,18 @@ describe('remover e aceitar uma ligação', () => {
     assert.equal(frase(['H1'], []), 'Deixas de partilhar 1 casa com Rui. Os dados de cada um não são apagados.');
     assert.equal(frase([], ['X1', 'X2', 'X3']), 'As 3 casas que recebes de Rui deixam de aparecer. Os dados de cada um não são apagados.');
     assert.equal(frase([], ['X1']), 'A casa que recebes de Rui deixa de aparecer. Os dados de cada um não são apagados.');
-    assert.equal(frase([], []), 'Ainda não partilham casas um com o outro: sai só a ligação. Os dados de cada um não são apagados.');
+    assert.equal(frase([], []), 'Ainda não partilham casas um com o outro: as contas só deixam de estar ligadas. Os dados de cada um não são apagados.');
     const { app } = comEstado((st) => { st.connections[0].peer.name = '<b>Zé</b>'; });
     assert.ok(app.fraseRemoverLigacao(app.CW.state.connections[0]).includes('&lt;b&gt;Zé&lt;/b&gt;'), 'o nome passa pelo esc');
   });
 
-  test('um convite enviado sai sem perguntar; aceitar diz «Ligação aceite»', async () => {
+  test('um convite enviado sai sem perguntar; aceitar diz «Contas ligadas»', async () => {
     const { app, esp } = comEstado(CONVITE);
     app.CW.delConn('K2', 1);
     app.CW.acceptConn('K2');
     await espera();
     assert.equal(esp.abertas.length, 0, 'sem janela');
-    assert.deepEqual(esp.toasts.slice().sort(), ['Convite removido.', 'Ligação aceite. Escolhe agora que casas queres partilhar.']);
+    assert.deepEqual(esp.toasts.slice().sort(), ['Contas ligadas. Escolhe agora que casas queres partilhar.', 'Convite removido.']);
     assert.ok(!/'[^'\n]*[Cc]onex(ão|ões)[^'\n]*'/.test(le('web/cloud/partilha.js')), 'nenhuma «conexão» nas frases');
   });
 
@@ -711,21 +722,21 @@ describe('remover e aceitar uma ligação', () => {
   });
 });
 
-/* ------------------------------------------------ a ligação só na lista de cima, e o «Remover ligação» na ficha */
+/* ------------------------------------------------ a ligação só na lista de cima, e o «Remover das contas ligadas» na ficha */
 
 /* A ligação ativa já está na lista dos Proprietários (pessoas.js:
    donosComPartilha): o cartão de baixo deixava-a aparecer outra vez. Fica
    com o que ainda não é ligação (os convites, nos dois sentidos), o campo
-   para ligar, os pedidos e a ligação de partilha; e «Remover ligação» passa
+   para ligar, os pedidos e a ligação de partilha; e «Remover das contas ligadas» passa
    para o ⋯ do cabeçalho da ficha do outro. */
-describe('a ligação ativa só na lista de cima, e o «Remover ligação» na ficha', () => {
+describe('a ligação ativa só na lista de cima, e o «Remover das contas ligadas» na ficha', () => {
   const ENVIADO = (st) => { st.connections.push({ id: 'K3', status: 'pending', incoming: false, peer: { id: 'LU', name: 'Lurdes' } }); };
 
   test('o cartão dos Proprietários não repete a ligação ativa e leva os convites pendentes, o recebido e o enviado', () => {
     const { app } = comEstado((st) => { CONVITE(st); ENVIADO(st); });
     const h = app.comproprietariosHtml();
     assert.ok(!h.includes("CW.sharesModal('K1')") && !h.includes('cw_conn_K1') && !h.includes("CW.delConn('K1')"), 'sem a ligação ativa com o Rui: ' + h);
-    assert.ok(!/>Rui</.test(h) && !h.includes('id RUI'), 'o Rui não aparece no cartão');
+    assert.ok(!/>Rui</.test(h) && !h.includes('código RUI'), 'o Rui não aparece no cartão');
     assert.match(h, /<div class="pt-linha pt-convite">[\s\S]*?Zé quer ligar-se a ti/, 'o convite recebido, com o fundo do convite');
     assert.match(h, /data-click="CW\.acceptConn\('K2'\)">Aceitar</);
     assert.match(h, /Lurdes[\s\S]*?À espera que aceite o convite\.[\s\S]*?data-click="CW\.delConn\('K3',1\)">Cancelar</, 'o enviado, com Cancelar');
@@ -739,16 +750,16 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
   test('o vazio do cartão: sem ligação nenhuma diz que ainda não há ligações; com ativas e sem convites não diz nada; antes do sync diz que ainda não chegaram', () => {
     const { app } = comEstado();
     const comAtiva = app.comproprietariosHtml();
-    assert.ok(!comAtiva.includes('pt-vazio') && !comAtiva.includes('Ainda não tens ligações'), 'o Rui está ligado: o cartão começa no meu id');
+    assert.ok(!comAtiva.includes('pt-vazio') && !comAtiva.includes('Ainda não tens contas ligadas'), 'o Rui está ligado: o cartão começa no meu id');
     assert.match(comAtiva, /<div class="card pt-cartao"><div class="pt-linha pt-meu">[\s\S]*?<\/div><div class="pt-linha pt-ligar">/);
     const { app: sem } = comEstado((st) => { st.connections = []; });
-    assert.match(sem.comproprietariosHtml(), /<div class="pt-linha pt-vazio"><span class="small">Ainda não tens ligações\.<\/span><\/div>/);
+    assert.match(sem.comproprietariosHtml(), /<div class="pt-linha pt-vazio"><span class="small">Ainda não tens contas ligadas\.<\/span><\/div>/);
     // só um convite enviado: há uma linha, e o vazio não se diz
     const { app: so } = comEstado((st) => { st.connections = []; ENVIADO(st); });
     assert.ok(!so.comproprietariosHtml().includes('pt-vazio'));
     const { app: antes } = comEstado((st) => { st.connections = []; });
     antes.CW._pulled = 0;
-    assert.match(antes.comproprietariosHtml(), /Ainda não recebemos as ligações deste aparelho/);
+    assert.match(antes.comproprietariosHtml(), /As contas ligadas ainda não chegaram a este aparelho/);
   });
 
   test('sem o separador dos Proprietários não há lista de cima: a Segurança leva a partilha, com as ativas no cartão, «Casas partilhadas» e o ⋯', () => {
@@ -756,48 +767,48 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     app.definirServicosDesligados(['owners']);
     const h = app.vCloud();
     assert.match(h, /data-toca="camada" data-click="CW\.sharesModal\('K1'\)">Casas partilhadas</);
-    assert.ok(h.includes("CW.delConn('K1')") && h.includes('Remover ligação'), 'o ⋯ da linha fica');
+    assert.ok(h.includes("CW.delConn('K1')") && h.includes('Remover das contas ligadas'), 'o ⋯ da linha fica');
     assert.ok(h.includes('Zé quer ligar-se a ti'), 'e o convite');
-    assert.ok(h.includes('O id do outro utilizador'), 'e o campo');
-    assert.ok(h.indexOf('O teu id') > -1 && h.indexOf('O teu id') < h.indexOf('O id do outro utilizador'), 'e o meu id, por cima do campo');
+    assert.ok(h.includes('O código do outro utilizador'), 'e o campo');
+    assert.ok(h.indexOf('O teu código de partilha') > -1 && h.indexOf('O teu código de partilha') < h.indexOf('O código do outro utilizador'), 'e o meu id, por cima do campo');
     assert.ok(h.indexOf('Apagar a conta') < h.indexOf('Partilhar com outras contas'), 'a segurança primeiro, a partilha numa secção à parte por baixo');
   });
 
-  test('o campo diz «O id do outro utilizador», com o asterisco vermelho e o exemplo; a dica e a secção não dizem «dele»', () => {
+  test('o campo diz «O código do outro utilizador», com o asterisco vermelho e o exemplo; a dica e a secção não dizem «dele»', () => {
     const { app } = comEstado();
     const h = app.comproprietariosHtml();
-    assert.match(h, /<label class="u-fx-1 u-minw-0">O id do outro utilizador <span class="req">\*<\/span><input id="cw_peer"[^>]*placeholder="Ex: A7KQ2MPX"/);
-    assert.ok(h.includes('<p class="small">Ligar a outro utilizador: escreve o id que o outro utilizador te deu. Depois de aceite, cada um escolhe que casas partilha.</p>'), h);
+    assert.match(h, /<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">\*<\/span><input id="cw_peer"[^>]*placeholder="Ex: A7KQ2MPX"/);
+    assert.ok(h.includes('<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Casas → Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>'), h);
     assert.ok(!/\bdele\b|ele te deu/.test(h.replace(/<[^>]+>/g, ' ')), 'nenhum «dele» na secção');
     assert.ok(h.includes('Na ficha de cada um, em «Editar casas partilhadas»'), 'a frase de cima aponta para onde as casas se editam agora');
   });
 
-  test('a ficha de outro proprietário ligado tem «Remover ligação» no ⋯ do cabeçalho, que chama o CW.delConn com o id da ligação e pergunta antes', async () => {
+  test('a ficha de outro proprietário ligado tem «Remover das contas ligadas» no ⋯ do cabeçalho, que chama o CW.delConn com o id da ligação e pergunta antes', async () => {
     const { app, esp } = comEstado();
     assert.deepEqual(JSON.parse(JSON.stringify(app.partilhaComDonoDaNuvem('RUI'))), { act: "CW.sharesModal('K1')", ligacao: 'K1' }, 'o gancho traz o id da ligação');
     app.personView('owner', 'RUI');
     const f = esp.abertas[esp.abertas.length - 1];
     assert.equal(f.t, 'Rui');
     assert.match(f.m, /aria-label="Opções"/, 'o ⋯ no cabeçalho, ao lado do X');
-    assert.match(f.m, /<button type="button" class="danger" data-toca="camada" data-risco="destroi" data-click="closePops\(\);CW\.delConn\('K1'\)">[\s\S]*? Remover ligação<\/button>/);
+    assert.match(f.m, /<button type="button" class="danger" data-toca="camada" data-risco="destroi" data-click="closePops\(\);CW\.delConn\('K1'\)">[\s\S]*? Remover das contas ligadas<\/button>/);
     assert.ok(!f.m.includes('Apagar proprietário'), 'um proprietário com conta não se apaga');
     assert.match(f.f, /data-click="CW\.sharesModal\('K1'\)">Editar casas partilhadas</, 'o rodapé fica como estava');
     // o que o ⋯ corre: a confirmação de sempre, e o DELETE com o id certo
     app.CW.delConn('K1');
     const j = esp.abertas[esp.abertas.length - 1];
-    assert.equal(j.t, 'Remover a ligação a Rui');
+    assert.equal(j.t, 'Remover Rui das contas ligadas');
     assert.ok(j.b.includes(app.fraseRemoverLigacao(app.CW.state.connections[0])), j.b);
     app._ok();
     await espera();
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path), ['DELETE /api/connections/K1']);
-    assert.equal(app.modalStack.length, 1, 'o Rui continua na lista (o servidor aqui não mudou nada): a ficha fica');
+    assert.equal(app.modalStack.length, 0, 'o Rui sai já da lista, e a ficha dele fecha sem esperar pelo estado (KAN-576)');
     // no meu perfil, e numa ficha de inquilino, não há
     app.personView('owner', 'EU');
-    assert.ok(!esp.abertas[esp.abertas.length - 1].m.includes('Remover ligação'), 'no meu perfil não');
+    assert.ok(!esp.abertas[esp.abertas.length - 1].m.includes('Remover das contas ligadas'), 'no meu perfil não');
     assert.equal(app.removerLigacaoDaFicha('tenant', { id: 'RUI', _userId: 'RUI' }), null);
   });
 
-  test('um convite por aceitar ainda não dá «Remover ligação» na ficha', () => {
+  test('um convite por aceitar ainda não dá «Remover das contas ligadas» na ficha', () => {
     const { app } = comEstado((st) => { st.connections[0].status = 'pending'; st.connections[0].incoming = false; });
     const rui = app.db.owners.find((o) => o.id === 'RUI');
     assert.ok(rui, 'controlo: o Rui está na base pela casa em comum');
@@ -819,7 +830,7 @@ describe('a ligação ativa só na lista de cima, e o «Remover ligação» na f
     app.CW.delConn('K1');
     app._ok();
     await espera();
-    assert.deepEqual(esp.toasts, ['Ligação removida.']);
+    assert.deepEqual(esp.toasts, ['As contas deixaram de estar ligadas.']);
     assert.ok(!app.donosComPartilha().some((o) => o.id === 'RUI'), 'controlo: o Rui saiu da lista');
     assert.equal(app.modalStack.length, 0, 'a ficha do Rui fechou');
     // com a ficha de outra pessoa por cima, nada fecha

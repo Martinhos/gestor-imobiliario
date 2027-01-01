@@ -299,7 +299,7 @@ describe('a ficha e o formulário do imóvel', () => {
     const html = app.propBody();
     for (const id of ['p_imi', 'p_condominio', 'p_seguro', 'p_seguroMes']) assert.ok(html.includes('id="' + id + '"'), 'tem o campo ' + id);
     assert.match(html, /Despesas fixas do imóvel/);
-    assert.match(html, /até 100 € numa só, em maio; de 100 a 500 € em maio e novembro; acima de 500 € em maio, agosto e novembro/);
+    assert.match(html, /até 100 €, uma em maio; até 500 €, em maio e novembro; acima disso, em maio, agosto e novembro/);
     assert.match(html, /dia 1 de cada mês/);
     assert.match(html, /IMI 400,00\s€\/ano/, 'o resumo da dobra');
     assert.doesNotMatch(html, /onclick=/);
@@ -327,7 +327,7 @@ describe('a ficha e o formulário do imóvel', () => {
     assert.match(texto, /IMI .*400,00\s€\/ano/);
     assert.match(texto, /Condomínio .*55,00\s€\/mês/);
     assert.match(texto, /Seguro .*\bago.*96,00\s€\/ano|Seguro 96,00\s€\/ano em agosto/);
-    assert.doesNotMatch(app.propFicha('casa2'), /Despesas fixas/, 'sem valores não há linha');
+    assert.doesNotMatch(app.propFicha('casa2'), />(IMI|Condomínio|Seguro)</, 'sem valores não há linha');
     const rui = Object.assign(app.normProp({ id: 'P2', name: 'T2 Rui', ownerIds: ['ana'], imi: 300 }), { _sharedFrom: 'Rui', _ownerUserId: 'rui' });
     app.db.properties.push(rui);
     const sessao = (perms) => { app.window.CW = { user: { id: 'eu' }, cargos: { P2: { dono: false, nome: 'Cargo', perms } }, pessoas: {} }; };
@@ -497,7 +497,7 @@ describe('as Projeções', () => {
     assert.match(h, new RegExp('Em ' + (ANO - 1) + ' gastaste ainda <b>8\\s000\\s€</b> em despesas de uma vez \\(Obras e benfeitorias\\), que não se projetam\\.'));
     assert.match(h, /data-click="go\('recurring'\)">Ver planeados/);
     assert.doesNotMatch(h, /goSet\('repete'\)|Escolher as que se repetem|Despesas recorrentes/);
-    assert.match(h, /<th>Rendas<\/th><th>IRS<\/th><th>Despesas<\/th><th>Prestações<\/th><th>Cashflow<\/th>/);
+    assert.match(h, /<th>Rendas<\/th><th>IRS<\/th><th>Despesas<\/th><th>Prestações<\/th><th>Fluxo de caixa<\/th>/);
     assert.match(h, /com IRS, despesas e prestações/);
     assert.match(h, /1 planeado de despesa|4 planeados/);
     assert.doesNotMatch(h, /onclick=/);

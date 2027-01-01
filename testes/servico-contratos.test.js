@@ -61,7 +61,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     assert.equal(app.vistaDoSeparador('contracts'), app.vContracts);
     const vazio = app.vContracts();
     assert.ok(vazio.length > 0);
-    assert.match(vazio, /Cria primeiro um imóvel/);
+    assert.match(vazio, /Adiciona primeiro um imóvel/);
     semear(app);
     const html = app.vContracts();
     assert.match(html, /T2 Lisboa/);
@@ -111,7 +111,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     assert.doesNotMatch(abertas[1].b, /c_autorec|Planeados/, 'sem os Planeados não há renda recorrente a prometer');
     app.ctModal('C2');
     assert.equal(abertas[2].t, 'Editar contrato');
-    assert.match(abertas[2].m, /Reativar contrato/);
+    assert.match(abertas[2].m, /Retomar contrato/);
     assert.equal(typeof app.onSave, 'function');
     // e um contrato novo a partir de um inquilino entra já com ele dentro
     app.ctModal(null, null, 'T1');
@@ -132,7 +132,7 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     limpar(app);
     const vazio = app.vVisits();
     assert.ok(vazio.length > 0);
-    assert.match(vazio, /Ainda não há visitas|À espera do servidor/);
+    assert.match(vazio, /Adiciona primeiro um imóvel/, 'sem imóveis, o vazio leva a adicionar um (KAN-330)');
     app.db.properties = [app.normProp({ id: 'P1', name: 'T2 Lisboa', rentalMode: 'quartos', rooms: [{ id: 'Q1', name: 'Quarto 1' }] })];
     app.db.visits = [
       app.normVisit({ id: 'V1', nomes: 'Bruno', propertyId: 'P1', roomId: 'Q1', date: '2999-01-01', start: '15:00' }),
@@ -156,8 +156,8 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     app.visView('V1');
     assert.equal(abertas[0].t, 'Bruno');
     assert.doesNotMatch(abertas[0].m, /Converter em inquilino|visConverte\(/, 'converter é criar um inquilino, e os Inquilinos não estão');
-    assert.match(abertas[0].m, /Marcar realizada/);
-    igual(app.visOpcoes(app.db.visits[0]).map((i) => i.label), ['Marcar realizada', 'Marcar falta', 'Apagar visita']);
+    assert.match(abertas[0].m, /Marcar como realizada/);
+    igual(app.visOpcoes(app.db.visits[0]).map((i) => i.label), ['Marcar como realizada', 'Marcar que faltou', 'Apagar visita']);
     app.visitModal();
     assert.equal(abertas[1].t, 'Marcar visita');
     assert.match(abertas[1].b, /id="vi_nomes"/);
@@ -184,13 +184,13 @@ describe('autonomia: os contratos e as visitas rendem só com a base e o que req
     const app = carregarServico(['contracts']);
     semear(app);
     igual(menuDe(app, app.lpContrato, ['ct', 'C1']), ['Editar contrato', 'Gerar contrato em PDF', 'Terminar contrato', 'Apagar contrato']);
-    igual(menuDe(app, app.lpContrato, ['ct', 'C2']), ['Editar contrato', 'Gerar contrato em PDF', 'Reativar contrato', 'Apagar contrato']);
+    igual(menuDe(app, app.lpContrato, ['ct', 'C2']), ['Editar contrato', 'Gerar contrato em PDF', 'Retomar contrato', 'Apagar contrato']);
     assert.equal(menuDe(app, app.lpContrato, ['ct', 'nada']), null, 'um contrato que já não existe não abre nada');
     const v = carregarServico(['visits']);
     limpar(v);
     v.db.properties = [v.normProp({ id: 'P1', name: 'T2 Lisboa' })];
     v.db.visits = [v.normVisit({ id: 'V1', nomes: 'Bruno', propertyId: 'P1', date: '2999-01-01' })];
-    igual(menuDe(v, v.lpVisita, ['vis', 'V1']), ['Editar visita', 'Marcar realizada', 'Marcar falta', 'Apagar visita']);
+    igual(menuDe(v, v.lpVisita, ['vis', 'V1']), ['Editar visita', 'Marcar como realizada', 'Marcar que faltou', 'Apagar visita']);
   });
 
   test('autonomia: o registo dos contratos contribui «Novo contrato» para os menus de imóvel e de pessoa, e o das visitas só o seu prefixo', () => {
@@ -222,13 +222,13 @@ describe('o desenho de 2026-10: a lista, a ficha e a folha do PDF', () => {
     c.fisco = app.normFisco({ estado: 'declarado' });
     const ctx = app.ctContextoDaLista();
     const avisos = app.ctAvisos(c, app.prop('P1'), ctx);
-    igual(avisos.map((a) => a.cor + ':' + a.txt).filter((x) => /Oposição|Falta o n/.test(x)),
-      ['red:Falta o n.º na AT', 'amber:Oposição até ' + app.dPT(app.pzAddDias(app.today(), 10)).slice(0, 5)], 'do mais grave para o menos');
+    igual(avisos.map((a) => a.cor + ':' + a.txt).filter((x) => /não renovação|Falta o n/.test(x)),
+      ['red:Falta o n.º do contrato', 'amber:Aviso de não renovação tem de chegar até ' + app.dPT(app.pzAddDias(app.today(), 10)).slice(0, 5)], 'do mais grave para o menos');
     igual(app.ctSeloDoEstado(c), { txt: 'Em vigor · faltam 130 dias', cor: 'in' });
     igual(app.ctSeloDoEstado(app.contract('C2')), { txt: 'Terminado', cor: 'grey' });
     assert.equal(app.ctDescDoImovel(app.prop('P1')), 'por quartos · 1/1');
     const html = app.ctLinha(c, app.prop('P1'), ctx);
-    assert.match(html, /<span class="ct-selos ct-so-estreito"><span class="badge red">Falta o n\.º na AT<\/span><span class="badge amber">Oposição até/);
+    assert.match(html, /<span class="ct-selos ct-so-estreito"><span class="badge red">Falta o n\.º do contrato<\/span><span class="badge amber">Aviso de não renovação tem de chegar até/);
     assert.match(html, /<div class="ct-c-at"><span class="badge in">Declarado<\/span>/, 'na tabela, a AT e os avisos');
     assert.match(html, /<div class="ct-c-renda"><b>800,00\s€<\/b><span class="small ct-so-estreito">líquida /);
   });
@@ -285,7 +285,7 @@ describe('o desenho de 2026-10: a lista, a ficha e a folha do PDF', () => {
     assert.match(h, /<div class="ct-barra" role="progressbar"[^>]*aria-valuenow="50"[^>]*><span class="ct-barra-feita" data-largura="50"><\/span><\/div>/, 'metade do prazo, pela largura dos dados');
     // a cor do cartão é a do prazo (prazos.js:pzSelo, com a antecedência do período): aqui conta o que ele oferece
     assert.match(h, /<div class="ct-prazo ct-prazo-\w+">[\s\S]*?Oposição à renovação até[\s\S]*?ctRenovar\('C1'\)[\s\S]*?endContract\('C1'\)[\s\S]*?pzSilencia\('oposicao:C1:/, 'a oposição com Renovar, Terminar e o silenciar');
-    assert.match(h, /<h3>Perante a AT<\/h3><span class="badge">Por indicar<\/span>/);
+    assert.match(h, /<h3>Finanças<\/h3><span class="badge">Por indicar<\/span>/);
     assert.match(h, /<h3>Inquilino<\/h3>/);
     assert.match(h, /data-click="ctVerAnexos\('C1','inv'\)"><span class="small">Inventário<\/span><b>1 artigo<\/b>/);
     assert.match(h, /class="btn ct-gerar-pdf" data-toca="camada" data-click="ctPdfJanela\('C1'\)"/);
@@ -566,7 +566,7 @@ describe('desligado: com os outros serviços desligados, os contratos e as visit
     app.visView('V1');
     const L = abertas[abertas.length - 1];
     assert.doesNotMatch(L.m, /Converter em inquilino|visConverte\(/);
-    assert.match(L.m, /Marcar realizada/, 'o que é da visita fica');
+    assert.match(L.m, /Marcar como realizada/, 'o que é da visita fica');
     assert.ok(!menuDe(app, app.lpVisita, ['vis', 'V1']).includes('Converter em inquilino'));
     // e converter à mão não cria a ficha: diz que o serviço está desligado, sem culpa
     let msg = '', abriuPessoa = false;

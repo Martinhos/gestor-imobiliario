@@ -194,14 +194,14 @@ describe('fora das Definições', () => {
 });
 
 describe('os textos ensinam o caminho novo', () => {
-  test('a pergunta frequente e o aceitar do convite dizem «Pessoas → Colaboradores», e nenhum diz «Definições → Colaboradores»', () => {
+  test('a pergunta frequente e o aceitar do convite dizem «Casas → Pessoas → Colaboradores», e nenhum diz «Definições → Colaboradores»', () => {
     const app = montar();
     const faq = Array.from(app.PERGUNTAS_FREQUENTES).find((p) => p.id === 'colaborador');
-    assert.match(faq.resposta, /em <b>Pessoas → Colaboradores<\/b>/);
+    assert.match(faq.resposta, /em <b>Casas → Pessoas → Colaboradores<\/b>/);
     for (const f of ['web/cloud/colaboradores.js', 'web/cloud/partilha.js', 'web/app/navegacao.js', 'web/app/definicoes.js']) {
       assert.doesNotMatch(le(f), /Definições → Colaboradores/, f);
     }
-    assert.match(le('web/cloud/colaboradores.js'), /Podes sair quando quiseres em Pessoas → Colaboradores\./);
+    assert.match(le('web/cloud/colaboradores.js'), /Podes sair quando quiseres em Casas → Pessoas → Colaboradores\./);
     assert.doesNotMatch(le('web/cloud/colaboradores.js'), /linhaDefinicoes\(/, 'a porta das Definições saiu');
   });
 });

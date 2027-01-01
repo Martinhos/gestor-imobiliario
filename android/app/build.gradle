@@ -70,8 +70,8 @@ android {
         applicationId "pt.gestorimobiliario.app"
         minSdk 29          // Android 10+
         targetSdk 35
-        versionCode 32
-        versionName "36.0"
+        versionCode 34
+        versionName "38.0"
         // o projeto Firebase das notificacoes, o mesmo nos dois flavors (ver acima)
         buildConfigField 'String', 'FIREBASE_PROJECT_ID', "\"${firebaseProjeto}\""
         buildConfigField 'String', 'FIREBASE_SENDER_ID', "\"${firebaseRemetente}\""
@@ -208,7 +208,7 @@ tasks.matching { it.name.startsWith('assemble') && it.name.contains('Release') }
 
 dependencies {
     implementation 'androidx.webkit:webkit:1.12.1'
-    implementation 'androidx.core:core:1.13.1'   // insets da barra de estado
+    implementation 'androidx.core:core:1.13.1'   // insets da barra de estado e o FileProvider (abrir um PDF)
     implementation 'androidx.browser:browser:1.8.0'   // Custom Tabs: a entrada com o Google pelo browser
     // As notificacoes no telemovel (KAN-527-6, APK 35.0): o Firebase Cloud
     // Messaging, com a versao fixa e sem o BoM nem o plugin google-services

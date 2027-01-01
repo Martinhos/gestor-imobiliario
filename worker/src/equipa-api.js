@@ -118,7 +118,8 @@ export function notificacaoDoPedidoDeConta(t) {
    por email (correio.js:cartaPedidoVerConta), com o motivo, e no sino da app
    (que o lê do GET /api/conta/autorizacao-equipa). Uma conta apagada não
    recebe nada. A notificação do telemóvel é a notificacaoDoPedidoDeConta,
-   pelo lib/push.js:notificar, no fim desta função.
+   pelo lib/push.js:notificar, no fim desta função: fica no sino da app
+   também de quem não a recebe no telemóvel (KAN-381).
    Recebe: env; ctx — o contexto de execução (o envio vai no waitUntil,
    quando há); t — o pedido (a linha de tickets); motivo — o da equipa.
    Devolve: promessa de nada — o envio fica a correr ou feito. */
@@ -130,7 +131,8 @@ async function avisarPedidoDeConta(env, ctx, t, motivo) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(envio); else await envio;
   // a notificação do telemóvel (lib/push.js:notificar): o título e o texto
   // são os fixos do tipo, sem o assunto nem o motivo; só com o sim da pessoa
-  notificar(env, ctx, t.user_id, notificacaoDoPedidoDeConta(t));
+  const aviso = notificar(env, ctx, t.user_id, notificacaoDoPedidoDeConta(t));
+  if (!(ctx && ctx.waitUntil)) await aviso;
 }
 
 /* O caminho de um pedido de uma pessoa (category 'user'; a decisão do

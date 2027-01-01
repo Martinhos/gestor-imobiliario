@@ -3,7 +3,7 @@
    (vistas.js:kpiPorque), e cada pintura dá ids novos */
 let avaN=0;
 /* A vista de avaliação, como a prancheta D-Avaliacao: a fila de chips com o
-   imóvel em foco e as ações da página (avaChips; o yield exigido está na roda
+   imóvel em foco e as ações da página (avaChips; a rentabilidade exigida está na roda
    dentada do cabeçalho, avaOpcoes), e depois o portefólio — o herói do
    valor de mercado contra o valor por rendimento, os cinco rácios, a conta de
    exploração ao lado das contas entre proprietários, a tabela «Por imóvel» e
@@ -27,7 +27,7 @@ function vReports(){
    chips — o «Imóvel» em foco, um imóvel ou um grupo (vistas.js:anaChips) —,
    sem pesquisa, sem funil e sem painel; e, na mesma linha, à direita, o
    botão de partilha (avaPartilha). O proprietário não tem chip: o filtro
-   global de proprietário está de saída da app. O yield exigido já não vive na
+   global de proprietário está de saída da app. A rentabilidade exigida já não vive na
    página: abre-se na roda dentada do cabeçalho (avaliacao.js:avaOpcoes).
    Recebe: comAcoes — verdadeiro com avaliação à vista (sem ela não há o que
    partilhar nem exportar).
@@ -52,7 +52,7 @@ function avaPartilha(){
     <div class="menupop" id="menu_avaPartilha">${item('partilhar','Partilhar avaliação','shareReport()')}${item('down','Exportar movimentos (folha de cálculo)','movimentosXlsx()')}</div></span>`;
 }
 /* As opções da avaliação, na janela que a roda dentada do cabeçalho abre
-   (vistas.js:ANA_RODA, o «alternar» do registo): o yield exigido, que vivia
+   (vistas.js:ANA_RODA, o «alternar» do registo): a rentabilidade exigida, que vivia
    escrito na barra do topo. É o mesmo das Definições › Valores por omissão
    (definicoes.js:vDefaults), no mesmo desenho. Grava ao escrever
    (avaOpcaoYield), e a avaliação por trás acompanha.
@@ -60,11 +60,11 @@ function avaPartilha(){
    Devolve: nada — abre a janela (vistas.js:anaOpcoes). */
 function avaOpcoes(){
   anaOpcoes('Opções da avaliação',[
-    {id:'avaYield',titulo:'Yield exigido',sub:'O resultado anual de cada imóvel a dividir por este yield dá o valor por rendimento',valor:dec(db.settings.capTarget),modo:'decimal',unidade:'%',
+    {id:'avaYield',titulo:'Rentabilidade que queres ter',sub:'O resultado anual de cada imóvel, sem o crédito, a dividir por esta percentagem dá o valor por rendimento',valor:dec(db.settings.capTarget),modo:'decimal',unidade:'%',
       input:'avaOpcaoYield(this)',change:'avaOpcaoYield(this,1)'}],
-    'Tem de ser maior que zero; em branco volta aos 5 %. É o mesmo valor das Definições, em Valores por omissão.');
+    'Tem de ser maior que zero; em branco volta aos 5%. É o mesmo valor das Definições, em Valores por omissão.');
 }
-/* O campo do yield exigido da janela das opções mudou. Ao escrever, grava
+/* O campo da rentabilidade exigida da janela das opções mudou. Ao escrever, grava
    pelo capTargetSet o valor que o campo vale (vazio ou zero são 5 %), e a
    avaliação redesenha-se por trás; um valor igual ao gravado não redesenha.
    Ao sair do campo, o campo passa a mostrar o que ficou gravado.
@@ -100,7 +100,7 @@ function repFoco(id){
    Recebe: nada (lê o seletor #repSel).
    Devolve: nada — guarda o filtro e redesenha a vista. */
 function onRepSel(){const antes=document.activeElement;repProp=val('repSel')||'';render();lfReporFoco(antes)}
-/* grava o yield exigido: vazio ou zero repõe os 5 %; negativos ficam em 0,1 % — a avaliação
+/* grava a rentabilidade exigida: vazio ou zero repõe os 5 %; negativos ficam em 0,1 % — a avaliação
    divide por ele, e um yield negativo dava valores negativos. Grava já; o
    redesenho vai pelo avaRepintar, que devolve o foco a quem o tinha. Quem o
    chama é o campo da janela das opções (avaliacao.js:avaOpcaoYield).
@@ -125,10 +125,10 @@ function avaRepintar(){
     if(e&&e!==document.activeElement)try{e.focus({preventScroll:true})}catch(x){}
   },0);
 }
-/* o yield exigido em fração, nunca abaixo de 0,1 % (dados antigos podiam trazer zero ou negativo)
+/* a rentabilidade exigida em fração, nunca abaixo de 0,1 % (dados antigos podiam trazer zero ou negativo)
    Devolve: número, ex.: 0.05 para 5 %. */
 const capTargetFrac=()=>Math.max(0.1,Number(db.settings.capTarget)||5)/100;
-/* a avaliação por rendimento — o NOI anual capitalizado ao yield exigido — e a diferença
+/* a avaliação por rendimento — o resultado anual, sem o crédito, a dividir pela rentabilidade exigida — e a diferença
    face ao valor de mercado; sem valor de mercado a diferença é NaN (mostra-se «—»)
    Recebe: noiA — o NOI anual (metrics().noiAnual); value — o valor de mercado (euros).
    Devolve: {valuation, diff} — o valor por rendimento em euros e a fração (valuation/value − 1). */
@@ -140,20 +140,20 @@ function diffKpi(diff){
   if(!isFinite(diff))return {v:'—',c:'',f:'sem valor de mercado'};
   return {v:(diff>=0?'+':'')+pct(diff),c:diff>=0?'pos':'neg',f:diff>=0?'as rendas justificam mais':'as rendas justificam menos'};
 }
-/* A fila dos rácios (a prancheta: cinco cartões de métricas): o Equity à
-   cabeça e depois o yield bruto, o cap rate, o retorno sobre a aquisição e o
-   LTV, cada um com explicação e evolução ao toque (evoRatio). O rodapé de cada
+/* A fila dos rácios (a prancheta: cinco cartões de métricas): o capital
+   próprio à cabeça e depois a rentabilidade bruta e a líquida, o retorno sobre
+   a aquisição e a dívida face ao valor, cada um com explicação e evolução ao toque (evoRatio). O rodapé de cada
    um diz a conta, com os valores que entram nela.
    Recebe: m — as métricas do ano (metrics(), com share); pid — id do imóvel,
    'g:ID' ou null (o que evoRatio recebe); eq (opcional) — o HTML do cartão do
-   Equity, que o portefólio e o imóvel fazem de maneira diferente.
+   património líquido, que o portefólio e o imóvel fazem de maneira diferente.
    Devolve: o HTML da grelha (string). */
 function rentGrid(m,pid,eq){
   return `<div class="grid ava-metricas">${eq||''}
-    ${kpi('Yield bruto',pct(m.grossYield),'','renda contratada ÷ valor, só imóveis arrendados',WHY.yieldBruto,()=>evoRatio('grossYield',pid))}
-    ${kpi('Cap rate',pct(m.cap),'','NOI anualizado ÷ valor de mercado',WHY.cap,()=>evoRatio('cap',pid))}
-    ${kpi('Sobre a aquisição',pct(m.coc),'','cashflow ÷ '+euro(m.purchase)+' de aquisição',WHY.aquisicao,()=>evoRatio('coc',pid))}
-    ${kpi('LTV',pct(m.ltv),'',euro(m.debt)+' em dívida ÷ valor',WHY.ltv,()=>evoRatio('ltv',pid))}</div>`;
+    ${kpi('Rentabilidade bruta',pct(m.grossYield),'','renda contratada ÷ valor, só imóveis arrendados',WHY.yieldBruto,()=>evoRatio('grossYield',pid))}
+    ${kpi('Rentabilidade líquida',pct(m.cap),'','resultado anual, sem o crédito, ÷ valor de mercado',WHY.cap,()=>evoRatio('cap',pid))}
+    ${kpi('Sobre a aquisição',pct(m.coc),'','fluxo de caixa ÷ '+euro(m.purchase)+' de aquisição',WHY.aquisicao,()=>evoRatio('coc',pid))}
+    ${kpi('Dívida face ao valor',pct(m.ltv),'',euro(m.debt)+' em dívida ÷ valor',WHY.ltv,()=>evoRatio('ltv',pid))}</div>`;
 }
 /* O herói da Avaliação (a prancheta): o valor de mercado e o valor por
    rendimento em duas barras à mesma escala, e ao lado a diferença em grande,
@@ -185,13 +185,13 @@ function avaHeroi(m,valuation,diff,p){
     <div class="ava-dif">
       ${p?`<button type="button" class="ava-evo ava-pct-btn" data-toca="camada" data-click="kpiModal('${reg('Diferença',WHY.diferenca,()=>evoValuation(p,'diff'))}')" aria-label="Diferença, ${d.v}: ver a evolução">${pctTxt}</button>`:pctTxt}
       <p class="ava-frase">${frase}</p>
-      <p class="small num">Resultado anualizado de ${euro(m.noiAnual)} ÷ yield exigido de ${pct(capTargetFrac())}.</p>
+      <p class="small num">Resultado anual de ${euro(m.noiAnual)} a dividir pelos ${pct(capTargetFrac())} de rentabilidade que queres ter.</p>
       <button type="button" class="btn sm ghost ava-porque" data-toca="nada" data-click="kpiPorque('${id}')">${ic('info',16)}Como se calcula</button>
-      <div class="hint ava-expl">${WHY.valorIntro} ${WHY.valorRend} ${WHY.diferenca} A avaliação por rendimento capitaliza o resultado líquido anual ao yield exigido (em branco: 5 %). O anualizado é ×12 sobre os meses decorridos.</div>
+      <div class="hint ava-expl">${WHY.valorIntro} ${WHY.valorRend} ${WHY.diferenca} A rentabilidade que queres ter muda-se na roda dentada do cabeçalho; em branco, conta 5%.</div>
     </div></section>`;
 }
-/* a conta de exploração (a prancheta): rendas, despesas, o NOI em destaque,
-   prestações, amortizações antecipadas (só quando as há) e o cashflow. O que
+/* a conta de exploração (a prancheta): rendas, despesas, o resultado sem o crédito em destaque,
+   prestações, amortizações antecipadas (só quando as há) e o fluxo de caixa. O que
    sai leva o «−» e a cor só quando há valor: sem hipotecas era «−0 €» a roxo.
    Recebe: m — as métricas do ano (metrics()).
    Devolve: o HTML do cartão (string). */
@@ -200,16 +200,16 @@ function contaCard(m){
   /* o teste é sobre o valor arredondado: o euro() mostra-o ao euro, e 0,40 € davam «−0 €» */
   const sai=(r,v,c)=>Math.round(v)?l(r,'−'+euro(v),c):l(r,euro(0),'');
   return avaCartao('Conta de exploração · '+YEAR,'',
-    l('Rendas recebidas',euro(m.income),'pos')+sai('Despesas operacionais',m.op,'neg')
-    +l('Resultado líquido (NOI)',euro(m.noi),'','ava-ce-noi')
+    l('Rendas recebidas',euro(m.income),'pos')+sai('Despesas',m.op,'neg')
+    +l('Resultado (sem o crédito)',euro(m.noi),'','ava-ce-noi')
     +sai('Prestações pagas',m.loan,'prest')+(m.amort?sai('Amortizações antecipadas',m.amort,'prest'):'')
-    +l('Cashflow',euro(m.cf),m.cf<0?'neg':'','ava-ce-cf'),'ava-conta');
+    +l('Fluxo de caixa',euro(m.cf),m.cf<0?'neg':'','ava-ce-cf'),'ava-conta');
 }
 /* O cartão ao lado da conta de exploração (a prancheta): as contas entre
    proprietários — quem tem a receber e quem tem a pagar, o plano que as acerta
    e o «Acertar contas» (vistas.js:settleModal), e o «como se chega aos
-   saldos» (saldos.js:balancesDetail) — e por baixo as rendas anuais e o NOI
-   anualizado. Os saldos são dos proprietários: num imóvel onde só colaboro, ou
+   saldos» (saldos.js:balancesDetail) — e por baixo as rendas anuais e o
+   resultado anual. Os saldos são dos proprietários: num imóvel onde só colaboro, ou
    sem saldos, o cartão fica só com os indicadores.
    Recebe: m — as métricas do ano; pid — o id do imóvel, 'g:ID' ou null; netY
    (opcional) — a renda anual líquida de impostos do imóvel (o portefólio não a
@@ -219,8 +219,8 @@ function contaCard(m){
 function avaContasCard(m,pid,netY,semEst){
   const ind=`<div class="ava-ind">
     <div><span class="small">Renda anual contratada</span><b>${euro(m.annualRent)}</b></div>
-    ${netY!=null?`<div><span class="small">Renda anual líquida de impostos (estim.)</span><b>${euro(netY)}</b>${semEst>0?`<span class="small">${avaSemEstimativaTexto(semEst)}</span>`:''}</div>`:''}
-    <div><span class="small">NOI anualizado</span><b>${euro(m.noiAnual)}</b></div></div>`;
+    ${netY!=null?`<div><span class="small">Renda anual líquida de impostos (estimativa)</span><b>${euro(netY)}</b>${semEst>0?`<span class="small">${avaSemEstimativaTexto(semEst)}</span>`:''}</div>`:''}
+    <div><span class="small">Resultado anual (sem o crédito)</span><b>${euro(m.noiAnual)}</b></div></div>`;
   const dono=!pid||String(pid).startsWith('g:')||souDono(pid),bal=dono?ownerBalances(pid):{},ks=Object.keys(bal);
   if(!ks.length)return avaCartao('Indicadores','',ind,'ava-contas');
   const tot=debtTotal(bal),plan=settlePlan(bal),arg=pid?`'${jsq(pid)}'`:'null';
@@ -229,8 +229,8 @@ function avaContasCard(m,pid,netY,semEst){
     return `<div class="ava-saldo${z?'':r.v>0?' in':' out'}"><b>${esc(r.name)}</b><span>${z?'Em dia':r.v>0?'A receber '+euro2(r.v):'A pagar '+euro2(-r.v)}</span></div>`}).join('')}</div>`;
   const acerto=tot>0.005?`<div class="hint">${plan.map(x=>`<b>${esc((owner(x.from)||{}).name)}</b> paga <b>${euro2(x.amount)}</b> a <b>${esc((owner(x.to)||{}).name)}</b>`).join('<br>')}</div>
     <div class="ava-acerto"><button type="button" class="btn primary" data-toca="camada" data-click="settleModal(${arg})">${ic('check',16)}Acertar contas</button></div>`
-    :`<div class="hint">Está tudo liquidado.</div>`;
-  return avaCartao('Contas entre proprietários',(pid&&!String(pid).startsWith('g:')?'Neste imóvel':'Todos os imóveis')+' · receitas, despesas e prestações com pessoa indicada',
+    :`<div class="hint">Está tudo acertado.</div>`;
+  return avaCartao('Contas entre proprietários',esc(contasDeOnde(pid))+' · receitas, despesas e prestações com pessoa indicada',
     saldos+acerto+ind,'ava-contas',
     `<button type="button" class="btn sm ghost so-icone" aria-label="Como se chega aos saldos" data-toca="camada" data-click="balancesDetail(${arg})">${ic('info',18)}</button>`);
 }
@@ -254,8 +254,8 @@ function avaDonos(p){
   return os.map(o=>((owner(o)||{}).name||'?')+' '+pct(shareOf(p,o),0)).join(' · ');
 }
 /* A tabela «Por imóvel» (a prancheta): uma linha por imóvel do âmbito, com a
-   ocupação, o valor, a renda anual, o NOI anualizado, os rácios e o cashflow
-   do ano — os números dos cartões de cada imóvel, na quota-parte do
+   ocupação, o valor, a renda anual, o resultado anual, os rácios e o fluxo de caixa
+   do ano, e por baixo o que cada coluna conta — os números dos cartões de cada imóvel, na quota-parte do
    proprietário filtrado. Tocar numa linha abre a ficha do imóvel (repFoco).
    Recebe: list — os imóveis (com a permissão de ver a avaliação); pid — o
    'g:ID' do grupo em foco, ou null.
@@ -271,8 +271,9 @@ function avaTabela(list,pid){
       <td class="${x.cf<0?'neg':''}"><b>${euro(x.cf)}</b></td></tr>`};
   const sub=list.length+' '+(list.length===1?'imóvel':'imóveis')+(pid?' · grupo '+esc((grp(String(pid).slice(2))||{}).name||''):'')+' · toca numa linha para abrir a avaliação do imóvel';
   return avaCartao('Por imóvel',sub,`<div class="tablewrap"><table class="table ana-fixa ava-tabela"><thead><tr>
-    <th>Imóvel</th><th class="u-ta-left">Ocupação</th><th>Valor</th><th>Renda anual</th><th>NOI anualizado</th><th>Yield</th><th>Cap rate</th><th>LTV</th><th>Cashflow</th></tr></thead>
-    <tbody>${list.map(linha).join('')}</tbody></table></div>`,'ava-por-imovel');
+    <th>Imóvel</th><th class="u-ta-left">Ocupação</th><th>Valor</th><th>Renda anual</th><th class="u-ws-normal">Resultado\u00a0anual (sem\u00a0o\u00a0crédito)</th><th class="u-ws-normal">Rentabilidade bruta</th><th class="u-ws-normal">Rentabilidade líquida</th><th class="u-ws-normal">Dívida\u00a0face ao\u00a0valor</th><th class="u-ws-normal">Fluxo de\u00a0caixa</th></tr></thead>
+    <tbody>${list.map(linha).join('')}</tbody></table></div>
+    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações da hipoteca. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor. Fluxo de caixa: o que sobra depois de pagas as prestações.</p>`,'ava-por-imovel');
 }
 /* os dois gráficos, lado a lado: rendas, despesas e prestações mês a mês nos
    últimos 12 meses de registos (metricas.js:janelaMeses, a decisão do Martinho
@@ -298,7 +299,7 @@ function portCard(pid){
   if(!ps.length)return '';
   const {valuation,diff}=valuationOf(m.noiAnual,m.value);
   return avaHeroi(m,valuation,diff,null)
-    +rentGrid(m,pid||null,kpi('Equity',euro(m.value-m.debt),'','mercado − dívida',WHY.equity))
+    +rentGrid(m,pid||null,kpi('Património líquido',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity))
     +`<div class="cols">${contaCard(m)}${avaContasCard(m,pid||null,null)}</div>`
     +avaTabela(ps.filter(p=>pode(p.id,'report.view')),pid||null)
     +avaGraficos(pid||null,`<div class="hint">Sem gastos em ${YEAR}.</div>`);
@@ -312,14 +313,14 @@ function avaSemEstimativaTexto(n){
   return n===1?'fica de fora um contrato sem estimativa do imposto':'ficam de fora '+n+' contratos sem estimativa do imposto';
 }
 /* As duas células do imposto e da líquida de um contrato na tabela
-   «Contratos ativos»: a taxa escrita, a estimada («estim.») ou «—» com
+   «Contratos em vigor»: a taxa escrita, a estimada («estimativa») ou «—» com
    «sem estimativa» (irs.js:irsTaxaParaMostrar: o Anexo J e a categoria B sem
    taxa escrita; um subarrendado com a taxa do quadro 5 sobre a diferença).
    Recebe: x — o contrato.
    Devolve: o HTML das duas células (<td>…</td><td>…</td>). */
 function avaImpostoDoContrato(x){
   const t=irsTaxaParaMostrar(x),lq=irsLiquidaParaMostrar(x);
-  const imp=t.taxa==null?`— <span class="small">sem estimativa</span>`:`${dec(t.taxa)}%${t.escrita?'':' <span class="small">estim.</span>'}`;
+  const imp=t.taxa==null?`— <span class="small">sem estimativa</span>`:`${dec(t.taxa)}%${t.escrita?'':' <span class="small">estimativa</span>'}`;
   return `<td class="neg">${imp}</td><td><b>${lq==null?'—':euro(lq)}</b></td>`;
 }
 /* A avaliação de um imóvel (a ficha que a linha da tabela abre): o nome, a
@@ -348,9 +349,9 @@ function repCard(p){
   return `<div class="ava-cab-imovel"><div class="u-minw-0"><h2 class="ava-nome">${esc(p.name)}</h2>${linhaSub?`<p class="small">${linhaSub}</p>`:''}</div>
       <span class="badge ${avaSelo(st)}">${esc(st.label)}</span></div>
     ${avaHeroi(m,valuation,diff,p)}
-    ${rentGrid(m,p.id,kpi('Equity',euro(m.value-m.debt),'','mercado − dívida',WHY.equity,()=>evoValuation(p,'equity')))}
+    ${rentGrid(m,p.id,kpi('Património líquido',euro(m.value-m.debt),'','valor de mercado − dívida',WHY.equity,()=>evoValuation(p,'equity')))}
     <div class="cols">${contaCard(m)}${avaContasCard(m,p.id,netY,semEst)}</div>
-    ${comContratos?avaCartao('Contratos ativos',ac.length+' '+(ac.length===1?'contrato':'contratos')+' · renda por mês',`<div class="tablewrap"><table class="table ana-fixa"><thead><tr>
+    ${comContratos?avaCartao('Contratos em vigor',ac.length+' '+(ac.length===1?'contrato':'contratos')+' · renda por mês',`<div class="tablewrap"><table class="table ana-fixa"><thead><tr>
       <th>${p.rentalMode==='quartos'?'Quarto':'Contrato'}</th><th class="u-ta-left">Inquilinos</th><th>Renda</th><th>Imposto</th><th>Líquida</th></tr></thead><tbody>
       ${ac.map(x=>`<tr><td><b>${x.roomId?esc(roomName(p,x.roomId)):'Imóvel inteiro'}</b></td>
         <td class="u-ta-left u-ws-normal">${esc(ctNames(x))}</td><td>${euro(x.rent)}</td>
@@ -377,8 +378,8 @@ function repCard(p){
         [...Array(nY)].map((_,i)=>String(YEAR+i)),{h:160,marks:decadeMarks(YEAR,nY)})}</div>`);
     })():''}`;
 }
-/* avaliação por rendimento ano a ano (histórico, com o NOI anualizado no ano corrente)
-   e equity projetado com a amortização — na quota-parte do proprietário filtrado
+/* avaliação por rendimento ano a ano (histórico, com o resultado anualizado no ano corrente)
+   e património líquido projetado com a amortização — na quota-parte do proprietário filtrado
    Recebe: p — o imóvel; what — o que evolui: 'val' (avaliação), 'diff' (diferença) ou 'equity' (projeção).
    Devolve: a série para a janela do KPI (objeto {fmt, yearly: [{label, value, extra}], extraTitle, …}). */
 function evoValuation(p,what){
@@ -389,7 +390,7 @@ function evoValuation(p,what){
       yearly:[...Array(n)].map((_,i)=>{const debt=q*sum(liveLoans(p).map(l=>{const a=amort(l,(i+1)*12);return a.rows.length?a.rows[a.rows.length-1].bal:0}));
         return {label:YEAR+i,value:p.value*q-debt,extra:euro(debt)}})};
   }
-  return {fmt:what==='diff'?(v=>pct(v)):euro,extraTitle:'NOI anual',note:'No ano corrente o NOI é anualizado: o que há até hoje ×12 sobre os meses decorridos.',
+  return {fmt:what==='diff'?(v=>pct(v)):euro,extraTitle:'Resultado anual (sem o crédito)',note:'No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
     yearly:yearsWithData(p.id).map(y=>{const m=metrics(y,p.id,{share:true}),v=valuationOf(m.noiAnual,m.value);
       return {label:y,value:what==='diff'?v.diff:v.valuation,extra:euro(m.noiAnual)}})};
 }
@@ -401,7 +402,7 @@ function evoValuation(p,what){
    (grossYield e ltv) leva ainda yearlyTitle, extraTitle, marks e note. */
 function evoRatio(field,pid){
   if(field==='cap'||field==='coc')return {fmt:v=>pct(v),yearly:yearsWithData(pid).map(y=>({label:y,value:metrics(y,pid,{share:true})[field]}))};
-  /* yield bruto e LTV: projeção com os aumentos de renda e a amortização das hipotecas */
+  /* rentabilidade bruta e dívida face ao valor: projeção com os aumentos de renda e a amortização das hipotecas */
   const s=db.settings,n=Math.max(2,Math.round(s.years)),ps=pidProps(pid);
   const value=sum(ps.map(p=>p.value*sh(p)));
   /* o mesmo conjunto das métricas: renda e valor só dos imóveis com contrato ativo */
@@ -421,11 +422,11 @@ function evoRatio(field,pid){
     }
   }
   return {fmt:v=>pct(v),yearly:out,yearlyTitle:'Projeção ano a ano',extraTitle:field==='grossYield'?'Renda anual':'Em dívida',marks:decadeMarks(YEAR,n),
-    note:field==='grossYield'?'Renda projetada com o aumento anual de cada contrato, sobre o valor de mercado atual dos imóveis com contrato ativo.':'Dívida no fim de cada ano segundo o plano de cada hipoteca, sobre o valor de mercado atual.'};
+    note:field==='grossYield'?'Renda projetada com o aumento anual de cada contrato, sobre o valor de mercado atual dos imóveis com contrato em vigor.':'Dívida no fim de cada ano segundo o plano de cada hipoteca, sobre o valor de mercado atual.'};
 }
 // A avaliação em texto simples, para partilhar ou copiar: totais do portefólio,
 // contas entre proprietários e cada imóvel com os seus contratos. Respeita o filtro de
-// proprietário — tudo na quota-parte dele, como os cartões — e usa o mesmo NOI anualizado.
+// proprietário — tudo na quota-parte dele, como os cartões — e usa o mesmo resultado anualizado.
 // Devolve: o texto do relatório (string, várias linhas).
 function reportText(){
   const m=metrics(YEAR,null,{share:true}),act=db.contracts.filter(c=>isActive(c)&&inScope(c.propertyId)),cs=c=>sh(prop(c.propertyId));
@@ -435,13 +436,13 @@ function reportText(){
   const liquida=sum(liqs.filter(x=>x.l!=null).map(x=>x.l*cs(x.c)));
   return `AVALIAÇÃO DO PORTEFÓLIO — ${YEAR}${ownerFilter?' · '+ownerFilterName()+(ownerIsGrp()?'':' (na quota-parte)'):''}
 
-Imóveis: ${m.props.length} · contratos ativos: ${act.length}
-Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impostos (estim.) ${euro(liquida)}/mês${semEst?' ('+avaSemEstimativaTexto(semEst)+')':''}
+Imóveis: ${m.props.length} · contratos em vigor: ${act.length}
+Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impostos (estimativa) ${euro(liquida)}/mês${semEst?' ('+avaSemEstimativaTexto(semEst)+')':''}
 Valor de mercado: ${euro(m.value)} · em dívida ${euro(m.debt)} · líquido ${euro(m.value-m.debt)}
-Valor por rendimento ${euro(v.valuation)} (a ${pct(capTargetFrac())}, NOI anualizado ${euro(m.noiAnual)}) · diferença ${diffKpi(v.diff).v}
+Valor por rendimento ${euro(v.valuation)} (resultado anual de ${euro(m.noiAnual)}, sem o crédito, para uma rentabilidade de ${pct(capTargetFrac())}) · diferença ${diffKpi(v.diff).v}
 
-Rendas ${euro(m.income)} · gastos ${euro(m.op)} · NOI ${euro(m.noi)} · prestações ${euro(m.loan)}${m.amort?' · amortizações antecipadas '+euro(m.amort):''} · cashflow ${euro(m.cf)}
-Yield bruto ${pct(m.grossYield)} · cap rate ${pct(m.cap)} · sobre a aquisição ${pct(m.coc)} · LTV ${pct(m.ltv)}
+Rendas ${euro(m.income)} · gastos ${euro(m.op)} · resultado sem o crédito ${euro(m.noi)} · prestações ${euro(m.loan)}${m.amort?' · amortizações antecipadas '+euro(m.amort):''} · fluxo de caixa ${euro(m.cf)}
+Rentabilidade bruta ${pct(m.grossYield)} · rentabilidade líquida ${pct(m.cap)} · sobre a aquisição ${pct(m.coc)} · dívida face ao valor ${pct(m.ltv)}
 ${(()=>{const b=ownerBalances(null),ks=Object.keys(b);
   return ks.length?'\nCONTAS ENTRE PROPRIETÁRIOS\n'+ks.map(k=>`  ${(owner(k)||{}).name}: ${b[k]>0?'a receber ':(b[k]<0?'a pagar ':'')}${euro2(Math.abs(b[k]))}`).join('\n'):''})()}
 
@@ -449,7 +450,7 @@ POR IMÓVEL
 ${m.props.map(p=>{const x=metrics(YEAR,p.id,{share:true}),vp=valuationOf(x.noiAnual,x.value);
   return `  ${p.name} [${propStatus(p).label}]${ownerNames(p)?' — '+ownerNames(p):''}${sh(p)<1?' · quota-parte '+pct(sh(p),0):''}
     Valor ${euro(x.value)} · avaliação por rendimento ${euro(vp.valuation)} · diferença ${diffKpi(vp.diff).v}
-    Renda ${euro(rentOf(p)*sh(p))}/mês · cashflow ${euro(x.cf)}
+    Renda ${euro(rentOf(p)*sh(p))}/mês · fluxo de caixa ${euro(x.cf)}
 ${activeContracts(p.id).map(c=>`      ${c.roomId?roomName(p,c.roomId):'Imóvel inteiro'}: ${ctNames(c)} — ${euro(c.rent)}`).join('\n')}`}).join('\n')}
 `;
 }

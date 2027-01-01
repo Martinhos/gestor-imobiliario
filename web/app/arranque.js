@@ -138,7 +138,7 @@ function dadosDoExemplo(){
     /* quatro meses antes de o quarto 3 ser arrendado, com o T3 ainda sem contrato:
        é conservação antes do arrendamento — a coluna das obras dos 24 meses */
     normTx({kind:'expense',label:'Pintura do quarto',amount:220,date:`${YEAR}-03-06`,propertyId:p2,category:'Manutenção e reparações',sub:'Pequenas reparações',
-      notes:'Quarto 3, antes de o pôr a arrendar.'}),
+      notes:'Quarto 3, antes de o arrendar.'}),
     normTx({kind:'expense',label:'Reparação da caldeira',amount:245,date:`${YEAR}-06-14`,propertyId:p2,category:'Manutenção e reparações',sub:'Caldeira / AVAC',tags:['Urgente']}),
     normTx({kind:'expense',label:'Certificado energético',amount:130,date:`${YEAR}-07-20`,propertyId:p2,category:'Serviços profissionais',sub:'Certificado energético'}),
     /* o selo do contrato do quarto 4 (10 % de uma renda), pago com o Modelo 2
@@ -334,8 +334,8 @@ fitInsets();applyTheme();buildNav();render();cleanFiles();migrateInline();
    ainda não houver estado, cala-se — mais vale não avisar do que avisar mal. */
 (function(){
   // sem Planeados nesta conta não há o que confirmar
-  const diz=()=>{const n=servicoLigado('recurring')?recLate().length:0,p=servicoLigado('recurring')?recActive().length:0;
-    if(n)toast(n===1?'Atenção: há 1 movimento em atraso por confirmar.':'Atenção: há '+n+' movimentos em atraso por confirmar.');
+  const diz=()=>{const n=servicoLigado('recurring')?recEmAtrasoTexto(recLate(),['movimento','movimentos']):'',p=servicoLigado('recurring')?recNPorConfirmar(recActive()):0;
+    if(n)toast('Atenção: há '+n+' por confirmar.');
     else if(p)toast(p===1?'Há 1 movimento por confirmar.':'Há '+p+' movimentos por confirmar.')};
   setTimeout(()=>{if(sabemosOEstado())return diz();
     setTimeout(()=>{if(sabemosOEstado())diz()},1400)},600);

@@ -85,7 +85,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
   test('por fazer, com o prazo passado, é uma falta com o prazo e o 4.2A; a app não tira a redução', () => {
     const c = hp();
     const a = avisos(resumo([l42(c)], { ano: 2025 }), /comunica/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: a duração do contrato não está marcada como comunicada, e o prazo era 15/02/2025. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no quadro 4.2A do Anexo F a resposta é NÃO, e a AT pode não aplicar a redução pela duração',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: a duração do contrato não está marcada como comunicada, e o prazo era 15/02/2025. Se a comunicaste, marca no contrato o dia em que o fizeste; se não, no quadro 4.2A do Anexo F a resposta é «Não», e as Finanças podem não aplicar a redução pela duração',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'falta' }]);
   });
 
@@ -115,7 +115,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
     const a = avisos(resumo([l42(c)], { ano: 2025 }), /comunica/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'aviso');
-    assert.equal(a[0].texto, 'Contrato Loja: a duração do contrato foi comunicada a 20/03/2025, depois do prazo (15/02/2025). Se a comunicaste antes, corrige o dia no contrato; se não, no quadro 4.2A do Anexo F a resposta é NÃO, e a AT pode não aplicar a redução pela duração');
+    assert.equal(a[0].texto, 'Contrato Loja: a duração do contrato foi comunicada a 20/03/2025, depois do prazo (15/02/2025). Se a comunicaste antes, corrige o dia no contrato; se não, no quadro 4.2A do Anexo F a resposta é «Não», e as Finanças podem não aplicar a redução pela duração');
   });
 
   test('o resumo manda quando traz a comunicação da linha; sem redução, nada', () => {
@@ -131,7 +131,7 @@ describe('a comunicação da duração e o 4.2C (D12)', () => {
   test('o 4.2C em «Não sei» nos celebrados desde 2024 é âmbar, sem tirar a redução; com a resposta, ou antes de 2024, nada', () => {
     const c = hp({ comunicacoes: { 2024: '2025-02-10' }, comunicacoesV: 2 });
     const a = avisos(resumo([l42(c, { celebracao: '2024-03-01' })], { ano: 2025 }), /4\.2C/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: celebrado a 01/03/2024, com «Não sei» em «Renda acima de 150 % do limite do concelho?». Confirma-o no contrato: o quadro 4.2C pergunta-o, e uma renda acima do limite não tem a redução pela duração. Até lá, a app conta a redução',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: celebrado a 01/03/2024, com «Não sei» em «Renda acima de 150% do limite do concelho?». Confirma-o no contrato: o quadro 4.2C pergunta-o, e uma renda acima do limite não tem a redução pela duração. Até lá, a app conta a redução',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'aviso' }]);
     assert.equal(avisos(resumo([l42(c, { acimaDoLimite: false })], { ano: 2025 }), /4\.2C/).length, 0, 'respondido');
     assert.equal(avisos(resumo([l42(c, { celebracao: '2023-06-01' })], { ano: 2025 }), /4\.2C/).length, 0, 'celebrado antes');
@@ -205,12 +205,12 @@ describe('o inquilino pessoa coletiva num contrato de habitação (D47)', () => 
   test('sem a confirmação é uma falta, e a app não muda a natureza nem a taxa', () => {
     const c = ct({ tenantIds: ['emp'], start: '2025-01-01', end: '2034-12-31', fisco: { finalidade: 'hp' } });
     const a = avisos(resumo([linha(c, { natureza: '07', quadro: '4.2', taxa: 10 })]), /pessoa|empresa|quem lá mora/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: arrendamento de habitação a Empresa, Lda., com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, a AT trata o arrendamento como não habitacional (natureza 06, 28 %, sem a redução pela duração). A app mantém a finalidade escolhida até responderes',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: arrendamento de habitação a Empresa, Lda., com NIF de empresa ou de outra entidade. Confirma se o contrato identifica pelo nome quem lá mora: sem isso, as Finanças tratam o arrendamento como não habitacional (natureza 06, 28%, sem a redução pela duração). A app mantém a finalidade escolhida até responderes',
       abrir: "ctResponderEmpresa('C1')", toca: 'camada', nivel: 'falta' }]);
     rendas('C1', 2026, [1, 2, 3]);
     const r = app.resumoFiscal(2026, 'o1');
     assert.equal(r.linhas[0].natureza, '07', 'a natureza fica a da finalidade');
-    assert.notEqual(r.linhas[0].taxa, 28, 'a taxa não passa a 28 %');
+    assert.notEqual(r.linhas[0].taxa, 28, 'a taxa não passa a 28%');
     assert.ok(r.avisos.some((x) => /^Contrato Loja: arrendamento de habitação a Empresa, Lda\., com NIF de empresa/.test(x.texto) && x.nivel === 'falta'));
   });
 
@@ -220,12 +220,12 @@ describe('o inquilino pessoa coletiva num contrato de habitação (D47)', () => 
     const a = avisos(resumo([linha(c, { empresaNaoHabitacional: true })]), /quem lá mora/);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.equal(a[0].texto, 'Contrato Loja: o contrato com Empresa, Lda. não identifica quem lá mora — para a AT o arrendamento é não habitacional (natureza 06, 28 %, sem a redução pela duração), e a Declaração já o conta assim');
+    assert.equal(a[0].texto, 'Contrato Loja: o contrato com Empresa, Lda. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional (natureza 06, 28%, sem a redução pela duração), e a página do IRS já o conta assim');
     assert.equal(a[0].abrir, "ctView('C1')");
     // um resumo sem a marca da linha: a falta manda mudar a finalidade, sem falar da sublocação
     const b = avisos(resumo([linha(c)]), /quem lá mora/);
     assert.equal(b[0].nivel, 'falta');
-    assert.match(b[0].texto, /^Contrato Loja: o contrato com Empresa, Lda\. não identifica quem lá mora — para a AT o arrendamento é não habitacional \(natureza 06, 28 %, sem a redução pela duração\)\. Muda a finalidade do contrato para não habitacional$/);
+    assert.match(b[0].texto, /^Contrato Loja: o contrato com Empresa, Lda\. não identifica quem lá mora — para as Finanças o arrendamento é não habitacional \(natureza 06, 28%, sem a redução pela duração\)\. Muda a finalidade do contrato para não habitacional$/);
     assert.doesNotMatch(b[0].texto, /subloca/);
     // o «não» antigo (empresaHabitacao) não diz qual das duas faltava: fica por responder
     delete c.fisco.empresaMorador; c.fisco.empresaHabitacao = false;
@@ -250,7 +250,7 @@ describe('a versão provisória depois de a entrega abrir (D49)', () => {
     assert.equal(antes[0].nivel, 'info');
     assert.match(antes[0].texto, /^O Anexo F em vigor, o da Portaria 72-B\/2025\/1, serve também os rendimentos de 2026/);
     const depois = avisos(resumo([]), /Anexo F|provisórias/, tarde);
-    assert.deepEqual(depois, [{ texto: 'As regras de 2026 desta página ainda são as provisórias, revistas a 17/11/2026, e o Anexo F de 2026 pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10 % incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.',
+    assert.deepEqual(depois, [{ texto: 'As regras de 2026 desta página ainda são as provisórias, revistas a 17/11/2026, e o Anexo F de 2026 pode já ter saído com outros quadros, campos ou códigos — o da taxa de 10% incluído. Antes de copiar, confirma-os nas instruções do modelo oficial, no Portal das Finanças.',
       abrir: '', toca: '', nivel: 'aviso' }]);
     assert.equal(avisos(resumo([], { ano: 2025 }), /provisórias|Anexo F aprovado/, tarde).length, 0, 'um ano com o modelo oficial não diz nada');
   });
@@ -260,7 +260,7 @@ describe('a isenção escolhida que não conta (D46)', () => {
   test('o RSAA sem o envio ao IHRU, passado o prazo: aviso com o toque que marca o envio; com o dia, nada', () => {
     const c = ct({ start: '2026-10-01', end: '2031-09-30', rent: 700, fisco: { finalidade: 'hp', celebracao: '2026-09-20', isencao: 'rsaa' } }, tarde);
     const a = avisos(resumo([linha(c, {}, tarde)]), /IHRU/, tarde);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: sem a data do envio ao IHRU, a isenção não conta (RSAA). As rendas dele vão à Declaração com imposto; se o enviaste a tempo, marca o dia em que o enviaste',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: sem a data do envio ao Instituto da Habitação e da Reabilitação Urbana (IHRU), a isenção não conta (Regime Simplificado de Arrendamento Acessível). As rendas dele contam no IRS com imposto; se o enviaste a tempo, marca o dia em que o enviaste',
       abrir: "pzIhruPergunta('C1')", toca: 'camada', nivel: 'aviso' }]);
     c.fisco.ihru = '2027-01-10';
     assert.equal(avisos(resumo([linha(c, {}, tarde)]), /IHRU/, tarde).length, 0);
@@ -272,7 +272,7 @@ describe('a isenção escolhida que não conta (D46)', () => {
   test('o PAA celebrado depois do fim do programa: aviso com o porquê e o toque no contrato', () => {
     const c = ct({ start: '2026-11-01', end: '2031-10-31', rent: 700, fisco: { finalidade: 'hp', celebracao: '2026-10-20', isencao: 'paa' } });
     const a = avisos(resumo([linha(c)]), /isenção/);
-    assert.deepEqual(a, [{ texto: 'Contrato Loja: a isenção só vale para contratos celebrados até 31/08/2026 (PAA). As rendas dele vão à Declaração com imposto',
+    assert.deepEqual(a, [{ texto: 'Contrato Loja: a isenção só vale para contratos celebrados até 31/08/2026 (Programa de Apoio ao Arrendamento). As rendas dele contam no IRS com imposto',
       abrir: "ctView('C1')", toca: 'camada', nivel: 'aviso' }]);
   });
 });
@@ -361,7 +361,7 @@ describe('o prejuízo de anos anteriores (Q10)', () => {
     const reporte = { porTitular: { o1: { anos: [{ ano: 2025, prejuizo: 5400, usado: 5400 }], usado: 5400, resto: 0, imposto: 1350 } },
       usado: 5400, imposto: 1350, anosSemDados: [2021, 2020] };
     const a = avisos(resumo([], { reporte }), /prejuízos/);
-    assert.deepEqual(a, [{ texto: 'O imposto estimado já abate ' + app.euroS(5400) + ' de prejuízos de anos anteriores (menos ' + app.euroS(1350) + ' de imposto), com o que a app sabe. Pode faltar informação: imóveis que não estão na app, os anos de 2020 e 2021, em que a app não tem registos, e a condição do art. 55.º n.º 8 do CIRS — os prédios darem rendas em 36 meses dos cinco anos seguintes ao prejuízo. A AT faz a conta titular a titular, com as declarações que entregaste',
+    assert.deepEqual(a, [{ texto: 'O imposto estimado já abate ' + app.euroS(5400) + ' de prejuízos de anos anteriores (menos ' + app.euroS(1350) + ' de imposto), com o que a app sabe. Pode faltar informação: imóveis que não estão na app, os anos de 2020 e 2021, em que a app não tem registos, e a condição do art. 55.º n.º 8 do CIRS — os prédios darem rendas em 36 meses dos cinco anos seguintes ao prejuízo. As Finanças fazem a conta titular a titular, com as declarações que entregaste',
       abrir: '', toca: '', nivel: 'aviso' }]);
     assert.match(avisos(resumo([], { reporte: Object.assign({}, reporte, { anosSemDados: [] }) }), /prejuízos/)[0].texto,
       /Pode faltar informação: imóveis que não estão na app e a condição/);
@@ -395,13 +395,13 @@ describe('a conjunta sem o cônjuge e o AIMI do quadro 9 (D30, D32, D71)', () =>
 
   test('o AIMI sem quem o pagou e os prédios sem a afetação são âmbar, com o toque', () => {
     const um = avisos(resumo([], { aimi: { semPagador: [{ txId: 'x1', imovel: 'T2 Arroios', valor: 700 }] } }), /AIMI/);
-    assert.deepEqual(um, [{ texto: 'AIMI de ' + app.euroS(700) + ' (T2 Arroios) sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento — o AIMI abate-se no quadro 9 só a quem o pagou',
+    assert.deepEqual(um, [{ texto: 'Adicional ao IMI (AIMI) de ' + app.euroS(700) + ' (T2 Arroios) sem quem o pagou: contou inteiro na tua declaração. Se o pagou outro proprietário, escolhe-o no movimento — o AIMI abate-se no quadro 9 só a quem o pagou',
       abrir: "txView('x1')", toca: 'camada', nivel: 'aviso' }]);
     const dois = avisos(resumo([], { aimi: { semPagador: [{ txId: 'x1', imovel: 'A', valor: 700 }, { txId: 'x2', imovel: 'B', valor: 300 }] } }), /AIMI/);
-    assert.ok(dois[0].texto.startsWith('2 pagamentos do AIMI (' + app.euroS(1000) + ') sem quem os pagou: contaram inteiros na tua declaração'), dois[0].texto);
+    assert.ok(dois[0].texto.startsWith('2 pagamentos do adicional ao IMI (AIMI) (' + app.euroS(1000) + ') sem quem os pagou: contaram inteiros na tua declaração'), dois[0].texto);
     assert.equal(dois[0].abrir, "goMovimentos('2026','','impostos/aimi','expense','')", 'N134: os Movimentos filtrados pelo AIMI');
     const af = avisos(resumo([], { aimi: { afetacaoPorConfirmar: [{ propertyId: 'p1', imovel: 'T2 Arroios' }] } }), /afetação/);
-    assert.deepEqual(af, [{ texto: 'Imóvel T2 Arroios: sem a afetação da caderneta, e com um contrato não habitacional — o quadro 9 (AIMI) conta-o, mas um prédio de comércio, serviços ou indústria não entra. Escreve a afetação na ficha do imóvel',
+    assert.deepEqual(af, [{ texto: 'Imóvel T2 Arroios: sem a afetação da caderneta, e com um contrato não habitacional — o quadro 9, o do adicional ao IMI (AIMI), conta-o, mas um prédio de comércio, serviços ou indústria não entra. Escreve a afetação na ficha do imóvel',
       abrir: "propView('p1')", toca: 'camada', nivel: 'aviso' }]);
     assert.equal(avisos(resumo([], { aimi: { semPagador: [], afetacaoPorConfirmar: [] } }), /AIMI|afetação/).length, 0);
     assert.equal(avisos(resumo([], { aimi: null }), /AIMI|afetação/).length, 0);

@@ -17,7 +17,7 @@ function rawSet(k,v){mem[k]=String(v);try{localStorage.setItem(k,v)}catch(e){
   /* sem isto, «Guardado.» era mentira em modo privado ou com a quota cheia:
      um reinício levava a sessão toda sem nunca ter avisado */
   if(!rawSet._avisado){rawSet._avisado=1;
-    setTimeout(function(){try{toast('Não consegui guardar neste aparelho — armazenamento cheio ou bloqueado. O que fizeres vive só nesta sessão.')}catch(x){}},0)}
+    setTimeout(function(){try{avisoComAjuda('Não foi possível guardar neste aparelho — armazenamento cheio ou bloqueado. O que fizeres vive só nesta sessão.','aparelho-cheio')}catch(x){}},0)}
 }}
 
 const STAMP=0.04;
@@ -637,6 +637,11 @@ function normQuotasHist(l){
        um período por uma saída ou por uma conta apagada — N021); sem eles, sem campo */
     const nm=x.nomes&&typeof x.nomes==='object'&&!Array.isArray(x.nomes)?chavesSeguras(x.nomes):null;
     if(nm){const n={};Object.keys(nm).forEach(k=>{const v=typeof nm[k]==='string'?nm[k].replace(/[\u0000-\u001f\u007f]/g,' ').trim().slice(0,80).trim():'';if(k&&v)n[k]=v});e.nomes=n}
+    /* as quotas com que os Saldos contam os movimentos deste período, quando se
+       escolheu que ficassem como estavam (saldos.js:quotasDosSaldos); sem elas, sem campo */
+    const s=x.saldos&&typeof x.saldos==='object'&&!Array.isArray(x.saldos)?x.saldos:null,sIds=s?idsSeguros(s.ownerIds):[];
+    if(sIds.length){const c=chavesSeguras(s.ownerShares),q={};
+      Object.keys(c).forEach(k=>{const v=Number(c[k]);if(sIds.indexOf(k)>-1&&typeof c[k]!=='boolean'&&isFinite(v)&&v>=0)q[k]=v});e.saldos={ownerIds:sIds,ownerShares:q}}
     out.push(e);
   });
   return out.sort((a,b)=>a.ate<b.ate?-1:a.ate>b.ate?1:0);
@@ -738,6 +743,7 @@ function normFisco(f){
      art. 2.º d)), que o contrato em PDF escreve (contrato-pdf.js:ctPdfMotivo):
      texto, só quando existe — os contratos de sempre não mudam de forma */
   if(o.motivoTransitoriedade!==undefined)o.motivoTransitoriedade=String(o.motivoTransitoriedade==null?'':o.motivoTransitoriedade).slice(0,300);
+  if(o.atividade!==undefined)o.atividade=String(o.atividade==null?'':o.atividade).slice(0,300);
   /* o imposto pago no estrangeiro, por ano: só chaves de quatro algarismos e euros ≥ 0
      (um número, ou o texto de um), ao cêntimo */
   const ie={},ieIn=o.impostoEstrangeiro&&typeof o.impostoEstrangeiro==='object'&&!Array.isArray(o.impostoEstrangeiro)?o.impostoEstrangeiro:{};
@@ -846,7 +852,7 @@ function normContract(c){
    porque o normTx só deixa passar um destes — e o normTx corre quando este
    ficheiro carrega, antes de haver formulário.
    O custo: o formulário lê daqui os nomes e as explicações. */
-const PSPLIT_MODES=[['equal','Partes iguais','o mesmo para cada imóvel'],['value','Pelo valor de mercado','proporcional ao valor atual'],['purchase','Pelo valor de aquisição','proporcional ao que custou'],['pct','Quotas a definir','em partes: 2 e 1 → 2/3 e 1/3'],['percent','Percentagem','de cada imóvel; devem somar 100'],['amount','Valor certo','montante de cada imóvel; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: o total menos os extras divide-se em partes iguais por todos os imóveis e cada um soma o seu']];
+const PSPLIT_MODES=[['equal','Partes iguais','o mesmo para cada imóvel'],['value','Pelo valor de mercado','proporcional ao valor atual'],['purchase','Pelo valor de aquisição','proporcional ao que custou'],['pct','Partes à escolha','quem tem 2 leva o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','de cada imóvel; têm de somar 100'],['amount','Valor certo','montante de cada imóvel; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: o total menos os extras divide-se em partes iguais por todos os imóveis e cada um soma o seu']];
 /* A marca de uma parte de um lote (um movimento de vários imóveis partido por
    imóvel ao guardar): {id, n, total, alvo, modo, partes} — o id do lote, de
    quantas partes é, o valor do lote inteiro (euros), 'todos' ou 'g:<grupo>',
@@ -1471,10 +1477,10 @@ function scheduleReminders(){
       if(!r.next||r.muted)return;
       const v=r.tx&&r.tx.amount?' ('+euro2(r.tx.amount)+')':'';
       list.push({id:'c_'+r.id+'_'+r.next,at:at(r.next,9),title:'Por confirmar: '+r.name,
-        text:'“'+r.name+'”'+v+' entrou hoje para os movimentos por confirmar.'});
+        text:'«'+r.name+'»'+v+' entrou hoje para os movimentos por confirmar.'});
       const lim=addDays(r.until&&r.until>r.next?r.until:r.next,1);
       list.push({id:'l_'+r.id+'_'+lim,at:at(lim,9),title:'Em atraso: '+r.name,
-        text:'“'+r.name+'”'+v+' passou o prazo sem confirmação.'});
+        text:'«'+r.name+'»'+v+' passou o prazo sem confirmação.'});
     });
     if(typeof prazosLembretes==='function')list.push(...prazosLembretes());
     Android.scheduleReminders(JSON.stringify(list.filter(x=>x.at>Date.now()).sort((a,b)=>a.at-b.at).slice(0,60)));

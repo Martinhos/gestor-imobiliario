@@ -78,7 +78,7 @@ describe('KAN-127-10 · a situação fiscal diz o que está escolhido, porque im
 
   test('fechado: o que está escolhido, o porquê no «?» e «Mudar a situação fiscal» por baixo', () => {
     const h = cartao(), t = texto(h);
-    assert.match(h, /<h2 class="ana-tit">A tua situação fiscal em 2025<\/h2><span class="small">Declaração em separado, és o titular A · passas recibos eletrónicos<\/span><span class="ana-extra"><button type="button" class="ct-ajuda fis-ajuda" id="fis_aj_situacao"[^>]*data-click="fisExplicar\('situacao',2025\)" aria-label="Explicar: A tua situação fiscal"/,
+    assert.match(h, /<h2 class="ana-tit">A tua situação fiscal em 2025<\/h2><span class="small">Declaração em separado, és titular A · passas recibos eletrónicos<\/span><span class="ana-extra"><button type="button" class="ct-ajuda fis-ajuda" id="fis_aj_situacao"[^>]*data-click="fisExplicar\('situacao',2025\)" aria-label="Explicar: A tua situação fiscal"/,
       'o resumo em frases, logo por baixo do título, e o «?» no canto do cabeçalho (KAN-127-17)');
     assert.ok(!t.includes(PORQUE), 'o porquê já não está à vista');
     assert.equal(app.fisAjudaTexto('situacao', 2025)[0], PORQUE, 'está no «?»');
@@ -103,9 +103,9 @@ describe('KAN-127-10 · a situação fiscal diz o que está escolhido, porque im
 
   test('o resumo de cada situação, em frases inteiras', () => {
     const resumo = (s) => app.fiscoSituacaoResumo({ ano: 2025, titularId: 'ana', porInteiro: false }, s);
-    assert.equal(resumo({ conjunta: false }), 'Declaração em separado, és o titular A · passas recibos eletrónicos');
-    assert.equal(resumo({ conjunta: true, conjugeId: 'rui', minhaLetra: 'B', dispensaRecibos: true }), 'Declaração conjunta com Rui, és o titular B · tens dispensa dos recibos eletrónicos');
-    assert.equal(resumo({ conjunta: true, bensComuns: true, minhaLetra: 'A' }), 'Declaração conjunta com os bens comuns do casal, és o titular A · passas recibos eletrónicos');
+    assert.equal(resumo({ conjunta: false }), 'Declaração em separado, és titular A · passas recibos eletrónicos');
+    assert.equal(resumo({ conjunta: true, conjugeId: 'rui', minhaLetra: 'B', dispensaRecibos: true }), 'Declaração conjunta com Rui, és titular B · tens dispensa dos recibos eletrónicos');
+    assert.equal(resumo({ conjunta: true, bensComuns: true, minhaLetra: 'A' }), 'Declaração conjunta com os bens comuns do casal, és titular A · passas recibos eletrónicos');
     assert.equal(resumo({ conjunta: true }), 'Declaração conjunta, sem o cônjuge escolhido · passas recibos eletrónicos');
     assert.equal(app.fiscoSituacaoResumo({ ano: 2025, porInteiro: true }, { conjunta: true }), 'Declaração conjunta · passas recibos eletrónicos');
   });
@@ -113,8 +113,8 @@ describe('KAN-127-10 · a situação fiscal diz o que está escolhido, porque im
   test('cada ano diz o seu: o título, o porquê e o que se grava são do ano da página', () => {
     app.db.settings.irs = app.normIrsDefs({ porAno: { 2026: { conjunta: true, conjugeId: 'rui', minhaLetra: 'A' } } });
     const h26 = app.fiscoSituacaoCard(Object.assign(app.resumoFiscal(2026, 'ana'), { ano: 2026 }), false);
-    assert.match(h26, /A tua situação fiscal em 2026<\/h2><span class="small">Declaração conjunta com Rui, és o titular A/);
+    assert.match(h26, /A tua situação fiscal em 2026<\/h2><span class="small">Declaração conjunta com Rui, és titular A/);
     assert.match(app.fisAjudaTexto('situacao', 2026)[0], /^Daqui depende o Anexo F de 2026\./);
-    assert.match(cartao(), /Declaração em separado, és o titular A/, '2025 continua em separado');
+    assert.match(cartao(), /Declaração em separado, és titular A/, '2025 continua em separado');
   });
 });

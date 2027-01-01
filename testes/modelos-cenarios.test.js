@@ -79,7 +79,7 @@ describe('a lista dos modelos de base', () => {
   const app = montar('2026-11-26');
   const L = json(app.MODELOS_CENARIOS.map((m) => ({ id: m.id, nome: m.nome, descricao: m.descricao, f: typeof m.construir, base: m.base })));
   const DE_BASE = ['exemplo', 'vazio', 'prejuizo', 'isencoes-6h-6f', 'reducao', 'reducao-terminada', 'renda-dezembro', 'email-por-confirmar'];
-  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez', 'reembolso-seguro'];
+  const DOS_TICKETS = ['conjunta', 'imovel-franca', 'donos-por-confirmar', 'bloco-fiscal', 'obras-antes', 'encargos-inquilino', 'renda-parcial', 'categoria-b', 'quartos', 'moderada-de-uma-vez', 'reembolso-seguro', 'comunicacao-antiga', 'recebido-a-meio'];
 
   test('cada um é {id, nome, descricao, construir}, com ids estáveis e sem repetir', () => {
     assert.deepEqual(L.map((m) => m.id), DE_BASE.concat(DOS_TICKETS));
@@ -494,17 +494,17 @@ for (const hoje of DIAS) {
       const p = d.properties[0];
       assert.equal(p.rentalMode, 'quartos');
       assert.deepEqual(json(p.rooms.map((q) => q.parte)), [18, 22, 30]);
-      assert.deepEqual(json(d.contracts.map((c) => c.roomId)), [p.rooms[0].id, p.rooms[1].id], 'os de 18 e 22 % arrendados');
+      assert.deepEqual(json(d.contracts.map((c) => c.roomId)), [p.rooms[0].id, p.rooms[1].id], 'os de 18 e 22% arrendados');
       d.contracts.forEach((c) => assert.ok(c.start < T + '-01-01' && !c.end, 'o ano todo'));
       const gastos = d.transactions.filter((t) => t.kind === 'expense');
       assert.deepEqual(json([...new Set(gastos.map((t) => t.category))].sort()), ['Condomínio', 'Impostos', 'Manutenção e reparações']);
       // o motor: a parte arrendada do ano é a soma das partes dos quartos com contrato
       const pa = app.fiscoParteArrendadaDoAno(p, T);
-      assert.ok(Math.abs(pa.parte - 0.4) < 1e-9, 'a parte arrendada é 40 % (' + pa.parte + ')');
+      assert.ok(Math.abs(pa.parte - 0.4) < 1e-9, 'a parte arrendada é 40% (' + pa.parte + ')');
       assert.equal(pa.porOmissao, false);
       const av = r.avisos.find((a) => a.texto.includes('Imóvel ' + p.name) && /parte arrendada/.test(a.texto));
       assert.ok(av, 'o aviso da parte arrendada');
-      assert.match(av.texto, /40 %/);
+      assert.match(av.texto, /40%/);
     });
 
     test('«Renda moderada paga de uma vez» (KAN-151-2): dois meses num movimento, e o contrato fica a 10 %', () => {
@@ -552,6 +552,19 @@ for (const hoje of DIAS) {
       const nao = r.avisos.find((a) => /despesas de \d{4} .* não contam nos gastos/.test(a.texto));
       assert.ok(nao, 'o aviso das despesas que a AT não aceita');
       assert.equal(nao.acaoTexto, 'Confirmar as 4');
+    });
+
+    test('«Imóvel recebido a meio do ano» (KAN-572): as rendas são de antes da parte, e a página di-lo', () => {
+      const { app, T: A, d, r } = cenario(hoje, 'recebido-a-meio');
+      assert.equal(d.transactions.filter((t) => t.kind === 'income').length, 6, 'as rendas de janeiro a junho');
+      assert.equal(r.linhas.length, 0, 'nada no Anexo F');
+      const sem = json(app.fiscoContratosSemRendas(r));
+      assert.equal(sem.length, 1);
+      assert.equal(sem[0].rendasSemParte, 6);
+      assert.equal(sem[0].parteDesde, A + '-07-01');
+      const t = app.vFisco().replace(/<[^>]+>/g, '');
+      assert.match(t, new RegExp('tem 6 rendas em ' + A + ' de quando não tinhas parte no imóvel: não entram no teu IRS\\. A tua parte começa a 01/07/' + A));
+      assert.doesNotMatch(t, /nenhuma renda registada/);
     });
   });
 }

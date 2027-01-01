@@ -119,8 +119,8 @@ describe('D120 — o cartão do quadro 4.3, com as colunas dele', () => {
     assert.equal(valorDe(q, 'Conservação extraordinária'), '—');
     assert.match(q, /<p class="lbl fis-ctc-grupo">Gastos obrigatórios suportados e pagos<\/p>/);
     assert.equal(valorDe(q, 'NIF do morador'), '<span class="u-ws-nowrap">' + app.fmtNIF('123456789') + '</span>');
-    assert.match(q, /taxa 5 % · habitação duradoura \(DHD\)/);
-    assert.match(textoDe(q), /a prestação mensal com a natureza 01, a 5 % \(CIRS art\. 72\.º n\.º 5\)/);
+    assert.match(q, /taxa 5% · habitação duradoura \(DHD\)/);
+    assert.match(textoDe(q), /a prestação mensal com a natureza 01, a 5% \(CIRS art\. 72\.º n\.º 5\)/);
     assert.equal(cartao(h, 'Quadro 4.1'), '', 'nada no 4.1');
   });
 
@@ -149,7 +149,7 @@ describe('D120 — o cartão do quadro 4.3, com as colunas dele', () => {
     assert.match(q, /<p class="lbl fis-ctc-grupo">Cessação dos efeitos do DHD<\/p>/);
     assert.equal(valorDe(q, 'Data'), '30/06/2026');
     assert.equal(valorDe(q, 'Motivo'), '01 · Por acordo das partes');
-    assert.match(textoDe(q), /Cessou por acordo das partes: os 5 % caem desde o início do direito/);
+    assert.match(textoDe(q), /Cessou por acordo das partes: os 5% caem desde o início do direito/);
     assert.match(textoDe(q), /estimativa sem juros: /);
     assert.ok(kpiDe(h, 'Imposto estimado').pes.some((p) => /com a regularização do quadro 4\.3/.test(p)), 'o KPI diz o 4.3, e não o quadro 10');
   });
@@ -187,18 +187,18 @@ describe('D117, D121, D119 — os cartões do 6A, do 6B e do 6C, com o campo do 
     assert.ok(q, 'o cartão do 6A');
     const t = textoDe(q);
     assert.match(t, /campo 01 do 6A · indica o campo 4001 do 4\.1/);
-    assert.match(t, /Pagam 5 % em vez da taxa do contrato/);
+    assert.match(t, /Pagam 5% em vez da taxa do contrato/);
     assert.match(t, /informação vinculativa 28153/);
     assert.match(t, /englobamento \(quadro 6G\), estas rendas entram também/);
     const c = textoDe(cartao(h, 'Quadro 4.1'));
-    assert.match(c, /Quadro 6A \(imóvel reabilitado\): indica o campo 4001 desta linha — as rendas pagam 5 %/);
+    assert.match(c, /Quadro 6A \(imóvel reabilitado\): indica o campo 4001 desta linha — as rendas pagam 5%/);
     assert.match(c, /com o 6A/);
   });
 
   test('D118: o porquê do imposto diz os 5 % do 6A', () => {
     imovel({ reabilitacao: reab, purchaseDate: '2010-05-01' }); contrato();
     rendas(1000);
-    assert.match(textoDe(kpiDe(pagina(), 'Imposto estimado').expl), /As rendas de imóveis reabilitados \(quadro 6A\) pagam 5 %/);
+    assert.match(textoDe(kpiDe(pagina(), 'Imposto estimado').expl), /As rendas de imóveis reabilitados \(quadro 6A\) pagam 5%/);
   });
 
   test('6B: as obras dos 24 meses de uma Loja com História a 110 %, e o líquido do imposto no total e no KPI', () => {
@@ -208,7 +208,7 @@ describe('D117, D121, D119 — os cartões do 6A, do 6B e do 6C, com o campo do 
     mov({ kind: 'expense', category: 'Manutenção e reparações', sub: 'Pequenas reparações', amount: 1000, date: '2025-10-10' });
     const h = pagina(), q = cartao(h, 'Quadro 6B');
     assert.ok(q, 'o cartão do 6B');
-    assert.match(textoDe(q), /A AT considera estas obras em 110 %/);
+    assert.match(textoDe(q), /As Finanças consideram estas obras em 110%/);
     assert.match(textoDe(q), new RegExp('Obras dos 24 meses ?' + textoDe(app.euro2(1000))));
     const c = textoDe(cartao(h, 'Quadro 4.1'));
     /* uma linha só: sem o total do quadro (D8, maqueta 6); o líquido do imposto diz-se no
@@ -225,11 +225,11 @@ describe('D117, D121, D119 — os cartões do 6A, do 6B e do 6C, com o campo do 
     const h = pagina(), q = cartao(h, 'Quadro 6C');
     assert.ok(q, 'o cartão do 6C');
     assert.match(textoDe(q), /campo 13 do 6C · indica o campo 4001 do 4\.1/);
-    assert.match(textoDe(q), /A AT considera estas rendas em 50 %/);
+    assert.match(textoDe(q), /As Finanças consideram estas rendas em 50%/);
     const k = kpiDe(h, 'Rendimento líquido');
     assert.ok(k.pes.some((p) => textoDe(p) === 'no imposto: ' + textoDe(app.euro(2900)) + ' (quadro 6)'), 'a linha do líquido do imposto');
     assert.doesNotMatch(k.expl, /É sobre isto que se paga o imposto/);
-    assert.match(textoDe(k.expl), /no 6C as rendas contam 50 %/);
+    assert.match(textoDe(k.expl), /no 6C as rendas contam 50%/);
   });
 
   test('sem benefícios, nenhum cartão do 6 e o KPI como antes', () => {

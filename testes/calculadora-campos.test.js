@@ -128,7 +128,7 @@ describe('o desenho dos campos novos', () => {
     assert.match(c, /<p class="calc-res-tit">[\s\S]*?<span>As duas opções<\/span><\/p>/);
     assert.ok(c.includes('<div class="destaque"><dt>Total</dt><dd>2' + FINO + '000,00' + FINO + '€</dd></div>'));
     assert.match(c, /<div class="tabela" data-cartoes>/);
-    assert.match(c, /<tr role="row" class="destaque"><th scope="row" role="rowheader">Uma<\/th><td role="cell" data-col="A taxa">10 %<\/td><td role="cell" data-col="O valor">100,00 €<\/td>/);
+    assert.match(c, /<tr role="row" class="destaque"><th scope="row" role="rowheader">Uma<\/th><td role="cell" data-col="A taxa">10&nbsp;%<\/td><td role="cell" data-col="O valor">100,00 €<\/td>/);
     assert.match(c, /<tr role="row"><th scope="row" role="rowheader">Outra<\/th>[\s\S]*?Nunca, no dia 2024-03-01, tipo a\./);
     assert.match(c, /<p class="calc-nota">A primeira nota\.<\/p>\s*<p class="calc-nota">A segunda nota, com o <a class="ref"/);
   });

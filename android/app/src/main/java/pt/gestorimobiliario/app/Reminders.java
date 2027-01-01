@@ -29,12 +29,17 @@ final class Reminders {
 
     private Reminders() { }
 
+    /**
+     * O canal dos avisos. Cria-se sempre com o mesmo id: num telemovel que ja o
+     * tem, o Android so lhe atualiza o nome e a descricao, e o que a pessoa
+     * escolheu nele (som, importancia, desligado) fica como estava.
+     */
     static void ensureChannel(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
+        if (nm == null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL,
                 "Movimentos por confirmar", NotificationManager.IMPORTANCE_DEFAULT);
-        ch.setDescription("Avisos quando um movimento recorrente entra para confirmacao ou fica em atraso.");
+        ch.setDescription("Avisos quando um movimento recorrente fica por confirmar ou em atraso.");
         nm.createNotificationChannel(ch);
     }
 
@@ -79,7 +84,7 @@ final class Reminders {
         i.setAction("pt.gestorimobiliario.app.REMIND");
         String id = o.optString("id", "x");
         i.setData(android.net.Uri.parse("gi://remind/" + id));
-        i.putExtra("title", o.optString("title", "Gestor Imobiliario"));
+        i.putExtra("title", o.optString("title", "Rendorium"));
         i.putExtra("text", o.optString("text", ""));
         i.putExtra("nid", id.hashCode());
         return PendingIntent.getBroadcast(ctx, id.hashCode(), i,

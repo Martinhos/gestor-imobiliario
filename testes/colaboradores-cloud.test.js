@@ -39,7 +39,7 @@ describe('o contrato, em texto', () => {
       "'/api/collaborators/'", "'/api/share-link'", "'/api/ligar/'", "'/pedir'", "'/api/share-requests/'", "'/accept'", "'/reject'"]) {
       assert.ok(s.includes(rota), 'chama ' + rota);
     }
-    for (const t of ['Cargo guardado.', 'Ligação de convite criada — copia-a e envia.', 'Ligação copiada.', 'Convite revogado.',
+    for (const t of ['Cargo guardado.', 'Ligação de convite criada — copia-a e envia.', 'Ligação copiada.', 'Convite apagado.',
       'Colaborador removido — deixa de ver estes imóveis.', 'Ligação de partilha desativada — quem já pediu continua à espera da tua resposta.',
       'Pedido enviado — ', 'Partilha aceite: ', 'chaveDaLigacao()']) {
       assert.ok(s.includes(t), 'texto: ' + t);
@@ -64,7 +64,7 @@ describe('o contrato, em texto', () => {
   test('nucleo.js lê o cargo, os colaboradores e o criador, e trata o 403', () => {
     const s = le('web/cloud/nucleo.js');
     for (const t of ['cargosDoEstado', '_colaboradores', '_cargo', '_collabId', '_createdBy',
-      'não foi guardado: sem permissão neste imóvel.', 'podeExportar', "'house.edit'"]) {
+      'sem permissão neste imóvel.', 'podeExportar', "'house.edit'"]) {
       assert.ok(s.includes(t), 'texto: ' + t);
     }
     const marca = s.match(/var marca = function[\s\S]*?\};/);
@@ -207,7 +207,7 @@ describe('rebuildDb com colaboração', () => {
     await app.pushNow();
     assert.ok(!app.db.transactions.some((t) => t.id === 'T1'), 'o movimento saiu da base');
     assert.ok(!('r:H2:tx:T1' in app.snap), 'e do retrato: o que falta não é uma remoção por enviar');
-    assert.ok(esp.toasts.some((t) => /Renda não foi guardado: sem permissão neste imóvel\./.test(t)), esp.toasts.join(' | '));
+    assert.ok(esp.toasts.some((t) => /^Não foi possível guardar «Renda»: sem permissão neste imóvel\.$/.test(t)), esp.toasts.join(' | '));
   });
 });
 
@@ -221,13 +221,13 @@ describe('as ações da nuvem falam com a API do contrato', () => {
   });
 
   test('apagar cargo confirma e chama DELETE /api/roles/:id; o 409 do servidor chega tal e qual', async () => {
-    esp.resposta = () => Object.assign(new Error('Este cargo está atribuído a 1 pessoas — troca-lhes o cargo primeiro.'), { status: 409 });
+    esp.resposta = () => Object.assign(new Error('Este cargo está atribuído a 1 pessoa: troca-lhe o cargo primeiro.'), { status: 409 });
     app.CW.apagarCargo('R2');
     await espera();
     assert.deepEqual(esp.confirmados, ['Apagar cargo']);
     assert.equal(esp.api[0].method, 'DELETE');
     assert.equal(esp.api[0].path, '/api/roles/R2');
-    assert.match(esp.toasts[0], /atribuído a 1 pessoas/);
+    assert.match(esp.toasts[0], /atribuído a 1 pessoa:/);
   });
 
   test('a janela do cargo: cada caixa Ver/Adicionar/Editar tem o rótulo como área de toque (a classe da folha, e não letra de 13px)', () => {
@@ -240,7 +240,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
   test('guardar cargo envia PUT /api/roles/:id com o nome e o fecho das permissões', async () => {
     const caixas = [{ checked: true, dataset: { perm: 'contract.add' } }, { checked: false, dataset: { perm: 'tx.view' } }];
     app.document.querySelectorAll = (q) => (q === 'input[data-perm]' ? caixas : []);
-    app.document.getElementById = (id) => ({ value: id === 'cg_nome' ? ' Gestor ' : '', classList: { add() {}, remove() {} }, addEventListener() {}, focus() {}, scrollIntoView() {} });
+    app.document.getElementById = (id) => ({ value: id === 'cg_nome' ? ' Gestor ' : '', classList: { add() {}, remove() {}, toggle() {}, contains() { return false; } }, addEventListener() {}, focus() {}, scrollIntoView() {}, setAttribute() {}, removeAttribute() {}, querySelectorAll: () => [], querySelector: () => null, style: {}, dataset: {} });
     app.CW._cargoId = 'R7';
     app.CW.guardarCargo();
     await espera();
@@ -268,7 +268,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     assert.match(j.corpo, /Gestor de visitas · Minha/, 'o cargo e os imóveis');
     assert.match(j.corpo, /CW\.copiar\('https:\/\/app\.rendorium\.com\/\?convite=a{64}'\)">Copiar ligação/);
     assert.match(j.corpo, /Serve uma vez · expira a 24\/10\/2030/);
-    assert.match(j.corpo, /Esta ligação só se vê agora\. Se a perderes, revoga o convite e cria outro\./);
+    assert.match(j.corpo, /Esta ligação só se vê agora\. Se a perderes, apaga o convite e cria outro\./);
     assert.match(j.rodape, />Feito</);
     assert.ok(!/\son[a-z]+=|\sstyle=/.test(j.corpo + j.rodape), 'nada em linha');
   });
@@ -281,7 +281,7 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     assert.match(j.corpo, /role="radiogroup" aria-labelledby="cw_inv_cl"><p class="flabel" id="cw_inv_cl">Cargo <span class="req">\*<\/span>/);
     assert.match(j.corpo, /<input type="hidden" id="cw_inv_cargo" value="R2">/);
     assert.match(j.corpo, /role="radio" aria-checked="true" class="colab-cargo-op on" data-id="R2" data-toca="rascunho" data-click="CW\.conviteCargo\(this\)">[\s\S]*?Gestor de visitas[\s\S]*?Adiciona visitas/);
-    assert.match(j.corpo, /data-click="CW\.cargoModal\(\)">[\s\S]*? Criar outro cargo/);
+    assert.match(j.corpo, /data-click="CW\.cargoModal\(\)">[\s\S]*? Adicionar outro cargo/);
     assert.ok(j.corpo.includes('id="cw_inv_h_H1"') && !j.corpo.includes('cw_inv_h_H2'), 'só os imóveis meus');
     // os imóveis numa lista em cartão, linha a linha (o canvas, M-Convidar), e não caixas soltas
     assert.match(j.corpo, /<div class="colab-casas"><label class="check colab-casa"><input type="checkbox" id="cw_inv_h_H1"><span class="colab-txt"><b>Minha<\/b>/);
@@ -307,9 +307,9 @@ describe('as ações da nuvem falam com a API do contrato', () => {
     app.CW.revogarConvite('abc123');
     app.CW.removerColaborador('C1');
     await espera();
-    assert.deepEqual(esp.confirmados, ['Revogar convite', 'Remover colaborador']);
+    assert.deepEqual(esp.confirmados, ['Apagar o convite', 'Remover colaborador']);
     assert.deepEqual(esp.api.map((x) => x.method + ' ' + x.path), ['DELETE /api/collab-invites/abc123', 'DELETE /api/collaborators/C1']);
-    assert.deepEqual(esp.toasts, ['Convite revogado.', 'Colaborador removido — deixa de ver estes imóveis.']);
+    assert.deepEqual(esp.toasts, ['Convite apagado.', 'Colaborador removido — deixa de ver estes imóveis.']);
   });
 
   test('sair de um imóvel usa a linha de colaboração e diz de qual saí', async () => {
@@ -454,13 +454,13 @@ describe('a página Segurança', () => {
     }
     const donos = app.vOwners();
     for (const t of ['A minha ligação de partilha', 'Pedidos de partilha', 'Ana quer partilhar T2 Porto contigo',
-      'Ligar a outro utilizador', 'Ainda não tens ligações.', 'Pedidos chegados por aqui', 'CW.ligacaoRodar()">Alterar<', 'O teu id', 'CW.copyId()']) {
+      'Escreve o código da pessoa com quem queres partilhar', 'Ainda não tens contas ligadas.', 'Pedidos chegados por aqui', 'CW.ligacaoRodar()">Alterar<', 'O teu código de partilha', 'CW.copyId()']) {
       assert.ok(donos.includes(t), 'os Proprietários têm: ' + t);
       assert.ok(!h.includes(t), 'a Segurança não tem: ' + t);
     }
     // sem o separador dos Proprietários nesta conta, a partilha fica na Segurança, que é onde se chega
     app.definirServicosDesligados(['owners']);
-    assert.ok(app.vCloud().includes('Ligar a outro utilizador') && !app.vCloud().includes("go('owners')"));
+    assert.ok(app.vCloud().includes('Escreve o código da pessoa com quem queres partilhar') && !app.vCloud().includes("go('owners')"));
     app.definirServicosDesligados([]);
     for (const t of ['Convidar colaborador', 'cw_inv_h_H1', 'Convites por usar', 'Novo cargo', 'O que cada colaborador pode fazer',
       'Mudar cargo ou imóveis', 'Imóveis onde colaboras', "CW.sairDeImovel('C9')",
@@ -596,8 +596,8 @@ const ESTADO_FICHAS = () => {
   );
   st.records.push({ houseId: 'H1', kind: 'tx', id: 'T2', updatedAt: 5, author: 'EU', createdBy: 'EU',
     data: { id: 'T2', label: 'Condomínio', propertyId: 'H1', amount: 40, kind: 'expense', date: '2026-02-01', paidBy: 'ZE' } });
-  st.profiles.push({ userId: 'ZE', name: '[deleted]', data: null }, { userId: 'JOAO', name: 'João', data: null });
-  st.people.push({ id: 'ZE', name: '[deleted]', kind: 'owner' }, { id: 'JOAO', name: 'João', kind: 'collab', roleName: 'Contabilista' });
+  st.profiles.push({ userId: 'ZE', name: 'Conta apagada', data: null }, { userId: 'JOAO', name: 'João', data: null });
+  st.people.push({ id: 'ZE', name: 'Conta apagada', kind: 'owner' }, { id: 'JOAO', name: 'João', kind: 'collab', roleName: 'Contabilista' });
   return st;
 };
 
@@ -645,11 +645,11 @@ describe('db.owners e os colaboradores por casa', () => {
     d = app.rebuildDb(ESTADO_FICHAS());
   });
 
-  test('quem só é referido num movimento («[deleted]», ex-comproprietário) continua a virar ficha; o colaborador puro não', () => {
+  test('quem só é referido num movimento (uma conta apagada, um ex-comproprietário) continua a virar ficha; o colaborador puro não', () => {
     const ids = JSON.parse(JSON.stringify(d.owners.map((o) => o.id).sort()));
     assert.deepEqual(ids, ['ANA', 'EU', 'RUI', 'ZE']);
     const ze = d.owners.find((o) => o.id === 'ZE');
-    assert.equal(ze.name, '[deleted]');
+    assert.equal(ze.name, 'Conta apagada');
     assert.equal(ze._userId, 'ZE');
     assert.ok(!d.owners.some((o) => o.id === 'MARIA' || o.id === 'JOAO'), 'os colaboradores ficam em CW.pessoas');
     assert.equal(app.CW.pessoas.JOAO.kind, 'collab');

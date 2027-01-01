@@ -43,6 +43,12 @@
 // posso ver (lib/foto.js:fotosQueVejo, KAN-565): a minha e a de quem tem
 // partilha aceite comigo. Das outras não vai nada, nem que têm foto. Como a
 // versão muda com cada foto e vai no corpo, uma foto nova muda também o ETag.
+//
+// `notificacoes` são as atualizações do sino que não se leem nos registos
+// (lib/notificacoes.js:lerNotificacoes, KAN-381): o que os outros mudaram na
+// ficha das casas ou apagaram nelas, os grupos, as quotas, os cargos, o que a
+// equipa fez na conta e as notificações do telemóvel, com o título e o texto
+// fixos delas. Cada perfil que vejo inteiro diz quando mudou (updatedAt).
 
 import { casasDeColaborador, SAIU_DA_CASA } from '../lib/acesso.js';
 import { kindsVisiveis, projetarCasa, projetarRegisto } from '../lib/permissoes.js';
@@ -50,6 +56,8 @@ import {
   servicosDesligados, kindsDesligados, userKindsDesligados, casaDesligada, colabDesligado,
 } from '../lib/servicos.js';
 import { fotosQueVejo } from '../lib/foto.js';
+import { lerNotificacoes } from '../lib/notificacoes.js';
+import { AVISOS } from '../lib/push.js';
 import { recordReport } from '../lib/relatos.js';
 import { json } from '../lib/http.js';
 import { versaoRecusada } from '../lib/escritas.js';
@@ -229,7 +237,7 @@ async function perfisQueVejo(env, meId, casas, partes) {
    Devolve: a Response JSON com o estado completo (me, profiles, fotos, proposals,
    houses, records, userRecords, connections, people, roles, collaborators,
    invites, shareLink, shareRequests, sharedGroups, sharedGroupRequests,
-   departures, transfers, servicos) e o ETag, ou o
+   departures, notificacoes, transfers, servicos) e o ETag, ou o
    304 sem corpo, no GET /api/state; o 426 de uma escrita de uma versão abaixo
    da mínima no POST /api/sync (recusaPelaVersao); nada (undefined) noutros
    caminhos — o resto do POST /api/sync segue para o rotasSync. */
@@ -459,25 +467,34 @@ export async function rotasEstado(c) {
     // ids apenas referidos em movimentos das casas visíveis (quem pagou ou
     // recebeu, incluindo contas já apagadas) e quem escreveu cada registo:
     // entram só com o nome, para as referências continuarem legíveis —
-    // "[deleted]" quando a conta se foi.
+    // «Conta apagada» quando a conta se foi.
     records.forEach((r) => {
       [r.author, r.created_by].forEach((u) => { if (u) soNome.add(u); });
       const d = r.proj || r.dados;
       if (d && typeof d === 'object') [d.paidBy, d.toId].forEach((u) => { if (u) soNome.add(u); });
     });
 
+    // as atualizações do sino, e o nome de quem as fez (KAN-381): uma consulta
+    const notificacoes = (await lerNotificacoes(env, me.id, {
+      casas: houseIds, colab: new Map(colabHouses.map((h) => [h.id, colab.get(h.id)])), kindsOff, semColab,
+    })).map((n) => (Object.prototype.hasOwnProperty.call(AVISOS, n.tipo) ? Object.assign(n, AVISOS[n.tipo]) : n));
+    notificacoes.forEach((n) => { if (n.quem) soNome.add(n.quem); });
+
     const uidArr = [...new Set([...userIdSet, ...soNome])];
     const userRows = await inChunks(uidArr, 'SELECT id, name FROM users WHERE id IN ({IN})');
+    // as contas apagadas até 2026-12-26 ficaram na base com «[deleted]»: saem com o nome de agora
+    userRows.forEach((u) => { if (u.name === '[deleted]') u.name = 'Conta apagada'; });
     const fullArr = [...comPerfil];
     const profRecs = await inChunks(fullArr,
-      `SELECT user_id, data FROM user_records
+      `SELECT user_id, data, updated_at FROM user_records
         WHERE kind = 'profile' AND id = 'main' AND deleted = 0 AND user_id IN ({IN})`);
-    const profByUser = {};
-    profRecs.forEach((r) => { try { profByUser[r.user_id] = JSON.parse(r.data); } catch (e) {} });
+    const profByUser = {}, perfilEm = {};
+    profRecs.forEach((r) => { try { profByUser[r.user_id] = JSON.parse(r.data); perfilEm[r.user_id] = r.updated_at; } catch (e) {} });
     const profiles = userRows.map((u) => ({
       userId: u.id,
       name: u.name,
       data: comPerfil.has(u.id) ? profByUser[u.id] || null : null,
+      ...(u.id !== me.id && perfilEm[u.id] ? { updatedAt: perfilEm[u.id] } : {}),
     }));
     const people = userRows.map((u) => (cargoDe.has(u.id) && !userIdSet.has(u.id)
       ? { id: u.id, name: u.name, kind: 'collab', roleName: cargoDe.get(u.id) }
@@ -500,8 +517,7 @@ export async function rotasEstado(c) {
     let proposals = [];
     if (houseIds.length) {
       proposals = (await inChunks(houseIds,
-        `SELECT p.house_id, p.proposed_by, p.shares, p.approvals, p.created_at, p.fora, p.desde,
-                u.name AS proposer_name
+        `SELECT p.*, u.name AS proposer_name
            FROM share_proposals p JOIN users u ON u.id = p.proposed_by
           WHERE p.house_id IN ({IN})`)).map((p) => {
         const onde = 'share_proposals ' + p.house_id;
@@ -522,6 +538,8 @@ export async function rotasEstado(c) {
           desde: typeof p.desde === 'string' && p.desde ? p.desde : null,
         };
         if (fora !== undefined) out.fora = fora;
+        // o que a proposta faz aos movimentos antigos divididos por quotas (migração 0048)
+        if (typeof p.movimentos === 'string' && p.movimentos) out.movimentos = p.movimentos;
         return out;
       }).filter(Boolean);
     }
@@ -614,6 +632,7 @@ export async function rotasEstado(c) {
       sharedGroups,
       sharedGroupRequests,
       departures,
+      notificacoes,
       transfers,
       userRecords: userRecords.filter((r) => !userKindsOff.has(r.kind)).map((r) => ({
         kind: r.kind,

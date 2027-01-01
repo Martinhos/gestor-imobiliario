@@ -73,17 +73,17 @@ describe('o «Fora dos totais» ligado', () => {
     const v = aVista('cats').concat(aVista('catsIn'));
     assert.equal(v.length, 5);
     for (const t of v) assert.ok(t.length <= 90, t);
-    assert.ok(v.includes('Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam na Declaração.'));
+    assert.ok(v.includes('Sai dos totais, dos gráficos e do Anexo F: estas despesas não contam no IRS.'));
     assert.match(app.defCatExplica('cats', 'Impostos', '')[0], /«IMI» e «Imposto do selo» continuam a declarar-se/);
-    assert.match(app.defCatExplica('catsIn', 'Reembolsos', '')[0], /Um reembolso sem subcategoria sai da Declaração\.$/);
+    assert.match(app.defCatExplica('catsIn', 'Reembolsos', '')[0], /Um reembolso sem subcategoria deixa de contar no IRS\.$/);
     igual(app.defCatExplica('catsIn', 'Rendas', ''), [], 'a frase curta já diz tudo');
     igual(app.defCatExplica('cats', 'Condomínio', ''), [app.IRS_MAPA_NOTAS['Condomínio']], 'a nota, sem repetir a frase à vista');
   });
 
   test('numa subcategoria: o reembolso do condomínio e o do Estado com o caso inteiro no «?»; com a categoria fora, nada se repete', () => {
     for (const s of ['Condomínio', 'Estado', 'Seguro']) fora('catsIn', 'Reembolsos', s);
-    igual(aVista('catsIn').sort(), ['Sai dos totais e dos gráficos, mas continua a abater na Declaração ao gasto que devolve.',
-      'Sai dos totais e dos gráficos, mas continua na Declaração.', 'Sai dos totais e dos gráficos, mas num imóvel continua na Declaração.'].sort());
+    igual(aVista('catsIn').sort(), ['Sai dos totais e dos gráficos, mas continua a abater no IRS ao gasto que devolve.',
+      'Sai dos totais e dos gráficos, mas continua a contar no IRS.', 'Sai dos totais e dos gráficos, mas num imóvel continua a contar no IRS.'].sort());
     assert.match(app.defCatExplica('catsIn', 'Reembolsos', 'Condomínio')[0], /ligado a um contrato é renda; sem contrato abate ao condomínio/);
     assert.match(app.defCatExplica('catsIn', 'Reembolsos', 'Estado')[0], /o reembolso do IRS fica fora/);
     fora('catsIn', 'Reembolsos');

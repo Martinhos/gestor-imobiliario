@@ -87,7 +87,7 @@ describe('autonomia: os imóveis e os créditos rendem só com a base', () => {
     assert.ok(!/addLoan\(\)/.test(abertas[0].b) && !/Banco Azul/.test(abertas[0].b), 'sem os Créditos o formulário não tem a dobra das hipotecas');
     app.collectProp = () => {};
     app.onSave();
-    assert.equal(msg, 'Imóvel atualizado.', 'gravou sem chamar os planeados');
+    assert.equal(msg, 'Imóvel guardado.', 'gravou sem chamar os planeados');
     igual(menuDe(app, 'lpImovel', ['prop', 'p1']), ['Editar imóvel', 'Apagar imóvel']);
     // a ficha (janela) leva o corpo e o botão de editar
     app.propView('p1');
@@ -115,7 +115,7 @@ describe('autonomia: os imóveis e os créditos rendem só com a base', () => {
     const lista = app.vCredits();
     assert.match(lista, /Aquisição/);
     assert.match(lista, /mortView\('p1','l1'\)/);
-    assert.ok(!/sem crédito associado/.test(lista), 'sem os Movimentos não há cartão dos órfãos');
+    assert.ok(!/sem hipoteca associada/.test(lista), 'sem os Movimentos não há cartão dos órfãos');
     assert.match(app.mortFicha('p1', 'l1'), /Em dívida/);
     const ficha = app.propFicha('p1');
     assert.match(ficha, /Hipoteca · Aquisição/, 'com os Créditos ligados a ficha do imóvel mostra as hipotecas');
@@ -198,14 +198,14 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     // controlo positivo: os Créditos acrescentam os seus, via lpExtras
     const ligado = menuDe(app, 'lpImovel', ['prop', 'p1']);
     assert.ok(ligado.includes('Editar imóvel') && ligado.includes('Apagar imóvel'), ligado.join(', '));
-    assert.ok(ligado.includes('Pagamento de crédito') && ligado.includes('Amortização'), ligado.join(', '));
+    assert.ok(ligado.includes('Pagamento da hipoteca') && ligado.includes('Amortização'), ligado.join(', '));
     assert.equal(ligado.indexOf('Apagar imóvel'), ligado.length - 1, 'apagar fica no fim');
-    igual(app.lpExtrasCreditosImovel(['prop', 'p1']).map((o) => o.label), ['Pagamento de crédito', 'Amortização']);
+    igual(app.lpExtrasCreditosImovel(['prop', 'p1']).map((o) => o.label), ['Pagamento da hipoteca', 'Amortização']);
     igual(app.lpExtrasCreditosImovel(['prop', 'nada']), []);
     // os outros desligados
     app.definirServicosDesligados(['contracts', 'transactions', 'owners', 'recurring']);
     const fora = menuDe(app, 'lpImovel', ['prop', 'p1']);
-    for (const r of ['Novo contrato', 'Registar despesa', 'Nova despesa', 'Pagamento de crédito']) assert.ok(!fora.includes(r), r + ' não devia estar: ' + fora.join(', '));
+    for (const r of ['Novo contrato', 'Registar despesa', 'Nova despesa', 'Pagamento da hipoteca']) assert.ok(!fora.includes(r), r + ' não devia estar: ' + fora.join(', '));
     igual(fora, ['Editar imóvel', 'Amortização', 'Apagar imóvel']);
     igual(app.lpExtrasCreditosImovel(['prop', 'p1']).map((o) => o.label), ['Amortização'], 'sem os Movimentos os Créditos só acrescentam a amortização, que é deles');
     // pelo lpMenu da base o caminho é o mesmo
@@ -216,7 +216,7 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     app.lpShow = (t, o) => { opts = o; };
     app.toast = (m) => { msg = m; };
     app.lpImovel(['prop', 'p1']);
-    const pagar = opts.find((o) => o.label === 'Pagamento de crédito');
+    const pagar = opts.find((o) => o.label === 'Pagamento da hipoteca');
     app.definirServicosDesligados(['transactions']);
     app.txModal = () => { throw new Error('não devia abrir'); };
     pagar.act();
@@ -233,13 +233,13 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     app.propModal('p1');
     assert.match(abertas[0].b, /addLoan\(\)/, 'o formulário tem a dobra das hipotecas');
     assert.match(abertas[0].b, /Banco Azul/);
-    assert.ok(menuDe(app, 'lpImovel', ['prop', 'p1']).includes('Pagamento de crédito'));
+    assert.ok(menuDe(app, 'lpImovel', ['prop', 'p1']).includes('Pagamento da hipoteca'));
     // os Créditos desligados
     app.definirServicosDesligados(['credits']);
     assert.ok(app.servicoLigado('properties'), 'os Imóveis ficam');
     const ficha = app.propFicha('p1');
     assert.ok(!/Hipoteca · /.test(ficha) && !/Aquisição/.test(ficha) && !/Em dívida/.test(ficha), 'a ficha não mostra o cartão do crédito nem a dívida');
-    assert.doesNotMatch(ficha, /Pagamento de crédito/, 'nem a ação rápida do pagamento');
+    assert.doesNotMatch(ficha, /Pagamento da hipoteca/, 'nem a ação rápida do pagamento');
     assert.match(ficha, /Rui Costa/, 'os Contratos continuam');
     const lista = app.vProperties();
     assert.ok(!/Dívida/.test(lista) && !/Aquisição/.test(lista));
@@ -248,7 +248,7 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     assert.ok(!/addLoan\(\)/.test(abertas[1].b) && !/Banco Azul/.test(abertas[1].b), 'o formulário não tem a dobra das hipotecas');
     assert.match(abertas[1].b, /Casa da Praia/);
     const menu = menuDe(app, 'lpImovel', ['prop', 'p1']);
-    assert.ok(!menu.includes('Pagamento de crédito') && !menu.includes('Amortização'), menu.join(', '));
+    assert.ok(!menu.includes('Pagamento da hipoteca') && !menu.includes('Amortização'), menu.join(', '));
     assert.equal(app.lpDe('mort'), null, 'o toque longo de uma hipoteca não abre nada');
     assert.equal(app.vistaDoSeparador('credits'), null);
   });
@@ -261,19 +261,19 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     app.toast = (m) => { msg = m; };
     // controlo positivo: o órfão aparece e a ficha da hipoteca oferece pagar
     const on = app.vCredits();
-    assert.match(on, /1 pagamento sem crédito associado/);
+    assert.match(on, /1 pagamento sem hipoteca associada/);
     assert.match(on, /associarOrfaos\('p1','l1'\)/);
     app.mortView('p1', 'l1');
-    // o «Pagamento de crédito» chama a função com nome, com o imóvel e a hipoteca
+    // o «Pagamento da hipoteca» chama a função com nome, com o imóvel e a hipoteca
     assert.match(abertas[0].menu(), /pagarCreditoDaHipoteca\('p1','l1'\)/);
     assert.match(abertas[0].menu(), /amortModal\(/);
-    assert.ok(menuDe(app, 'lpHipoteca', ['mort', 'p1', 'l1']).includes('Pagamento de crédito'));
+    assert.ok(menuDe(app, 'lpHipoteca', ['mort', 'p1', 'l1']).includes('Pagamento da hipoteca'));
     // os Movimentos desligados; o órfão continua na db, e é a guarda que o esconde
     app.definirServicosDesligados(['transactions']);
     assert.ok(app.servicoLigado('credits'));
     const off = app.vCredits();
     assert.match(off, /Aquisição/);
-    assert.ok(!/sem crédito associado/.test(off) && !/associarOrfaos\(/.test(off), 'sem o cartão dos órfãos');
+    assert.ok(!/sem hipoteca associada/.test(off) && !/associarOrfaos\(/.test(off), 'sem o cartão dos órfãos');
     assert.doesNotMatch(off, ATALHOS_MOVIMENTOS);
     app.mortView('p1', 'l1');
     const menu = abertas[1].menu();
@@ -335,7 +335,7 @@ describe('desligado: com os outros serviços desligados, a lista, a ficha e os m
     app.definirServicosDesligados(['recurring']);
     app.propModal('p1');
     app.onSave();
-    assert.equal(msg, 'Imóvel atualizado.');
+    assert.equal(msg, 'Imóvel guardado.');
     app.mortModal('p1', 'l1');
     app.onSave();
     assert.equal(msg, 'Hipoteca guardada.');
@@ -381,7 +381,7 @@ describe('a lista, a ficha e o formulário na linguagem nova', () => {
     assert.match(praia, /<div class="imv-capa mosaico mosaico-t[0-3]">/, 'sem fotos, o mosaico');
     assert.equal(app.imvMosaico(app.prop('p1')), app.imvMosaico(app.normProp({ id: 'p1' })), 'a mesma cor para o mesmo imóvel');
     assert.match(praia, /<span class="badge in">Arrendado<\/span>/);
-    assert.deepEqual([...praia.matchAll(/<div class="imv-kv"><span>([^<]*)<\/span>/g)].map((m) => m[1]), ['Renda', 'Yield', 'Dívida']);
+    assert.deepEqual([...praia.matchAll(/<div class="imv-kv"><span>([^<]*)<\/span>/g)].map((m) => m[1]), ['Renda', 'Rentabilidade', 'Dívida']);
     assert.match(campo, /<span class="badge grey">Uso próprio<\/span>/);
     assert.deepEqual([...campo.matchAll(/<div class="imv-kv"><span>([^<]*)<\/span>/g)].map((m) => m[1]), ['Valor', 'Aquisição', 'Dívida']);
     assert.doesNotMatch(praia, /class="iconbtn opcoes"/, 'o cartão já não tem o ⋮: tocar abre a ficha');
@@ -401,19 +401,19 @@ describe('a lista, a ficha e o formulário na linguagem nova', () => {
     assert.match(f, /^<div class="imv-ficha">/);
     assert.match(f, /<p class="imv-fmorada">Rua do Mar 1<\/p>/);
     assert.deepEqual([...f.matchAll(/<button type="button" class="chip[^"]*"[^>]*>(?:<svg[\s\S]*?<\/svg>)? ([^<]*)<\/button>/g)].map((m) => m[1]),
-      [m(app, 'p1'), 'Novo contrato', 'Registar despesa', 'Pagamento de crédito']);
+      [m(app, 'p1'), 'Novo contrato', 'Registar despesa', 'Pagamento da hipoteca']);
     // os movimentos do imóvel vão à frente, acesos e com quantos são
     assert.match(f, /<button type="button" class="chip on destaque" aria-label="Ver os movimentos deste imóvel[^"]*"/);
     assert.match(f, /data-click="pagamentoNoImovel\('p1'\)"/);
     assert.match(f, /data-toca="ecra" data-click="closeAllModals\(\);verMovimentosDoImovel\('p1'\)"/, 'mudar de ecrã fecha a ficha');
-    assert.match(f, /Renda em vigor[\s\S]*Yield[\s\S]*Valor de mercado[\s\S]*Em dívida · 1 hipoteca/);
+    assert.match(f, /Renda em vigor[\s\S]*Rentabilidade bruta[\s\S]*Valor de mercado[\s\S]*Em dívida · 1 hipoteca/);
     assert.match(f, /<h3>Por confirmar<\/h3>[\s\S]*Renda Rui Costa[\s\S]*Em atraso[\s\S]*quickConfirmRec\('r1'\)/);
     assert.doesNotMatch(f, /Renda de outro imóvel/, 'só os do imóvel');
     assert.ok(f.indexOf('Por confirmar') < f.indexOf('<h3>Contrato</h3>') && f.indexOf('<h3>Contrato</h3>') < f.indexOf('Hipoteca · Aquisição'), 'pela ordem do canvas');
     // sem os Movimentos nem os Planeados: as ações deles e os por confirmar saem
     app.definirServicosDesligados(['transactions', 'recurring']);
     const g = app.propFicha('p1');
-    assert.doesNotMatch(g, /Registar despesa|Pagamento de crédito|verMovimentosDoImovel|Por confirmar/);
+    assert.doesNotMatch(g, /Registar despesa|Pagamento da hipoteca|verMovimentosDoImovel|Por confirmar/);
     assert.match(g, /Novo contrato/);
   });
 
@@ -485,7 +485,7 @@ describe('a lista, a ficha e o formulário na linguagem nova', () => {
     app.CW.user = { id: 'eu', name: 'Rui Dono', token: 't' };
     app.pForm = app.normProp(JSON.parse(JSON.stringify(app.prop('p1'))));
     let html = app.propBody();
-    assert.match(html, /<div class="sect imv-grupo cw-donos"><div class="imv-sec-cab"><h3>Proprietários e quota-parte<\/h3>/);
+    assert.match(html, /<div class="sect imv-grupo cw-donos"><div class="imv-sec-cab"><h3>Proprietários e quotas<\/h3>/);
     assert.match(html, /CW\.proposeShares\('p1'\)/, 'as quotas mudam por proposta');
     assert.doesNotMatch(html, /p_share_/, 'e não à mão');
     app.CW.user = null;

@@ -68,7 +68,7 @@ describe('a fila de chips no sítio dos filtros', () => {
     assert.match(h, /^<div class="chips-fila mov-chips ana-chips" role="group" aria-label="Filtros da projeção"><span class="mov-chip"><div class="sel" id="sel_projSel">/);
     assert.doesNotMatch(h, /type="search"|mov-barra|mov-filt|class="fwrap|fpanel|fp-pe/, 'nem pesquisa, nem funil, nem painel');
     assert.doesNotMatch(h, /ana-pin|prjHorizonte|prjAumento|prjInflacao|Âmbito/, 'os números saíram da página');
-    assert.match(h, /Entradas e saídas por ano|Entradas, saídas e cashflow por ano/, 'a projeção continua');
+    assert.match(h, /Entradas e saídas por ano|Entradas, saídas e fluxo de caixa por ano/, 'a projeção continua');
   });
 
   test('Avaliação: o mesmo, com as ações da página na mesma linha', () => {
@@ -241,15 +241,15 @@ describe('a janela das opções', () => {
       assert.match(j.corpo, new RegExp(`<input id="${id}" type="text" inputmode="(numeric|decimal)" value="${v}" placeholder="Opcional" autocomplete="off" data-input="prjOpcao\\(this,'${k}'\\)" data-change="prjOpcao\\(this,'${k}',1\\)"><span class="def-unidade">${un}</span>`), id);
     }
     assert.match(j.corpo, /<b>Horizonte<\/b>[\s\S]*<b>Aumento das rendas<\/b>[\s\S]*<b>Inflação das despesas<\/b>/);
-    assert.match(j.corpo, /Em branco: 1 ano, e 0 % de aumento e de inflação\./);
+    assert.match(j.corpo, /Em branco: 1 ano, e 0% de aumento e de inflação\./);
     assert.equal(j.pe, '<button type="button" class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
   });
 
-  test('Avaliação: o yield exigido', () => {
+  test('Avaliação: a rentabilidade que se quer ter', () => {
     const j = abrirOpcoes('reports');
     assert.equal(j.titulo, 'Opções da avaliação');
-    assert.match(j.corpo, /<b>Yield exigido<\/b>[\s\S]*<input id="avaYield" type="text" inputmode="decimal" value="5" placeholder="Opcional"[^>]*><span class="def-unidade">%<\/span>/);
-    assert.match(j.corpo, /em branco volta aos 5 %/);
+    assert.match(j.corpo, /<b>Rentabilidade que queres ter<\/b>[\s\S]*<input id="avaYield" type="text" inputmode="decimal" value="5" placeholder="Opcional"[^>]*><span class="def-unidade">%<\/span>/);
+    assert.match(j.corpo, /em branco volta aos 5%/);
   });
 
   test('mudar o horizonte grava ao escrever, muda a projeção e, ao sair, o campo diz o que ficou', async () => {

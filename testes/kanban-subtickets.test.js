@@ -82,7 +82,7 @@ function poeCartao(db, numero, coluna, extra = {}) {
 const colunaDe = (db, chave) => (db.prepare('SELECT coluna_id FROM kanban_cartoes WHERE numero = ?').get(numeroDaChave(chave)) || {}).coluna_id;
 
 const TESTES = ['--teste', 'A Declaração :: 1. Abre Fisco › Declaração. 2. Confirma o 4.1.', '--teste', 'O total :: 1. Abre o quadro 4.2. 2. Confirma o total.',
-  '--teste', 'O PDF :: 1. Descarrega o PDF. 2. Confirma as páginas.'];
+  '--teste', 'O PDF :: 1. Descarrega o PDF. 2. Confirma as páginas.', '--sem-provas', 'um teste do próprio script'];
 
 /* ------------------------------- a chave ------------------------------- */
 
@@ -104,10 +104,10 @@ describe('a chave KAN-N-X', () => {
     assert.deepEqual(r.testes.map((t) => t.titulo), ['A Declaração', 'O total', 'O PDF']);
     assert.equal(r.testes[1].passos, '1. Abre o quadro 4.2. 2. Confirma o total.');
     // um só é o --testar de sempre
-    const um = lerArgumentos(['resolver', 'KAN-126', '--nota', 'x', '--sem-commit', '--teste', 'Só um :: 1. a 2. b']);
+    const um = lerArgumentos(['resolver', 'KAN-126', '--nota', 'x', '--sem-commit', '--teste', 'Só um :: 1. a 2. b', '--sem-provas', 'um teste do próprio script']);
     assert.deepEqual([um.testes.length, um.testar], [0, 'Só um: 1. a 2. b']);
     assert.throws(() => lerArgumentos(['resolver', 'KAN-126', '--nota', 'x', '--sem-commit', '--testar', 'a'].concat(TESTES)), /não os dois/);
-    assert.throws(() => lerArgumentos(['partir', 'KAN-126', '--teste', 'Só um :: 1. a']), /dois ou mais/);
+    assert.throws(() => lerArgumentos(['partir', 'KAN-126', '--teste', 'Só um :: 1. a', '--sem-provas', 'um teste do próprio script']), /dois ou mais/);
     assert.throws(() => lerArgumentos(['partir', 'KAN-126', '--teste', 'sem dois pontos', '--teste', 'b :: c']), /Título curto :: /);
   });
 
@@ -308,7 +308,7 @@ describe('os subtickets no scripts/kanban.mjs, e o pai a segui-los', () => {
     assert.deepEqual(['KAN-130', 'KAN-130-2', 'KAN-130-3'].map((k) => colunaDe(db, k)), ['human-tests', 'human-tests', 'human-tests']);
     // com --teste: os por aceitar saem, os novos continuam a contar do 4, o aceite fica
     corre(['reabrir', 'KAN-130'], db);
-    const tr = corre(['resolver', 'KAN-130', '--nota', 'De raiz.', '--sem-commit', '--teste', 'Novo A :: 1. a 2. b', '--teste', 'Novo B :: 1. c 2. d'], db);
+    const tr = corre(['resolver', 'KAN-130', '--nota', 'De raiz.', '--sem-commit', '--teste', 'Novo A :: 1. a 2. b', '--teste', 'Novo B :: 1. c 2. d', '--sem-provas', 'um teste do próprio script'], db);
     assert.equal(tr.codigo, 0, tr.err);
     assert.match(tr.out, /Subtickets em «Human Tests»: KAN-130-4 «Novo A», KAN-130-5 «Novo B»[\s\S]*Saíram \(trocados pelos novos\): KAN-130-2, KAN-130-3/);
     const vivos = db.prepare('SELECT numero, coluna_id FROM kanban_cartoes WHERE sub IS NOT NULL AND removed_at IS NULL ORDER BY sub').all().map((x) => chaveDe(x.numero) + ':' + x.coluna_id);
@@ -319,11 +319,11 @@ describe('os subtickets no scripts/kanban.mjs, e o pai a segui-los', () => {
     const db = novaBase();
     db.exec("INSERT INTO qa_tickets (id, user_id, body, status, resolution, resolved_at, created_at, updated_at) VALUES ('q1', 'U1', 'Corrido.', 'human-tests', 'A nota.\n\nO que testar: 1. a 2. b 3. c', 2, 1, 1)");
     poeCartao(db, 140, 'human-tests', { origem_tipo: 'qa', origem_id: 'q1', origem_estado: 'human-tests' });
-    assert.equal(corre(['partir', 'KAN-140', '--teste', 'Um :: 1. a', '--teste', 'Outro :: 1. b 2. c'], db).codigo, 0);
+    assert.equal(corre(['partir', 'KAN-140', '--teste', 'Um :: 1. a', '--teste', 'Outro :: 1. b 2. c', '--sem-provas', 'um teste do próprio script'], db).codigo, 0);
     assert.deepEqual(['KAN-140', 'KAN-140-1', 'KAN-140-2'].map((k) => colunaDe(db, k)), ['human-tests', 'human-tests', 'human-tests']);
     assert.equal(db.prepare("SELECT resolution FROM qa_tickets WHERE id = 'q1'").get().resolution,
       'A nota.\n\nO que testar: em 2 subtickets, cada um com os seus passos, aceite ou comentado à parte (o cartão segue-os):\nKAN-140-1 — Um\nKAN-140-2 — Outro');
-    const outra = corre(['partir', 'KAN-140', '--teste', 'Um :: 1. a', '--teste', 'Outro :: 1. b'], db);
+    const outra = corre(['partir', 'KAN-140', '--teste', 'Um :: 1. a', '--teste', 'Outro :: 1. b', '--sem-provas', 'um teste do próprio script'], db);
     assert.equal(outra.codigo, 1);
     assert.match(outra.err, /já tem subtickets \(KAN-140-1, KAN-140-2\)/);
     assert.equal(resolucaoPartida(null, 'x'), 'O que testar: x');

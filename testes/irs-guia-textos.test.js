@@ -106,7 +106,7 @@ describe('o guia depois da auditoria ao IRS', () => {
     const t = texto(grupo(parte('como-preencher'), 'O que mudou em 2025'));
     assert.doesNotMatch(t, /se não passas recibo de cada renda, entregas a declaração anual/, 'a frase que fazia do Modelo 44 uma escolha saiu');
     for (const f of ['a declaração anual das rendas (Modelo 44)', 'o recibo de renda eletrónico de cada renda é obrigatório',
-      'só de quem está dispensado dele', 'caixa postal eletrónica', 'duas vezes o IAS', '65 anos ou mais',
+      'só de quem está dispensado dele', 'caixa postal eletrónica', 'duas vezes o indexante dos apoios sociais (IAS)', '65 anos ou mais',
       'Portaria n.º 98-A/2015, artigos 5.º e 8.º', 'até ao fim de fevereiro do ano seguinte']) assert.ok(t.includes(f), 'falta: ' + f);
     assert.match(fontes, /diariodarepublica\.pt\/dr\/legislacao-consolidada\/portaria\/2015-71124567/, 'a portaria no DR (KAN-164)');
   });
@@ -163,7 +163,7 @@ describe('a montra depois da auditoria ao IRS', () => {
     // na página de hoje: o ano escrito é o do quadro, e as linhas sem gastos pagam a taxa desse ano sobre as rendas
     const ano = anoIrsDaMontra(new Date());
     const ecra = /<section[^>]*id="irs"[\s\S]*?<\/section>/.exec(montra)[0];
-    assert.match(ecra, new RegExp('2 pontos de ' + ano + '<'));
+    assert.match(ecra, new RegExp('Em ' + ano + ': 2 por tratar<'));
     const euros = (t) => Number(t.replace(/\s/g, '').replace('€', '').replace(',', '.'));
     const linhas = [...ecra.matchAll(/<span class="m-q-linha"><span>([^<]+)<\/span><span>([^<]+)<\/span><b>([^<]+)<\/b><\/span>/g)]
       .map((m) => ({ nome: m[1], rendas: euros(m[2]), imposto: euros(m[3]) }));

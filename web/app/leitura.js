@@ -83,7 +83,7 @@ function armazemEmMemoria() {
   var FRASE_SO_SERVIDOR = 'Na vista, isto não se faz: mudava a conta da pessoa.';
   var FRASE_SEM_FICHEIRO = 'Na vista, isto não se faz: levava os dados da pessoa para este aparelho.';
   // os métodos da ponte da APK (MainActivity, @JavascriptInterface): calam-se todos, se a ponte não sair
-  var PONTE = ['saveAs', 'openFile', 'shareText', 'scheduleReminders', 'descarregarApk', 'entrarComGoogle', 'entrarComGoogleNativo', 'toast', 'versaoApk'];
+  var PONTE = ['saveAs', 'abrirPdf', 'openFile', 'shareText', 'scheduleReminders', 'descarregarApk', 'entrarComGoogle', 'entrarComGoogleNativo', 'toast', 'versaoApk'];
   var fetchDeAntes = window.fetch ? window.fetch.bind(window) : null;
   var beaconDeAntes = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
 
@@ -357,7 +357,7 @@ function armazemEmMemoria() {
       L.fimAt = (u.leitura && Number(u.leitura.fimAt)) || 0;
       L.pintarFaixa();
       startSync(pEstado);
-      setTimeout(function () { try { fimDaEspera(); } catch (e) {} }, 6000);
+      try { armarEspera(); } catch (e) {}
       /* o servidor diz se a vista ainda vale (a pessoa pode ter removido a
          autorização): a cada 15 segundos, e logo que a janela volta a estar
          à vista, para os dados saírem do ecrã depressa */

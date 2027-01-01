@@ -138,7 +138,7 @@ describe('a apresentação dos Créditos', () => {
     assert.equal(app.acaoNaturalDoEcra('credits'), null, 'a ação do ecrã ainda não existe');
     const tel = imagemDaNova();
     assert.ok(tel, 'quem é dono vê a imagem');
-    assert.match(tel.texto, /^Uma hipoteca fica na ficha de um imóvel: cria primeiro o imóvel, em <b>Casas → Imóveis<\/b>, e a <b>Hipoteca<\/b> passa a estar no <b>\+<\/b>\.$/);
+    assert.match(tel.texto, /^Uma hipoteca fica na ficha de um imóvel: adiciona primeiro o imóvel, em <b>Casas → Imóveis<\/b>, e a <b>Hipoteca<\/b> passa a estar no <b>\+<\/b>\.$/);
     noComputador();
     assert.match(imagemDaNova().texto, /e o <b>Nova hipoteca<\/b> passa a estar no cabeçalho\.$/);
   });

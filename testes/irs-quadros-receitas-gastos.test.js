@@ -131,7 +131,7 @@ describe('D21, D51 — as linhas 05 e 02 dizem o que são', () => {
     assert.equal(nat.valor, '05');
     assert.equal(nat.sub, app.irsAno(ANO).naturezasTexto['05'], 'o texto do impresso, da versão do ano');
     const h = app.fiscoContratoHtml(r, l5);
-    assert.match(h, /<span class="small">indemnização \(natureza 05\) · T2 Arroios · taxa 25 % · base<\/span>/);
+    assert.match(h, /<span class="small">indemnização \(natureza 05\) · T2 Arroios · taxa 25% · base<\/span>/);
     assert.match(texto(h), /Indemnização que compensa rendas deste contrato .* vai numa linha à parte do mesmo contrato, com a natureza 05, à taxa base e sem recibo de renda/);
     // a linha das rendas não diz nada disso
     assert.doesNotMatch(app.fiscoContratoHtml(r, linhaDe(r)), /Indemnização que compensa/);
@@ -213,8 +213,8 @@ describe('D71 — o quadro 9 prédio a prédio', () => {
     const t = texto(app.fiscoAimiCard(r));
     // (as linhas do 4.1 vão pelo nome do imóvel: o T1 Benfica é a 4001)
     // e cada prédio tem o seu campo do quadro 9 (9001…, da versão do ano)
-    assert.match(t, /T2 Arroios 9001 · 110623-U-4651-A · campo 4002 do quadro 4\.1 · valor patrimonial tributário 100 000,00 €/);
-    assert.match(t, /T1 Benfica 9002 · 110624-U-777 · campo 4001 do quadro 4\.1 · valor patrimonial tributário 80 000,00 €/);
+    assert.match(t, /T2 Arroios 9001 · 110623-U-4651-A · campo 4002 do quadro 4\.1 · valor patrimonial tributário \(VPT\) 100 000,00 €/);
+    assert.match(t, /T1 Benfica 9002 · 110624-U-777 · campo 4001 do quadro 4\.1 · valor patrimonial tributário \(VPT\) 80 000,00 €/);
     assert.match(t, /Total do valor patrimonial dos prédios 180 000,00 €/);
     assert.equal(app.fiscoMatrizDe('nada'), '', 'sem imóvel, nada');
   });
@@ -264,8 +264,8 @@ describe('D08, D29, D93 — as quotas no cartão do contrato', () => {
     const r = resumo(), l = linhaDe(r);
     assert.equal(l.quota, 0.5, 'controlo: a quota já desconta o João');
     const h = app.fiscoContratoHtml(r, l);
-    assert.match(h, /quota-parte 50 %/);
-    assert.match(h, /<p class="fis-ctc-nota">Fora da app: João \(50 %\)\. A tua quota-parte \(50 %\) já os desconta\. Contam só os que têm direito às rendas: havendo usufruto, os usufrutuários, e não quem tem só a nua-propriedade\.<\/p>/);
+    assert.match(h, /quota-parte 50%/);
+    assert.match(h, /<p class="fis-ctc-nota">Fora da app: João \(50%\)\. A tua quota-parte \(50%\) já os desconta\. Contam só os que têm direito às rendas: havendo usufruto, os usufrutuários, e não quem tem só a nua-propriedade\.<\/p>/);
     // por inteiro (sem saber quem és) não há quota a dizer
     assert.deepEqual(JSON.parse(JSON.stringify(app.fiscoQuotaNotas(resumo(''), linhaDe(resumo(''))))), []);
   });
@@ -274,11 +274,11 @@ describe('D08, D29, D93 — as quotas no cartão do contrato', () => {
     imovel({ ownerIds: ['ana', 'bruno'], ownerShares: { ana: 50, bruno: 49.6 }, comproprietariosFora: [] }); contrato();
     rendas(2000);
     const r = resumo(), l = linhaDe(r), h = app.fiscoContratoHtml(r, l);
-    assert.match(h, /quota-parte 50,2 %/, 'não se arredonda a 50 %');
-    assert.match(texto(h), /As quotas escritas na ficha do imóvel somam 99,6 %: a app reparte-as na proporção, e a tua quota-parte fica 50,2 %\./);
+    assert.match(h, /quota-parte 50,2%/, 'não se arredonda a 50%');
+    assert.match(texto(h), /As quotas escritas na ficha do imóvel somam 99,6%: a app reparte-as na proporção, e a tua quota-parte fica 50,2%\./);
     assert.match(texto(h), /se o resto é de quem não está na app, junta-o lá, nos comproprietários sem conta/);
-    assert.equal(app.fiscoPctQuota(1 / 3), '33,33 %');
-    assert.equal(app.fiscoPctQuota(0.5), '50 %');
+    assert.equal(app.fiscoPctQuota(1 / 3), '33,33%');
+    assert.equal(app.fiscoPctQuota(0.5), '50%');
   });
 
   test('quotas a somar 100 %: nada a dizer', () => {
@@ -295,7 +295,7 @@ describe('D08, D29, D93 — as quotas no cartão do contrato', () => {
     rendas(1000);
     const r = resumo(), l = linhaDe(r);
     assert.ok(Array.isArray(l.quotas) && l.quotas.length === 2, 'controlo: o resumo dá as quotas do ano');
-    assert.match(texto(app.fiscoContratoHtml(r, l)), /As quotas mudaram em 2026: 50 % até 30\/06, 75 % desde 01\/07\. Cada renda e cada gasto contam pela quota do seu dia\./);
+    assert.match(texto(app.fiscoContratoHtml(r, l)), /As quotas mudaram em 2026: 50% até 30\/06, 75% desde 01\/07\. Cada renda e cada gasto contam pela quota do seu dia\./);
   });
 });
 
@@ -340,7 +340,7 @@ describe('D59 — o inquilino sem NIF português', () => {
     assert.equal(pais.aviso, true);
     const h = app.fiscoContratoHtml(r, l);
     assert.doesNotMatch(h, /não bate certo/, 'nem no campo, nem nas faltas do cartão');
-    assert.equal(valorDe(h, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal, o código do país (tabela X)</span>');
+    assert.equal(valorDe(h, 'País do inquilino'), 'Espanha <span class="badge amber">no Portal das Finanças, o código do país (tabela X)</span>');
     assert.doesNotMatch(app.fiscoQuadroCard(r, l.quadro), /não bate certo/, 'nem no resumo do quadro');
   });
 
@@ -393,7 +393,7 @@ describe('as taxas novas do motor dizem o porquê', () => {
     imovel(); contrato();
     rendas(1000);
     const r = resumo(), l = linhaDe(r);
-    assert.equal(app.fiscoTaxaTexto(r, Object.assign({}, l, { taxa: 5, motivoTaxa: 'reabilitacao', segmentos: null }), true), 'taxa 5 % · imóvel reabilitado');
-    assert.equal(app.fiscoTaxaTexto(r, Object.assign({}, l, { taxa: 5, motivoTaxa: 'dhd', segmentos: null }), false), '5 % habitação duradoura (DHD)');
+    assert.equal(app.fiscoTaxaTexto(r, Object.assign({}, l, { taxa: 5, motivoTaxa: 'reabilitacao', segmentos: null }), true), 'taxa 5% · imóvel reabilitado');
+    assert.equal(app.fiscoTaxaTexto(r, Object.assign({}, l, { taxa: 5, motivoTaxa: 'dhd', segmentos: null }), false), '5% habitação duradoura (DHD)');
   });
 });

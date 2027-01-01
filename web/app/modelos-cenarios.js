@@ -246,6 +246,23 @@ function cenReducao(){
   const txs=[].concat(cenRendas(c,'Renda T2 Solum',T),cenSelo(c,o));
   return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:txs,settings:cenSituacao(T)});
 }
+/* «Marca de uma versão anterior» (KAN-306): um contrato de habitação
+   permanente de 5 anos, começado no ano antes da Declaração, com a
+   comunicação da duração marcada por uma versão anterior da app e ainda por
+   confirmar (fisco.comunicacoesPorConfirmar). A app já não cria essa marca:
+   sem este modelo, os avisos dela não se conseguiam testar.
+   Devolve: os dados (cenDados). */
+function cenComunicacaoAntiga(){
+  const T=cenAnoDaDeclaracao(),o=donoDoExemplo();
+  const p=cenImovel(o,{name:'T2 Celas',address:'Celas, Coimbra',value:204000,purchase:158000,
+    distrito:'Coimbra',freguesiaCodigo:'060316',tipologia:'T2',vpt:71000,matrix:'4522',fraction:'C',purchaseDate:cenDia(T-4,5,6)});
+  const t=normPerson({name:'Rui Tavares',phone:'912 000 032',email:'rui@exemplo.pt',nif:'220000239',gender:'m',marital:'Solteiro(a)'});
+  const ini=cenDia(T-1,9,1);
+  const c=cenContrato({propertyId:p.id,tenantIds:[t.id],rent:820,deposit:1640,payDay:1,start:ini,end:cenVespera(cenDia(T+4,9,1))},
+    {numero:'1238805',celebracao:cenDia(T-1,8,20),rendaAcimaDoLimite:false,comunicacoes:{},comunicacoesV:2,comunicacoesPorConfirmar:{[T-1]:cenDia(T,3,10)}});
+  const txs=[].concat(cenRendas(c,'Renda T2 Celas',T-1),cenRendas(c,'Renda T2 Celas',T),cenSelo(c,o));
+  return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:txs,settings:cenSituacao(T)});
+}
 /* «Redução terminada» (KAN-127-11): dois contratos de habitação permanente
    de 5 anos com a redução pela duração, celebrados no ano antes da Declaração e
    terminados nela antes do prazo, os dois no quadro 10 do Anexo F. Um acabou
@@ -556,7 +573,7 @@ function cenModeradaDeUmaVez(){
    eletrodomésticos, o notário e os registos, a avaliação). Na Análise › IRS,
    «A tratar» tem o aviso do reembolso do seguro com «É uma indemnização»
    (abre a receita já mudada, no Contrato), o das despesas com «Confirmar as
-   4», e os avisos cinzentos com «Já vi». É o caso do Martinho, que estava na
+   4», e os avisos cinzentos com «Fechar». É o caso do Martinho, que estava na
    produção.
    Devolve: os dados (cenDados). */
 function cenReembolsoSeguro(){
@@ -574,6 +591,24 @@ function cenReembolsoSeguro(){
     d('Escritura e registo',591.17,1,'Serviços profissionais','Notário e registos'),
     d('Comissão de avaliação',239.2,1,'Serviços profissionais','Avaliação')]);
   return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:[].concat(cenRendas(c,'Renda T2 Benfica',T),movs,cenSelo(c,o)),settings:cenSituacao(T)});
+}
+/* «Imóvel recebido a meio do ano» (KAN-572): um T1 que era só da mãe até 30 de
+   junho (uma conta que já saiu do imóvel) e que a 1 de julho passou a ser
+   metade da proprietária e metade de um irmão sem conta na app, com as rendas
+   de janeiro a junho registadas. São todas de dias em que ela não tinha parte:
+   não entram no IRS dela, e a página diz quantas são e desde quando a parte
+   dela começa.
+   Devolve: os dados (cenDados). */
+function cenRecebidoAMeio(){
+  const T=cenAnoDaDeclaracao(),o=donoDoExemplo();
+  const p=cenImovel(o,{name:'T1 Arroios',address:'Arroios, Lisboa',value:210000,
+    distrito:'Lisboa',freguesiaCodigo:'110659',tipologia:'T1',vpt:58000,matrix:'2284',fraction:'C',purchaseDate:cenDia(T-12,5,8),
+    ownerShares:{[o.id]:100},comproprietariosFora:[{nome:'Rui Almeida',quota:50}],
+    quotasHist:[{ate:cenDia(T,6,30),ownerIds:['conta-da-mae'],ownerShares:{'conta-da-mae':100},fora:[]}]});
+  const t=normPerson({name:'Marta Lopes',phone:'912 000 141',nif:'220000247',gender:'f',marital:'Solteiro(a)'});
+  const c=cenContrato({propertyId:p.id,tenantIds:[t.id],rent:700,deposit:1400,payDay:5,start:cenDia(T-1,3,1)},
+    {numero:'1187420',celebracao:cenDia(T-1,2,20)});
+  return cenDados(o,{properties:[p],tenants:[t],contracts:[c],transactions:cenRendas(c,'Renda T1 Arroios',T,cenDia(T,6,30)),settings:cenSituacao(T)});
 }
 /* Os modelos de base, pela ordem em que nascem a cada pessoa no Lab. O id é
    o que fica gravado (qa_modelos, tipo «cenario»): nunca muda. O nome é curto
@@ -635,7 +670,13 @@ const MODELOS_CENARIOS=[
     construir:cenModeradaDeUmaVez},
   {id:'reembolso-seguro',nome:'Reembolso do seguro',base:false,
     descricao:'A «Devolução Seguro» de 1 215 € e quatro despesas que a AT não aceita: os botões de «A tratar» na Análise.',
-    construir:cenReembolsoSeguro}];
+    construir:cenReembolsoSeguro},
+  {id:'comunicacao-antiga',nome:'Marca de uma versão anterior',base:false,
+    descricao:'Um contrato de 5 anos com a comunicação da duração marcada numa versão anterior: «A tratar» pede que a confirmes.',
+    construir:cenComunicacaoAntiga},
+  {id:'recebido-a-meio',nome:'Imóvel recebido a meio do ano',base:false,
+    descricao:'Um T1 teu desde 1 de julho, com as rendas de janeiro a junho: o IRS diz que são de quando ainda não tinhas parte.',
+    construir:cenRecebidoAMeio}];
 /* Um modelo de base pelo id.
    Recebe: id — o id do cenário (texto).
    Devolve: o cenário ({id, nome, descricao, construir}), ou null. */

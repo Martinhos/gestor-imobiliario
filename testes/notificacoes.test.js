@@ -3,6 +3,7 @@
 // primeiro arranque de despejar o histórico inteiro.
 
 import { test, describe, afterEach } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { carregarApp, repor } from './arnes.js';
 
@@ -58,7 +59,7 @@ describe('a atividade partilhada', () => {
     app.tab = 'dashboard';
     // um planeado em atraso, do que está guardado no aparelho
     app.db.recurring = [app.normRec({
-      id: 'R1', name: 'Renda', every: 'month', next: '2000-01-01',
+      id: 'R1', name: 'Renda', every: 'once', next: '2000-01-01',
       tx: { kind: 'income', amount: 500, propertyId: 'P1' },
     })];
     assert.equal(app.notifConta(), 1, 'a conta em si sabe que há um atrasado');
@@ -154,7 +155,7 @@ describe('o modal e a tabbar', () => {
     app.openModal = (t, b) => { corpo = b; };
     app.notifModal();
     app.openModal = openReal;
-    assert.match(corpo, /Atividade nas casas partilhadas/);
+    assert.match(corpo, /<h3>Atualizações<\/h3>/);
     assert.match(corpo, /Visita — Ana/);
     assert.match(corpo, /Maria Costa/);
   });
@@ -251,6 +252,15 @@ describe('o modal e a tabbar', () => {
 /* Os pedidos para entrar num grupo meu chegam ao sino como os de partilha, e
    respondem-se ali; e um movimento de varios imoveis (um lote) vive partido
    numa parte por imovel — o sino conta-o uma vez, pelo lote.id. */
+describe('os botões do sino no dedo (KAN-381)', () => {
+  test('medem 44px, os dos pedidos e os das linhas; no rato ficam compactos', () => {
+    const css = readFileSync(new URL('../web/estilos.css', import.meta.url), 'utf8');
+    assert.match(css, /@media\(pointer:coarse\)\{\.atencao \.btn\.sm\{min-height:44px\}\}/);
+    assert.match(css, /\n\.btn\.sm\{min-height:36px;/, 'no rato, os 36px de sempre');
+    assert.match(app.atencaoCorpo().corpo, /^<div class="atencao">/, 'a regra apanha a janela inteira');
+  });
+});
+
 describe('os pedidos de grupo e os lotes no sino', () => {
   const cru = (x) => JSON.parse(JSON.stringify(x));
   const PEDIDOS = () => ({
@@ -389,7 +399,7 @@ describe('quem saiu, no sino e no painel', () => {
     app.CW.state = { departures: null };
     assert.deepEqual(cru(app.notifSaidas()), []);
     assert.equal(app.notifConta(), 0);
-    assert.doesNotMatch(corpoDoSino().corpo, /Atividade nas casas partilhadas/);
+    assert.doesNotMatch(corpoDoSino().corpo, /<h3>Atualizações<\/h3>/);
     app.window.CW = undefined; app.CW = undefined;
     assert.deepEqual(cru(app.notifSaidas()), [], 'numa app sem nuvem');
     monta();
@@ -457,7 +467,7 @@ describe('quem saiu, no sino e no painel', () => {
   test('o modal mostra as duas na atividade, levam à ficha do imóvel, e nada em linha', () => {
     comSaidas([saida('e1', 'colab.sair', 5000), saida('e2', 'casa.sair', 6000, { actorName: 'Rui Costa' })]);
     const { corpo, pe } = corpoDoSino();
-    assert.match(corpo, /<h3>Atividade nas casas partilhadas<\/h3>/);
+    assert.match(corpo, /<h3>Atualizações<\/h3>/);
     assert.match(corpo, /Rui deixou de colaborar em T2 Benfica\./);
     assert.match(corpo, /Rui Costa saiu de T2 Benfica a 01\/01\/1970: a quota que tinha passou para ti, desse dia em diante\./);
     assert.match(corpo, /<button type="button" class="atencao-linha tap" data-toca="camada" data-click="closeModal\(\);notifLerAviso\('e2'\);propView\('P1'\)"><span class="avatar" aria-hidden="true">RC<\/span>/);

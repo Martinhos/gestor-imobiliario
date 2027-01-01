@@ -16,7 +16,7 @@ describe('a caução no «?» da Receita', () => {
     const t = app.WHY.receita;
     assert.match(t, /Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver\./);
     assert.doesNotMatch(t, /não rendimento/);
-    assert.match(t, /No IRS, a AT conta a caução de um arrendamento como renda no ano em que a recebes \(Ofício Circulado 20256\/2023\)/);
+    assert.match(t, /No IRS, as Finanças contam a caução de um arrendamento como renda no ano em que a recebes \(Ofício Circulado 20256\/2023\)/);
   });
   test('e a Declaração conta-a, como o «?» diz', () => {
     limpar(app);

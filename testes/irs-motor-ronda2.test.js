@@ -141,7 +141,7 @@ describe('D117 · o imóvel reabilitado (6A): 5 % no 4.1, nunca no 4.2', () => {
       assert.equal(b.quadro, '6A'); assert.equal(b.taxa, 5);
       assert.equal(b.inicioDesde, '2008-01-02'); assert.equal(b.inicioAte, '2023-10-06'); assert.equal(b.donoEm, '2023-10-06');
       assert.deepEqual(b.campos, ['01', '02', '03', '04', '05']);
-      assert.match(b.lei, /PIV 28153/);
+      assert.match(b.lei, /informação vinculativa das Finanças 28153/);
       assert.match(b.aviso, /28153/); assert.match(b.aviso, /23119/);
     }
   });
@@ -151,8 +151,8 @@ describe('D118 · a frase das taxas diz os 5 % da reabilitação', () => {
   test('2025 e 2026', () => {
     for (const ano of [2025, 2026]) {
       const t = app.irsTaxasTexto(ano);
-      assert.match(t, /reabilitados com certificado da câmara, se já eras dono a 6 de outubro de 2023, a taxa é 5 % \(quadro 6A\)/, String(ano));
-      assert.match(t, /15 % com 5 anos, 10 % com 10 anos, 5 % com 20 anos ou mais/);
+      assert.match(t, /reabilitados com certificado da câmara, se o imóvel já era teu a 6 de outubro de 2023, a taxa é 5% \(quadro 6A\)/, String(ano));
+      assert.match(t, /15% com 5 anos, 10% com 10 anos, 5% com 20 anos ou mais/);
       const p = copia(app.irsAno(ano)).passos.find((x) => /6G/.test(x.titulo)).texto;
       assert.match(p, /6A/, 'o passo do englobamento');
     }

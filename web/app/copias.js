@@ -205,14 +205,14 @@ function perguntaDaReposicao(d,quando,plano,comSessao){
    Devolve: nada sem sessão; com sessão, a promessa da leitura da conta (que
    acaba com a pergunta aberta). */
 function bkLoad(text,nome){
-  let d;try{d=JSON.parse(text)}catch(e){return toast('Isso não é um ficheiro válido.')}
-  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return toast('Falta a lista de imóveis ou de movimentos.');
+  let d;try{d=JSON.parse(text)}catch(e){return avisoComAjuda('Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.','copia-ler')}
+  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return avisoComAjuda('Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.','copia-ler');
   const quando=instanteDaCopia(d,nome);delete d.copia;
   const regras=regrasDaReposicao(quando);
   const planear=()=>planoDaReposicao(db,normalizarBase(JSON.parse(JSON.stringify(d))),regras);
   const perguntar=()=>{
     const falta=regras?regras.antes():'';
-    if(falta)return toast(falta);
+    if(falta)return avisoComAjuda(falta,'copia-repor');
     const plano=planear();
     confirmModal('Repor cópia',perguntaDaReposicao(d,quando,plano,!!regras),()=>{
       db=(regras?planear():plano).db;
@@ -243,8 +243,14 @@ function download(name,mime,content){
    (um byte por carácter, 0–255).
    Devolve: nada — converte para Uint8Array e dispara a descarga. */
 function downloadBytes(name,mime,bin){
+  download(name,mime,bytesDe(bin));
+}
+/* Uma string binária em bytes.
+   Recebe: bin — a string (um byte por carácter).
+   Devolve: o Uint8Array. */
+function bytesDe(bin){
   const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i)&255;
-  download(name,mime,u);
+  return u;
 }
 /* Uma célula do CSV: entre aspas, com as aspas de dentro dobradas. E um texto
    que comece por = + - @, uma tabulação ou um retorno leva uma plica à frente:
@@ -436,7 +442,7 @@ const MOV_XLSX_COLUNAS=['data','descricao','tipo','valor','imovel','pago_por','r
    Recebe: nada (lê a db do momento — o exportarSoMeu troca-a pela só minha).
    Devolve: a folha {nome, linhas, larguras}, para o xlsxBytes. */
 function movimentosFolha(){
-  const estadoFisco=c=>!c?'':ctDeclarado(c)?'declarado':ctNaoDeclarado(c)?'nao declarado':'por indicar';
+  const estadoFisco=c=>!c?'':ctDeclarado(c)?'declarado':ctNaoDeclarado(c)?'não declarado':'por indicar';
   const memo={};
   const colunaIrs=t=>{
     if(t.kind!=='expense')return '';
@@ -451,7 +457,7 @@ function movimentosFolha(){
       T(t.paidBy&&owner(t.paidBy)?owner(t.paidBy).name:''),T(t.toId&&owner(t.toId)?owner(t.toId).name:''),T(splitLabel(t)),
       T(c&&c.roomId?roomName(p,c.roomId):''),T(c?ctNames(c):''),T(t.category||''),T(t.sub||''),T((t.tags||[]).join(' / ')),
       T(t.creditor||''),T(t.notes||''),N(t.principal||''),N(t.interest||''),N(t.stamp||''),
-      T(t.periodo||''),N(t.retencao||''),T(ehRenda(t)?(t.recibo?'sim':'nao'):''),T(colunaIrs(t)),
+      T(t.periodo||''),N(t.retencao||''),T(ehRenda(t)?(t.recibo?'sim':'não'):''),T(colunaIrs(t)),
       T(estadoFisco(c)),T(c?fiscoDe(c).numero:'')]});
   const largas={descricao:32,comentarios:32,imovel:24,inquilinos:24,coluna_irs:26,categoria:20,subcategoria:20,etiquetas:18,divisao:18};
   return {nome:'Movimentos',linhas:[MOV_XLSX_COLUNAS.map(T)].concat(linhas),
@@ -482,17 +488,17 @@ function shareReport(){
   if(soLeituraSemFicheiro())return;
   /* o relatório é da Avaliação: sem esse serviço nesta conta não há o que partilhar */
   const txt=servicoLigado('reports')?reportText():null;
-  if(txt==null)return toast(hintServicoDesligado('reports'));
+  if(txt==null)return avisoComAjuda(hintServicoDesligado('reports'),'servico-desligado');
   if(window.Android&&window.Android.shareText)return window.Android.shareText('Avaliação do portefólio',txt);
   if(navigator.share)return navigator.share({title:'Avaliação do portefólio',text:txt}).catch(()=>{});
-  if(navigator.clipboard)return navigator.clipboard.writeText(txt).then(()=>toast('Relatório copiado.'),()=>toast('Não foi possível copiar o relatório.'));
-  toast('Não foi possível partilhar.');
+  if(navigator.clipboard)return navigator.clipboard.writeText(txt).then(()=>toast('Relatório copiado.'),()=>avisoComAjuda('Não foi possível copiar o relatório.','relatorio-copiar'));
+  avisoComAjuda('Não foi possível partilhar.','relatorio-partilhar');
 }
 // Apagar tudo: limpa a base local (mantém o tema) após confirmação; com sessão iniciada recusa e aponta as alternativas seguras.
 // Devolve: nada — com sessão iniciada só explica; sem sessão, apaga após o sim.
 function wipe(){
   /* Com sessão iniciada, o sync propagava o apagão à conta e aos outros
-     aparelhos — e a confirmação dizia "deste dispositivo". Um botão que
+     aparelhos — e a confirmação dizia que era só neste. Um botão que
      promete menos do que destrói não se corrige com texto: bloqueia-se, e
      aponta-se o caminho certo para cada intenção. */
   if(window.CW&&CW.user){
@@ -504,7 +510,7 @@ function wipe(){
       '<button class="btn primary" data-toca="camada" data-click="closeModal()">Percebi</button>');
     return;
   }
-  confirmModal('Apagar tudo','Isto apaga imóveis, contratos, pessoas, movimentos e definições deste dispositivo.',()=>{
+  confirmModal('Apagar tudo','Isto apaga imóveis, contratos, pessoas, movimentos e definições deste aparelho.',()=>{
     const th=db.settings.theme;db=JSON.parse(JSON.stringify(blank));db.settings.theme=th;
     ownerFilter='';save();render();toast('Dados apagados.');
   });

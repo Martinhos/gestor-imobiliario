@@ -1,6 +1,6 @@
 // As secções das tarefas como pastas (web/app/tarefas.js, KAN-136): uma secção
 // pode estar dentro de outra (pai), a qualquer profundidade; o caminho com «/»
-// cria as que faltam, no «+ Criar secção…», no «Adicionar secção» e no «Mudar
+// cria as que faltam, no «+ Adicionar secção…», no «Adicionar secção» e no «Mudar
 // o nome» (que muda a secção de sítio); o «Mover secção» e o arrasto pela pega
 // do cabeçalho mudam-na de sítio; a lista é uma árvore, com a conta somada, o
 // filtro e a remoção a levarem o que está dentro. E, a arrastar, parar 600 ms
@@ -170,7 +170,7 @@ describe('o caminho com «/»', () => {
     assert.equal(app.tfRascunho.seccoes.length, 4);
   });
 
-  test('o «+ Criar secção…» do formulário aceita o caminho, e a tarefa fica na última', () => {
+  test('o «+ Adicionar secção…» do formulário aceita o caminho, e a tarefa fica na última', () => {
     abrir();
     app.tfNovaTarefa('');
     const el = elementos(app);
@@ -179,7 +179,7 @@ describe('o caminho com «/»', () => {
     app.tfSecMudou();
     el.pm_v.value = 'Obras/Cozinha/Elétrica';
     app._pm();
-    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Obras / Cozinha', 'Obras / Cozinha / Elétrica', 'Documentos', '+ Criar secção…']);
+    igual(rotulos('tf_sec'), ['Sem secção', 'Obras', 'Obras / Cozinha', 'Obras / Cozinha / Elétrica', 'Documentos', '+ Adicionar secção…']);
     assert.equal(app.tfRascunho.seccoes.length, 3, 'ainda nada no rascunho');
     app.tfGuardarTarefa();
     const e = idDe('Elétrica');

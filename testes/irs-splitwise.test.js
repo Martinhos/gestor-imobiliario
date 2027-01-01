@@ -110,7 +110,7 @@ describe('D122 — o custo total, e a quota na Declaração', () => {
     ler(csv(['2026-03-10,Condomínio,Condomínio,1000.00,EUR,500.00,-500.00']));
     app.swMapModal();
     assert.doesNotMatch(dito.janela.corpo, /sw_quota|quota-parte \(%\)|põe 50/);
-    assert.match(dito.janela.corpo, /A app lança o custo total de cada despesa, como o Splitwise o exporta\. Na tua Declaração conta a tua quota deste imóvel, 50 %\./);
+    assert.match(dito.janela.corpo, /A app lança o custo total de cada despesa, como o Splitwise o exporta\. No teu IRS conta a tua quota deste imóvel, 50%\./);
     assert.doesNotMatch(dito.janela.corpo, /Escrever as quotas/, 'a casa já tem as quotas');
   });
 
@@ -201,7 +201,7 @@ describe('D123 — a categoria e a subcategoria certas', () => {
     assert.match(h, /<th>Categoria<\/th><th>Coluna no Anexo F<\/th>/);
     assert.match(h, />Impostos › IMI<\/td><td class="u-ta-left u-ws-normal">IMI<\/td>/);
     assert.match(h, />Outros<\/td><td class="u-ta-left u-ws-normal amber">A confirmar<\/td>/);
-    assert.match(h, /1 fica «a confirmar»: só conta na Declaração quando escolheres a coluna na ficha da despesa\./);
+    assert.match(h, /1 fica «a confirmar»: só conta no IRS quando escolheres a coluna na ficha da despesa\./);
   });
 });
 

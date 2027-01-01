@@ -62,7 +62,7 @@ describe('na ficha do pedido em que a equipa pede (KAN-528)', () => {
     assert.match(b, /<b>A equipa não pode<\/b> mudar nem apagar nada, nem ver a tua palavra-passe/);
     assert.match(b, /<b>Quanto tempo:<\/b> enquanto este pedido estiver aberto, até 7 dias\. Podes remover a autorização quando quiseres\./);
     // recusar não muda nada, dito no sítio onde se decide (EDPB 05/2020, pontos 46 e 47)
-    assert.match(b, /<b>Se recusares<\/b>, respondemos na mesma ao teu pedido, com o que nos contares\./);
+    assert.match(b, /<b>Se recusares<\/b>, o pedido tem resposta na mesma, com o que contares\./);
     assert.match(b, /data-click="CW\.readDoc\(event,'privacidade'\)">Política de Privacidade<\/a>/);
     assert.match(b, new RegExp('data-click="CW\\.autorizacaoRecusar\\(\'' + P1 + '\'\\)">Recusar</button>'));
     assert.match(b, new RegExp('class="btn sm primary"[^>]*data-click="CW\\.autorizacaoAceitar\\(\'' + P1 + '\'\\)">Autorizar</button>'));
@@ -197,7 +197,7 @@ describe('a secção da Ajuda', () => {
   test('antes de saber não afirma nada; se a leitura falhou diz isso, com «Tentar de novo»', () => {
     montar(null);
     let h = app.vAjuda();
-    assert.match(h, /À espera do servidor\.<\/b> Já te dizemos quem da equipa viu a tua conta/);
+    assert.match(h, /À espera do servidor\.<\/b> A seguir vês quem da equipa viu a tua conta/);
     app.CW._autzFalhou = true;
     h = app.vAjuda();
     assert.match(h, /Não deu para saber quem da equipa viu a tua conta\./);

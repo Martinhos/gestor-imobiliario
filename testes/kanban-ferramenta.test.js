@@ -782,8 +782,8 @@ describe('fila, anexo, comecar, resolver e reabrir: os argumentos', () => {
       assert.ok(COMANDOS.includes(c), c);
       assert.match(USO, new RegExp('node scripts/kanban\\.mjs ' + c + ' '));
     }
-    assert.ok(USO.includes('node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--testar "…" | --teste "Título :: 1. … 2. …" --teste "…"] [--local]'));
-    assert.ok(USO.includes('node scripts/kanban.mjs partir <KAN-N> --teste "Título :: 1. … 2. …" --teste "…" [--local]'));
+    assert.ok(USO.includes('node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--local]'));
+    assert.ok(USO.includes('node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]'));
     assert.ok(USO.includes('node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]'));
   });
 
@@ -798,7 +798,7 @@ describe('fila, anexo, comecar, resolver e reabrir: os argumentos', () => {
   });
 
   test('resolver: a nota, um de --commit e --sem-commit, e o --testar', () => {
-    const r = lerArgumentos(['resolver', 'KAN-5', '--nota', '  Feito.  ', '--commit', 'ABC1234', '--testar=Abre o quadro.']);
+    const r = lerArgumentos(['resolver', 'KAN-5', '--nota', '  Feito.  ', '--commit', 'ABC1234', '--testar=Abre o quadro.', '--sem-provas', 'só no telemóvel']);
     assert.deepEqual([r.numero, r.nota, r.commit, r.semCommit, r.testar], [5, 'Feito.', 'abc1234', false, 'Abre o quadro.']);
     const s = lerArgumentos(['resolver', 'KAN-5', '--nota=Sem código.', '--sem-commit', '--local']);
     assert.deepEqual([s.commit, s.semCommit, s.testar, s.local], [null, true, null, true]);
@@ -1077,7 +1077,7 @@ describe('resolver', () => {
     poeCartao(dev, 5, 'auto-tests');
     poeCartao(dev, 6, 'human-tests', { posicao: 3 });
     const pub = publicadoSim();
-    const r = corre(['resolver', 'KAN-5', '--nota', "Feito; com 'plicas'.", '--commit', SHA, '--testar', 'Abre o quadro e arrasta.'], { dev }, { publicadoDev: pub });
+    const r = corre(['resolver', 'KAN-5', '--nota', "Feito; com 'plicas'.", '--commit', SHA, '--testar', 'Abre o quadro e arrasta.', '--sem-provas', 'só no telemóvel.'], { dev }, { publicadoDev: pub });
     assert.equal(r.codigo, 0, r.err);
     assert.equal(r.out, 'KAN-5: «Auto Tests» → «Human Tests» (no topo) no dev (gestor-imobiliario-dev), com a nota (commit abc1234) e o que testar, como comentários do Claude.\n');
     assert.deepEqual(pub.vezes, [SHA], 'o publicadoDev correu, com o sha');
@@ -1085,7 +1085,7 @@ describe('resolver', () => {
     assert.deepEqual(ordemDe(dev, 'human-tests'), [5, 6]);
     const coms = dev.prepare("SELECT autor_id, autor_nome, texto FROM kanban_comentarios WHERE cartao_id = 'k5' ORDER BY created_at").all().map((m) => ({ ...m }));
     assert.deepEqual(coms, [
-      { autor_id: 'claude', autor_nome: 'Claude', texto: "Feito; com 'plicas'.\n\nCommit: abc1234" },
+      { autor_id: 'claude', autor_nome: 'Claude', texto: "Feito; com 'plicas'.\n\nNão percorri estes passos na app: só no telemóvel.\n\nCommit: abc1234" },
       { autor_id: 'claude', autor_nome: 'Claude', texto: 'O que testar: Abre o quadro e arrasta.' },
     ]);
     assert.deepEqual(historicoDe(dev, 5), [{ campo: 'coluna', antes: 'auto-tests', depois: 'human-tests', autor_id: 'claude' }]);
@@ -1152,12 +1152,12 @@ describe('resolver', () => {
     dev.exec("INSERT INTO qa_tickets (id, user_id, body, status, resolution, created_at, updated_at) VALUES ('q-9', 'U1', 'Falha', 'auto-tests', 'Antiga.', 1, 1)");
     poeCartao(dev, 3, 'auto-tests', { origem_tipo: 'qa', origem_id: 'q-9', origem_estado: 'auto-tests' });
     const pub = publicadoSim();
-    const r = corre(['resolver', 'KAN-3', '--nota', 'O Guardar já grava.', '--commit', SHA, '--testar', '1. Abre a renda. 2. Guarda.'], { dev }, { publicadoDev: pub });
+    const r = corre(['resolver', 'KAN-3', '--nota', 'O Guardar já grava.', '--commit', SHA, '--testar', '1. Abre a renda. 2. Guarda.', '--sem-provas', 'só no telemóvel'], { dev }, { publicadoDev: pub });
     assert.equal(r.codigo, 0, r.err);
     assert.match(r.out, /^KAN-3: «Auto Tests» → «Human Tests» \(no topo\) no dev .+como comentários do Claude\. O ticket de QA q-9 foi com ele, com a resolução\.\n$/);
     const q = dev.prepare("SELECT status, resolution, resolved_at FROM qa_tickets WHERE id = 'q-9'").get();
     assert.equal(q.status, 'human-tests');
-    assert.equal(q.resolution, 'O Guardar já grava.\n\nCommit: ' + SHA + '\n\nO que testar: 1. Abre a renda. 2. Guarda.');
+    assert.equal(q.resolution, 'O Guardar já grava.\n\nNão percorri estes passos na app: só no telemóvel.\n\nCommit: ' + SHA + '\n\nO que testar: 1. Abre a renda. 2. Guarda.');
     assert.ok(q.resolved_at > 0);
     assert.equal(cartaoN(dev, 3).coluna_id, 'human-tests');
     assert.equal(r.chamadas.filter((c) => c.tipo === 'escrever').length, 1);

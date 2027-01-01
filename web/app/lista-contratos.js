@@ -61,7 +61,7 @@ function vContracts(){
      sem imóvel entrava nas contagens sem nunca aparecer. */
   const noAmbito=new Set(visiveis().map(p=>p.id)),base=db.contracts.filter(c=>noAmbito.has(c.propertyId));
   /* sem imóveis ou sem contratos não há o que pesquisar nem filtrar: fica o vazio com o seu botão */
-  if(!db.properties.length)return esperaDoServidor()||`<div class="empty"><b>Cria primeiro um imóvel</b>Um contrato liga um imóvel a um ou mais inquilinos.
+  if(!db.properties.length)return esperaDoServidor()||`<div class="empty"><b>Adiciona primeiro um imóvel</b>Um contrato liga um imóvel a um ou mais inquilinos.
     ${saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`;
   if(!db.contracts.length)return `<div class="empty"><b>Sem contratos</b>O contrato é onde vive a renda: podes arrendar o imóvel inteiro, ou um contrato por quarto.${adiciona?saida('Novo contrato','ctModal()','camada'):''}</div>`;
   /* a origem segue o imóvel do contrato: o filtro e as secções (vistas.js:lfOrigem, vistas.js:listaPorOrigem) */
@@ -153,8 +153,10 @@ function ctContextoDaLista(){
    Recebe: iso — 'AAAA-MM-DD'.
    Devolve: 'DD/MM'. */
 function ctDiaMes(iso){return dPT(iso).slice(0,5)}
-/* O selo curto de um prazo do contrato, como o canvas os escreve na lista
-   («Oposição até 31/10», «Cessação por comunicar»). A frase inteira (o
+/* O selo de um prazo do contrato na lista: curto, mas a dizer o que tem de
+   acontecer e a quem («Comunicar às Finanças até 31/10», «Cessação por
+   comunicar»). A data da oposição e a do aumento são as da chegada da carta
+   ao inquilino, e não as do envio (KAN-207): o selo di-lo. A frase inteira (o
    porquê e o como) está na ficha e no «Pede atenção». O de fevereiro diz o
    que se comunica pelo evento do prazo (a duração, a renovação, a cessação);
    o registo dos elementos mínimos não tem data.
@@ -163,17 +165,17 @@ function ctDiaMes(iso){return dPT(iso).slice(0,5)}
 function ctTextoDoPrazo(p){
   const dm=ctDiaMes(p.alvo),passou=p.dias<0;
   switch(p.tipo){
-    case 'oposicao':return 'Oposição até '+dm;
+    case 'oposicao':return 'Aviso de não renovação tem de chegar até '+dm;
     case 'fim':return passou?'Passou o fim do prazo':'Termina a '+dm;
-    case 'aumento':return 'Aviso do aumento até '+dm;
-    case 'modelo2':return passou?'Modelo 2 em atraso':'Modelo 2 até '+dm;
+    case 'aumento':return 'Aviso do aumento tem de chegar até '+dm;
+    case 'modelo2':return passou?'Comunicação às Finanças em atraso':'Comunicar às Finanças até '+dm;
     case 'cessacao':return 'Cessação por comunicar';
-    case 'elementos':return 'Registar no Portal';
+    case 'elementos':return 'Registar nas Finanças';
     case 'fev15':
       if(p.evento==='cessacao')return passou?'Cessação por comunicar':'Comunicar a cessação até '+dm;
       if(p.evento==='renovacao')return passou?'Renovação por comunicar':'Comunicar a renovação até '+dm;
       return passou?'Duração por comunicar':'Comunicar a duração até '+dm;
-    case 'rsaa':return 'Enviar ao IHRU até '+dm;
+    case 'rsaa':return 'Enviar o contrato para a isenção até '+dm;
     case 'recibos':return 'Recibo por emitir';
   }
   return pzPartes(p).titulo;
@@ -188,20 +190,22 @@ function ctTextoDoPrazo(p){
    Recebe: c — o contrato; p — o imóvel dele; ctx — o ctContextoDaLista.
    Devolve: [{txt, cor}] — cor é a classe do .badge ('red', 'amber', 'grey' ou '' para o cobalto). */
 function ctAvisos(c,p,ctx){
-  const out=[];
-  const pzs=ctx.pz[c.id]||[],recibos=pzs.filter(x=>x.tipo==='recibos');
+  const out=[],marcado=ctFimMarcado(c);
+  /* o fim marcado já o diz o selo do estado (ctSeloDoEstado) */
+  const pzs=(ctx.pz[c.id]||[]).filter(x=>!(marcado&&x.tipo==='fim')),recibos=pzs.filter(x=>x.tipo==='recibos');
   pzs.filter(x=>x.tipo!=='recibos').forEach(x=>out.push({txt:ctTextoDoPrazo(x),cor:pzSelo(x)}));
   if(recibos.length){
     const pior=recibos.slice().sort((a,b)=>a.dias-b.dias)[0];
     out.push({txt:recibos.length===1?'Recibo por emitir':recibos.length+' recibos por emitir',cor:pzSelo(pior)});
   }
   const f=fiscoDe(c);
-  if(f.estado==='declarado'&&!String(f.numero||'').trim())out.push({txt:'Falta o n.º na AT',cor:'red'});
+  if(f.estado==='declarado'&&!String(f.numero||'').trim())out.push({txt:'Falta o n.º do contrato',cor:'red'});
   const peso={red:0,amber:1,'':2,grey:3};
   return out.sort((a,b)=>peso[a.cor]-peso[b.cor]);
 }
 /* O selo do estado de um contrato: «Em vigor» a verde (com quantos dias
-   faltam, quando o fim está a menos de meio ano), «Por começar» a cobalto,
+   faltam, quando o fim está a menos de meio ano; com o fim marcado,
+   registos.js:ctFimMarcado, o dia em que termina), «Por começar» a cobalto,
    «Terminado» a cinzento — as cores do contrato visual —, e «Inativo», também
    a cinzento, num desligado que nunca esteve em vigor (registos.js:ctNuncaEmVigor).
    Recebe: c — o contrato.
@@ -211,13 +215,15 @@ function ctSeloDoEstado(c){
   if(e==='futuro')return {txt:'Por começar',cor:''};
   if(e==='terminado')return {txt:'Terminado',cor:'grey'};
   if(e==='inativo')return {txt:'Inativo',cor:'grey'};
+  const m=ctFimMarcado(c);
+  if(m)return {txt:'Em vigor · termina '+(m===today()?'hoje':'a '+dPT(m)),cor:'in'};
   const d=c.end?pzDias(c.end):null;
   return {txt:'Em vigor'+(d!=null&&d>=0&&d<=180?(d===0?' · acaba hoje':d===1?' · falta 1 dia':' · faltam '+d+' dias'):''),cor:'in'};
 }
 /* O estado dos contratos numa linha, para o subtítulo do separador
    (navegacao.js:subtituloDoEcra): «4 em vigor · 1 a acabar · 1 por começar».
-   «A acabar» são os em vigor com o fim a menos de meio ano, o mesmo prazo do
-   selo «faltam N dias» (ctSeloDoEstado). Só diz o que há (o pedido do
+   «A acabar» são os em vigor com o fim (o marcado, ou o termo) a menos de
+   meio ano, o mesmo prazo do selo «faltam N dias» (ctSeloDoEstado). Só diz o que há (o pedido do
    Martinho no KAN-22, a partir do canvas de 2026-10).
    Devolve: o texto, ou '' sem nenhum contrato em vigor nem por começar. */
 function resumoDosContratos(){
@@ -227,7 +233,7 @@ function resumoDosContratos(){
     if(e==='futuro'){futuro++;return}
     if(e!=='ativo')return;
     vigor++;
-    const d=c.end?pzDias(c.end):null;
+    const f=ctFimMarcado(c)||c.end,d=f?pzDias(f):null;
     if(d!=null&&d>=0&&d<=180)acabar++;
   });
   if(!vigor&&!futuro)return '';
@@ -235,7 +241,8 @@ function resumoDosContratos(){
 }
 /* O período de um contrato numa linha curta, para o telemóvel: até quando,
    desde quando, quando começa ou quando terminou; num inativo, que nunca
-   terminou, as datas que tinha (ctPeriodo).
+   terminou, as datas que tinha (ctPeriodo); com o fim marcado, desde quando,
+   porque o dia em que termina está no selo (ctSeloDoEstado).
    Recebe: c — o contrato.
    Devolve: o texto (por escapar). */
 function ctPeriodoCurto(c){
@@ -243,7 +250,7 @@ function ctPeriodoCurto(c){
   if(e==='futuro')return c.start?'começa a '+dPT(c.start):'por começar';
   if(e==='terminado')return c.end&&c.end<=today()?'terminou a '+dPT(c.end):'terminado';
   if(e==='inativo')return ctPeriodo(c);
-  return c.end?'até '+dPT(c.end):c.start?'desde '+dPT(c.start):'sem datas';
+  return c.end&&!(c.start&&ctFimMarcado(c))?'até '+dPT(c.end):c.start?'desde '+dPT(c.start):'sem datas';
 }
 /* O período inteiro, para a coluna da tabela: início – fim, ou só o que há.
    Sem fim, um contrato que ainda não começou «começa a» (e não «desde» uma
@@ -272,7 +279,7 @@ function ctSeloDaAt(c){
    o de dentro (.row-between, onde a seleção põe a caixa) é o que se toca para
    abrir a ficha. Assim tocar no Confirmar de um por confirmar não abre também
    o contrato por baixo. No telemóvel vê-se quem, a parte e até quando, os
-   selos (o estado quando não está em vigor, e os dois avisos mais graves) e a
+   selos (o estado quando não está em vigor ou tem o fim marcado, e os dois avisos mais graves) e a
    renda com a líquida; no computador, as colunas da tabela. O imposto e a
    líquida são os de irs.js:irsTaxaParaMostrar — sem taxa escrita, um
    contrato do Anexo J ou da categoria B fica com «—» e «sem estimativa»
@@ -284,7 +291,7 @@ function ctLinha(c,p,ctx){
   const parte=c.roomId?(roomName(p,c.roomId)||'Quarto'):'Imóvel inteiro';
   const st=ctSeloDoEstado(c),avisos=ctAvisos(c,p,ctx);
   const selo=x=>`<span class="badge${x.cor?' '+x.cor:''}">${esc(x.txt)}</span>`;
-  const selosTel=(ctEstado(c)==='ativo'?[]:[st]).concat(avisos.slice(0,2)).map(selo).join('');
+  const selosTel=(ctEstado(c)==='ativo'&&!ctFimMarcado(c)?[]:[st]).concat(avisos.slice(0,2)).map(selo).join('');
   const tx=irsTaxaParaMostrar(c),lq=irsLiquidaParaMostrar(c),liq=lq==null?'—':euro2(lq);
   return `<div class="ct-linha" data-lp="ct:${esc(c.id)}" data-fk="ct:${esc(c.id)}">
     <div class="row-between ct-cols" data-toca="camada" data-click="ctAbrirDaLista('${jsq(c.id)}')">
@@ -293,7 +300,7 @@ function ctLinha(c,p,ctx){
         ${selosTel?`<span class="ct-selos ct-so-estreito">${selosTel}</span>`:''}</div>
       <div class="ct-c-per"><span>${esc(ctPeriodo(c))}</span>${selo(st)}</div>
       <div class="ct-c-renda"><b>${euro2(c.rent)}</b><span class="small ct-so-estreito">líquida ${liq}</span></div>
-      <div class="ct-c-imp"><span>${tx.taxa==null?'—':dec(tx.taxa)+'%'}</span><span class="small">${esc(tx.porque)+(tx.escrita||tx.taxa==null?'':' · estim.')}</span></div>
+      <div class="ct-c-imp"><span>${tx.taxa==null?'—':dec(tx.taxa)+'%'}</span><span class="small">${esc(tx.porque)+(tx.escrita||tx.taxa==null?'':' · estimativa')}</span></div>
       <div class="ct-c-liq">${liq}</div>
       <div class="ct-c-at">${ctSeloDaAt(c)}${avisos.map(selo).join('')}</div>
       <span class="ct-c-seta" aria-hidden="true">${ic('chevR',18)}</span>
@@ -316,7 +323,7 @@ function ctAbrirDaLista(id){
    Devolve: o HTML do cabeçalho. */
 function ctCabecalhoDaTabela(){
   return `<div class="ct-cab" aria-hidden="true"><span class="ct-c-quem">Inquilinos · parte</span><span class="ct-c-per">Período</span><span class="ct-c-renda">Renda</span>
-    <span class="ct-c-imp">Imposto</span><span class="ct-c-liq">Líquida</span><span class="ct-c-at">Perante a AT · avisos</span><span class="ct-c-seta"></span></div>`;
+    <span class="ct-c-imp">Imposto</span><span class="ct-c-liq">Líquida</span><span class="ct-c-at">Finanças · avisos</span><span class="ct-c-seta"></span></div>`;
 }
 /* O campo do estado, o primeiro chip rápido dos contratos e o primeiro
    seletor do painel (vistas.js:lfCabeca): Em vigor, Por começar, Terminados e
@@ -422,7 +429,7 @@ function lpContrato(a){
      entra logo a seguir a Editar, antes do PDF — a ordem de sempre */
   lpExtrasDe('ct',a).forEach(o=>opts.push(o));
   opts.push({label:'Gerar contrato em PDF',icon:'down',act:()=>ctPdfJanela(id)});
-  /* Terminar ou Reativar pela mesma regra do menu da ficha
+  /* Terminar ou Retomar pela mesma regra do menu da ficha
      (contrato.js:ctTerminarOuReativar): um em vigor com o termo passado
      termina-se (ou renova-se), e não se «reativa»; um por começar não se termina */
   if(ok){

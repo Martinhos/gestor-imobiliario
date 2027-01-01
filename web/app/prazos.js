@@ -72,6 +72,9 @@ const PZ_MODELO44 = { fevereiroDesde: '2025-07-01' };
    4.º n.º 1 c)) — por isso os prazos do Código Civil português (a oposição à
    renovação, o fim, o aumento) não se avisam (decisão do Martinho). */
 const PZ_LEI_DO_PAIS='Os prazos do contrato seguem a lei do país do imóvel (Regulamento Roma I, art. 4.º), salvo se o contrato escolheu outra.';
+/* A frase do prazo de um contrato com o fim marcado (registos.js:ctFimMarcado):
+   acaba nesse dia, sem oposição nem renovação a avisar. */
+const PZ_FRASE_MARCADO='É o dia que marcaste. Até lá continua em vigor, e no dia seguinte passa a terminado sozinho: não se renova.';
 
 /* O Modelo 2 só vale para os contratos com início desde 1 de abril de 2015
    (Portaria 98-A/2015; FAQ 1523 da AT). Os de antes não o têm: o n.º que o
@@ -229,7 +232,7 @@ function pzOposicao(c){
 /* O contrato renova-se sozinho no termo? A pergunta é uma só na app: os
    prazos (pzOposicao e o fim do prazo), a ficha e a frase do formulário
    (contrato.js:ctTopoDaFicha, contrato.js:ctFraseDoPrazo), a folha do
-   «Terminar» e o «Reativar» (contrato.js:ctRenovacaoNaFolha,
+   «Terminar» e o «Retomar» (contrato.js:ctRenovacaoNaFolha,
    contrato.js:ctRenovar), a renovação mínima (contrato.js:ctRenovacaoMinima)
    e o PDF do contrato perguntam aqui, para não divergirem.
    - O contrato diz que não se renova (fisco.renovavel false): não — o CC
@@ -307,7 +310,7 @@ function pzSemMotivo(c){
    fica no gozo da casa um ano sem oposição do senhorio renova o contrato (CC
    art. 1056.º). A frase vai a seguir ao «se continuou por acordo» no fim do
    prazo (pzFraseNaoRenova), na folha do «Terminar»
-   (contrato.js:ctRenovacaoNaFolha) e no «Reativar» (contrato.js:ctRenovar)
+   (contrato.js:ctRenovacaoNaFolha) e no «Retomar» (contrato.js:ctRenovar)
    (correção do verificador, 2026-12-19). */
 const PZ_FRASE_1056='Se o inquilino ficou sem acordo, opõe-te por escrito: ao fim de um ano no gozo da casa sem oposição, o contrato renova-se (Código Civil, art. 1056.º).';
 
@@ -353,7 +356,7 @@ function pzCelebracao(c){
    Recebe: c — o contrato; h — o hoje dos prazos ('AAAA-MM-DD').
    Devolve: 'AAAA-MM-DD', ou '' quando não acabou ou não se sabe o dia. */
 function pzDiaDaCessacao(c,h){
-  const d=irsCessacao(c).data;if(d)return d;
+  const d=irsCessacao(c,h).data;if(d)return d;
   return c&&c.active===false&&c.end&&c.end<=h?c.end:'';
 }
 /* Uma cessação ainda acende o «Comunicar a cessação à AT» nos prazos? Só a
@@ -489,8 +492,8 @@ function pzPodeMarcar(c){return !!c&&!!podeEditar(c.propertyId,'contract.add',c)
    As fontes: contratos em vigor com fim de um imóvel em Portugal (num de
    fora vale a lei do país dele — PZ_LEI_DO_PAIS) (a oposição, pela antecedência da
    lei — pzOposicao —, e o fim, que num ativo com o termo passado pede para
-   registar a renovação; sem oposição, só o fim — pzRenovaSe), o aumento anual (o aviso de
-   30 dias — pzProximoAumento), os cartões de cidadão de inquilinos ativos e de proprietários,
+   registar a renovação; sem oposição, só o fim — pzRenovaSe; com o fim marcado, só esse dia — PZ_FRASE_MARCADO), o aumento anual (o aviso de
+   30 dias — pzProximoAumento — se a renda nova ainda chega a valer), os cartões de cidadão de inquilinos ativos e de proprietários,
    os certificados energéticos, o fim da fase fixa das mistas e o de uma redução de spread.
    E a AT: o Modelo 2 dos por indicar começados desde 1 de abril de 2015 (os
    de antes, um aviso sem data: os elementos mínimos e o n.º); a cessação de
@@ -543,23 +546,27 @@ function prazosDe(hoje){
        depois de passar (renovou-se sozinho; atualiza a data).
        Era o ctVivo que decidia isto, pelo dia REAL — o «fim» morria no próprio
        dia em que passava, e um teste com hoje fingido só passava por acaso. */
-    if(c.active===false||irsCessacao(c).data)return;
-    /* um imóvel fora de Portugal: o arrendamento segue a lei do país do imóvel
-       (Regulamento Roma I, art. 4.º n.º 1 c)), e não o Código Civil — sem a
-       oposição, o fim nem o aumento daqui (PZ_LEI_DO_PAIS) */
-    if(pzForaDePortugal(c.propertyId))return;
+    if(ctAcabou(c,h))return;
     const nome=c.name||propName(c.propertyId)||'contrato';
     /* o toque abre a ficha do contrato (tocar num registo é lê-lo; o «Editar»
        está lá para quem pode) — só com os Contratos ligados nesta conta; sem
        eles o prazo continua a dizer-se, mas não leva a lado nenhum */
     const abrir=servicoLigado('contracts')?`ctView('${jsq(c.id)}')`:'';
-    const o=pzOposicao(c);
+    /* o fim que a pessoa marcou (KAN-577), seja onde for o imóvel: o contrato
+       acaba nesse dia, e não há renovação nem oposição a avisar */
+    const marcado=ctFimMarcado(c,h);
+    if(marcado)poe('fim',c.id+':'+marcado,marcado,'Fim do contrato — '+nome,PZ_FRASE_MARCADO,abrir,false);
+    /* um imóvel fora de Portugal: o arrendamento segue a lei do país do imóvel
+       (Regulamento Roma I, art. 4.º n.º 1 c)), e não o Código Civil — sem a
+       oposição, o fim nem o aumento daqui (PZ_LEI_DO_PAIS) */
+    if(pzForaDePortugal(c.propertyId))return;
+    const o=marcado?null:pzOposicao(c);
     if(o&&o.semOposicaoAte){
       /* não habitacional nos cinco primeiros anos (CC art. 1110.º n.º 4): não
          há oposição a avisar; o fim diz porquê e pede a renovação */
       poe('fim',c.id+':'+c.end,c.end,'Fim do prazo do contrato — '+nome,
         pzFraseCincoAnos(c,o)+' Regista a renovação na ficha do contrato («Renovar…»).',abrir,true);
-    }else if(!o&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))){
+    }else if(!o&&!marcado&&/^\d{4}-\d{2}-\d{2}$/.test(String(c.end||''))){
       /* não se renova sozinho (pzRenovaSe: o contrato diz que não, ou a
          habitação não permanente, CC art. 1096.º n.º 2): sem oposição; o fim
          diz que acaba, e depois dele pede a renovação combinada ou o fim */
@@ -573,6 +580,7 @@ function prazosDe(hoje){
     }
     if(c.increase!=null&&c.start){
       const aniv=pzProximoAumento(c,h),ult=pzUltimaAtualizacao(c,h);
+      if(marcado&&aniv>marcado)return;   // acaba antes de a renda nova valer
       const aviso=pzAddDias(aniv,-30);
       /* a atualização pelo coeficiente legal não se comunica (FAQ 5005 da AT: a
          renda nova vai no recibo); um aumento combinado entre as partes é uma
@@ -583,7 +591,7 @@ function prazosDe(hoje){
         +(ult?' É um ano depois da última atualização, a '+dPT(ult)+' (Código Civil, art. 1077.º n.º 2 b)).'
           :' A data conta do início do contrato: se a renda já foi atualizada noutro dia, indica a última atualização no contrato, porque a seguinte só pode ser um ano depois dela (Código Civil, art. 1077.º n.º 2 b)).')
         +' Se o contrato tem uma cláusula de atualização com outra data, vale a dela (art. 1077.º n.º 1).'
-        +(ctDeclarado(c)&&!pzForaDePortugal(c.propertyId)?' A atualização pelo coeficiente legal não se comunica à AT: a renda nova vai no recibo. Um aumento combinado com o inquilino comunica-se pelo Modelo 2 até ao fim do mês seguinte, e o imposto do selo que paga é dedutível no Anexo F.':''),abrir,false);
+        +(ctDeclarado(c)&&!pzForaDePortugal(c.propertyId)?' A atualização pelo coeficiente legal não se comunica às Finanças: a renda nova vai no recibo. Um aumento combinado com o inquilino comunica-se pelo Modelo 2 até ao fim do mês seguinte, e o imposto do selo que paga é dedutível no Anexo F.':''),abrir,false);
     }
   });
 
@@ -601,7 +609,7 @@ function prazosDe(hoje){
   const nomeDe=c=>c.name||propName(c.propertyId)||'contrato';
   /* vivo em `hoje` (e não no dia real, como o ctVivo): um contrato que já
      terminou não pede o Modelo 2 do início */
-  const vivoEm=c=>c.active!==false&&!(c.end&&c.end<h)&&!irsCessacao(c).data;
+  const vivoEm=c=>!ctAcabou(c,h)&&!(c.end&&c.end<h);
   const desde=pzIso(new Date(ano,Number(h.slice(5,7))-1-3,1));   // primeiro dia de há três meses
   /* os anexos das rendas do ano anterior: o F, o J (imóveis fora de Portugal,
      D133) e o B ou C (as rendas da categoria B, D134); e, para o Modelo 44, as
@@ -640,11 +648,11 @@ function prazosDe(hoje){
     if(c&&pzPedeRecibo(c)&&pede&&!t.recibo&&t.date>=desde&&t.date<=h&&!dispensaEm(Number(t.date.slice(0,4)))){
       const reembolso=txCatIrsId(t)==='reembolsos';
       const o=papel==='caucao'
-        ?'Caução recebida a '+dPT(t.date)+': a AT trata-a como renda do ano em que a recebes, com recibo eletrónico. Emite-o no Portal das Finanças e marca-o como emitido.'
+        ?'Caução recebida a '+dPT(t.date)+': as Finanças tratam-na como renda do ano em que a recebes, com recibo eletrónico. Emite-o no Portal das Finanças e marca-o como emitido.'
         :papel==='outra'
         ?'Receita predial recebida a '+dPT(t.date)+': a cedência de uso (de parte do prédio, para publicidade, das partes comuns) também pede recibo eletrónico, ou entra no Modelo 44 de quem tem a dispensa. Emite-o no Portal das Finanças e marca-o como emitido.'
         :reembolso
-          ?'Reembolso do inquilino recebido a '+dPT(t.date)+': para a AT é renda, com recibo eletrónico. Emite-o no Portal das Finanças e marca-o como emitido.'
+          ?'Reembolso do inquilino recebido a '+dPT(t.date)+': para as Finanças é renda, com recibo eletrónico. Emite-o no Portal das Finanças e marca-o como emitido.'
           :'Renda de '+pzMes(t.periodo||t.date)+' recebida a '+dPT(t.date)+': emite o recibo eletrónico no Portal das Finanças — passa-se quando se recebe — e marca-o como emitido.';
       poe('recibos',t.id+':'+t.date,t.date,'Recibo de renda por emitir — '+nomeDe(c),o,
         servicoLigado('transactions')?`txView('${jsq(t.id)}')`:'',true,
@@ -674,11 +682,11 @@ function prazosDe(hoje){
            feitas ao RSAA desde 1/9/2026, DL 97/2026 art. 14.º a)): sem selo a
            pagar nem despesa a registar */
         const semSelo=PZ_ISENTAS_DO_SELO.indexOf(fiscoDe(c).isencao)>-1;
-        poe('modelo2',c.id+':'+alvo,alvo,'Comunicar o contrato à AT (Modelo 2) — '+nome,
+        poe('modelo2',c.id+':'+alvo,alvo,'Comunicar o contrato às Finanças (Modelo 2) — '+nome,
           'Até '+dPT(alvo)+', o fim do mês seguinte ao início. '
           +(dhd?'É esse registo que dá o n.º do contrato que o quadro '+(vY.quadros.dhd||'')+' do Anexo F pede. '
             :semSelo?'Este contrato está isento do imposto do selo (Código do Imposto do Selo, art. 7.º n.º 1 y)): não há selo a pagar nem despesa a registar. '
-            :'Com ele paga-se o imposto do selo (10 % de uma renda), que é dedutível no Anexo F: regista-o como despesa. ')
+            :'Com ele paga-se o imposto do selo (10% de uma renda), que é dedutível no Anexo F: regista-o como despesa. ')
           +'Se já o comunicaste, ou se não vais declarar este contrato, marca-o na ficha e este aviso desaparece.',
           abrir,true);
       }
@@ -692,9 +700,9 @@ function prazosDe(hoje){
     const pIhru=pzPrazoIhru(c);
     if(pIhru&&!fiscoDe(c).ihru){
       const passou=pIhru<h;
-      poe('rsaa',c.id+':'+pIhru,pIhru,'Enviar o contrato ao IHRU (RSAA) — '+nome,
-        passou?'O prazo era '+dPT(pIhru)+': sem o envio à plataforma do IHRU até esse dia, as rendas não ficam isentas de IRS. Se o enviaste a tempo, marca o dia em que o enviaste.'
-          :'Até '+dPT(pIhru)+', a cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU. Sem isto as rendas não ficam isentas de IRS. Depois de enviar, marca-o como enviado, com o dia.',
+      poe('rsaa',c.id+':'+pIhru,pIhru,'Enviar o contrato ao Instituto da Habitação e da Reabilitação Urbana (IHRU) — '+nome,
+        passou?'O prazo era '+dPT(pIhru)+': sem o envio à plataforma do instituto até esse dia, as rendas não ficam isentas de IRS. Se o enviaste a tempo, marca o dia em que o enviaste.'
+          :'Até '+dPT(pIhru)+', a cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do instituto. Sem isto as rendas não ficam isentas de IRS. Depois de enviar, marca-o como enviado, com o dia.',
         abrir,true,pode?{acao:`pzIhruPergunta('${id}')`,acaoTexto:'Marcar como enviado'}:null);
     }
     if(!ctDeclarado(c))return;
@@ -713,7 +721,7 @@ function prazosDe(hoje){
     /* a de antes do ano anterior fica calada (pzCessacaoRecente) */
     if(fimR&&pzCessacaoRecente(fimR,h)){
       const alvo=fimDoMesSeguinte(fimR);
-      poe('cessacao',c.id+':'+alvo,alvo,'Comunicar a cessação à AT — '+nome,
+      poe('cessacao',c.id+':'+alvo,alvo,'Comunicar a cessação às Finanças — '+nome,
         'Até '+dPT(alvo)+', o fim do mês seguinte ao da cessação: o contrato acabou a '+dPT(fimR)+'. O Modelo 2 também serve para a cessação.'
         +(fev15Ces?' Como tinha redução de taxa pela duração, a data e o motivo comunicam-se ainda no Portal das Finanças até '+dPT(fev15Ces)+'.':'')
         +q10+' Depois de a comunicares, silencia este aviso.',
@@ -739,7 +747,7 @@ function prazosDe(hoje){
       const ren=i>0,pr=ren?'a':'o',qual=(ren?'Esta renovação começou a ':'Este contrato começou a ')+dPT(x.periodoInicio);
       /* passado o dia, quem já a fez (a pessoa que começa a usar a app com
          contratos antigos) só tem de dizer quando */
-      poe('fev15',c.id+':'+x.prazo,x.prazo,(ren?'Comunicar a renovação do contrato à AT — ':'Comunicar a duração do contrato à AT — ')+nome,
+      poe('fev15',c.id+':'+x.prazo,x.prazo,(ren?'Comunicar a renovação do contrato às Finanças — ':'Comunicar a duração do contrato às Finanças — ')+nome,
         'Nos contratos com redução de taxa pela duração, comunica-se uma vez, até 15/02 do ano seguinte ao início do contrato ou de cada renovação. '
         +(x.prazo<h
           ?qual+': o prazo para '+pr+' comunicar no Portal das Finanças era '+dPT(x.prazo)+'. Se já '+pr+' comunicaste, marca a comunicação com o dia em que a fizeste; se não, comunica-'+pr+' quanto antes.'
@@ -747,7 +755,7 @@ function prazosDe(hoje){
         abrir,true,Object.assign({evento:ren?'renovacao':'inicio'},pode?{acao:`pzComunicadaPergunta('${id}','${x.chave}')`,acaoTexto:'Marcar como comunicada'}:{}));
     });
     if(fev15Ces&&fimR>=iniY){
-      poe('fev15',c.id+':'+fev15Ces+':cessacao',fev15Ces,'Comunicar a cessação do contrato à AT (Portaria 110/2019) — '+nome,
+      poe('fev15',c.id+':'+fev15Ces+':cessacao',fev15Ces,'Comunicar a data e o motivo da cessação às Finanças — '+nome,
         'O contrato acabou a '+dPT(fimR)+' e tinha redução de taxa pela duração: até '+dPT(fev15Ces)+', comunica a data e o motivo da cessação no Portal das Finanças.'+q10+' Depois de comunicar, silencia este aviso.',
         abrir,true,{evento:'cessacao'});
     }
@@ -769,7 +777,7 @@ function prazosDe(hoje){
     const alvo=vY.entrega.ate,letras=[houveRendasEmY?'F':'',houveBEmY?'B (ou C)':'',houveJEmY?'J':''].filter(Boolean);
     const anexos=(letras.length>1?'Anexos '+letras.slice(0,-1).join(', ')+' e '+letras[letras.length-1]:'Anexo '+letras[0]);
     poe('irs',String(Y),alvo,'Entregar o IRS — '+anexos+' de '+Y,
-      'De '+irsDiaMes(vY.entrega.de)+' a '+irsDiaMes(alvo)+'.'+(houveRendasEmY&&servicoLigado('fisco')?' A página Declaração tem as linhas dos quadros 4.1 e 4.2 e o que ainda falta.':'')
+      'De '+irsDiaMes(vY.entrega.de)+' a '+irsDiaMes(alvo)+'.'+(houveRendasEmY&&servicoLigado('fisco')?' A página do IRS tem as linhas dos quadros 4.1 e 4.2 e o que ainda falta.':'')
       +(houveBEmY?' As rendas da categoria B vão ao Anexo B ou C, com a tua atividade.':'')
       +(houveJEmY?' As rendas dos imóveis fora de Portugal vão ao Anexo J, com o imposto pago lá.':''),
       servicoLigado('fisco')?"go('fisco')":'',false);
@@ -787,7 +795,7 @@ function prazosDe(hoje){
        O número vai no contrato que se celebra (DL 160/2006, art. 2.º a)); a
        renovação de um contrato é automática no termo (CC art. 1096.º n.º 1) e
        não leva documento: o aviso não fala dela */
-    poe('cc',p.id+':'+p.ccValid,p.ccValid,'Cartão de cidadão — '+(p.name||'pessoa'),
+    poe('cc',p.id+':'+p.ccValid,p.ccValid,'Cartão de Cidadão — '+(p.name||'pessoa'),
       'Caduca a '+dPT(p.ccValid)+'. Um contrato novo leva o número de identificação civil de cada parte (DL 160/2006, art. 2.º a)).',
       servicoLigado(papel==='owner'?'owners':'tenants')?`personView('${papel}','${jsq(p.id)}')`:'',true);
   };
@@ -862,7 +870,7 @@ function pzSilencia(chave){
    Devolve: nada — abre a janela. */
 function pzComunicadaPergunta(id,chave){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),x=irsPrazosDeComunicacao(c).find(p=>p.chave===k);if(!x)return;
   const h=today(),dia=x.prazo&&h<=x.prazo?h:'',ren=x.periodoInicio!==c.start;
   openModal('Comunicação da duração',`<div class="form">
@@ -881,7 +889,7 @@ function pzComunicadaPergunta(id,chave){
    Devolve: nada. */
 function pzMarcarComunicada(id,chave){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const k=String(chave),dia=val('pz_comdia'),h=today();
   if(!/^\d{4}$/.test(k))return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia))return falhaCampo('pz_comdia','Indica o dia da comunicação.');
@@ -907,11 +915,11 @@ function pzMarcarComunicada(id,chave){
    Devolve: nada — abre a janela. */
 function pzIhruPergunta(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const prazo=pzPrazoIhru(c);if(!prazo)return;
   const h=today(),dia=h<=prazo?h:'';
-  openModal('Envio ao IHRU',`<div class="form">
-    <div class="hint">A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do IHRU até ${esc(dPT(prazo))}: só assim as rendas ficam isentas de IRS (RSAA).</div>
+  openModal('Envio do contrato para a isenção',`<div class="form">
+    <div class="hint">A cópia do contrato e o comprovativo da comunicação às Finanças vão à plataforma do Instituto da Habitação e da Reabilitação Urbana (IHRU) até ${esc(dPT(prazo))}: só assim as rendas ficam isentas de IRS.</div>
     <label>Enviado a <span class="req">*</span><input id="pz_ihru" type="date" max="${esc(h)}" value="${esc(dia)}"></label></div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="pzMarcarIhru('${jsq(id)}')">Marcar</button>`);
 }
@@ -924,7 +932,7 @@ function pzIhruPergunta(id){
    Devolve: nada. */
 function pzMarcarIhru(id){
   const c=contract(id);if(!c)return;
-  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(c.propertyId,'contract.add',c);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const dia=val('pz_ihru'),h=today(),cel=fiscoDe(c).celebracao||c.start||'';
   if(!/^\d{4}-\d{2}-\d{2}$/.test(dia))return falhaCampo('pz_ihru','Indica o dia do envio.');
   if(dia>h)return falhaCampo('pz_ihru','O dia do envio não pode ser depois de hoje.');
@@ -932,7 +940,7 @@ function pzMarcarIhru(id){
   const antes=fiscoDe(c).ihru||'';
   c.fisco=normFisco(Object.assign({},fiscoDe(c),{ihru:dia}));
   closeModal();save();render();
-  comDesfazer('Envio ao IHRU marcado.',()=>{
+  comDesfazer('Envio do contrato marcado.',()=>{
     const c2=contract(id);if(!c2)return;
     c2.fisco=normFisco(Object.assign({},fiscoDe(c2),{ihru:antes}));save();render();
   });
@@ -956,7 +964,7 @@ function pzMarcarRecibos(ids){
   const ok=[],recusas=[];
   ts.forEach(t=>{const r=t.lote?'Este movimento divide-se por vários imóveis: marca o recibo na ficha dele.':motivoRecusa(t.propertyId,'tx.add',t);
     if(r)recusas.push(r);else ok.push(t)});
-  if(!ok.length)return toast(recusas[0]);
+  if(!ok.length)return avisoComAjuda(recusas[0],'sem-permissao');
   const marcados=ok.map(t=>t.id),n=ok.length,fora=recusas.length;
   ok.forEach(t=>{t.recibo=true});
   save();render();

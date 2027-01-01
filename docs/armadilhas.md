@@ -95,9 +95,8 @@ todos os passos o leem, incluindo as ações de terceiros e o build do Gradle
 ## Bots separados, chave partilhada
 Produção e dev têm aplicações Discord distintas (o endpoint das
 interações é da aplicação, não do servidor), logo tokens de bot
-diferentes. As ligações do /test são cifradas (e, no formato que a
-produção ainda emite, assinadas) com a TESTE_CHAVE — a mesma nos dois
-ambientes — precisamente porque o token do bot deixou de ser partilhado.
+diferentes. As ligações do /test são cifradas com a TESTE_CHAVE — a
+mesma nos dois ambientes — precisamente porque o token do bot deixou de ser partilhado.
 Sem a TESTE_CHAVE (nem o token do bot) num worker, o
 ambiente de teste recusa em vez de assinar: o /t/entrar responde 503 com
 uma página a dizer o que falta, o /test responde com o aviso, e a rota do
@@ -126,8 +125,34 @@ assumas que o destinatário final é o que passaste.
 ## Mudar o legal.js implica subir a versão
 Qualquer alteração de substância aos termos ou à privacidade exige subir
 `VERSION` no web/legal.js E `TERMS_VERSION` no worker/src/lib/http.js
-(iguais). É isso que faz a app pedir nova aceitação a toda a gente — o
-mecanismo prometido na secção de alterações dos próprios termos.
+(iguais). É isso que avisa toda a gente e faz a versão nova valer 30 dias
+depois: ver «Uma versão nova dos Termos».
+
+### Uma versão nova dos Termos (worker/src/lib/termos.js, KAN-582)
+Desde a versão de 01/01/2027 (`TERMOS_PASSAGEM`), a aceitação não se volta a
+pedir: quem continua a usar a app 30 dias depois do aviso aceita a versão nova.
+Antes de publicar uma:
+- **Precisa de um sim?** Cobrar, mudar as condições do ponto 9 da Política ou
+  tratar dados para um fim que pede consentimento não vão pelo uso. Para as duas
+  primeiras, sobe também a `TERMOS_PASSAGEM`, e a app volta a pedir a aceitação.
+- **A razão cabe no ponto 11 dos Termos?** Se não cabe, a mudança não se pode
+  impor pelo uso.
+- **O texto anterior continua à mão.** Ainda vale 30 dias para quem já tem conta,
+  e o que se publica é o novo: os dois documentos têm de trazer a ligação para a
+  versão anterior (o testes/termos-pelo-uso.test.js falha sem ela).
+- **Nunca se escreve `terms_version` pelo uso.** Essa coluna é o toque em
+  «Aceitar»; o uso vai em `termos_usados`, e a hora em `termos_usados_em`. Por
+  isso um portão novo do género `terms_version >= X`, com X depois da
+  `TERMOS_PASSAGEM`, nunca abre a quem aceitou pelo uso.
+- **Uma mudança que tem de valer já** (a lei, a segurança, ou só a favor da
+  pessoa) não tem caminho no código: uma versão nova dá sempre os 30 dias, e
+  subir só a ALTERADA não avisa ninguém. Decide-se caso a caso, com o aviso.
+- **A `VERSAO_MINIMA` tem de ser 152 ou mais.** Uma app mais antiga compara a
+  versão aceite com a de agora e pede a aceitação em vez de avisar.
+- **A data é a do dia do promove**, em todo o lado: `VERSION`, `TERMS_VERSION`, a
+  última entrada da `MUDA` e o REGISTO do testes/legal-privacidade-datas.test.js.
+  A `TERMOS_PASSAGEM` já não anda com ela: ficou no dia em que a regra chegou à
+  produção.
 
 ## Um colaborador nunca entra em participants
 `canAccessHouse`/`participantsOf` (worker/src/lib/acesso.js) significam
@@ -604,6 +629,16 @@ vai ao 4.2 e há uma 05/02 no 4.1, a 05/02 vem primeiro no array. Quem
 deduplica por contrato (os avisos, um `visto` por contratoId) e fica com a
 primeira que encontra apanha a linha errada: prefere l.papel === 'renda'.
 
+## Embrulhar o startSync no DOMContentLoaded chega tarde
+Com a sessão guardada, o arranque (entrada.js) chama o `startSync` assim que o
+`/api/state` responde. Numa rede lenta isso acontece antes de os últimos
+ficheiros da app chegarem, e o `DOMContentLoaded` só vem depois deles. Quem
+embrulha o `startSync` nesse evento perde a única chamada que conta: o sino
+ficava sem saber que a equipa pediu para ver a conta (KAN-381). Um embrulho do
+que o `nucleo.js` define faz-se logo que o ficheiro carrega. Só o que vem num
+ficheiro posterior (o `finishLogin`) espera pelo evento. Prova-se atrasando o
+`cloud/puxar.js` uns segundos com o `route` do Playwright.
+
 ## Um caminho novo que apaga movimentos tem de chamar o swIgnorar
 A importação do Splitwise salta as linhas que a pessoa apagou de propósito
 pela chave delas (t.swKey), guardada na ficha do imóvel do movimento
@@ -942,6 +977,13 @@ do ctKv no KAN-462, `<b>${v}</b>`) não se vê. As regras da casa (.semgrep/casa
 ou um data-click, o dec(), o innerHTML); o resto continua a ser dos testes de XSS (testes/seguranca-xss.test.js) e da
 revisão.
 
+## O Semgrep só corre no CI
+Nesta máquina não há Semgrep, por isso um aviso dele só aparece depois do push. As duas regras da casa em que se cai mais:
+- **SQL aos pedaços** (d1-prepare.yaml): dentro de um `prepare()`, um pedaço que não é um `?` tem de ser uma constante
+  EM_MAIÚSCULAS ou sair de uma função `sql…()`. Um nome como `lista` é acusado, mesmo que o texto seja fixo.
+- **O campo de um objeto no `innerHTML`** (html-sem-esc.yaml): `o.titulo` cru é acusado, mesmo que quem chama já o tenha
+  escapado. O texto escapa-se no sítio onde entra no HTML; o que já é HTML entra num parâmetro à parte.
+
 ## O Semgrep lê «?.5» como encadeamento opcional
 O analisador de JavaScript do Semgrep tropeça num número sem o zero depois de um «?» (`a<2?.5:b`): lê o «?.» como
 encadeamento opcional e deixa o ficheiro «lido em parte», sem acusar o resto. Escreve-se `0.5` (o web/app/graficos.js
@@ -996,6 +1038,19 @@ A camada da nuvem dos anexos (`cloud/anexos.js:subirAnexo`) lê um 403 como
 de rede, sem as mandar: a nuvem cala-se nesse caminho e o anexo fica na
 memória da janela. Uma rota nova de escrita de anexos, fora de
 `/api/files/`, precisa da mesma regra.
+
+## Um separador aberto depois de esperar é travado
+
+O browser só deixa abrir uma janela enquanto o toque está fresco. Um PDF demora
+a gerar-se (as letras, as fotografias), por isso o separador abre-se vazio no
+toque e recebe o endereço no fim (`web/app/contrato-pdf.js:pdfGerar`). Entre o toque
+e o `pdfGerar` não pode haver um `await`. O endereço é um `blob:`: a app
+instalada no iPhone não o lê noutro separador, e o visor volta a lê-lo ao
+guardar, por isso não se revoga logo.
+
+O Chromium das provas (o headless shell) não tem visor: `pdfViewerEnabled` dá
+`false` e o botão diz «Descarregar PDF». Para ver o separador, usar o Edge
+instalado (`channel: 'msedge'`); para a APK, uma ponte a fingir.
 
 ## A ponte da APK pode não se deixar tirar
 
@@ -1120,12 +1175,21 @@ Espalha primeiro: `assert.deepEqual([...app.f()], [1, 2])`.
 
 ### Mudar o texto da Política ou dos Termos
 O testes/legal-privacidade-datas.test.js falha quando o texto muda: sobe a
-ALTERADA (só a Política, sem nova aceitação) ou a VERSION (os dois lados,
-web/legal.js e worker/src/lib/http.js) e junta a linha ao REGISTO com o
-resumo que o teste mostra. Subir a VERSION troca também a lista MUDA.
+ALTERADA (a Política) ou a ALTERADA_TERMOS (os Termos), com a frase do que
+mudou, se nada mudou nos direitos, deveres, dados ou prazos; senão, a VERSION dos
+dois lados (web/legal.js e worker/src/lib/http.js). Junta a linha ao REGISTO com
+o resumo que o teste mostra. Subir a VERSION junta uma entrada no fim da lista
+MUDA (web/legal.js): as das versões anteriores ficam, para quem saltou uma. A
+data da entrada é a da VERSION: se o promove acerta uma, acerta a outra.
 ### O portão dos Termos (api.js:portaoDosTermos)
 Uma rota nova que alguém sem os Termos aceites tem de poder usar (apagar,
 exportar, retirar um consentimento) vai para PASSA_SEM_TERMOS; senão fica
 atrás do 403 «termos_por_aceitar». As leituras (GET/HEAD) passam sempre.
 Um teste que escreva um utilizador direto na base sem terms_version leva
 o 403 nas escritas: use testes/lib/api.js:conta, que já põe a versão.
+
+## Um check exigido e um workflow com filtro de caminhos
+Um workflow que não dispara não dá check nenhum, e a ruleset fica à espera dele
+para sempre (uma corrida à mão no mesmo commit não conta para o PR). Um check que
+o main exija não leva `paths` no pull_request: o job corre sempre e um passo
+decide se há trabalho, como no interface.yml.

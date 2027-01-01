@@ -15,7 +15,7 @@
    texto; a maquete segue os tokens, muda de tema com quem lê e não pesa
    nada. Os números da maquete são de um portefólio inventado (RECEITA_MES,
    DESPESA_MES, PRESTACAO_MES) e fecham entre si: a receita e as despesas são
-   a soma das barras, e o cashflow é o que sobra delas e das prestações. Cada
+   a soma das barras, e o fluxo de caixa é o que sobra delas e das prestações. Cada
    maquete é um role="img" com a descrição do que mostra.
 
    As letras são as da app, auto-alojadas em web/fonts/ e servidas em /fonts/
@@ -97,13 +97,13 @@ function icone(d, classe) {
 }
 
 /* Os quatro indicadores do ano das maquetes, com os números do portefólio
-   inventado; o cashflow vai no cartão azul-noite, como na Visão geral.
+   inventado; o fluxo de caixa vai no cartão azul-noite, como na Visão geral.
    Devolve: o HTML dos quatro cartões. */
 function indicadores() {
   return [['Receita', RECEITA], ['Despesas', DESPESAS], ['Prestações', PRESTACOES]]
     .map(([rotulo, v]) => `<div class="m-kpi"><p class="m-sub">${rotulo}</p><p class="tit">${eurosDaMontra(v)}</p></div>`)
     .join('') +
-    `<div class="m-kpi noite"><p>Cashflow</p><p class="tit">${eurosDaMontra(CASHFLOW)}</p></div>`;
+    `<div class="m-kpi noite"><p>Fluxo de caixa</p><p class="tit">${eurosDaMontra(CASHFLOW)}</p></div>`;
 }
 
 /* Os imóveis do mesmo portefólio inventado, para as maquetes dos três ecrãs
@@ -174,7 +174,7 @@ function abasDaMaquete(abas, aberta) {
 }
 
 /* O ecrã dos Imóveis (web/app/lista-imoveis.js:imvCartao): um cartão por
-   casa, com a capa em mosaico, o estado, a renda, a yield e a dívida, e os
+   casa, com a capa em mosaico, o estado, a renda, a rentabilidade bruta e a dívida, e os
    selos do que pede atenção.
    Devolve: o HTML do interior do ecrã. */
 function ecraImoveis() {
@@ -185,7 +185,7 @@ function ecraImoveis() {
     const estado = !renda ? selo('Vago', 'amber')
       : c.quartos ? selo(c.contratos.length + '/' + c.quartos + ' quartos') : selo('Arrendado', 'in');
     const nums = renda
-      ? [['Renda', eurosDaMontra(renda)], ['Yield', ((renda * 12) / c.valor * 100).toFixed(1).replace('.', ',') + '%'],
+      ? [['Renda', eurosDaMontra(renda)], ['Rentabilidade', ((renda * 12) / c.valor * 100).toFixed(1).replace('.', ',') + '%'],
         ['Dívida', c.divida ? eurosDaMontra(c.divida) : '—']]
       : [['Renda', '—'], ['Valor', eurosDaMontra(c.valor)], ['Dívida', c.divida ? eurosDaMontra(c.divida) : '—']];
     const selos = (atrasos ? selo(atrasos === 1 ? '1 renda em atraso' : atrasos + ' rendas em atraso', 'red')
@@ -216,6 +216,21 @@ ${k.atraso ? `<div class="m-pend"><p>1 movimento por confirmar</p><div class="m-
 ${CASAS.slice(0, 2).map(grupo).join('\n')}`;
 }
 
+/* O IMI do T2 Paranhos (284 €), nas prestações da nota do dono: ela soma os
+   quatro imóveis (938,40 €, acima de 500 €), e por isso são três, no fim de
+   maio, de agosto e de novembro (CIMI art. 120.º n.º 1), como a app as conta
+   nas boas-vindas (web/cloud/apresentacao.js:aprImiDaCasa, KAN-346). */
+const IMI_DO_T2 = [{ mes: 4, dia: 31, valor: 94.66 }, { mes: 7, dia: 31, valor: 94.67 }, { mes: 10, dia: 30, valor: 94.67 }];
+
+/* A prestação do IMI do T2 que vem a seguir, este ano ou em maio do próximo.
+   Recebe: hoje — a Date do pedido.
+   Devolve: {data, valor} — a Date do fim do mês dela e o valor em euros. */
+function proximaPrestacaoDoImi(hoje) {
+  const ano = hoje.getUTCFullYear();
+  return [...IMI_DO_T2.map((p) => ({ ...p, ano })), { ...IMI_DO_T2[0], ano: ano + 1 }]
+    .map((p) => ({ data: new Date(Date.UTC(p.ano, p.mes, p.dia)), valor: p.valor })).find((p) => p.data > hoje);
+}
+
 /* O ecrã dos Planeados (web/app/planeados.js:pendingCard e recLinha): o
    cartão «Por confirmar», com a renda em atraso primeiro, e a seguir o que
    vem — a prestação, o condomínio e o IMI que o imóvel e o crédito criaram.
@@ -226,15 +241,13 @@ function ecraPlaneados(hoje) {
   const atrasos = PENDENTES.filter((p) => p.atraso).length;
   const pend = PENDENTES.map((p) => `<div class="m-plan"><div class="m-entre"><span><b>Renda — ${p.parte === 'Imóvel inteiro' ? p.casa : p.parte}</b><span class="m-sub">${p.casa} · ${dataDaMontra(diaDaMontra(hoje, p.atraso ? -9 : 0))}</span></span>
 <span class="m-valor"><b class="n pos">${eurosDaMontra(p.renda, true)}</b>${p.atraso ? selo('Em atraso', 'red') : selo('Por confirmar')}</span></div><span class="botao-maquete pequeno">Confirmar</span></div>`).join('');
-  // o IMI de 284 € paga-se em duas prestações: no fim de maio e no fim de novembro
-  const ano = hoje.getUTCFullYear();
-  const imi = [new Date(Date.UTC(ano, 4, 31)), new Date(Date.UTC(ano, 10, 30)), new Date(Date.UTC(ano + 1, 4, 31))].find((d) => d > hoje);
+  const imi = proximaPrestacaoDoImi(hoje);
   const prestacao = proximoDia(hoje, 15);
   const condominio = proximoDia(hoje, 1);
   const seguintes = [
     ['Prestação — T3 Bonfim', 'mensal, dia 15 · próxima ' + dataDaMontra(prestacao), selo('da hipoteca', 'loan'), 'prest', -PRESTACAO_MES, prestacao],
     ['Condomínio — T3 Bonfim', 'mensal, dia 1 · próxima ' + dataDaMontra(condominio), selo('do imóvel', 'grey'), 'neg', -45, condominio],
-    ['IMI — T2 Paranhos', 'em maio e novembro · próxima ' + dataDaMontra(imi), selo('do imóvel', 'grey'), 'neg', -142, imi],
+    ['IMI — T2 Paranhos', 'em maio, agosto e novembro · próxima ' + dataDaMontra(imi.data), selo('do imóvel', 'grey'), 'neg', -imi.valor, imi.data],
   ].sort((a, b) => a[5] - b[5]);
   return `<p class="tit ecra-titulo">Dinheiro</p>${abasDaMaquete(['Movimentos', 'Planeados', 'Créditos'], 'Planeados')}
 <div class="m-cartao m-pend-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">Por confirmar</span>${atrasos ? selo(atrasos + ' em atraso', 'red') : ''}</span><b class="n pos">${eurosDaMontra(total, true)}</b></div>
@@ -270,9 +283,9 @@ export function anoIrsDaMontra(hoje) {
 /* O resumo do Anexo F do mesmo portefólio, no ano dos dez meses: as rendas
    de cada imóvel somam a RECEITA (o T3 com os 140 € a mais do terceiro mês,
    o T1 com os oito meses antes de ficar vago), e os gastos são os que as
-   outras maquetes mostram — o condomínio do T3 todos os meses e a primeira
-   prestação do IMI do T2. Tudo no quadro 4.1, sem redução pela duração, à
-   taxa que a app dá a estas rendas nesse ano (IRS_DA_MAQUETE).
+   outras maquetes mostram — o condomínio do T3 todos os meses e as duas
+   prestações do IMI do T2 que cabem nos dez meses, a de maio e a de agosto.
+   Tudo no quadro 4.1, sem redução pela duração, à taxa que a app dá a estas rendas nesse ano (IRS_DA_MAQUETE).
    Recebe: ano — o ano dos rendimentos (uma chave de IRS_DA_MAQUETE).
    Devolve: [{nome, rendas, gastos, imposto}], um por imóvel. */
 export function quadroDaMontra(ano) {
@@ -280,7 +293,7 @@ export function quadroDaMontra(ano) {
   const taxa = IRS_DA_MAQUETE[ano];
   const linhas = [
     { nome: 'T3 Bonfim', rendas: rendaDaCasa(CASAS[0]) * n + 140, gastos: 45 * n },
-    { nome: 'T2 Paranhos', rendas: rendaDaCasa(CASAS[1]) * n, gastos: 142 },
+    { nome: 'T2 Paranhos', rendas: rendaDaCasa(CASAS[1]) * n, gastos: IMI_DO_T2.filter((p) => p.mes < n).reduce((a, p) => a + p.valor, 0) },
     { nome: 'T0 Campanhã', rendas: rendaDaCasa(CASAS[2]) * n, gastos: 0 },
     { nome: 'T1 Cedofeita', rendas: 690 * (n - 2), gastos: 0 },
   ];
@@ -309,7 +322,7 @@ function ecraIrs(hoje) {
   const ponto = (num, texto, botao) => `<div class="m-ponto">${selo(String(num), 'red')}<span><span class="m-ponto-txt">${texto}</span><span class="botao-maquete pequeno">${botao}</span></span></div>`;
   return `<p class="tit ecra-titulo">Análise</p>${abasDaMaquete(['Avaliação', 'Projeções', 'IRS'], 'IRS')}
 <div class="m-cartao m-irs-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">A tratar antes de entregar</span>${selo('2', 'amber')}</span></div>
-<span class="m-sub">2 pontos de ${ano}</span>
+<span class="m-sub">Em ${ano}: 2 por tratar</span>
 ${ponto(1, 'Inquilino Tiago Lopes: sem NIF', 'Abrir inquilino')}
 ${ponto(2, 'Imóvel T1 Cedofeita: sem artigo matricial', 'Abrir imóvel')}</div>
 <div class="m-cartao m-irs-cartao"><div class="m-entre"><span class="m-cab"><span class="tit">Quadro 4.1 · sem redução</span></span></div>
@@ -333,17 +346,17 @@ const CAPACIDADES = [
    telemóvel com a maquete. O tom é o do mosaico por trás do telemóvel. */
 const ECRAS = [
   { id: 'imoveis', chapeu: 'Imóveis', tom: 't0', titulo: 'Todos os imóveis num relance',
-    texto: 'Arrendado, por quartos ou vago: a renda, a yield e a dívida de cada imóvel, e quais têm rendas em atraso. A gestão de imóveis arrendados sem folhas de Excel.',
+    texto: 'Arrendado, por quartos ou vago: a renda, a rentabilidade bruta e a dívida de cada imóvel, e quais têm rendas em atraso. Fazes a gestão de imóveis arrendados sem folhas de Excel, porque a app soma por ti.',
     pontos: ['Arrendamento do imóvel inteiro ou por quartos.', 'O IMI, o condomínio e o seguro da ficha tornam-se despesas planeadas.', 'O crédito à habitação ligado ao imóvel que o paga.'],
-    rotulo: 'O ecrã dos Imóveis num telemóvel: quatro imóveis no Porto, com o estado, a renda, a yield e a dívida de cada um; o T3 Bonfim tem uma renda em atraso e o T1 Cedofeita está vago.',
+    rotulo: 'O ecrã dos Imóveis num telemóvel: quatro imóveis no Porto, com o estado, a renda, a rentabilidade bruta e a dívida de cada um; o T3 Bonfim tem uma renda em atraso e o T1 Cedofeita está vago.',
     ecra: ecraImoveis },
   { id: 'contratos', chapeu: 'Contratos', tom: 't2', titulo: 'Contratos de arrendamento que trabalham por ti',
-    texto: 'Inquilinos, quartos, prazos e quanto falta para cada contrato acabar. Ao criares o contrato, a renda de todos os meses fica planeada, e acompanha as renovações.',
+    texto: 'Inquilinos, quartos, prazos e quanto falta para cada contrato acabar. Ao adicionares o contrato, a renda de todos os meses fica planeada, e acompanha as renovações.',
     pontos: ['Um contrato por quarto, ou um para o imóvel inteiro.', 'Um aviso antes de o contrato acabar.', 'A caução, os inquilinos e o contrato em PDF já preenchido.'],
     rotulo: 'O ecrã dos Contratos num telemóvel: os contratos agrupados por imóvel com a renda do mês, um contrato que termina daqui a poucas semanas e uma renda em atraso pronta a confirmar.',
     ecra: ecraContratos },
   { id: 'planeados', chapeu: 'Planeados', tom: 't1', titulo: 'Nenhum pagamento passa despercebido',
-    texto: 'Cada renda, prestação, IMI, condomínio e seguro chega na data e fica por confirmar. Se um pagamento não chega, passa a em atraso e aparece primeiro: o controlo de rendas faz-se sozinho.',
+    texto: 'Cada renda, prestação, IMI, condomínio e seguro chega na data e fica por confirmar. Se um pagamento não chega, fica marcado em atraso e aparece primeiro: o controlo de rendas faz-se sozinho.',
     pontos: ['Confirmas num toque, e o seguinte fica agendado.', 'As rendas em atraso à vista, a vermelho, até as resolveres.', 'O sino junta tudo o que pede a tua atenção.'],
     rotulo: 'O ecrã dos Planeados num telemóvel: três rendas por confirmar, uma delas em atraso, cada uma com o botão Confirmar, e a seguir a prestação do crédito, o condomínio e o IMI que vêm aí.',
     ecra: ecraPlaneados },
@@ -377,19 +390,19 @@ export const PERGUNTAS_DA_MONTRA = [
   { p: 'É mesmo grátis? Porquê?',
     r: 'É. O Rendorium é um projeto pessoal: nasceu para o autor gerir os imóveis dele e está aberto a quem tem o mesmo trabalho. Não há planos, pagamentos nem publicidade, nem limite de imóveis, contratos ou movimentos, e os teus dados não se vendem nem se cedem para publicidade. As mudanças importantes são avisadas na app, e as dos termos pedem que as aceites antes de continuares.' },
   { p: 'Os meus dados estão seguros?',
-    r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições › Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
+    r: 'Ficam no teu aparelho e numa base de dados na nuvem, na Cloudflare, com cópias de segurança diárias. A ligação é encriptada, a palavra-passe guarda-se só como resumo criptográfico e o acesso aos dados é verificado a cada pedido. Os outros utilizadores só veem o que decidires partilhar. Mesmo assim, guarda cópias tuas em Definições → Importar e cópias: nenhuma nuvem substitui uma cópia tua.' },
   { p: 'Dá muito trabalho adicionar o que já tenho?',
     r: 'Começas por um imóvel e o contrato dele, e a renda de todos os meses fica planeada; o IMI, o condomínio e o seguro da ficha do imóvel também. Se o contrato já vem de trás, a app propõe registar de uma vez as rendas que faltam, ou começas a partir de hoje e o que ficou para trás deixa de te ser pedido. As despesas que dividias no Splitwise também se importam, a partir do ficheiro que ele exporta.' },
   { p: 'Serve para quem arrenda por quartos?',
     r: 'Serve. Cada imóvel arrenda-se inteiro ou por quartos, e cada quarto tem o seu nome e o seu contrato, com a renda e os inquilinos dele. Nos Imóveis vês quantos quartos estão arrendados, e as visitas marcam-se para a casa inteira ou para um quarto.' },
   { p: 'E se o imóvel tiver mais do que um dono?',
-    r: 'Cada dono tem a sua conta, também grátis. Um de vocês escreve o id da conta do outro, o outro aceita, e cada um escolhe os imóveis que partilha: a partir daí, os dois veem e editam tudo o que esses imóveis têm. Cada um tem a sua quota, a divisão só muda quando todos a confirmam, e a app diz quem pagou o quê e quem paga a quem.' },
+    r: 'Cada dono tem a sua conta, também grátis. Um de vocês escreve o código de partilha do outro, o outro aceita, e cada um escolhe os imóveis que partilha: a partir daí, os dois veem e editam tudo o que esses imóveis têm. Cada um tem a sua quota, a divisão só muda quando todos a confirmam, e a app diz quem pagou o quê e quem paga a quem.' },
   { p: 'Posso dar acesso a quem me ajuda, sem o tornar dono?',
     r: 'Podes, como colaborador. Escolhes os imóveis e o cargo, que diz o que essa pessoa pode ver e adicionar, e ela só edita o que ela própria adicionou. Não fica com quota nem entra nas contas entre donos, e podes remover o acesso quando quiseres.' },
   { p: 'Preciso de instalar alguma coisa?',
-    r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar › Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
+    r: 'Não. A app abre no browser, no telemóvel ou no computador, e funciona sem rede: sincroniza quando ela voltar. Se a quiseres no ecrã principal, no iPhone é no Safari, em Partilhar → Adicionar ao ecrã principal; no Android, pelo menu do browser, ou com a app para Android que descarregas nas Definições.' },
   { p: 'Posso levar os meus dados, ou apagar a conta?',
-    r: 'Podes, sem pedir a ninguém. Em Definições › Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições › Segurança apagas a conta: os teus imóveis, contratos, movimentos e os pedidos de ajuda que escreveste são eliminados de imediato, e não há volta atrás. Nas cópias de segurança da base ficam no máximo 12 meses.' },
+    r: 'Podes, sem pedir a ninguém. Em Definições → Importar e cópias guardas uma cópia de segurança e exportas os movimentos para uma folha de cálculo. Em Definições → Segurança apagas a conta: os teus imóveis, contratos, movimentos e os pedidos de ajuda que escreveste são eliminados de imediato, e não há volta atrás. Nas cópias de segurança da base ficam no máximo 12 meses.' },
 ];
 // o chevron de cada pergunta: para baixo fechada, e roda para cima quando abre (o mesmo dos guias)
 const ABRIR = 'M6 9l6 6 6-6';
@@ -658,7 +671,7 @@ ${escolha === 'sim' ? '<script src="/paginas/rasto-montra.js" defer></script>\n'
     </div>
     <div class="hero-visual">
       <div class="tile" aria-hidden="true"></div>
-      <div class="telemovel" role="img" aria-label="A Visão geral da Rendorium num telemóvel: receita, despesas, prestações e cashflow do ano, e o que pede atenção.">
+      <div class="telemovel" role="img" aria-label="A Visão geral do Rendorium num telemóvel: receita, despesas, prestações e fluxo de caixa do ano, e o que pede atenção.">
         <div class="ecra">
           <p class="tit ecra-titulo">Visão geral</p>
           <div class="m-cartao m-atencao"><span class="m-icone">${icone(AVISO)}</span><span><strong>${PENDENTES.length} por confirmar</strong><br><span class="m-sub">${PENDENTES.filter((p) => p.atraso).length} em atraso</span></span></div>
@@ -710,9 +723,9 @@ ${e.ecra(hoje)}
   <section class="wrap par-pc" id="computador">
     <div class="pc-texto">
       <h2>No computador, a mesma app — sem instalar nada.</h2>
-      <p class="sub">Receita, despesas, prestações e cashflow do ano, por mês e por imóvel.</p>
+      <p class="sub">Receita, despesas, prestações e fluxo de caixa do ano, por mês e por imóvel.</p>
     </div>
-    <div class="computador" role="img" aria-label="A Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
+    <div class="computador" role="img" aria-label="O Rendorium no computador: a barra lateral azul-noite e a Visão geral, com os quatro indicadores do ano e as receitas e despesas mês a mês.">
       <div class="pc-barra">
         <div class="pc-marca">${marca()}<span>Rendorium</span></div>
         <span class="pc-item"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span><span class="pc-traco"></span>
@@ -1079,7 +1092,7 @@ ${alturasDasBarras()}
 .m-imv{display:grid;grid-template-columns:58px 1fr;gap:10px;padding:9px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
 .m-imv-capa{display:block;min-height:76px;border-radius:10px;background-size:20px 20px}
 .m-imv-corpo{min-width:0;display:flex;flex-direction:column;gap:5px}
-.m-nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:6px;font-size:11px;font-weight:600;white-space:nowrap}
+.m-nums{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:3px;font-size:11px;font-weight:600;white-space:nowrap}
 .m-nums > span{display:flex;flex-direction:column;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .m-nums .m-sub{font-size:9.5px;font-weight:400}
 

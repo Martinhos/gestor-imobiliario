@@ -117,11 +117,11 @@ function txGuardar(id){
      (e, a alterar, ser quem o criou); o resto — movimentos, e o Confirmar — pede «Adicionar movimentos» */
   const recusa=planeado?motivoRecusa(tForm.propertyId,'rec.add',m.recId?(db.recurring||[]).find(x=>x.id===m.recId):null)
     :motivoRecusa(tForm.propertyId,'tx.add',id?db.transactions.find(x=>x.id===id):null);
-  if(recusa)return toast(recusa);
+  if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   if(!tForm.propertyId&&!podeSemImovel())return toast('Escolhe o imóvel.');
   /* um pagamento de crédito a sério (não um planeado nem um modelo só) abate capital
      na ficha do imóvel: sem «Editar a ficha» o movimento subia e a dívida não */
-  if(tForm.kind==='loan'&&!planeado&&(m.modo!=='tpl'||m.alsoTx)){const rc=motivoCredito(tForm.propertyId);if(rc)return toast(rc)}
+  if(tForm.kind==='loan'&&!planeado&&(m.modo!=='tpl'||m.alsoTx)){const rc=motivoCredito(tForm.propertyId);if(rc)return avisoComAjuda(rc,'sem-permissao')}
   /* pela ordem do formulário: o montante vem primeiro, e gravar vazio marca-o a ele.
      Num modelo só (sem registar) pode ficar vazio: grava-se 0, e o que depende do
      total (a divisão por valores, a distribuição da prestação) espera pelo montante
@@ -138,7 +138,7 @@ function txGuardar(id){
      «Não é de nenhum contrato» de propósito: uma renda é sempre de um contrato (N083) */
   if(txPedeContrato(tForm)&&!tForm.contractId&&!tForm._semContrato)
     return falhaCampo('t_ct','Escolhe o contrato desta receita, ou «Não é de nenhum contrato».');
-  /* uma renda em atraso é de outro mês, e é o mês que a leva ao ano certo (o quadro 8): sem ele não se grava (D54) */
+  /* uma renda em atraso é de outro mês, e é o mês que a leva às rendas de anos anteriores (o quadro 8): sem ele não se grava (D54) */
   if(txPedeMesDaRenda(tForm)&&!tForm.periodo)return falhaCampo('t_periodo','Indica o mês a que a renda em atraso respeita.');
   const compra=txDataAntesDaCompra(id);
   if(compra)return falhaCampo('t_date','O imóvel foi comprado a '+compra+': uma receita não pode ser de antes.');
@@ -170,9 +170,9 @@ function txGuardar(id){
         if(Math.abs(s-tForm.amount)>0.011)return toast('Juros, selo e capital têm de somar o montante ('+euro2(tForm.amount)+').');
       }
       const av=loanAvail(tForm,lV);
-      if(Number(tForm.principal)>av+0.011)return toast('Só faltam '+euro2(av)+' pagar nesta hipoteca — não podes amortizar mais do que isso.');
+      if(Number(tForm.principal)>av+0.011)return avisoComAjuda('Só faltam '+euro2(av)+' pagar nesta hipoteca — não podes amortizar mais do que isso.','mov-amortizar');
     }
-    if(!tForm._edit&&!(Number(lV.outstanding)>0))return toast('Esta hipoteca já está paga: não é possível associar novos pagamentos.');
+    if(!tForm._edit&&!(Number(lV.outstanding)>0))return avisoComAjuda('Esta hipoteca já está paga: não é possível associar novos pagamentos.','mov-hipoteca-paga');
   }
   if(planeado)return txGuardarPlaneado();
   if(m.modo==='tpl')return txGuardarModelo();
@@ -342,7 +342,7 @@ function txGuardarPlaneado(){
   else{const r=(db.recurring||[]).find(x=>x.id===m.recId);if(r){r.tx=txSnapshot(tForm);r.name=tForm.label;r.every=every;r.next=tForm.date;r.until=until;r.end=recEnd;
     if(r.tx.loanId)delete r.loanOff}}   /* escolheu a hipoteca à mão: a marca do delMort deixa de fazer sentido */
   save();closeModal();buildNav();render();
-  if(!novo)return toast('Movimento recorrente atualizado.');
+  if(!novo)return toast('Movimento recorrente guardado.');
   /* a ficha do planeado é dos Planeados: o chamarServico guarda-a, e o avisoComVer
      nem mostra o «Ver» com o separador deles desligado */
   const rid=novo.id;
@@ -359,13 +359,13 @@ function txGuardarModelo(){
   const m=txModo,name=String(m.tplName||'').trim()||tForm.label;
   let novos=null;
   if(m.alsoTx){const tx=normTx(txSnapshot(tForm));tx.date=tForm.date||today();
-    const r=registarMolde(tx);if(r.erro)return toast(r.erro);novos=r.partes}
+    const r=registarMolde(tx);if(r.erro)return avisoComAjuda(r.erro,r.id);novos=r.partes}
   let novo=null;
   if(!m.tplId){db.templates=db.templates||[];novo=normTpl({name,tx:txSnapshot(tForm)});db.templates.push(novo)}
   else{const x=(db.templates||[]).find(y=>y.id===m.tplId);if(x){x.name=name;x.tx=txSnapshot(tForm)}}
   if(novos)novos.forEach(tx=>{if(tx.kind==='loan')applyLoan(tx);db.transactions.push(tx)});
   save();closeModal();buildNav();render();
-  if(!novo)return toast('Modelo atualizado.');
+  if(!novo)return toast('Modelo guardado.');
   /* o «Ver» abre o modelo, que é o que se criou; os modelos vivem nos Planeados */
   const tid=novo.id;
   avisoComVer(m.alsoTx?'Modelo adicionado e movimento registado.':'Modelo adicionado.','recurring',()=>chamarServico('recurring','tplView',tid));
@@ -393,11 +393,11 @@ function txGuardarMovimento(id){
   const recId=txModo.modo==='confirmar'?txModo.recId:null;
   const old=id?db.transactions.find(x=>x.id===id):null;
   const velhas=partesDoLote(tForm.id),recusa=velhas.length?recusaDoLote(velhas[0]):'';
-  if(recusa)return toast(recusa);
+  if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   /* novo: nem o que se editou, nem um lote que se refaz — leva o «Ver» no aviso */
   const novo=!old&&!velhas.length;
   let novos=null;
-  if(ehDeVariosImoveis(tForm)){const r=partirMovimento(tForm);if(r.erro)return toast(r.erro);novos=r.partes}
+  if(ehDeVariosImoveis(tForm)){const r=partirMovimento(tForm);if(r.erro)return avisoComAjuda(r.erro,r.id);novos=r.partes}
   /* as hipotecas tocadas ficam com o capital do início gravado ANTES de os movimentos mudarem */
   const tocadas=[old&&old.kind==='loan'?old.loanId:null,tForm.kind==='loan'?tForm.loanId:null].filter(Boolean);
   tocadas.forEach(lid=>{const x=anyLoan(lid);if(x)fixarCapitalInicio(x.l,db.transactions)});
@@ -493,7 +493,7 @@ function txRendaDoContratoNoMes(c,mes){
    movimento quando a categoria não a dá. O encargo do imóvel escolhe-se
    depois, de ENCARGOS_DO_INQUILINO. */
 const TX_DESCONTOS_RENDA={
-  comissao:{label:'Comissão da gestora',sub:'A gestora tirou a comissão antes de te transferir a renda.',icon:'carteira',
+  comissao:{label:'Comissão da gestora',sub:'A gestora descontou a comissão antes de te transferir a renda.',icon:'carteira',
     desc:'Comissão da gestora',cat:['Gestão e mediação','Gestão do imóvel'],col:'outros'},
   conservacao:{label:'Obra de reparação paga pelo inquilino',sub:'Conservação ou manutenção: deduz-se com a fatura em teu nome.',icon:'gear',
     desc:'Obra paga pelo inquilino',cat:['Manutenção e reparações',''],col:'conservacao'},
@@ -522,7 +522,7 @@ const TX_DESCONTOS_RENDA={
 function txPerguntarRendaAbaixo(id,a){
   txAbaixo={id:id||null,falta:a.falta,renda:a.renda,mes:a.mes,pid:tForm.propertyId,camada:modalTop()};
   const D=TX_DESCONTOS_RENDA,f=euro2(a.falta),rp=txRetencaoProvavel(tForm,a);
-  const ret=rp.oferece?[{v:'retencao',label:'O inquilino reteve IRS na fonte',sub:'Os '+f+' são o IRS que ele reteve e entregou à AT por ti: ficam no retido, e a renda conta inteira. Se o recibo diz «Sem retenção», não é isto.',icon:'recibo'}]:[];
+  const ret=rp.oferece?[{v:'retencao',label:'O inquilino reteve IRS na fonte',sub:'Os '+f+' são o IRS que ele reteve e entregou às Finanças por ti: ficam no retido, e a renda conta inteira. Se o recibo diz «Sem retenção», não é isto.',icon:'recibo'}]:[];
   const c=contract(tForm.contractId),comPlaneado=!!c&&servicoLigado('recurring')&&!!ctRecOf(c);
   const opts=(rp.cabeca?ret:[]).concat([{v:'parcial',label:'Pagamento parcial',sub:'Faltam '+f+': ficam em dívida'+(comPlaneado?', e o planeado continua a pedir esta renda.':'.'),icon:'clock'}])
     .concat(['comissao','conservacao','melhoria'].map(k=>({v:k,label:D[k].label,sub:D[k].sub,icon:D[k].icon})))
@@ -850,10 +850,11 @@ function txFicha(id){
      (txAnexoFDaReceita, N144). Numa despesa: a coluna do Anexo F, e de onde
      veio a decisão — ou o que a Declaração lhe faz, quando a deixa de fora ou
      a leva às obras dos 24 meses (txAnexoFDaDespesa, N113); só quando a
-     despesa toca um imóvel arrendado (txAnexoFAplica, N064). */
+     despesa toca um imóvel arrendado (txAnexoFAplica, N064) — e, num imóvel
+     sem contrato, que não conta no IRS e porquê (txForaSemContrato, KAN-416). */
   const papelIrs=t.kind==='income'?irsReceitaDe(t).papel:'';
   const renda=t.kind==='income',recibo=txPedeRecibo(t);
-  const anexoF=t.kind==='expense'?(txAnexoFAplica(t)?txAnexoFDaDespesa(t):''):renda?txAnexoFDaReceita(t):'';
+  const anexoF=t.kind==='expense'?(txAnexoFAplica(t)||txForaSemContrato(t)?txAnexoFDaDespesa(t):''):renda?txAnexoFDaReceita(t):'';
   /* a divisão própria não muda o IRS: lá conta a quota de cada um no imóvel (D95);
      «só a minha parte» já não é cortada pela quota, e a frase não se diz */
   const divisaoPropria=verDivisao&&(t.kind==='income'||t.kind==='expense')&&!!(t.split&&t.split.mode&&t.split.mode!=='quota')&&t.notaPropria!==true;
@@ -929,7 +930,7 @@ function txFicha(id){
        do ano em que se recebe (N144, D03; OC 20256/2023); num direito real de
        habitação duradoura não é rendimento (txCaucaoDhd) */
     !countsInTotals(t)?{tipo:'nota',valor:papelIrs==='caucao'
-      ?'Não entra nos totais nem no resultado: é dinheiro que se devolve. '+(txCaucaoDhd(t)?'Num direito real de habitação duradoura a caução não é rendimento ao recebê-la.':'No IRS, a AT conta-a como renda do ano em que a recebes (Ofício Circulado 20256/2023).')
+      ?'Não entra nos totais nem no resultado: é dinheiro que se devolve. '+(txCaucaoDhd(t)?'Num direito real de habitação duradoura a caução não é rendimento ao recebê-la.':'No IRS, as Finanças contam-na como renda do ano em que a recebes (Ofício Circulado 20256/2023).')
       :isPassivo(t)
       ?'Não entra nos totais nem no resultado: é dinheiro que se devolve — uma caução ou um empréstimo recebido.'
       :'Não entra nos totais nem no resultado.'}:null,
@@ -966,7 +967,7 @@ function txAnexoFDaReceita(t){
   if(r.papel==='outra')return linha('Outras receitas prediais',n);
   if(r.papel==='reembolsoGasto')return linha('Reembolso de um gasto','abate a esse gasto, e não é renda');
   if(r.papel==='fora')return linha('Não se declara','');
-  if(r.papel==='porClassificar')return linha('Por classificar','a Declaração não a conta: se é uma renda, escolhe a categoria Rendas e o contrato');
+  if(r.papel==='porClassificar')return linha('Por classificar','não conta no IRS: se é uma renda, escolhe a categoria Rendas e o contrato');
   return '';
 }
 /* O que a Declaração faz a uma despesa, para a linha «Anexo F» da ficha
@@ -978,20 +979,53 @@ function txAnexoFDaReceita(t){
    Recebe: t — a despesa.
    Devolve: o HTML do valor (já escapado), ou ''. */
 function txAnexoFDaDespesa(t){
+  const fora=txForaSemContrato(t);
+  if(fora)return 'Não conta no IRS <span class="small u-fw-400">'+esc(fora)+'</span>';
   const col=irsColunaDe(t);
   const quadroAimi=((irsAno(anoIrs(String(t.date||'').slice(0,4)))||{}).quadros||{}).aimi;
   const origem=({movimento:'escolhida neste movimento',sub:'pela subcategoria',categoria:'pela categoria',
-    omissao:'sem regra: escolhe a coluna',lei:'fixo por lei: vai ao '+(quadroAimi?'quadro '+quadroAimi:'quadro do AIMI'),excluido:'não conta: categoria fora dos totais'}[col.origem]||'');
+    omissao:'sem regra: escolhe a coluna',lei:'fixo por lei: vai ao '+(quadroAimi?'quadro '+quadroAimi:'quadro do adicional ao IMI (AIMI)'),excluido:'não conta: categoria fora dos totais'}[col.origem]||'');
   /* «a confirmar» pela categoria: não conta até se escolher a coluna (D61, D07) */
   const origemTxt=col.col==='confirmar'&&(col.origem==='categoria'||col.origem==='sub')?origem+': escolhe a coluna':origem;
   const x=txDestinoDaDespesa(t);
   if(x&&x.motivo&&['nao','confirmar'].indexOf(x.motivo)<0){
     /* a ficha já põe o valor a negrito: o nome do destino e, pequeno, porquê */
-    const nome=x.conta?(irsColunaNome(x.col)||(x.col==='obras24'?'Obras antes do arrendamento':'')):'Fora da Declaração';
-    const porque=String(x.texto||'').replace(/^Fora da Declaração:\s*/,'');
+    const nome=x.conta?(irsColunaNome(x.col)||(x.col==='obras24'?'Obras antes do arrendamento':'')):'Não conta no IRS';
+    const porque=String(x.texto||'').replace(/^Não conta no IRS:\s*/,'');
     return esc(nome)+(porque?' <span class="small u-fw-400">'+esc(porque)+'</span>':'');
   }
   return esc(irsColunaNome(col.col))+(origemTxt?' <span class="small u-fw-400">'+esc(origemTxt)+'</span>':'');
+}
+/* Porque é que uma despesa de um imóvel sem contrato não conta no IRS, em
+   todas as categorias e também sem categoria (KAN-416: o Martinho abriu
+   despesas de uma casa sem contrato e só algumas o diziam; na de uso próprio,
+   nenhuma). «Sem contrato» é o dia da despesa sem nenhum em vigor no imóvel;
+   com um em vigor fica o que a coluna diz. Primeiro o que vale para a casa —
+   sem rendas nesse ano não tem linha no Anexo F, e escolher a coluna não
+   muda nada — e só depois o que é desta despesa. O AIMI fica de fora: conta no
+   quadro dele, tenha a casa contrato ou não (fisco-titulares.js:fiscoAimi).
+   Recebe: t — a despesa (da base ou do formulário); memo (opcional) — o que
+   o formulário guarda por ano (txMemoDaBase).
+   Devolve: a razão, por escapar, para a seguir a «Não conta no IRS»; ou ''
+   quando conta, quando havia contrato nesse dia, sem imóvel, ou sem o IRS. */
+function txForaSemContrato(t,memo){
+  const x=txDestinoDaDespesa(t,memo);
+  if(!x||x.conta||irsColunaDe(t).origem==='lei')return '';
+  const ps=txProps(t),d=x.data,ano=x.ano;
+  if(!ps.length||ps.some(p=>fiscoHaviaContrato(p.id,d)))return '';
+  if(x.motivo==='obras24')return x.obrasSemOutroUso===false?'é uma obra de antes do contrato '+x.contrato.nome+', e o imóvel teve outro uso entretanto'
+    :'vai às obras antes do arrendamento do contrato '+x.contrato.nome+', e passa a contar se disseres, no contrato, que o imóvel esteve só à espera de inquilino';
+  const m=memo||{},S=m[ano]||(m[ano]=fiscoImoveisComLinha(ano));
+  if(!ps.some(p=>S.comLinha[p.id]||S.sublocados[p.id])){
+    if(ps.every(p=>p.vendido&&p.vendido<ano+'-01-01'))return 'o imóvel foi vendido antes de '+ano;
+    const viveu=c=>c&&ps.some(p=>p.id===c.propertyId)&&c.start&&c.start<=ano+'-12-31'&&(!irsFimReal(c)||irsFimReal(c)>=ano+'-01-01');
+    return 'o imóvel não tem '+((db.contracts||[]).some(viveu)?'rendas em ':'contrato nem rendas em ')+ano;
+  }
+  if(x.motivo==='nao')return irsColunaDe(t).origem==='excluido'?'a categoria está fora dos totais':'não é dedutível';
+  if(x.motivo==='confirmar')return 'foi paga sem contrato em vigor. Se é um gasto dessas rendas, escolhe a coluna do Anexo F';
+  if(x.motivo==='semContrato')return 'foi paga sem contrato em vigor, a '+dPT(d);
+  const r=String(x.texto||'').replace(/^Não conta no IRS:\s*/,'');
+  return r.charAt(0).toLowerCase()+r.slice(1);
 }
 /* O que a Declaração faz a esta despesa (fisco-resumo.js:fiscoDespesaNaDeclaracao,
    N113), lido com cuidado: só com a Declaração ligada, e um erro dela não
@@ -1070,7 +1104,7 @@ function txAnexosDaFicha(t){
    Devolve: nada — abre o formulário (ou diz porque não pode). */
 function txNovaDespesaCom(pid,catId,valor,data,label){
   const id=pid&&prop(pid)?String(pid):null;
-  if(id&&!pode(id,'tx.add'))return toast(fraseSemPerm('tx.add'));
+  if(id&&!pode(id,'tx.add'))return avisoComAjuda(fraseSemPerm('tx.add'),'sem-permissao');
   const preset={},cat=catId?txCatDoId('expense',String(catId)):null,v=num(valor);
   if(cat){preset.category=cat.category;preset.sub=cat.sub}
   if(v>0)preset.amount=r2(v);
@@ -1205,8 +1239,8 @@ function txContratosDaReceita(t){
   if(!servicoLigado('contracts')||!t||!t.propertyId)return [];
   const d=/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))?t.date:today(),desde=(Number(d.slice(0,4))-2)+'-01-01';
   const fim=c=>txFimDoContrato(c);
-  const cs=contractsOf(t.propertyId).filter(c=>c.id===t.contractId||ctVivo(c)||c.active!==false||!fim(c)||fim(c)>=desde);
-  const vivo=c=>ctVivo(c)||c.active!==false;
+  const cs=contractsOf(t.propertyId).filter(c=>c.id===t.contractId||ctVivo(c)||!ctAcabou(c)||!fim(c)||fim(c)>=desde);
+  const vivo=c=>ctVivo(c)||!ctAcabou(c);
   return cs.filter(vivo).concat(cs.filter(c=>!vivo(c)).sort((a,b)=>String(fim(b)).localeCompare(String(fim(a)))));
 }
 /* As opções do seletor do contrato de uma receita: «Sem contrato» à cabeça
@@ -1225,7 +1259,7 @@ function txOpcoesDoContrato(t,acs){
     if(e==='futuro'&&c.start)return ctName(c)+' · começa a '+dPT(c.start);
     if(e!=='terminado')return ctName(c);
     if(ctNuncaEmVigor(c))return ctName(c)+' · inativo';
-    if(c.active===false)return ctName(c)+(f?' · terminou a '+dPT(f):' · terminado');
+    if(ctAcabou(c))return ctName(c)+(f?' · terminou a '+dPT(f):' · terminado');
     return ctName(c)+(c.end?' · termo a '+dPT(c.end):'');
   };
   return [{v:'',label:pede?'— escolhe o contrato —':'Sem contrato'}]
@@ -1240,7 +1274,9 @@ function txOpcoesDoContrato(t,acs){
    (irs.js:irsNaturezasDoAno). Num reembolso do condomínio, o que o contrato
    ligado muda (com ele é o inquilino, e é renda; sem ele abate ao gasto). Num
    reembolso do seguro, os dois campos que o passam a indemnização das rendas
-   (KAN-183: o aviso da Declaração manda mudá-lo, e não se via onde).
+   (KAN-183: o aviso da Declaração manda mudá-lo, e não se via onde). Nos
+   Empréstimos recebidos, quando se usa antes o tipo da dívida, que soma o que
+   falta devolver a cada pessoa (KAN-311).
    Recebe: t — o movimento do formulário (tForm), uma receita.
    Devolve: o HTML da dica, ou ''. */
 function txDicaDaReceita(t){
@@ -1256,6 +1292,7 @@ function txDicaDaReceita(t){
     s='Se o seguro pagou rendas que não recebeste (um seguro de renda), é uma indemnização e declara-se: muda a Categoria para '+((x&&x.category)||'Rendas')
       +' e a Subcategoria para '+((x&&x.sub)||'Indemnização')+', e liga-a ao contrato. Se pagou uma despesa (uma reparação), não é rendimento: abate o reembolso a essa despesa (diminui-lhe o valor).';
   }
+  else if(String(t.category||'').trim()==='Empréstimos recebidos')s='Se tens de o devolver a uma pessoa, escolhe antes o tipo Empréstimo, em cima: a app soma o que falta pagar a cada uma. Nos dois casos, fica fora dos totais e do IRS.';
   return s?`<div class="hint u-mt-n6px">${esc(s)}</div>`:'';
 }
 /* A dica por baixo de «Todos os imóveis»: por quantos imóveis se divide, os
@@ -1289,7 +1326,7 @@ function txDataMudou(){
    do CIRS é o das rendas, e nos gastos a regra é a dos gastos suportados
    (art. 41.º), que a AT imputa pela quota-parte (N115). */
 const TX_IRS_QUOTA='Para o IRS, a app conta a quota de cada dono no imóvel, e não quem pagou nem a divisão escolhida aqui.';
-const SPLIT_MODES=[['equal','Partes iguais','o mesmo para cada proprietário'],['quota','Quotas do imóvel','pela quota-parte de cada um'],['pct','Quotas a definir','em partes: quem tem 2 paga o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','percentagem de cada um; devem somar 100'],['amount','Valor certo','montante de cada um; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: tira-se ao total o extra de cada um, o resto divide-se em partes iguais por todos e cada um soma o seu (15 € com 5 de extra para um de dois → 10 € e 5 €)']];
+const SPLIT_MODES=[['equal','Partes iguais','o mesmo para cada proprietário'],['quota','Quotas do imóvel','pela quota-parte de cada um'],['pct','Partes à escolha','quem tem 2 paga o dobro de quem tem 1 (2 e 1 → 2/3 e 1/3)'],['percent','Percentagem','percentagem de cada um; têm de somar 100'],['amount','Valor certo','montante de cada um; têm de somar o total'],['adjust','Ajuste','um extra por cima da parte igual: desconta-se ao total o extra de cada um, o resto divide-se em partes iguais por todos e cada um soma o seu (15 € com 5 de extra para um de dois → 10 € e 5 €)']];
 /* Monta o HTML do formulário do movimento a partir do tForm. Os campos variam com o tipo
    (contrato nas rendas, hipoteca e distribuição nos créditos, credor nas dívidas a terceiros,
    quem paga/recebe nos acertos) e com o contexto (modelo, recorrência, grupo de imóveis).
@@ -1331,7 +1368,7 @@ function txBody(){
     ${modelo?`<label>Nome do modelo (opcional)<input id="t_tplName" value="${esc(txModo.tplName||'')}" placeholder="Ex: Renda mensal T2" autocomplete="off"></label>
     <div class="hint u-mt-n6px">Em branco, o modelo fica com o nome da descrição.</div>`:''}
     ${txTipoSegm(t)}
-    ${credit?`<div class="seg c2">${[['owed','users','Recebida','alguém me emprestou'],['repay','down','Paga','devolvo a essa pessoa']].map(([k,i,l,sb])=>`<button type="button" class="opt ${t.kind===k?'on':''}" aria-pressed="${t.kind===k}" data-toca="rascunho" data-click="setKind('${k}')"><span class="ic">${ic(i,18)}</span><b>${l}</b><small>${sb}</small></button>`).join('')}</div>`:''}
+    ${credit?`<div class="seg c2">${[['owed','users','Empréstimo recebido','alguém me emprestou'],['repay','down','Devolução de empréstimo','devolvo a essa pessoa']].map(([k,i,l,sb])=>`<button type="button" class="opt ${t.kind===k?'on':''}" aria-pressed="${t.kind===k}" data-toca="rascunho" data-click="setKind('${k}')"><span class="ic">${ic(i,18)}</span><b>${l}</b><small>${sb}</small></button>`).join('')}</div>`:''}
     <div class="sect mov-grp">
       <label>Montante (€)${montanteOpc?'':' <span class="req">*</span>'}<div class="mov-montante">
         <span class="mov-montante-campo ${tom.valor}"><input id="t_amount" type="text" inputmode="decimal" class="disp" value="${txMontanteNoCampo(t.amount)}" ${montanteOpc?'placeholder="Opcional"':`placeholder="Ex: ${t.kind==='income'?'900':t.kind==='loan'?'650':t.kind==='settle'?'250':t.kind==='owed'||t.kind==='repay'?'5000':'80'}"`} data-input="txMontanteEscrito(this.value)" autocomplete="off"><span class="disp mov-euro" aria-hidden="true">€</span></span>
@@ -1340,7 +1377,7 @@ function txBody(){
       <label>Descrição <span class="req">*</span><input id="t_label" value="${esc(t.label)}" placeholder="Ex: ${t.kind==='income'?'Renda de agosto':t.kind==='loan'?'Prestação de agosto':t.kind==='owed'?'Empréstimo para obras':t.kind==='repay'?'Devolução de parte do empréstimo':t.kind==='settle'?'Acerto entre proprietários':'Condomínio'}" autocomplete="off"></label>
       ${planeado?imovel:`<div class="mov-par"><label>Data<input id="t_date" type="date" value="${esc(t.date)}" data-change="txDataMudou()"${txMinDaData(t)}${txMaxDaData()}></label>${imovel}</div>`}
       ${(!settle&&!t.propertyId&&!t.groupId&&!t.todos&&podeSemImovel())?(pedeImovel&&!t._semImovel
-        ?'<div class="hint u-mt-n6px">Uma renda sem imóvel não entra na Declaração: escolhe o imóvel, e o contrato. «Sem imóvel» é para o que não é de nenhum.</div>'
+        ?'<div class="hint u-mt-n6px">Uma renda sem imóvel não conta no IRS: escolhe o imóvel, e o contrato. «Sem imóvel» é para o que não é de nenhum.</div>'
         :'<div class="hint u-mt-n6px">Conta nos totais, mas não na avaliação de nenhum imóvel.</div>'):''}
       ${t.todos&&!t.propertyId?`<div class="hint u-mt-n6px">${esc(dicaDeTodos(t))}</div>`:''}
       ${t.kind==='income'&&acs.length?`<label>Contrato${txPedeContrato(t)?' <span class="req">*</span>':''}${sel('t_ct',t.contractId||(t._semContrato&&txPedeContrato(t)?'__nenhum__':''),txOpcoesDoContrato(t,acs),'onCtChange','rascunho')}</label>`:''}
@@ -1359,16 +1396,16 @@ function txBody(){
     </div>
     ${settle?'':`<div class="sect mov-grp" id="fold_cat">
       <div class="${subs.length||t.category?'row':''}">
-        <label>Categoria${sel('t_cat',t.category,[{v:'',label:'— sem categoria —'}].concat(catKeys.map(c=>({v:c,label:c}))).concat([{v:'__new__',label:'+ Criar categoria…'}]),'onCatChange','rascunho')}</label>
-        ${subs.length||t.category?`<label>Subcategoria${sel('t_sub',t.sub,[{v:'',label:irsSubDecide(t.kind,t.category)?'— escolhe —':'— indiferente —'}].concat(subs.map(x=>({v:x,label:x}))).concat([{v:'__new__',label:'+ Criar subcategoria…'}]),'onSubChange','rascunho')}</label>`:''}</div>
+        <label>Categoria${sel('t_cat',t.category,[{v:'',label:'— sem categoria —'}].concat(catKeys.map(c=>({v:c,label:c}))).concat([{v:'__new__',label:'+ Adicionar categoria…'}]),'onCatChange','rascunho')}</label>
+        ${subs.length||t.category?`<label>${irsSubDecide(t.kind,t.category)?'Subcategoria':'Subcategoria (opcional)'}${sel('t_sub',t.sub,[{v:'',label:irsSubDecide(t.kind,t.category)?'Escolhe a subcategoria':'Sem subcategoria'}].concat(subs.map(x=>({v:x,label:x}))).concat([{v:'__new__',label:'+ Adicionar subcategoria…'}]),'onSubChange','rascunho')}</label>`:''}</div>
       ${t.kind==='income'?txDicaDaReceita(t):''}
-      ${t.kind==='expense'&&txAnexoFAplica(t)?txColunaHtml(t):''}
+      ${t.kind==='expense'?(txAnexoFAplica(t)?txColunaHtml(t):txSemColunaHtml(t)):''}
       ${t.kind==='expense'&&txParteVisivel(t)?txParteHtml(t):''}
       <div class="mov-etiquetas"><div class="flabel">Etiquetas</div>${tagField((t.tags||[]).map(g=>({id:g,label:g})),'Adicionar','addTxTag()','delTxTag','')}</div>
     </div>`}
     ${(!settle&&(t.groupId||t.todos)&&txProps(t).length>1)?psplitSect():''}
     ${(!settle&&!credit&&ows.length>1)?splitSect(ows):''}
-    ${credit&&ows.length>1?`<div class="hint">Dívidas a terceiros não entram nas contas entre proprietários: ficam com quem as recebe ou paga.</div>`:''}
+    ${credit&&ows.length>1?`<div class="hint">Os empréstimos de outras pessoas não entram nas contas entre proprietários: ficam com quem os recebe ou devolve.</div>`:''}
     ${planeado&&servicoLigado('recurring')?recSect():''}
     ${txAnexosSect(t)}
     ${richEditor('Comentários','t_notes',t.notes,'Opcional')}</div>`;
@@ -1443,18 +1480,18 @@ function txAddFiles(input){
    Devolve: nada — repinta o formulário. */
 function txDelFile(fid){collectTx();tForm.files=(tForm.files||[]).filter(f=>f.id!==fid);idbDel(fid).catch(()=>{});repaintTx()}
 /* O tipo do movimento num segmentado, no cimo do formulário (o canvas):
-   Receita, Despesa, Crédito, Dívida e Transferência. Mudar de tipo passa pelo
+   Receita, Despesa, Hipoteca, Empréstimo e Transferência. Mudar de tipo passa pelo
    setKind, como já passava trocar entre dívida recebida e paga; a dívida
    recebida ou paga escolhe-se logo a seguir.
    Recebe: t — o movimento do formulário (tForm).
    Devolve: o HTML do segmentado (texto). */
 function txTipoSegm(t){
-  const ops=[['income','Receita',''],['expense','Despesa',''],['loan','Crédito','Pagamento de crédito'],['owed','Dívida',''],['settle','Transf.','Transferência entre proprietários']];
+  const ops=[['income','Receita',''],['expense','Despesa',''],['loan','Hipoteca','Pagamento da hipoteca'],['owed','Emprést.','Empréstimo recebido ou devolvido'],['settle','Transf.','Transferência entre proprietários']];
   const atual=t.kind==='repay'?'owed':t.kind;
   return `<div class="segm mov-tipo-segm" role="radiogroup" aria-label="Tipo de movimento">${ops.map(([k,l,a])=>{const on=atual===k;
     return `<button type="button" role="radio" aria-checked="${on}"${on?` class="on ${txTomDoTipo(k).valor}"`:''}${a?` aria-label="${a}" title="${a}"`:''} data-toca="rascunho" data-click="txMudaTipo('${k}')">${l}</button>`}).join('')}</div>`;
 }
-/* Um toque no segmentado do tipo. A «Dívida» já escolhida (recebida ou paga)
+/* Um toque no segmentado do tipo. O empréstimo já escolhido (recebida ou paga)
    fica como está; o resto passa pelo setKind.
    Recebe: k — o tipo tocado ('income', 'expense', 'loan', 'owed' ou 'settle').
    Devolve: nada — muda o tipo e repinta o formulário (ou nada, se já era esse). */
@@ -1496,9 +1533,9 @@ function txPagoPor(v){
 // Devolve: o texto da dica (string, pode levar HTML).
 function credHint(){
   const t=tForm,name=(t.creditor||'').trim();
-  if(!name)return t.kind==='owed'?'Não precisa de ficha: escreve o nome. Estas dívidas ficam fora da conta de exploração do imóvel.':'Escreve a quem estás a devolver o dinheiro.';
+  if(!name)return t.kind==='owed'?'Não precisa de ficha: escreve o nome. Os empréstimos ficam fora das receitas e das despesas do imóvel.':'Escreve a quem estás a devolver o dinheiro.';
   const r=creditorBalances(t.propertyId||null).find(x=>x.creditor===name);
-  if(!r)return t.kind==='owed'?'Primeira dívida a '+esc(name)+'.':'Não há dívida registada a '+esc(name)+' neste imóvel.';
+  if(!r)return t.kind==='owed'?'Primeiro empréstimo de '+esc(name)+'.':'Não há empréstimos de '+esc(name)+' neste imóvel.';
   return `Recebido de ${esc(name)}: ${euro2(r.received)} · devolvido ${euro2(r.repaid)} · <b>${r.due>0.005?'em dívida '+euro2(r.due):'liquidado'}</b>`;
 }
 // Ao escrever o nome do credor: atualiza tForm.creditor e repinta só a dica do saldo.
@@ -1534,11 +1571,11 @@ function txFiscoSect(){
   const ret=txDicaDaRetencao(t),abre=txRetencaoAberta(t),outra=irsReceitaDe(t).papel==='outra';
   /* o mês sugerido pelo planeado (txSugereMesDaRenda) que não é o da data diz de onde veio */
   const doPlaneado=fixo&&!atraso&&!!t._aP&&t.periodo===t._aP&&t.periodo!==String(t.date||'').slice(0,7);
-  const dicaMes=!fixo?'':atraso?'Numa renda em atraso, o mês a que respeita é o que a leva ao ano certo. '
+  const dicaMes=!fixo?'':atraso?'O mês diz de quando é a renda: se for de um ano anterior, entra nas rendas de anos anteriores. '
     :(doPlaneado?(t._aPAdiantada?'O mês da data já tem a renda deste contrato: esta fica como a de '+mesPt(t.periodo)+'. Corrige-o se for outra. '
-      :'O mês é o da renda mais antiga por confirmar deste contrato: corrige-o se esta renda é de outro. '):'')+'Mês em branco: o da data. ';
-  const dicaData=fixo?'A data é o dia em que a renda entrou: é ela que decide o ano do IRS. ':'';
-  const dicaRet=abre?'O montante é a renda do recibo menos o retido na fonte. No retido entra só o IRS que '+(outra?'quem te paga':'o inquilino')+' reteve e entregou à AT por ti (vem no recibo).':'';
+      :'O mês é o da renda mais antiga por confirmar deste contrato: corrige-o se esta renda é de outro. '):'')+'Sem mês, conta o mês da data. ';
+  const dicaData=fixo?'A data é o dia em que a renda entrou, e decide em que ano do IRS conta. ':'';
+  const dicaRet=abre?'O montante é a renda do recibo menos o retido na fonte. No retido entra só o IRS que '+(outra?'quem te paga':'o inquilino')+' reteve e entregou às Finanças por ti (vem no recibo).':'';
   return `<div class="${fixo&&abre?'row':''}">
       ${fixo?`<label>Mês a que respeita${atraso?' <span class="req">*</span>':' (opcional)'}<input id="t_periodo" type="month" value="${esc(t.periodo||'')}" placeholder="Ex: 2026-08"></label>`:''}
       ${abre?`<label>Retido na fonte (€)<input id="t_retencao" type="text" inputmode="decimal" value="${t.retencao?esc(dec(t.retencao)):''}" placeholder="Opcional" data-input="txRetencaoEscrita()" autocomplete="off"></label>`:''}</div>
@@ -1609,7 +1646,7 @@ function txCedenciaHtml(t){
   return `<div class="row">
       <label>NIF de quem paga<input id="t_pagadorNif" type="text" inputmode="numeric" maxlength="11" value="${esc(t.pagadorNif||'')}" placeholder="Opcional" autocomplete="off"></label>
       <label>N.º da cedência<input id="t_cedenciaNumero" type="text" maxlength="40" value="${esc(t.cedenciaNumero||'')}" placeholder="Opcional" autocomplete="off"></label></div>
-    <div class="hint u-mt-n6px">Quem te paga esta cedência (o operador, a agência, o condomínio) e o n.º do contrato dela, se o tiver: vão à linha da Declaração no lugar do inquilino e do contrato de arrendamento.</div>`;
+    <div class="hint u-mt-n6px">Quem te paga esta cedência (o operador, a agência, o condomínio) e o n.º do contrato dela, se o tiver: vão à linha do Anexo F no lugar do inquilino e do contrato de arrendamento.</div>`;
 }
 /* A conta da retenção, por baixo do campo (D23): o montante é o que entrou,
    e a renda ilíquida é o montante mais o retido. Quem escreve a retenção e
@@ -1683,6 +1720,16 @@ function txColunaHtml(t){
   return `<label>Coluna no Anexo F${sel('t_irscol',t.irsCol||'',[{v:'',label:primeira}].concat(escrita,cols.map(x=>({v:x[0],label:x[1]}))),'onIrsCol','rascunho')}</label>
       ${dica}`;
 }
+/* No lugar da coluna, na despesa de uma casa onde o Anexo F não se aplica (de
+   uso próprio e sem contrato nesse ano, txAnexoFAplica): que não conta no IRS
+   e porquê, sem nada para escolher (KAN-416). Numa despesa, mudar a data
+   repinta o formulário (txDataMudou), e a frase segue o ano.
+   Recebe: t — o movimento do formulário (tForm), uma despesa.
+   Devolve: o HTML (texto), ou '' sem o que dizer (sem imóvel, sem o IRS). */
+function txSemColunaHtml(t){
+  const f=txFraseDoDestino(t);
+  return f?`<div class="mov-campo mov-anexof"><span class="flabel">Anexo F</span><p class="mov-anexof-linha u-m-0">${esc(f)}</p></div>`:'';
+}
 /* A frase do AIMI no formulário e na ficha: não é um gasto do Anexo F e vai
    ao quadro dele, com o n.º do quadro da versão do ano da despesa
    (irs.js:irsAno, quadros.aimi).
@@ -1690,7 +1737,7 @@ function txColunaHtml(t){
    Devolve: o texto (por escapar). */
 function txFraseDoAimi(t){
   const q=((irsAno(anoIrs(String((t&&t.date)||'').slice(0,4)))||{}).quadros||{}).aimi;
-  return 'O AIMI não entra nos gastos do Anexo F: vai ao '+(q?'quadro '+q:'quadro do AIMI')+'.';
+  return 'O adicional ao IMI (AIMI) não entra nos gastos do Anexo F: vai ao '+(q?'quadro '+q:'quadro dele')+'.';
 }
 /* A dica por baixo da coluna do Anexo F. A regra geral do art. 41.º por
    cima do seletor (fora do AIMI e do «Fora dos totais», que não o têm).
@@ -1708,12 +1755,16 @@ function txDicaDaColunaHtml(t){
   const out=[],pela=irsColunaDe(Object.assign({},t,{irsCol:''}));
   const cat=String(t.category||'').trim(),sub=String(t.sub||'').trim();
   const nota=(sub&&IRS_MAPA_NOTAS[cat+' / '+sub])||IRS_MAPA_NOTAS[cat]||'';
+  /* sem contrato e fora do IRS: a razão vem à cabeça, e não se promete que escolher a coluna a faz contar */
+  const semCt=txForaSemContrato(t,txMemoDaBase());
+  if(semCt)out.push('<span class="amber">'+esc('Não conta no IRS: '+semCt+'.')+'</span>');
   if(pela.origem!=='lei'&&pela.origem!=='excluido')out.push(esc('Só o que pagaste para obter a renda entra. Juros, mobiliário, eletrodomésticos e obras que acrescentam valor ficam de fora.'));
-  if(!t.irsCol&&pela.col==='confirmar'){
-    if(!sub&&irsSubDecide('expense',cat))out.push(esc('A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna. Até lá, não conta na Declaração.'));
-    else out.push(esc((nota?nota+' ':'')+'Até escolheres a coluna (ou «Não dedutível»), não conta na Declaração.'));
+  if(semCt){if(!t.irsCol&&nota&&pela.origem!=='excluido')out.push(esc(nota))}
+  else if(!t.irsCol&&pela.col==='confirmar'){
+    if(!sub&&irsSubDecide('expense',cat))out.push(esc('A subcategoria decide a coluna do Anexo F: escolhe-a, ou escolhe a coluna. Até lá, não conta no IRS.'));
+    else out.push(esc((nota?nota+' ':'')+'Até escolheres a coluna (ou «Não dedutível»), não conta no IRS.'));
   }else if(!t.irsCol&&nota&&pela.origem!=='excluido')out.push(esc(nota));
-  const fora=txFraseDoDestino(t);
+  const fora=semCt?'':txFraseDoDestino(t);
   if(fora)out.push('<span class="amber">'+esc(fora)+'</span>');
   return out.join(' ');
 }
@@ -1728,14 +1779,16 @@ function txDicaDaColunaHtml(t){
    Recebe: t — o movimento do formulário (tForm), uma despesa.
    Devolve: a frase (por escapar), ou ''. */
 function txFraseDoDestino(t){
-  const D65='Esta despesa é de uma altura sem contrato: com a coluna escolhida, conta na Declaração.';
-  const obras=c=>'Vai às obras antes do arrendamento'+(c?' do contrato '+ctName(c)+(c.start?', na Declaração de '+String(c.start).slice(0,4):''):'')+': conta se responderes, no contrato, que o imóvel esteve só à espera de inquilino.';
+  const D65='Esta despesa é de uma altura sem contrato: com a coluna escolhida, conta no IRS.';
+  const obras=c=>'Vai às obras antes do arrendamento'+(c?' do contrato '+ctName(c)+(c.start?', no IRS de '+String(c.start).slice(0,4):''):'')+': conta se responderes, no contrato, que o imóvel esteve só à espera de inquilino.';
   if(!t||t.kind!=='expense'||!servicoLigado('fisco'))return '';
   const x=txDestinoDaDespesa(t,txMemoDaBase());
   if(x){
-    if(x.motivo==='obras24')return obras(x.contrato&&x.contrato.id?contract(x.contrato.id):null);
+    const semCt=txForaSemContrato(t,txMemoDaBase());
+    if(semCt)return 'Não conta no IRS: '+semCt+'.';
+    if(x.motivo==='obras24'){const c=x.contrato&&x.contrato.id?contract(x.contrato.id):null;
+      return x.conta&&c&&c.start?'Conta nas obras antes do arrendamento do contrato '+ctName(c)+', no IRS de '+String(c.start).slice(0,4)+'.':obras(c)}
     if(x.motivo==='porEscolha')return D65;
-    if(x.motivo==='semContrato')return 'Esta despesa é de uma altura sem contrato: não conta na Declaração.';
     return '';
   }
   const o=fiscoObra24De(t,irsColunaDe(t).col),k=Object.keys(o);
@@ -1782,9 +1835,9 @@ function txContaForaDoContrato(t){
 function txParteHtml(t){
   const imi=txCatIrsId(t,true)==='impostos/imi',porResponder=txPartePorResponder(t),minha=t.notaPropria===true;
   const p=prop(t.propertyId),d=/^\d{4}-\d{2}-\d{2}$/.test(String(t.date||''))?t.date:today();
-  const q=p?Number(quotasFiscais(p,d)[t.paidBy||meuId()])||0:0,pct=q>0&&q<1?' (a tua é '+dec(Math.round(q*1000)/10)+' %)':'';
+  const q=p?Number(quotasFiscais(p,d)[t.paidBy||meuId()])||0:0,pct=q>0&&q<1?' (a tua é '+dec(Math.round(q*1000)/10)+'%)':'';
   const ops=imi?[[0,'É o IMI do prédio todo','repartido pela quota de cada dono'+pct],[1,'É a minha nota de IMI','a que as Finanças te mandaram, já pela tua quota: conta inteira para quem a pagou']]
-    :[[0,'É o total da casa','a Declaração conta a quota de cada dono'+pct],[1,'É só a minha parte','conta inteira para quem a pagou, sem a cortar pela quota']];
+    :[[0,'É o total da casa','no IRS conta a quota de cada dono'+pct],[1,'É só a minha parte','conta inteira para quem a pagou, sem a cortar pela quota']];
   const v=porResponder?'':minha?'1':'0';
   return `<div class="mov-campo"><span class="flabel" id="t_parteL">${imi?'Esta nota de IMI':'Este valor'}${imi&&!t._edit?' <span class="req">*</span>':''}</span><input type="hidden" id="t_notaPropria" value="${esc(v)}">
     <div class="seg c2" id="t_parte" role="radiogroup" aria-labelledby="t_parteL">${ops.map(([k,l,sb])=>{const on=v===String(k);
@@ -1933,7 +1986,7 @@ function splitError(){
     if(os.some(o=>Number(parts[o])<0))return 'Os ajustes não podem ser negativos: um ajuste é sempre um extra.';
     if(!semTotal&&s2>total+0.005)return 'Os ajustes somam '+euro2(s2)+' e não podem passar o total ('+euro2(total)+').';
   }
-  if(mode==='pct'&&!(s2>0))return 'Indica pelo menos uma quota.';
+  if(mode==='pct'&&!(s2>0))return 'Indica a parte de, pelo menos, uma pessoa.';
   if(mode==='percent'&&Math.abs(s2-100)>0.01)return 'As percentagens têm de somar 100 (somam '+dec(Math.round(s2*100)/100)+').';
   return '';
 }
@@ -2011,7 +2064,7 @@ function psplitError(){
     if(ps.some(p=>Number(parts[p.id])<0))return 'Os ajustes por imóvel não podem ser negativos: um ajuste é sempre um extra.';
     if(!semTotal&&s2>total+0.005)return 'Os ajustes por imóvel somam '+euro2(s2)+' e não podem passar o total ('+euro2(total)+').';
   }
-  if(mode==='pct'&&!(s2>0))return 'Indica pelo menos uma quota de imóvel.';
+  if(mode==='pct'&&!(s2>0))return 'Indica a parte de, pelo menos, um imóvel.';
   if(mode==='percent'&&Math.abs(s2-100)>0.01)return 'As percentagens por imóvel têm de somar 100 (somam '+dec(Math.round(s2*100)/100)+').';
   return '';
 }
@@ -2289,7 +2342,7 @@ function onCatChange(){
   if(v==='__new__'){repaintTx();return promptModal('Nova categoria','Nome','',nm=>{
     const tr=catsFor(tForm.kind);if(tr&&!tr[nm])tr[nm]=[];
     save();tForm.category=nm;tForm.sub='';repaintTx();
-    toast('Categoria criada.');
+    toast('Categoria adicionada.');
   },isIn(tForm.kind)?'Garagem':'Obras')}
   tForm.category=v;tForm.sub='';
   if(tForm.kind==='income')txSugereMesDaRenda();   /* a «Renda em atraso» que saiu deixa de pedir o mês */
@@ -2308,7 +2361,7 @@ function onSubChange(){
     const tr=catsFor(tForm.kind)||{},l=tr[tForm.category]||(tr[tForm.category]=[]);
     if(l.indexOf(nm)<0)l.push(nm);
     save();tForm.sub=nm;repaintTx();
-    toast('Subcategoria criada.');
+    toast('Subcategoria adicionada.');
   },isIn(tForm.kind)?'Renda de garagem':'Canalização')}
   tForm.sub=v;
   if(tForm.kind==='income'){
@@ -2384,7 +2437,7 @@ function addTxTag(){
   const free=(db.settings.tags||[]).filter(g=>(tForm.tags||[]).indexOf(g)<0);
   pickModal('Escolher etiqueta',free.map(g=>({v:g,label:g})),
     g=>{tForm.tags.push(g.v);closeModal();repaintTx()},
-    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTagFromTx()">${ic('plus',15)} Criar etiqueta nova</button>
+    `<button type="button" class="btn u-w-100pc u-jc-center" data-toca="camada" data-click="newTagFromTx()">${ic('plus',15)} Adicionar etiqueta</button>
      <div class="hint u-mt-8px">Podes gerir a lista em Definições → Categorias, etiquetas e IRS.</div>`);
 }
 // Cria uma etiqueta nova a partir do modal do movimento: entra na lista global
@@ -2397,7 +2450,7 @@ function newTagFromTx(){
     if(l.indexOf(nm)<0)l.push(nm);
     if((tForm.tags||[]).indexOf(nm)<0)tForm.tags.push(nm);
     save();repaintTx();
-    toast('Etiqueta criada e aplicada.');
+    toast('Etiqueta adicionada e aplicada.');
   },'Obras 2026');
 }
 // Tira uma etiqueta do movimento e repinta o modal.
@@ -2452,7 +2505,7 @@ function delTx(id){
      pergunta constante ensinava o dedo a confirmar sem ler */
   const t=db.transactions.find(x=>x.id===id);if(!t)return;
   if(t.lote)return apagarLote(t);
-  const recusa=motivoRecusa(t.propertyId,'tx.add',t,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(t.propertyId,'tx.add',t,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const copia=JSON.parse(JSON.stringify(t));
   const l=t.kind==='loan'&&t.loanId?findLoan(prop(t.propertyId),t.loanId):null;
   if(l)fixarCapitalInicio(l,db.transactions);   /* os dados antigos: antes de o movimento sair */
@@ -2579,13 +2632,18 @@ function ehDeVariosImoveis(t){return !!t&&!t.propertyId&&(!!t.groupId||!!t.todos
    Não mexe na base.
    Recebe: t — o movimento (com id, amount, groupId ou todos, date, psplit).
    Devolve: {partes} — os movimentos a pôr na base (normTx), pela ordem dos
-   imóveis —, ou {erro} com a frase: sem imóveis, num imóvel onde não posso
-   registar, ou com ids que colidem com outro movimento. */
+   imóveis —, ou {erro, id} com a frase e o id do erro (cloud/ajuda.js:
+   ERROS_COM_AJUDA): sem imóveis, num imóvel onde não posso registar, ou com
+   ids que colidem com outro movimento. */
 function partirMovimento(t){
   const vistos=new Set(),ps=txProps(t).filter(p=>!vistos.has(p.id)&&vistos.add(p.id));
-  if(!ps.length)return {erro:t.groupId?(grp(t.groupId)?'O grupo não tem imóveis.':'O grupo deste movimento não está nesta conta: escolhe onde fica.'):'Não havia imóveis nesta data.'};
+  if(!ps.length){
+    if(!t.groupId)return {erro:'Não havia imóveis nesta data.',id:'mov-sem-imoveis'};
+    return grp(t.groupId)?{erro:'O grupo não tem imóveis.',id:'mov-grupo-vazio'}
+      :{erro:'O grupo deste movimento não está nesta conta: escolhe onde fica.',id:'mov-grupo-fora'};
+  }
   const barrado=ps.find(p=>!pode(p.id,'tx.add'));
-  if(barrado)return {erro:'Não podes adicionar movimentos em «'+(barrado.name||'imóvel')+'» — pede ao dono.'};
+  if(barrado)return {erro:'Não podes adicionar movimentos em «'+(barrado.name||'imóvel')+'» — pede ao dono.',id:'sem-permissao'};
   const base=JSON.parse(JSON.stringify(t));
   Object.keys(base).forEach(k=>{if(k[0]==='_')delete base[k]});
   Object.assign(base,{groupId:null,todos:false,psplit:null,lote:null,contractId:null,loanId:null});
@@ -2603,7 +2661,7 @@ function partirMovimento(t){
      partes com o mesmo id — e uma apagava a outra no servidor */
   const ids=new Set(partes.map(x=>x.id));
   if(ids.size<partes.length||(db.transactions||[]).some(x=>ids.has(x.id)&&x.id!==t.id&&!(x.lote&&x.lote.id===t.id)))
-    return {erro:'Não consegui dividir este movimento pelos imóveis (os ids das partes colidem). Regista-o de novo.'};
+    return {erro:'Não foi possível dividir este movimento pelos imóveis. Nada ficou gravado: regista-o de novo.',id:'mov-dividir'};
   return {partes};
 }
 /* Troca na base tudo o que é deste lote — o movimento com o id do lote e as
@@ -2625,7 +2683,7 @@ function trocarLote(loteId,novos){
    É o que o Confirmar de um planeado e o «guardar e registar» de um modelo
    usam, para um molde de grupo nunca voltar a entrar como um registo só.
    Recebe: t — o movimento (normTx, com id e data).
-   Devolve: {partes} — os movimentos a juntar à base —, ou {erro} com a frase. */
+   Devolve: {partes} — os movimentos a juntar à base —, ou {erro, id} (partirMovimento). */
 function registarMolde(t){return ehDeVariosImoveis(t)?partirMovimento(t):{partes:[t]}}
 /* Apaga um lote inteiro — as partes todas, de uma vez —, com «Anular» a
    repô-las todas. Só com o lote inteiro nesta base e cada parte ao meu
@@ -2636,7 +2694,7 @@ function registarMolde(t){return ehDeVariosImoveis(t)?partirMovimento(t):{partes
    Recebe: t — uma parte do lote.
    Devolve: nada — grava e redesenha (ou diz porque não apagou). */
 function apagarLote(t){
-  const recusa=recusaDoLote(t,true);if(recusa)return toast(recusa);
+  const recusa=recusaDoLote(t,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   const partes=partesDoLote(t.lote.id),ids=new Set(partes.map(x=>x.id));
   const copias=JSON.parse(JSON.stringify(partes));
   db.transactions=db.transactions.filter(x=>!ids.has(x.id));

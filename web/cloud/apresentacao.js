@@ -1214,7 +1214,7 @@ function aprCartaoImovel(im, o) {
   var renda = ex ? ex.rendaDe(im.id) : 0, divida = ex ? ex.dividaDe(im.id) : 0;
   var estado = o.estado || (!renda ? ['Vago', 'amber'] : im.modo === 'quartos'
     ? [ex.contratosDe(im.id).length + '/' + im.quartos + ' quartos', ''] : ['Arrendado', 'in']);
-  var nums = o.nums || [['Renda', renda ? money(renda) : '—'], ['Yield', renda ? pct(renda * 12 / im.valor, 1) : '—'],
+  var nums = o.nums || [['Renda', renda ? money(renda) : '—'], ['Rentabilidade', renda ? pct(renda * 12 / im.valor, 1) : '—'],
     ['Dívida', divida ? money(divida) : '—']];
   var selos = (o.selos || []).map(function (s) { return aprSelo(s[0], s[1]); }).join('');
   return '<div class="apr-m-imv' + (o.alvo ? ' apr-alvo' : '') + (o.flutua ? ' apr-flutua' : '') + '">' + aprCapa(im.tom) +
@@ -1649,7 +1649,7 @@ function aprBVFim() {
    Devolve: o texto. */
 function aprBVFimTitulo() {
   if (aprSoColabora()) return 'Os imóveis já estão à tua espera';
-  return typeof db !== 'undefined' && db && (db.properties || []).length ? 'Os teus imóveis já estão à tua espera' : 'Cria o teu primeiro imóvel';
+  return typeof db !== 'undefined' && db && (db.properties || []).length ? 'Os teus imóveis já estão à tua espera' : 'Adiciona o teu primeiro imóvel';
 }
 
 /* O texto do fim, como o título: quem dá acesso e com que cargo
@@ -1742,7 +1742,7 @@ render = function () {
     return r;
   };
 });
-['acceptLegal', 'acceptTerms', 'guiaFechar'].forEach(function (nome) {
+['acceptLegal', 'acceptTerms', 'termosVistos', 'guiaFechar'].forEach(function (nome) {
   var antes = window.CW && CW[nome];
   if (typeof antes !== 'function') return;
   CW[nome] = function () {

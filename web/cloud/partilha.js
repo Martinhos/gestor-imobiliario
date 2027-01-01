@@ -89,7 +89,7 @@ function cartaoDaApkInstalada() {
 CW.descarregarApk = function () {
   var A = window.Android;
   if (!A || typeof A.descarregarApk !== 'function') return;
-  try { A.descarregarApk(); } catch (e) { toast('Não foi possível descarregar a versão nova.'); }
+  try { A.descarregarApk(); } catch (e) { avisoComAjuda('Não foi possível descarregar a versão nova.', 'app-atualizar'); }
 };
 
 /* O cartão da app no telemóvel, no fim da raiz das Definições: no iPhone,
@@ -105,7 +105,7 @@ function cartaoDaAppNoTelemovel() {
   var standalone = false;
   var emDev = !!(window.CW && CW.ambiente && CW.ambiente !== 'producao');
   var notaDev = emDev
-    ? '<div class="hint u-mt-9px"><b>Ambiente de desenvolvimento:</b> este APK é o <b>Rendorium DEV</b>. Instala-se ao lado da app de produção, sem a substituir, e liga-se a este ambiente.</div>'
+    ? '<div class="hint u-mt-9px"><b>Ambiente de desenvolvimento:</b> esta app é o <b>Rendorium DEV</b>. Instala-se ao lado da app de produção, sem a substituir, e liga-se a este ambiente.</div>'
     : '';
   try { standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches; } catch (e) {}
   if (isIOS) {
@@ -115,15 +115,15 @@ function cartaoDaAppNoTelemovel() {
           '<div class="list u-g-7px u-mt-9px">' +
           '<div class="small"><b>1.</b> Abre este site no <b>Safari</b> — se estiveres dentro de outra app (WhatsApp, Gmail, Instagram…), toca no ícone do browser para abrir no Safari a sério.</div>' +
           '<div class="small"><b>2.</b> Toca no botão <b>Partilhar</b> (quadrado com seta para cima, na barra de baixo).</div>' +
-          '<div class="small"><b>3.</b> Desliza e escolhe <b>“Adicionar ao ecrã principal”</b> e confirma.</div></div>' +
-          '<div class="hint u-mt-9px">No Chrome do iPhone: menu <b>⋯</b> → “Adicionar ao ecrã inicial”. A opção não existe em janelas privadas.</div>');
+          '<div class="small"><b>3.</b> Desliza e escolhe <b>«Adicionar ao ecrã principal»</b> e confirma.</div></div>' +
+          '<div class="hint u-mt-9px">No Chrome do iPhone: menu <b>⋯</b> → «Adicionar ao ecrã inicial». A opção não existe em janelas privadas.</div>');
   }
   if (!window.Android) {
     return card('App para Android', 'A mesma app no telemóvel',
-        '<div class="hint">Instala a app nativa: é o mesmo gestor, com notificações dos movimentos por confirmar e o seletor de ficheiros do Android (Google Drive incluído). Ao abrir o APK, o Android pede para autorizares a instalação de apps fora da Play Store — é normal.</div>' +
+        '<div class="hint">Instala a app no telemóvel: tem o mesmo que vês aqui, e ainda as notificações dos movimentos por confirmar e o seletor de ficheiros do Android (Google Drive incluído). Ao abrires o ficheiro que descarregaste, o Android pede para autorizares a instalação de apps de fora da Play Store: é normal.</div>' +
         notaDev +
         '<div class="hint u-mt-9px">Se já tinhas a app instalada de antes de setembro de 2026, <b>desinstala-a primeiro</b>: a chave de assinatura mudou e o Android recusa a instalação por cima. Antes de desinstalar, entra com a tua conta para os dados ficarem na nuvem, ou guarda uma cópia em <b>Definições → Importar e cópias</b>.</div>' +
-        '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="/Rendorium.apk" download data-toca="nada">' + ic('down', 16) + ' Descarregar APK</a></div>');
+        '<div class="toolbar u-mt-11px"><a class="btn primary u-td-none" href="/Rendorium.apk" download data-toca="nada">' + ic('down', 16) + ' Descarregar a app para Android</a></div>');
   }
   return cartaoDaApkInstalada();
 }
@@ -144,7 +144,7 @@ linhaDefinicoes({ sec: 'sobre', ordem: 30, page: 'legal', label: 'Aviso legal', 
 linhaDefinicoes({ sec: 'sobre', ordem: 60, html: cartaoDaAppNoTelemovel });
 
 // o que aceitar um convite de ligação dá — no cartão da ligação e no aviso da vista geral
-var CONVITE_SE_ACEITARES = 'Se aceitares, cada um pode escolher que casas partilha com o outro.';
+var CONVITE_SE_ACEITARES = NOTIF_LIGACAO_SUB;   // o mesmo texto do sino (notificacoes.js)
 
 /* Os botões de um convite de ligação recebido: aceitar e recusar. Servem o
    cartão da ligação (connCard) e o aviso da vista geral (pedidosDashCard).
@@ -164,7 +164,7 @@ function botoesConvite(c) {
    convite enviado (cancelar, que só retira o convite) ou ligação ativa, com a
    contagem de casas partilhadas em cada sentido, «Casas partilhadas» (o
    modal onde se adiciona e remove casas e se propõe quotas) e, no ⋯,
-   «Remover ligação» (que pergunta antes, CW.delConn).
+   «Remover das contas ligadas» (que pergunta antes, CW.delConn).
    Recebe: c — a ligação, com id, status ('pending' ou ativa), incoming,
    peer {id, name, email} e as listas myShares/peerShares.
    Devolve: string de HTML da linha, pronta a inserir com innerHTML. */
@@ -184,14 +184,14 @@ function connCard(c) {
     sub = 'Partilhas ' + mine + ' casa' + (mine === 1 ? '' : 's') + ' · recebes ' + theirs;
     btns = '<button class="btn sm" data-toca="camada" data-click="CW.sharesModal(\'' + jsq(c.id) + '\')">Casas partilhadas</button>';
     menuHtml = menu('cw_conn_' + c.id, [
-      { label: 'Remover ligação', icon: 'trash', danger: true, toca: 'camada', risco: 'destroi', act: "CW.delConn('" + jsq(c.id) + "')" },
+      { label: 'Remover das contas ligadas', icon: 'trash', danger: true, toca: 'camada', risco: 'destroi', act: "CW.delConn('" + jsq(c.id) + "')" },
     ]);
   }
   return '<div class="pt-linha' + (c.status === 'pending' && c.incoming ? ' pt-convite' : '') + '">' +
     '<span class="avatar pt-av" aria-hidden="true">' + avatarDentro(nome, c.status === 'accepted' ? c.peer.id : '') + '</span>' +
     '<span class="pt-txt"><b class="u-d-block">' + titulo + '</b>' +
       '<span class="small num">' + sub + '</span>' +
-      '<span class="small pt-id">id ' + esc(c.peer.id) + '</span></span>' +
+      '<span class="small pt-id">código ' + esc(c.peer.id) + '</span></span>' +
     '<span class="pt-acoes">' + btns + menuHtml + '</span></div>';
 }
 
@@ -212,7 +212,7 @@ function ligacaoCard() {
   var usos = Number(sl && sl.uses) || 0;
   return '<section class="card pt-ligacao" aria-labelledby="ptLigacao">' +
     '<div class="pt-ligacao-cab"><h3 id="ptLigacao">A minha ligação de partilha</h3>' +
-      (ativa ? '<span class="badge in">Ativa</span>' : '<span class="badge grey">Sem ligação</span>') + '</div>' +
+      (ativa ? '<span class="badge in">Ativa</span>' : '<span class="badge grey">Por criar</span>') + '</div>' +
     '<p class="small">Quem a abre pede para partilhar contigo as casas que escolher, e passas a vê-las e a geri-las. Aceitas ou recusas cada pedido. ' +
       'Não tem prazo: podes alterá-la ou desativá-la quando quiseres.</p>' +
     '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p>' +
@@ -293,10 +293,11 @@ function pedidoDeTransferenciaHtml(t) {
    pedidos para transferir o controlo a que me falta responder (da base:
    CW.state.transfers, que um servidor de antes não manda —
    notificacoes.js:notifTransfPorResponder aguenta a falta; os que já aceitei
-   esperam no sino, não aqui) e os convites de ligação recebidos (da partilha entre
+   esperam no sino, não aqui), as novas quotas que me falta confirmar
+   (notificacoes.js:notifQuotas) e os convites de ligação recebidos (da partilha entre
    contas, sempre). Os que enviei ficam de fora — não são para responder.
    Recebe: nada (lê CW.state e os serviços ligados).
-   Devolve: {inc, grupos, transf, convites, n} — as quatro listas e quantos são ao todo. */
+   Devolve: {inc, grupos, transf, quotas, convites, n} — as listas e quantos são ao todo. */
 function pedidosParaResponder() {
   var st = CW.state || {};
   var colab = servicoLigado('colaboradores');
@@ -309,13 +310,13 @@ function pedidosParaResponder() {
     return p && p.groupId && p.userId && !(g && g._partilhado && !g._meu);
   });
   var convites = (st.connections || []).filter(function (c) { return c.status === 'pending' && c.incoming; });
-  var transf = notifTransfPorResponder();
-  return { inc: inc, grupos: grupos, transf: transf, convites: convites, n: inc.length + grupos.length + transf.length + convites.length };
+  var transf = notifTransfPorResponder(), quotas = notifQuotas();
+  return { inc: inc, grupos: grupos, transf: transf, quotas: quotas, convites: convites, n: inc.length + grupos.length + transf.length + quotas.length + convites.length };
 }
 
 /* Só as LINHAS dos pedidos por responder, sem cartão nem contentor: as de
-   partilha, as de transferir o controlo (com Ver e Recusar), as de grupo e os
-   convites de ligação, por esta ordem, cada uma uma .pd-linha com os botões
+   partilha, as de transferir o controlo (com Ver e Recusar), as das quotas
+   (com Ver), as de grupo e os convites de ligação, por esta ordem, cada uma uma .pd-linha com os botões
    dela. É o que o cartão «Pedidos por
    responder» leva por dentro (pedidosDashCard), e o que a Visão geral pode
    juntar a outras linhas — a atividade nas casas partilhadas — num cartão só
@@ -325,8 +326,11 @@ function pedidosParaResponder() {
 function linhasDosPedidos() {
   var r = pedidosParaResponder();
   if (!r.n) return '';
-  return r.inc.map(pedidoRecebidoHtml).concat(r.transf.map(pedidoDeTransferenciaHtml), r.grupos.map(pedidoDeGrupoHtml), r.convites.map(function (c) {
-    return linhaDePedido(esc(c.peer.name || c.peer.email || c.peer.id) + ' quer ligar-se a ti', CONVITE_SE_ACEITARES, botoesConvite(c));
+  return r.inc.map(pedidoRecebidoHtml).concat(r.transf.map(pedidoDeTransferenciaHtml), r.quotas.map(function (x) {
+    return linhaDePedido(esc(notifQuotasTitulo(x)), NOTIF_QUOTAS_SUB,
+      '<button class="btn primary sm" data-toca="camada" data-click="CW.quotasVer(\'' + jsq(x.houseId) + '\')">Ver</button>');
+  }), r.grupos.map(pedidoDeGrupoHtml), r.convites.map(function (c) {
+    return linhaDePedido(esc(notifLigacaoTitulo(c)), CONVITE_SE_ACEITARES, botoesConvite(c));
   })).join('');
 }
 
@@ -367,23 +371,23 @@ function pedidosCard() {
 var FRASE_DA_PARTILHA = 'Partilhar uma casa dá acesso a tudo o que ela tem: contratos, movimentos e pessoas.';
 
 /* A linha junto de cada convite para dono (KAN-422): a ligação de partilha
-   dos Proprietários, o id do outro, a ligação e a partilha de um grupo
+   dos Proprietários, o código do outro, a ligação e a partilha de um grupo
    (cloud/grupos.js). Partilhar na app não dá nem tira a propriedade, que vem
    da escritura ou da herança; quem só ajuda a gerir entra como colaborador. */
 var FRASE_QUEM_CONVIDAR = 'Convida só quem é dono pela escritura ou pela herança; para ajudar a gerir, convida como colaborador.';
 
 /* O corpo da partilha entre contas: o cartão com as ligações (connCard), o
-   meu id com «Copiar» (CW.copyId) e, logo por baixo, o campo para escrever o
+   meu código de partilha (o id da conta) com «Copiar» (CW.copyId) e, logo por baixo, o campo para escrever o
    do outro — dar o meu e escrever o do outro lado a lado, no mesmo cartão —,
    e por baixo os pedidos de partilha e a minha ligação de partilha. Nos
    Proprietários as ligações ativas já estão na lista de cima
-   (pessoas.js:donosComPartilha), com «Editar casas partilhadas» e «Remover
-   ligação» na ficha de cada um: o cartão fica só com os convites por
+   (pessoas.js:donosComPartilha), com «Editar casas partilhadas» e o remover
+   das contas ligadas na ficha de cada um: o cartão fica só com os convites por
    responder, nos dois sentidos, e uma ligação ativa não aparece duas vezes.
    Sem o separador dos Proprietários (partilha.js:vCloud, a página Segurança)
    não há lista de cima, e o cartão leva-as todas. O vazio só se diz quando
-   é verdade: sem ligação nenhuma, «Ainda não tens ligações.»; com
-   ativas e sem convites, nada (o cartão começa no id); antes do primeiro sync, uma
+   é verdade: sem ligação nenhuma, «Ainda não tens contas ligadas.»; com
+   ativas e sem convites, nada (o cartão começa no meu código); antes do primeiro sync, uma
    lista vazia não quer dizer que não haja ligações: diz-se que ainda não
    chegaram.
    Recebe: comAtivas — true para levar também as ligações ativas (onde não
@@ -393,25 +397,36 @@ function comproprietariosCorpo(comAtivas) {
   var todas = CW.state.connections || [];
   var conns = todas.filter(function (c) { return comAtivas || c.status === 'pending'; });
   var haAtivas = todas.some(function (c) { return c.status !== 'pending'; });
-  var vazio = !CW._pulled ? 'Ainda não recebemos as ligações deste aparelho — aparecem quando a app sincronizar.'
-    : (haAtivas ? '' : 'Ainda não tens ligações.');
+  var vazio = !CW._pulled ? 'As contas ligadas ainda não chegaram a este aparelho. Aparecem quando a app sincronizar.'
+    : (haAtivas ? '' : 'Ainda não tens contas ligadas.');
   var linhas = conns.length ? conns.map(connCard).join('')
     : (vazio ? '<div class="pt-linha pt-vazio"><span class="small">' + vazio + '</span></div>' : '');
-  /* o meu id, para o dar ao outro; o «Copiar» diz ao leitor de ecrã o que copia */
-  var meu = CW.user && CW.user.id ? '<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu id</span>' +
-    '<b class="u-d-block pt-meuid">' + esc(CW.user.id) + '</b></span>' +
-    '<span class="pt-acoes"><button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu id" data-click="CW.copyId()">Copiar</button></span></div>' : '';
-  var add = meu + '<div class="pt-linha pt-ligar"><div class="pt-ligar-campo">' +
-    '<label class="u-fx-1 u-minw-0">O id do outro utilizador <span class="req">*</span>' +
-    '<input id="cw_peer" class="u-tt-uppercase u-ff-monospace u-ls-2px" placeholder="Ex: A7KQ2MPX" maxlength="8" autocomplete="off"></label>' +
-    '<button class="btn primary u-fx-0-0-auto" data-toca="dados" data-click="CW.addConn()">Ligar</button></div>' +
-    '<p class="small">Ligar a outro utilizador: escreve o id que o outro utilizador te deu. Depois de aceite, cada um escolhe que casas partilha.</p>' +
-    '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p></div>';
+  var add = campoDeLigarHtml();
   var pedidos = pedidosCard();
   var ligacao = ligacaoCard();
   return '<div class="card pt-cartao">' + linhas + add + '</div>' +
     (pedidos ? '<div class="pt-mais">' + pedidos + '</div>' : '') +
     (ligacao ? '<div class="pt-mais">' + ligacao + '</div>' : '');
+}
+
+/* O meu código, para o dar ao outro, e por baixo o campo do código dele com o
+   «Ligar» (CW.addConn). Está no cartão dos Proprietários e na ficha de um
+   imóvel, que pode abrir por cima dele: cada um tem o seu id, para o «Ligar»
+   ler o campo que está ao lado.
+   Recebe: campo (opcional) — o id do campo; por omissão, 'cw_peer'.
+   Devolve: o HTML das duas linhas (texto); sem sessão, só a do campo. */
+function campoDeLigarHtml(campo) {
+  var id = campo || 'cw_peer', ligar = campo ? 'CW.addConn(\'' + jsq(campo) + '\')' : 'CW.addConn()';
+  /* o «Copiar» diz ao leitor de ecrã o que copia */
+  var meu = CW.user && CW.user.id ? '<div class="pt-linha pt-meu"><span class="pt-txt"><span class="small">O teu código de partilha</span>' +
+    '<b class="u-d-block pt-meuid">' + esc(CW.user.id) + '</b></span>' +
+    '<span class="pt-acoes"><button type="button" class="btn sm" data-toca="nada" aria-label="Copiar o teu código de partilha" data-click="CW.copyId()">Copiar</button></span></div>' : '';
+  return meu + '<div class="pt-linha pt-ligar"><div class="pt-ligar-campo">' +
+    '<label class="u-fx-1 u-minw-0">O código do outro utilizador <span class="req">*</span>' +
+    '<input id="' + esc(id) + '" class="u-tt-uppercase u-ff-monospace u-ls-2px" placeholder="Ex: A7KQ2MPX" maxlength="8" autocomplete="off"></label>' +
+    '<button class="btn primary u-fx-0-0-auto" data-toca="dados" data-click="' + ligar + '">Ligar</button></div>' +
+    '<p class="small">Escreve o código da pessoa com quem queres partilhar. Cada conta tem o seu em Casas → Pessoas → Proprietários. Depois de o convite ser aceite, cada um escolhe que casas partilha.</p>' +
+    '<p class="small">' + FRASE_QUEM_CONVIDAR + '</p></div>';
 }
 
 /* A partilha entre contas no separador Proprietários (lista-pessoas.js:
@@ -443,7 +458,7 @@ partilhaDosDonos = comproprietariosHtml;
    meus imóveis do grupo (cloud/grupos.js:CW.casasDoGrupoCom, que carrega
    depois deste ficheiro — daí o typeof). Uma ligação por aceitar ainda não
    partilha nada. Com a ligação ativa vai também o id dela, para a ficha ter
-   «Remover ligação» no ⋯ (pessoas.js:removerLigacaoDaFicha, que chama o
+   o remover das contas ligadas no ⋯ (pessoas.js:removerLigacaoDaFicha, que chama o
    CW.delConn). Só com sessão e com o serviço Colaboradores.
    Recebe: id — o id da conta do outro.
    Devolve: {act} (texto para o data-click), mais {ligacao} — o id da ligação
@@ -508,49 +523,109 @@ function vCloud() {
 
 /* ---------------- ações da Segurança e da partilha entre contas ---------------- */
 
-// Copia o id do utilizador para a área de transferência, para o dar a quem se
-// quer ligar (o «O teu id» por baixo dos Proprietários), e o toast diz o que
+// Copia o código de partilha (o id da conta) para a área de transferência, para o dar a quem se
+// quer ligar (o «O teu código de partilha» por baixo dos Proprietários), e o toast diz o que
 // fazer com ele. Sem clipboard, ou com a cópia recusada pelo browser, não diz
-// que copiou: diz o id, para se dar à mão (dizia «copiado» na mesma).
+// que copiou: diz o código, para se dar à mão (dizia «copiado» na mesma).
 // Recebe: nada; lê CW.user.id.
-// Devolve: nada — copia o id e mostra o toast.
+// Devolve: nada — copia o código e mostra o toast.
 CW.copyId = function () {
   var id = CW.user.id;
-  var done = function () { toast('Id copiado. Dá-o ao outro utilizador para ele te ligar.'); };
-  var falhou = function () { toast('Não deu para copiar. O teu id é ' + id + ': dá-o ao outro utilizador.'); };
+  var done = function () { toast('Código copiado. Envia-o à pessoa com quem queres partilhar: é com ele que se liga à tua conta.', { ms: 5000 }); };
+  var falhou = function () { toast('Não foi possível copiar. O teu código de partilha é ' + id + '.', { ms: 6000 }); };
   if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id).then(done, falhou);
   else falhou();
 };
 
-/* Envia um convite de ligação para o id escrito no campo; fica pendente até
+/* Um imóvel chega a esta pessoa também por um grupo partilhado (o servidor
+   junta os dois caminhos): deixar de o partilhar pela ligação não lho tira.
+   Recebe: hid — o id do imóvel; uid — o id da conta.
+   Devolve: true quando um grupo em comum com ela tem o imóvel. */
+function chegaPorUmGrupo(hid, uid) {
+  return (db.groups || []).some(function (g) {
+    return g && g._partilhado && (g.ids || []).indexOf(hid) > -1 && (g._membros || []).some(function (m) { return m.id === uid; });
+  });
+}
+
+/* Os imóveis meus que esta conta passa a ter, ou deixa de ter, em comum
+   comigo, postos já na base (p.ownerIds), como o servidor os manda. As quotas
+   escritas ficam como estão: quem as conta só olha para os donos de agora
+   (saldos.js:quotasEntre).
+   Recebe: uid — o id da outra conta; entram, saem — os ids dos imóveis.
+   Devolve: nada — mexe em db.properties. */
+function donosDasMinhasCasas(uid, entram, saem) {
+  entram.forEach(function (hid) {
+    var p = prop(hid);
+    if (p && (p.ownerIds || []).indexOf(uid) < 0) p.ownerIds = (p.ownerIds || []).concat([uid]);
+  });
+  saem.forEach(function (hid) {
+    var p = prop(hid);
+    if (p && !chegaPorUmGrupo(hid, uid)) p.ownerIds = (p.ownerIds || []).filter(function (u) { return u !== uid; });
+  });
+}
+
+/* Uma ligação que deixou de existir sai já do estado, com o que ela levava:
+   as casas da outra conta que só me chegavam por aqui saem da base
+   (nucleo.js:casasQueDeixei), e as minhas deixam de ser dela.
+   Recebe: st — o CW.state; id — o id da ligação.
+   Devolve: nada — mexe em st e em db. */
+function ligacaoRemovidaAqui(st, id) {
+  var lista = listaDoEstado(st, 'connections'), c = lista.find(function (x) { return x.id === id; });
+  st.connections = lista.filter(function (x) { return x.id !== id; });
+  if (!c || !c.peer) return;
+  donosDasMinhasCasas(c.peer.id, [], c.myShares || []);
+  casasQueDeixei((c.peerShares || []).filter(function (hid) { return !chegaPorUmGrupo(hid, meuId()); }));
+}
+
+/* Envia um convite de ligação para o código escrito no campo; fica pendente até
    o outro utilizador aceitar do lado dele. O campo vazio e o que o servidor
-   recusa (o próprio id, um id que não existe) dizem-se junto do campo
+   recusa (o próprio código, um que não existe) dizem-se junto do campo
    (componentes.js:falhaCampo), como no Entrar e no Novo pedido — era só um
    aviso em baixo, longe do campo e sem o marcar.
-   Devolve: nada — envia o convite à API, sincroniza e repinta. */
-CW.addConn = function () {
-  var id = (val('cw_peer') || '').trim().toUpperCase();
-  if (!id) return falhaCampo('cw_peer', 'Escreve o id que o outro utilizador te deu.');
+   Recebe: campo (opcional) — o id do campo (campoDeLigarHtml); por omissão,
+   'cw_peer'.
+   Devolve: nada — envia o convite à API; aceite, o convite aparece logo na lista. */
+CW.addConn = function (campo) {
+  campo = campo || 'cw_peer';
+  var id = (val(campo) || '').trim().toUpperCase();
+  if (!id) return falhaCampo(campo, 'Escreve o código que a outra pessoa te deu.');
   api('POST', '/api/connections', { peerId: id })
-    .then(function () { toast('Convite enviado — falta o outro utilizador aceitar.'); return pullNow(true); })
-    .then(function () { render(); })
-    .catch(function (e) { falhaCampo('cw_peer', e.message || 'Não deu para enviar o convite.'); });
+    .then(function (r) {
+      toast('Convite enviado — falta o outro utilizador aceitar.');
+      return aposAcao(function (st) {
+        if (!r || !r.id || !r.peer) return;
+        listaDoEstado(st, 'connections').push({ id: r.id, status: 'pending', incoming: false,
+          peer: { id: r.peer.id, name: r.peer.name || '', email: '' }, myShares: [], peerShares: [] });
+      });
+    })
+    .catch(function (e) { falhaCampo(campo, e.message || 'Não deu para enviar o convite.'); });
 };
 
-// Aceita o convite de ligação id e sincroniza logo, para o que o outro já partilhou aparecer.
+// Aceita o convite de ligação id: a conta passa logo a ligada, com a pessoa
+// nos proprietários, e o que ela já partilhou chega com a leitura.
 // Recebe: id — o id da ligação (o convite), tal como vem da API.
-// Devolve: nada — aceita na API, sincroniza e repinta.
+// Devolve: nada — aceita na API, repinta e lê o estado por trás.
 CW.acceptConn = function (id) {
   api('POST', '/api/connections/' + id + '/accept')
-    .then(function () { toast('Ligação aceite. Escolhe agora que casas queres partilhar.'); return pullNow(true); })
-    .then(function () { render(); })
-    .catch(function (e) { toast(e.message); });
+    .then(function () {
+      toast('Contas ligadas. Escolhe agora que casas queres partilhar.');
+      return aposAcao(function (st) {
+        var c = listaDoEstado(st, 'connections').find(function (x) { return x.id === id; });
+        if (!c) return;
+        c.status = 'accepted';
+        // a lista dos proprietários lê-se de db.owners: sem a ficha, a pessoa só aparecia com a leitura
+        if (c.peer && c.peer.id && !db.owners.some(function (o) { return o.id === c.peer.id; })) {
+          db.owners.push(Object.assign(normPerson({ name: c.peer.name || c.peer.email || c.peer.id }), { id: c.peer.id, _userId: c.peer.id }));
+        }
+      });
+    })
+    .catch(function (e) { avisoComAjuda(e.message, 'conta-ligar', { erro: e }); });
 };
 
 /* O que remover uma ligação leva, dito com números (contrato §4, a janela de
    confirmação): as casas que deixo de partilhar com o outro e as que recebo
    dele e deixam de aparecer, sem «casa(s)» e sem género (a app não sabe o
-   de ninguém). Sem casas nenhuma, sai só a ligação.
+   de ninguém). Sem casas nenhuma, as contas só deixam de estar ligadas.
    Recebe: c — a ligação ({peer, myShares, peerShares}).
    Devolve: o HTML da frase (texto, com o nome escapado). */
 function fraseRemoverLigacao(c) {
@@ -562,7 +637,7 @@ function fraseRemoverLigacao(c) {
     var de = mine ? '' : ' de ' + nome;
     partes.push(theirs === 1 ? 'a casa que recebes' + de + ' deixa de aparecer' : 'as ' + theirs + ' casas que recebes' + de + ' deixam de aparecer');
   }
-  var frase = partes.length ? partes.join(', e ') : 'ainda não partilham casas um com o outro: sai só a ligação';
+  var frase = partes.length ? partes.join(', e ') : 'ainda não partilham casas um com o outro: as contas só deixam de estar ligadas';
   return frase.charAt(0).toUpperCase() + frase.slice(1) + '. Os dados de cada um não são apagados.';
 }
 
@@ -571,7 +646,7 @@ function fraseRemoverLigacao(c) {
    dos Proprietários (pessoas.js:donosComPartilha — sem casa, ligação nem
    grupo em comum), a ficha fecha: ficava aberta sobre quem já não está na
    lista. Se ele fica (um grupo partilhado, uma casa em comum), o render já a
-   repintou, sem o «Remover ligação» no ⋯.
+   repintou, sem o remover das contas ligadas no ⋯.
    Recebe: peerId — o id da conta do outro.
    Devolve: nada. */
 function fecharFichaDeQuemSaiu(peerId) {
@@ -584,27 +659,33 @@ function fecharFichaDeQuemSaiu(peerId) {
 /* Remove uma ligação, ou retira um convite (isPending). Convites saem sem
    perguntar; ligações feitas pedem confirmação, com o nome do outro e as
    casas que vão junto (fraseRemoverLigacao) — os dados de cada um não se
-   apagam. O nome é «ligação», como no ⋯ e no resto da página («conexão» era
-   o do Brasil). Removida a partir da ficha do outro (o ⋯ dela,
+   apagam. O nome é «contas ligadas», como no ⋯ e no resto da página: «ligação»
+   é só o endereço que se envia. Removida a partir da ficha do outro (o ⋯ dela,
    pessoas.js:removerLigacaoDaFicha), a ficha fecha se ele saiu da lista
    (fecharFichaDeQuemSaiu).
    Recebe: id — o id da ligação ou do convite; isPending — verdadeiro quando
    ainda é só um convite (remove sem confirmar).
-   Devolve: nada — remove na API, sincroniza e repinta. */
+   Devolve: nada — remove na API; o que ela levava sai logo do ecrã
+   (ligacaoRemovidaAqui) e o estado lê-se por trás. */
 CW.delConn = function (id, isPending) {
   var c = ((CW.state && CW.state.connections) || []).find(function (x) { return x.id === id; });
   var peerId = c && c.peer ? c.peer.id : '';
   var doDel = function () {
     api('DELETE', '/api/connections/' + id)
-      .then(function () { toast(isPending ? 'Convite removido.' : 'Ligação removida.'); return pullNow(true); })
-      .then(function () { render(); if (!isPending) fecharFichaDeQuemSaiu(peerId); })
-      .catch(function (e) { toast(e.message); });
+      .then(function () {
+        toast(isPending ? 'Convite removido.' : 'As contas deixaram de estar ligadas.');
+        var lido = aposAcao(function (st) { ligacaoRemovidaAqui(st, id); });
+        if (isPending) return lido;
+        fecharFichaDeQuemSaiu(peerId);
+        return lido.then(function () { fecharFichaDeQuemSaiu(peerId); });
+      })
+      .catch(function (e) { avisoComAjuda(e.message, 'conta-desligar', { erro: e }); });
   };
   if (isPending) return doDel();
   /* o confirmModal tira o rótulo do botão da primeira palavra do título:
      «Remover», vermelho cheio */
-  if (!c || !c.peer) return confirmModal('Remover a ligação', 'Deixam ambos de ver as casas partilhadas um do outro. Os dados de cada um não são apagados.', doDel);
-  confirmModal('Remover a ligação a ' + (c.peer.name || c.peer.email || c.peer.id), fraseRemoverLigacao(c), doDel);
+  if (!c || !c.peer) return confirmModal('Remover das contas ligadas', 'Deixam ambos de ver as casas partilhadas um do outro. Os dados de cada um não são apagados.', doDel);
+  confirmModal('Remover ' + (c.peer.name || c.peer.email || c.peer.id) + ' das contas ligadas', fraseRemoverLigacao(c), doDel);
 };
 
 /* Sair de um imóvel que não criei (DELETE /api/houses/:id/participacao): o
@@ -691,13 +772,17 @@ var FRASE_DO_PERFIL_AO_ACEITAR = 'Quem criou o imóvel passa a ver o teu perfil 
 
 /* Quem entra na divisão de uma casa que se vai partilhar: os comproprietários
    atuais (como CW.proposeShares os lê, pelos ownerIds) e o par com quem se
-   partilha, no fim.
+   partilha, no fim. Uma casa acabada de adicionar ainda não traz os ownerIds
+   (é o servidor que os manda): o dono sou eu. Sem isto a janela só mostrava o
+   par, com 100%, e era essa a divisão que se lhe propunha (KAN-258).
    Recebe: p — o imóvel; peer — o outro utilizador da ligação {id, name, email}.
    Devolve: array de {id, nome}, com «(tu)» no meu. */
 function quotasDe(p, peer) {
   var meu = CW.user ? CW.user.id : '';
-  var quem = ((p && p.ownerIds) || []).map(function (u) {
-    var o = owner(u) || { name: u };
+  var ids = (p && p.ownerIds) || [];
+  if (!ids.length && meu) ids = [meu];
+  var quem = ids.map(function (u) {
+    var o = owner(u) || { name: u === meu ? CW.user.name || CW.user.email || u : u };
     return { id: u, nome: (o.name || u) + (u === meu ? ' (tu)' : '') };
   });
   if (!quem.some(function (x) { return x.id === peer.id; })) quem.push({ id: peer.id, nome: peer.name || peer.email || peer.id });
@@ -716,7 +801,7 @@ function quotasDe(p, peer) {
    partida; nota (opcional) — a frase por baixo (por omissão, a da casa
    nova).
    Devolve: o HTML do bloco (texto). */
-function quotasHtml(hid, peer, valores, nota) {
+function quotasHtml(hid, peer, valores, nota, aoVivo) {
   var p = (db.properties || []).find(function (x) { return x.id === hid; });
   var quem = quotasDe(p, peer);
   // a divisão real depois da partilha (N017): as percentagens escritas, com o
@@ -725,10 +810,11 @@ function quotasHtml(hid, peer, valores, nota) {
   return '<div class="pt-quotas"><div class="pt-quotas-cab small" aria-hidden="true"><span>Pessoa</span><span>Quota</span></div>' + quem.map(function (u) {
     var v = valores && valores[u.id] != null ? valores[u.id] : dec(Math.round((real[u.id] || 0) * 1000) / 10);
     return '<label class="pt-quota"><span class="pt-quota-nome">' + esc(u.nome) + '</span>' +
-      '<input id="cw_q_' + hid + '_' + u.id + '" type="text" inputmode="decimal" value="' + esc(v) + '" aria-label="' + esc(u.nome) + ', quota em %" autocomplete="off">' +
+      '<input id="cw_q_' + hid + '_' + u.id + '" type="text" inputmode="decimal" value="' + esc(v) + '" aria-label="' + esc(u.nome) + ', quota em %" autocomplete="off"' +
+        (aoVivo ? ' data-input="CW.shareQuotasMudaram(\'' + jsq(hid) + '\')"' : '') + '>' +
       '<span class="pt-pct" aria-hidden="true">%</span></label>';
   }).join('') +
-    '<p class="hint">' + (nota || 'A divisão só entra em vigor depois de o outro confirmar.') + '</p></div>';
+    (aoVivo ? '' : '<p class="hint">' + (nota || 'A divisão só entra em vigor depois de o outro confirmar.') + '</p>') + '</div>';
 }
 
 /* As escolhas de «… já era dono deste imóvel?» no modal das partilhas, numa
@@ -747,12 +833,47 @@ function partilhaPelaJanela(p) {
   return !!p && (hasShares(p) || (Array.isArray(fora) && fora.length > 0));
 }
 
+/* O que acontece ao guardar uma casa que se vai partilhar, conforme o que está
+   escrito (KAN-382). Aqui só chegam casas sem quotas escritas
+   (partilhaPelaJanela), e a divisão de hoje é em partes iguais: com ela o
+   servidor não tem nada para o outro confirmar e aplica-a logo, com o desde
+   quando (worker/src/rotas/casas.js:propostaSemMudanca, a regra que o
+   imovel.js:imvPropostaSemMudanca repete no cliente); com outra, espera pelo
+   sim dele.
+   Recebe: p — a casa; em — o CW._partilha; textos — {userId: o texto da
+   quota}, ou nada quando ainda não se escreveu (partes iguais).
+   Devolve: o HTML da nota (texto, com o nome escapado). */
+function notaDaCasaNova(p, em, textos) {
+  var nome = esc(em.peer.name || em.peer.email || em.peer.id), dia = em.quando[p.id] === 'dia';
+  var ids = quotasDe(p, em.peer).map(function (u) { return u.id; }), shares = {}, total = 0;
+  ids.forEach(function (u) { shares[u] = textos ? numTaxa(textos[u]) : 100 / ids.length; total += shares[u]; });
+  // uma quota por escrever, ou que não soma 100, ainda não é a divisão de hoje
+  var certa = ids.every(function (u) { return isFinite(shares[u]) && shares[u] >= 0; }) && Math.abs(total - 100) <= 0.5;
+  var oDia = ' O dia é o da compra, da doação ou da herança.';
+  if (certa && servicoLigado('properties') && imvPropostaSemMudanca({ ownerIds: ids }, { shares: shares })) {
+    return 'A casa fica partilhada já, ' + (ids.length === 2 ? 'a meias' : 'em partes iguais') +
+      (dia ? ', desde esse dia. Até à véspera, conta como antes da partilha.' + oDia
+        : ', desde sempre: as contas da casa mudam também nos meses que já passaram.');
+  }
+  return 'A divisão só entra em vigor depois de ' + nome + ' confirmar. Até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais.' +
+    (dia ? oDia : ' Depois de confirmada, vale também para trás.');
+}
+
+/* Escreve-se uma quota de uma casa que se vai partilhar: a nota por baixo
+   acompanha (notaDaCasaNova).
+   Recebe: hid — o id da casa.
+   Devolve: nada. */
+CW.shareQuotasMudaram = function (hid) {
+  var em = CW._partilha, p = prop(hid), e = document.getElementById('cw_qn_' + hid);
+  if (em && p && e) e.innerHTML = notaDaCasaNova(p, em, quotasEscritas(hid, quotasDe(p, em.peer)).texto);
+};
+
 /* O bloco de uma casa que se vai partilhar (marcada agora), no modal das
    partilhas. Com quotas escritas ou donos fora da app, a frase de que a
    janela das quotas abre ao guardar (partilhaPelaJanela). Sem elas, os
-   campos das quotas a partir da divisão real (quotasHtml), a frase do que a
-   casa conta até o outro confirmar, e «… já era dono deste imóvel?» — desde
-   sempre (por omissão) ou desde um dia, com o dia (N018).
+   campos das quotas a partir da divisão real (quotasHtml), «… já era dono
+   deste imóvel?» — desde sempre (por omissão) ou desde um dia, com o dia
+   (N018) — e, por baixo, o que acontece ao guardar (notaDaCasaNova).
    Recebe: hid — o id da casa.
    Devolve: o HTML do bloco (texto). */
 function quotasDaCasaNovaHtml(hid) {
@@ -764,13 +885,11 @@ function quotasDaCasaNovaHtml(hid) {
       ': ao guardar, abre-se a janela das quotas com a divisão de agora, para propores a nova e dizeres desde quando ' + nome + ' é dono.</p>';
   }
   var quando = em.quando[hid] === 'dia' ? 'dia' : 'sempre', hoje = today();
-  return quotasHtml(hid, em.peer, em.escrito[hid],
-    'A divisão só entra em vigor depois de ' + nome + ' confirmar; até lá, o que já passou conta como antes e, a partir de hoje, em partes iguais.') +
+  return quotasHtml(hid, em.peer, em.escrito[hid], '', true) +
     '<label>' + nome + ' já era dono deste imóvel?' +
     sel('cw_qd_' + hid, quando, PT_JA_ERA, function () { CW.shareQuandoMudou(hid); }, 'rascunho') + '</label>' +
     (quando === 'dia' ? '<label>Desde que dia <span class="req">*</span><input id="cw_qdia_' + hid + '" type="date" value="' + esc(em.dia[hid] || hoje) + '" max="' + hoje + '"></label>' : '') +
-    '<p class="hint">' + (quando === 'dia' ? 'O dia da compra, da doação ou da herança: até à véspera, a casa conta como antes da partilha.'
-      : 'As quotas valem também para trás, como se tivesse entrado na app no dia em que passou a ser dono.') + '</p>';
+    '<p class="hint" id="cw_qn_' + hid + '">' + notaDaCasaNova(p, em, em.escrito[hid]) + '</p>';
 }
 
 /* A escolha de «… já era dono deste imóvel?» de uma casa no modal das
@@ -831,8 +950,11 @@ function quotasDaCasaHtml(hid) {
   // a que deixa a divisão como está (o 50/50 → 50/50 de antes do KAN-127-7) não é nova divisão nenhuma
   if (prp && typeof imvPropostaSemMudanca === 'function' && imvPropostaSemMudanca(p, prp)) prp = null;
   var nome = function (u) { return esc((owner(u) || { name: u }).name || u) + (u === myId ? ' (tu)' : ''); };
+  // a divisão é a de hoje e só se confirma o que acontece aos movimentos antigos: sem «50% → 50%»
+  var seta = !!prp && !(typeof imvPropostaSemMudanca === 'function' && imvPropostaSemMudanca(p, Object.assign({}, prp, { movimentos: '' })));
+  var movs = prp && typeof imvFraseDosMovimentos === 'function' ? imvFraseDosMovimentos(p, prp) : '';
   var linhas = parts.map(function (u) {
-    var novo = prp ? ' <span class="u-c-v-warn">→ ' + dec(Math.round((Number(prp.shares[u]) || 0) * 100) / 100) + '%</span>' : '';
+    var novo = seta ? ' <span class="u-c-v-warn">→ ' + dec(Math.round((Number(prp.shares[u]) || 0) * 100) / 100) + '%</span>' : '';
     return '<div class="pt-quota"><span class="pt-quota-nome">' + nome(u) + '</span><b class="num">' + pct(cur[u] || 0, 0) + novo + '</b></div>';
   }).join('');
   var pe;
@@ -852,7 +974,26 @@ function quotasDaCasaHtml(hid) {
   } else {
     pe = '<div class="pt-botoes"><button type="button" class="btn sm" data-toca="rascunho" data-click="CW.shareProporAbrir(\'' + j + '\')">Propor nova divisão</button></div>';
   }
-  return '<div class="pt-quotas"><div class="pt-quotas-cab small" aria-hidden="true"><span>Pessoa</span><span>Quota</span></div>' + linhas + pe + '</div>';
+  return '<div class="pt-quotas"><div class="pt-quotas-cab small" aria-hidden="true"><span>Pessoa</span><span>Quota</span></div>' + linhas + (movs ? '<p class="hint">' + esc(movs) + '</p>' : '') + pe + '</div>';
+}
+/* A pergunta dos movimentos antigos divididos por quotas (KAN-580,
+   imovel.js:imvPerguntarMovimentos) para cada proposta do modal das
+   partilhas, uma de cada vez, antes de se gravar o que quer que seja.
+   Recebe: propostas — [{hid, nome, shares, extra, antes, aEntrar}] (o extra
+   muda: leva a escolha, e o dia quando não o tinha); seguir — função sem argumentos.
+   Devolve: nada — segue quando não falta nenhuma; um «Cancelar» volta ao modal. */
+function perguntarDosMovimentos(propostas, seguir) {
+  if (!servicoLigado('properties')) return seguir();
+  var proxima = function (i) {
+    var pr = propostas[i];
+    if (!pr) return seguir();
+    var dia = pr.extra.desde || today();
+    chamarServico('properties', 'imvPerguntarMovimentos', { p: pr.antes, novo: { ownerIds: Object.keys(pr.shares), ownerShares: pr.shares }, desde: dia, aEntrar: pr.aEntrar, nome: pr.nome }, function (m) {
+      if (m) { pr.extra.movimentos = m; pr.extra.desde = dia; }
+      proxima(i + 1);
+    });
+  };
+  proxima(0);
 }
 
 /* Repinta, no modal das partilhas, o bloco debaixo de uma casa: a casa nova
@@ -939,8 +1080,8 @@ CW.shareResponder = function (hid, accept) {
    comproprietários e o que está escrito (quotasEscritas). */
 function divisaoEscrita(p, peer) {
   var nome = p.name || 'Sem nome', quem = quotasDe(p, peer), q = quotasEscritas(p.id, quem);
-  if (q.invalida) return { erro: 'Percentagens inválidas em ' + nome + '.' };
-  if (Math.abs(q.total - 100) > 0.5) return { erro: 'As percentagens de ' + nome + ' têm de somar 100 (agora somam ' + dec(Math.round(q.total * 100) / 100) + ').' };
+  if (q.invalida) return { erro: 'Escreve uma quota entre 0 e 100 para cada dono de ' + nome + '.' };
+  if (Math.abs(q.total - 100) > 0.5) return { erro: 'As quotas de ' + nome + ' somam ' + dec(Math.round(q.total * 100) / 100) + '%, e têm de somar 100%.' };
   return { quem: quem, q: q };
 }
 
@@ -1027,31 +1168,42 @@ CW.sharesModal = function (connId) {
           if (dia > today()) return falhaCampo('cw_qdia_' + p.id, 'O dia não pode ser depois de hoje.');
           desde = dia;
         }
-        propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares, desde: desde });
+        // antes de guardar o par ainda não é dono: as quotas antigas são as de agora
+        propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares, extra: { desde: desde }, aEntrar: true,
+          antes: (p.ownerIds || []).length ? p : Object.assign({}, p, { ownerIds: [CW.user.id] }) });
         continue;
       }
       var cur = sharesOf(p);
       // igual à divisão atual da partilhada: não há nada para confirmar
       var diferente = d.quem.some(function (u) { return Math.abs(d.q.shares[u.id] - (cur[u.id] || 0) * 100) >= 0.1; });
-      if (diferente) propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares });
+      if (diferente) propostas.push({ hid: p.id, nome: p.name || 'Sem nome', shares: d.q.shares, extra: {}, antes: p });
     }
+    perguntarDosMovimentos(propostas, function () {
     var mudou = ids.length !== before.length || ids.some(function (id) { return before.indexOf(id) < 0; });
     var falhas = [], respostas = [];
-    api('PUT', '/api/connections/' + connId + '/shares', { houseIds: ids })
-      .then(function () { closeModal(); return pullNow(true); })
+    // uma casa acabada de adicionar pode ainda não ter subido: envia-se primeiro (KAN-258)
+    var noServidor = (CW.state && CW.state.houses) || [];
+    var porSubir = ids.some(function (id) { return !noServidor.some(function (h) { return h.id === id; }); });
+    (porSubir ? pushNow() : Promise.resolve())
+      .then(function () { return api('PUT', '/api/connections/' + connId + '/shares', { houseIds: ids }); })
       .then(function () {
+        closeModal();
+        // as casas mudam já de donos no ecrã; o estado lê-se uma vez, no fim das propostas
+        var lig = listaDoEstado(CW.state, 'connections').find(function (x) { return x.id === connId; });
+        if (lig) lig.myShares = ids.slice();
+        donosDasMinhasCasas(c.peer.id, ids.filter(function (id) { return before.indexOf(id) < 0; }), before.filter(function (id) { return ids.indexOf(id) < 0; }));
+        save(); buildNav(); render();
         // as propostas seguem uma a uma, já com a partilha no servidor; uma que falhe não trava as outras
         return propostas.reduce(function (seq, pr) {
           return seq.then(function () {
-            return enviarProposta(pr.hid, pr.shares, pr.desde ? { desde: pr.desde } : undefined)
-              .then(function (r) { respostas.push(r); })
+            return enviarProposta(pr.hid, pr.shares, pr.extra)
+              .then(function (r) { respostas.push(r); propostaSeguiuAqui(pr.hid, pr.shares, pr.extra, r); })
               .catch(function (e) { falhas.push(pr.nome + ': ' + String(e.message || 'não seguiu').replace(/\.$/, '')); });
           });
         }, Promise.resolve());
       })
-      .then(function () { return propostas.length > falhas.length ? pullNow(true) : null; })
       .then(function () {
-        render();
+        var lido = aposAcao();
         // só as que ficaram à espera do outro: a divisão igual à de hoje aplica-se já (KAN-127-7)
         var n = propostasAEspera(respostas);
         if (falhas.length) {
@@ -1061,10 +1213,12 @@ CW.sharesModal = function (connId) {
           toast((mudou ? 'Partilha atualizada. ' : '') + (n === 1 ? 'A proposta de divisão seguiu — falta a confirmação do outro comproprietário.'
             : n + ' propostas de divisão seguiram — falta a confirmação dos outros comproprietários.'), { ms: 5000 });
         } else toast('Partilha atualizada.');
-        // as casas com quotas escritas abrem a janela das quotas, uma de cada vez (N017)
-        if (janelas.length) { CW._shareQueue = (CW._shareQueue || []).concat(janelas); nextShareProposal(); }
+        // as casas com quotas escritas abrem a janela das quotas, uma de cada vez (N017),
+        // já com o período que o servidor fechou na entrada: vem na leitura
+        if (janelas.length) return lido.then(function () { CW._shareQueue = (CW._shareQueue || []).concat(janelas); nextShareProposal(); });
       })
-      .catch(function (e) { toast(e.message); });
+      .catch(function (e) { avisoComAjuda(e.message, 'partilha-guardar', { erro: e }); });
+    });
   };
 };
 
@@ -1239,7 +1393,7 @@ function fraseApagarContaAosOutros() {
     var nomes = listaE(gente.map(function (u) { return '<b>' + esc(nomeUtilizador(u)) + '</b>'; }));
     out += '<div class="hint">' + (minhas.length === 1 ? 'Um dos teus imóveis, <b>' + esc(minhas[0].name || 'Sem nome') + '</b>, tem'
       : minhas.length + ' dos teus imóveis têm') + ' outros donos na app (' + nomes + '): ' + (minhas.length === 1 ? 'desaparece' : 'desaparecem') +
-      ' também para ' + (gente.length === 1 ? 'essa pessoa' : 'essas pessoas') + ', da lista e da Declaração do IRS. Para ' + (minhas.length === 1 ? 'o deixares' : 'os deixares') +
+      ' também para ' + (gente.length === 1 ? 'essa pessoa' : 'essas pessoas') + ', da lista e do IRS. Para ' + (minhas.length === 1 ? 'o deixares' : 'os deixares') +
       ' a quem fica, transfere primeiro o controlo, na ficha ' + (minhas.length === 1 ? 'desse imóvel' : 'de cada imóvel') + '.</div>';
   }
   if (delas.length) {
@@ -1251,26 +1405,45 @@ function fraseApagarContaAosOutros() {
 
 // Modal de confirmação para apagar a conta: diz quantos imóveis se perdem, o
 // que isso faz aos outros donos (fraseApagarContaAosOutros) e exige escrever
-// APAGAR e a palavra-passe (vazia para quem entra com Google).
+// APAGAR e a palavra-passe. A janela abre logo e pergunta ao /api/me se a conta
+// tem uma (palavraDoApagar); até lá, e sem rede, o campo diz quando fica vazio.
 // Devolve: nada — abre o modal de confirmação.
 CW.deleteAccount = function () {
   var mine = (db.properties || []).filter(function (p) { return cwMinha(p); }).length;
   var body = '<div class="form">' +
-    '<div class="hint u-c-v-danger"><b>Isto não se pode desfazer.</b> Vais apagar ' + mine +
-    ' imóvel' + (mine === 1 ? '' : 'is') + ', com os contratos, movimentos e pessoas que lhes pertencem, ' +
-    'e todas as tuas ligações a outros utilizadores.</div>' + fraseApagarContaAosOutros() +
-    '<div class="hint">Nas casas de outras pessoas onde tenhas ficado registado (num movimento pago por ti, por exemplo), o teu nome ' +
-    'passa a aparecer como <b>[deleted]</b>. As casas que os outros partilharam contigo deixam de estar ligadas a ti — os dados deles não são apagados.</div>' +
+    '<div class="hint u-c-v-danger"><b>Isto não se pode desfazer.</b> ' +
+    (mine ? 'Vais apagar ' + (mine === 1 ? '1 imóvel' : mine + ' imóveis') + ', com os contratos, os movimentos e as pessoas que ' +
+        (mine === 1 ? 'lhe pertencem' : 'lhes pertencem') + ', e deixas'
+      : 'Não tens imóveis teus. Vais apagar os teus dados, e deixas') +
+    ' de ter contas ligadas à tua.</div>' + fraseApagarContaAosOutros() +
+    '<div class="hint">Onde o teu nome ficou num registo das casas de outras pessoas (um movimento pago por ti, por exemplo), passa a ler-se ' +
+    '<b>Conta apagada</b>. Deixas de ver as casas que outras pessoas partilharam contigo, e os dados dessas pessoas não são apagados.</div>' +
     '<div class="hint">Se quiseres guardar os teus registos, cancela e faz primeiro uma cópia de segurança ' +
     'em Definições → Importar e cópias → Guardar cópia.</div>' +
     '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_del_c" class="u-tt-uppercase" placeholder="APAGAR" autocomplete="off"></label>' +
-    '<label>Palavra-passe<input id="cw_del_p" type="password" placeholder="Opcional" autocomplete="current-password"></label>' +
-    '<div class="hint u-m-n4px-0-0">Só fica vazia se entras com o Google.</div>' +
+    '<label id="cw_del_pl"><span class="rotulo-txt">Palavra-passe</span> <span class="req" id="cw_del_pr" hidden>*</span><input id="cw_del_p" type="password" placeholder="Opcional" autocomplete="current-password"></label>' +
+    '<div class="hint u-m-n4px-0-0" id="cw_del_ph">Só fica vazia se entras com o Google.</div>' +
     '<div id="cw_del_e" class="small u-c-v-danger"></div></div>';
   openModal('Apagar a minha conta', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
     '<button class="btn danger" data-toca="dados" data-click="CW.doDeleteAccount()">Apagar definitivamente</button>');
+  api('GET', '/api/me').then(function (m) { palavraDoApagar(!!(m && m.temPalavraPasse)); }).catch(function () {});
 };
+
+/* Acerta o campo da palavra-passe na janela de apagar a conta (KAN-259): numa
+   conta com palavra-passe é obrigatório, com o asterisco; numa que só entra
+   com o Google não há campo. Quem manda é o servidor
+   (worker/src/rotas/conta.js:pedePalavraPasse). O que já se escreveu fica.
+   Recebe: tem — se a conta tem palavra-passe (booleano).
+   Devolve: nada; sem a janela aberta não faz nada. */
+function palavraDoApagar(tem) {
+  var rotulo = document.getElementById('cw_del_pl'), nota = document.getElementById('cw_del_ph');
+  if (!rotulo) return;
+  if (nota) nota.remove();
+  if (!tem) { rotulo.remove(); return; }
+  document.getElementById('cw_del_pr').hidden = false;
+  document.getElementById('cw_del_p').removeAttribute('placeholder');
+}
 
 /* Apaga a conta na API (confirmação e palavra-passe validadas lá) e limpa
    este aparelho — dados locais, sessão e retrato, pelo ritual de saída
@@ -1429,18 +1602,18 @@ SUBPAGE.faq = { label: 'Perguntas frequentes', sub: 'As dúvidas mais comuns' };
    destaque (cloud/ajuda.js:vAjuda) e a página das perguntas mostra-as
    todas (vFaq). A resposta é HTML de confiança, escrito aqui. */
 var PERGUNTAS_FREQUENTES = [
-  { id: 'apagar', destaque: true, pergunta: 'Apaguei uma coisa por engano. Consigo recuperar?', resposta: 'Logo a seguir a apagar aparece um <b>«Anular»</b> no fundo do ecrã, durante seis segundos — repõe tudo, incluindo cascatas (um imóvel com os contratos e movimentos). Passado esse tempo, só repondo uma cópia de segurança que tenhas guardado em <b>Definições → Importar e cópias</b>.' },
-  { id: 'renda', destaque: true, pergunta: 'Como faço para a renda aparecer sozinha todos os meses?', resposta: 'Cria o contrato com a renda mensal: a app gera um <b>movimento planeado</b> que aparece todos os meses na Visão geral, no cartão «Por confirmar». Um toque em <b>Confirmar</b> regista a renda — não escreves nada.' },
-  { id: 'partilha', destaque: true, pergunta: 'Como partilho as casas com o comproprietário?', resposta: 'A outra pessoa cria conta. Em <b>Pessoas → Proprietários</b>, por baixo da lista, cada um tem o seu id de 8 caracteres, com «Copiar», e logo por baixo o campo para o id do outro: um de vocês escreve lá o id do outro, e o outro aceita. Depois, em «Casas partilhadas», cada um adiciona e remove as casas que partilha e propõe as quotas — a divisão só muda quando todos confirmarem. Há também a <b>ligação de partilha</b>: quem a abrir escolhe que imóveis partilha contigo, e tu aceitas ou recusas cada pedido.' },
-  { id: 'colaborador', destaque: true, pergunta: 'Como dou acesso a quem me ajuda a gerir, sem entrar nas quotas?', resposta: 'Convida-o como <b>colaborador</b>: em <b>Pessoas → Colaboradores</b>, crias um cargo (o que pode ver e adicionar — movimentos, visitas, contratos, documentos…) e uma ligação de convite com esse cargo e os imóveis. Quem a abrir entra (ou cria conta) e fica logo com o acesso. Não tem quota-parte, não entra nas contas entre proprietários, e só edita o que ele próprio adicionar. Podes mudar-lhe o cargo ou removê-lo quando quiseres.' },
+  { id: 'apagar', destaque: true, pergunta: 'Apaguei uma coisa por engano. Consigo recuperar?', resposta: 'Logo a seguir a apagar aparece um <b>«Anular»</b> no fundo do ecrã, durante seis segundos — repõe tudo, também os contratos e os movimentos que iam com um imóvel. Passado esse tempo, só repondo uma cópia de segurança que tenhas guardado em <b>Definições → Importar e cópias</b>.' },
+  { id: 'renda', destaque: true, pergunta: 'Como faço para a renda aparecer sozinha todos os meses?', resposta: 'Adiciona o contrato com a renda mensal: a app gera um <b>movimento planeado</b> que aparece todos os meses na Visão geral, no cartão «Por confirmar». Um toque em <b>Confirmar</b> regista a renda — não escreves nada.' },
+  { id: 'partilha', destaque: true, pergunta: 'Como partilho as casas com o comproprietário?', resposta: 'A outra pessoa cria conta. Em <b>Casas → Pessoas → Proprietários</b>, por baixo da lista, cada um tem o seu código de partilha, com «Copiar», e logo por baixo o campo para o código do outro: um de vocês escreve lá o código do outro, e o outro aceita. Depois, em «Casas partilhadas», cada um adiciona e remove as casas que partilha e propõe as quotas — a divisão só muda quando todos confirmarem. Há também a <b>ligação de partilha</b>: quem a abrir escolhe que imóveis partilha contigo, e tu aceitas ou recusas cada pedido.' },
+  { id: 'colaborador', destaque: true, pergunta: 'Como dou acesso a quem me ajuda a gerir, sem entrar nas quotas?', resposta: 'Convida-o como <b>colaborador</b>: em <b>Casas → Pessoas → Colaboradores</b>, adicionas um cargo (o que pode ver e adicionar — movimentos, visitas, contratos, documentos…) e crias uma ligação de convite com esse cargo e os imóveis. Quem a abrir entra (ou cria conta) e fica logo com o acesso. Não tem quota-parte, não entra nas contas entre proprietários, e só edita o que ele próprio adicionar. Podes mudar-lhe o cargo ou removê-lo quando quiseres.' },
   { id: 'dados', pergunta: 'Os meus dados estão seguros?', resposta: 'Ficam numa base de dados na nuvem com cópias de segurança diárias, e também no teu aparelho. Mesmo assim, mantém as tuas próprias cópias: <b>Definições → Importar e cópias → Guardar cópia</b>. Nenhuma nuvem substitui uma cópia tua.' },
-  { id: 'fotos', pergunta: 'As fotografias e documentos sincronizam entre aparelhos?', resposta: 'Sim — desde que tenhas sessão iniciada, os anexos sobem para a nuvem e descem nos outros aparelhos. Se um anexo não subir (por tamanho ou falha), a app avisa e ele fica só nesse aparelho até conseguir.' },
-  { id: 'password', pergunta: 'Esqueci-me da palavra-passe. E agora?', resposta: 'No ecrã de entrada, toca em <b>«Esqueci-me da palavra-passe»</b>: enviamos-te uma ligação por email (vale 1 hora, uma só vez) para definires uma nova. Serve também a quem sempre entrou com a Google e quer passar a ter palavra-passe.' },
-  { id: 'varios', pergunta: 'Como apago ou edito vários movimentos de uma vez?', resposta: 'Faz um <b>toque longo</b> num movimento, imóvel ou contrato: entra em modo de seleção. Marca o que quiseres — há caixas por mês e uma global — e usa a barra no fundo do ecrã.' },
+  { id: 'fotos', pergunta: 'As fotografias e documentos sincronizam entre aparelhos?', resposta: 'Sim. Com sessão iniciada, os anexos ficam na tua conta e aparecem nos teus outros aparelhos. Cada ficheiro pode ter até 25 MB, e cada conta 500 MB no total. Sem rede, o anexo fica guardado no aparelho e segue sozinho quando ela voltar. Se a conta não tiver espaço, ou se não tiveres permissão para adicionar documentos nesse imóvel, a app diz-te porquê, e o anexo fica só nesse aparelho.' },
+  { id: 'password', pergunta: 'Esqueci-me da palavra-passe. E agora?', resposta: 'No ecrã de entrada, toca em <b>«Esqueci-me da palavra-passe»</b>: recebes por email uma ligação (vale 1 hora, uma só vez) para definires uma nova. Serve também a quem sempre entrou com o Google e quer passar a ter palavra-passe.' },
+  { id: 'varios', pergunta: 'Como apago ou edito vários movimentos de uma vez?', resposta: 'Nos Movimentos, faz um <b>toque longo</b> num deles ou toca em <b>«Selecionar vários»</b>, no cabeçalho. Marca um a um, ou todos com a caixa do cabeçalho, e escolhe <b>Editar</b> ou <b>Apagar</b> na barra do fundo. Num ecrã largo, as caixas já estão à vista, à esquerda de cada linha. Nos imóveis e nos contratos também há «Selecionar vários».' },
   { id: 'pdf', pergunta: 'O contrato em PDF serve para assinar?', resposta: 'É uma <b>minuta genérica</b>, não validada por advogado. Usa-a como ponto de partida e pede revisão profissional antes de assinar — a lei do arrendamento muda e cada caso é um caso.' },
   { id: 'tema', pergunta: 'A app não muda para o modo escuro do telemóvel', resposta: 'Em <b>Definições → Tema</b>, escolhe «Automático». No Samsung Internet, o browser escurece as páginas à força e a app pode aparecer clara: em <b>Samsung Internet → Definições → Labs → Usar o tema escuro do site</b>, o Automático passa a seguir o telemóvel; ou escolhe «Escuro» aqui. A escolha é por aparelho.' },
-  { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b> está o APK, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
-  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga imóveis, contratos, movimentos, ligações e os pedidos de ajuda que escreveste. Nas casas partilhadas, o teu nome passa a «[deleted]» para os outros. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
+  { id: 'instalar', pergunta: 'Como instalo a app no telemóvel?', resposta: 'Android: no fim das <b>Definições</b>, toca em <b>«Descarregar a app para Android»</b>, ou usa «Adicionar ao ecrã principal» no browser. iPhone: Safari → Partilhar → <b>Adicionar ao ecrã principal</b>.' },
+  { id: 'conta', pergunta: 'Como apago a minha conta?', resposta: 'Em <b>Definições → Segurança → Apagar a conta</b>. É definitivo: apaga os teus imóveis, contratos e movimentos e os pedidos de ajuda que escreveste, e a tua conta deixa de estar ligada às outras. Nas casas partilhadas, quem as partilhava contigo passa a ler «Conta apagada» no lugar do teu nome. Nas cópias de segurança da base, os dados ficam até 12 meses, e saem com a última cópia que os tem.' },
 ];
 
 var perguntasAbertas = {};   // que perguntas estão abertas (vale enquanto a app está aberta)

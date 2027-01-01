@@ -147,9 +147,18 @@ export const GUIA = {
   ],
   partes: [
     { id: 'qual-o-caminho', titulo: 'Oposição ou denúncia: qual é o teu caso', blocos: [
-      { p: 'Um arrendamento acaba por acordo, por resolução, por caducidade, por denúncia ou por outras causas da lei ' +
-        '({artigo 1079.º do Código Civil|cc1079}). Quando és tu a querer acabar, sem culpa do inquilino, o caminho ' +
-        'depende do tipo de contrato ({artigo 1094.º, n.º 1|cc1094}):' },
+      { p: 'Um arrendamento acaba de uma destas formas, ou por outras causas da lei ({artigo 1079.º do Código ' +
+        'Civil|cc1079}):' },
+      { info: [
+        'Por acordo entre os dois.',
+        'Por resolução: um dos dois acaba o contrato porque o outro falhou de forma grave, por exemplo com três meses de ' +
+          'renda em atraso ({artigo 1083.º|cc1083}).',
+        'Por caducidade: o contrato acaba por si, por exemplo no fim do prazo, se não se renova ({artigo 1051.º, alínea ' +
+          'a)|cc1051}).',
+        'Por denúncia: um dos dois acaba o contrato com um aviso feito com antecedência. O senhorio só o pode fazer num ' +
+          'contrato sem prazo, e nos casos da lei ({artigos 1099.º|cc1099} e {1101.º|cc1101}).',
+      ] },
+      { p: 'Quando és tu a querer acabar, sem culpa do inquilino, o caminho depende do tipo de contrato ({artigo 1094.º, n.º 1|cc1094}):' },
       { info: [
         'Com prazo certo, de um, dois ou cinco anos, por exemplo: no fim do prazo o contrato renova-se sozinho, e para o ' +
           'acabares opões-te à renovação ({artigos 1096.º|cc1096} e {1097.º|cc1097}). É a {oposição à ' +
@@ -251,15 +260,18 @@ export const GUIA = {
           'Governo a mudar o regime do arrendamento. Entre outras mudanças, quer acabar com a regra dos três anos, fazer ' +
           'a renovação por um período igual ao do contrato e, quando a primeira carta enviada a tempo não produz efeitos ' +
           'por um motivo que não é teu, fazer a segunda valer desde o dia em que enviaste a primeira ({Proposta de Lei ' +
-          'n.º 103/XVII|ppl103}). Foi aprovada na generalidade a 30 de setembro de 2026 e está na especialidade: a 7 de ' +
-          'dezembro de 2026 não é lei, e valem as regras deste guia. Se a lei mudar, este guia muda.' },
+          'n.º 103/XVII|ppl103}). A 26 de dezembro de 2026 não é lei, e valem as regras deste guia: a 30 de ' +
+          'setembro, o Parlamento aprovou a ideia geral (a votação na generalidade), e a proposta está numa comissão, à ' +
+          'espera da discussão artigo a artigo (a especialidade). Depois faltam essa votação, a votação final, a assinatura ' +
+          'do Presidente da República, a publicação e a lei que o Governo fizer com essa autorização. Se a lei mudar, este ' +
+          'guia muda.' },
         { fonte: 'cc1097', texto: 'Fonte principal: artigo 1097.º do Código Civil, Diário da República.' },
       ] },
     ] },
 
     { id: 'a-carta', titulo: 'A carta da oposição à renovação', blocos: [
       { p: 'A oposição à renovação é uma comunicação sobre o fim do contrato, e a lei pede-a por escrito, assinada por ' +
-        'ti, de uma destas formas ({artigo 9.º do NRAU|nrau9}):' },
+        'ti, de uma destas formas ({artigo 9.º do Novo Regime do Arrendamento Urbano, o NRAU|nrau9}):' },
       { info: [
         'Por carta registada com aviso de receção ({artigo 9.º, n.º 1|nrau9}).',
         'Entregue em mão, com o inquilino a assinar a tua cópia, com a nota de que a recebeu ({artigo 9.º, n.º 6|nrau9}).',
@@ -278,8 +290,9 @@ export const GUIA = {
       { grupo: 'Se a carta volta para trás', blocos: [
         { p: 'Esta é a carta que mais tarde serve para pedir o despejo ({artigo 15.º, n.º 2, alínea c), do NRAU|nrau15}). ' +
           'Por isso, se voltar por não ter sido levantada, se for recusada ou se o aviso de receção vier assinado por ' +
-          'outra pessoa, não contes com ela como recebida. (A lei ressalva o domicílio convencionado no contrato, mas ' +
-          'remete para a regra das cartas de resolução; mesmo com ele, envia a segunda carta.) ' +
+          'outra pessoa, não contes com ela como recebida. (Se o contrato fixa a morada para onde vão as cartas, o ' +
+          '«domicílio convencionado», a lei abre uma exceção, mas remete para a regra das cartas de resolução, as de ' +
+          'acabar o contrato por incumprimento; mesmo com essa morada, envia a segunda carta.) ' +
           'Envias outra carta registada com aviso de receção, 30 a 60 dias depois da primeira, e, se essa voltar, ' +
           'recusada ou por levantar, conta como recebida no 10.º dia depois de a enviares ({artigo 10.º, n.os 1 a 4, do ' +
           'NRAU|nrau10}).' },
@@ -333,7 +346,7 @@ export const GUIA = {
         { p: 'Podes denunciar o contrato se precisas da casa para habitação tua ou de um filho ({artigo 1101.º, alínea a), ' +
           'do Código Civil|cc1101}), quando tudo isto se junta ({artigo 1102.º, n.os 1 e 3|cc1102}):' },
         { info: [
-          'És dono, comproprietário ou usufrutuário da casa há mais de dois anos, ou recebeste-a por herança, há ' +
+          'Tens a propriedade, a compropriedade ou o usufruto da casa há mais de dois anos, ou recebeste-a por herança, há ' +
             'qualquer tempo.',
           'Quem vai viver na casa, tu ou o teu filho, não tem há mais de um ano casa própria que lhe sirva no concelho ' +
             'da casa arrendada, ou, em Lisboa e no Porto, nesses concelhos e nos que fazem fronteira com eles.',
@@ -380,7 +393,7 @@ export const GUIA = {
         'do inquilino. As proteções estão nas regras dos contratos antigos, que o NRAU guardou ({artigo 59.º, n.º 1, do ' +
         'NRAU|nrau59}):' },
       { info: [
-        'Contratos para habitação feitos antes do RAU, o regime de 1990: o senhorio não os pode denunciar com o aviso de ' +
+        'Contratos para habitação feitos antes do RAU, o regime do arrendamento urbano de 1990: o senhorio não os pode denunciar com o aviso de ' +
           'cinco anos, tenha o inquilino a idade que tiver ({artigo 28.º, n.º 2, do NRAU|nrau28}), e a regra da ' +
           'denúncia para habitação do ponto seguinte vale também para eles ({artigo 28.º, n.º 1|nrau28}).',
         'Contratos sem duração limitada feitos no tempo do RAU, de 1990 até ao fim de junho de 2006: o aviso de cinco ' +
@@ -419,8 +432,8 @@ export const GUIA = {
         'queira arrendar, num horário combinado contigo; sem acordo, nos dias úteis das 17h30 às 19h30 e ao sábado e ' +
         'ao domingo das 15 às 19 horas ({artigo 1081.º, n.os 3 e 4|cc1081}).' },
       { p: 'Se ele não sai, deve-te, como indemnização, o valor da renda até entregar a casa, e o dobro desde que fica em ' +
-        'mora ({artigo 1045.º do Código Civil|cc1045}).' },
-      { p: 'Não o tires de lá pelas tuas mãos: a lei proíbe o recurso à força para fazer valer o teu direito ({artigo ' +
+        'mora, isto é, em atraso na entrega ({artigo 1045.º do Código Civil|cc1045}).' },
+      { p: 'Não o obrigues a sair pelas tuas mãos: a lei proíbe o recurso à força para fazer valer o teu direito ({artigo ' +
         '1.º do Código de Processo Civil|cpc1}), salvo quando é impossível recorrer a tempo aos meios normais ({artigo ' +
         '336.º do Código Civil|cc336}). O caminho é o procedimento especial de despejo, no Balcão do Arrendatário e do ' +
         'Senhorio, com o contrato e o comprovativo da tua carta de oposição ou de denúncia ({artigo 15.º, n.os 1 e 2, ' +
@@ -432,12 +445,12 @@ export const GUIA = {
       { p: 'Não deixes arrastar: se o inquilino continuar na casa um ano depois do fim, sem te opores, o contrato pode ' +
         'considerar-se renovado ({artigo 1056.º do Código Civil|cc1056}).' },
       { grupo: 'Depois de a casa ficar livre', blocos: [
-        { p: 'O fim do contrato comunica-se à AT até ao fim do mês seguinte ao da cessação ({artigo 60.º, n.os 1 e 2, do ' +
+        { p: 'O fim do contrato comunica-se às Finanças (a Autoridade Tributária, AT) até ao fim do mês seguinte ao da cessação ({artigo 60.º, n.os 1 e 2, do ' +
           'Código do Imposto do Selo|cis60}). Como se faz está no guia «{Comunicar o contrato|/guias/comunicar-o-contrato}».' },
       ] },
       { app: { titulo: 'O fim do prazo e a cessação, à vista', texto: 'No Rendorium, 60 dias antes do fim do prazo de ' +
-        'cada contrato aparece o aviso «Fim do prazo do contrato», que fica depois de passar até registares a renovação ' +
-        'ou terminares o contrato. E quando terminas um contrato declarado, os prazos lembram-te de comunicar a cessação ' +
+        'cada contrato aparece o aviso «Fim do prazo do contrato». Depois do fim do prazo, o aviso continua lá até ' +
+        'registares a renovação ou terminares o contrato. E quando terminas um contrato declarado, os prazos lembram-te de comunicar a cessação ' +
         'à AT até ao fim do mês seguinte.' } },
       { fonte: 'nrau15', texto: 'Fonte principal: artigo 15.º do NRAU, Diário da República.' },
     ] },
@@ -458,6 +471,7 @@ export const GUIA = {
     { id: 'cc1079', nome: 'Diário da República, Código Civil, artigo 1079.º (formas de cessação), versão consolidada', url: noArtigo(CC, 'Artigo 1079.º', 'Formas de cessação') },
     { id: 'cc1080', nome: 'Diário da República, Código Civil, artigo 1080.º (imperatividade), versão consolidada', url: noArtigo(CC, 'Artigo 1080.º', 'Imperatividade') },
     { id: 'cc1081', nome: 'Diário da República, Código Civil, artigo 1081.º (efeitos da cessação), versão consolidada', url: noArtigo(CC, 'Artigo 1081.º', 'Efeitos da cessação') },
+    { id: 'cc1083', nome: 'Diário da República, Código Civil, artigo 1083.º (fundamento da resolução), versão consolidada', url: noArtigo(CC, 'Artigo 1083.º', 'Fundamento da resolução') },
     { id: 'cc1094', nome: 'Diário da República, Código Civil, artigo 1094.º (tipos de contratos), versão consolidada', url: noArtigo(CC, 'Artigo 1094.º', 'Tipos de contratos') },
     { id: 'cc1095', nome: 'Diário da República, Código Civil, artigo 1095.º (estipulação de prazo certo), versão consolidada', url: noArtigo(CC, 'Artigo 1095.º', 'Estipulação de prazo certo') },
     { id: 'cc1096', nome: 'Diário da República, Código Civil, artigo 1096.º (renovação automática), versão consolidada', url: noArtigo(CC, 'Artigo 1096.º', 'Renovação automática') },

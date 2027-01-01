@@ -133,8 +133,8 @@ describe('o «Apagar imóvel» de quem não criou o imóvel', () => {
     assert.match(q.txt, /^Sais de <b>Partilhada<\/b> na app: as tuas permissões são retiradas e ele sai da tua lista\./);
     assert.match(q.txt, / A tua quota \(30%\) é dividida por Rui e Ana na proporção das quotas deles\. /);
     // as quotas têm data (D29): as de antes ficam no histórico, e o IRS dos outros conta com elas
-    assert.match(q.txt, /As quotas de antes ficam guardadas até ontem: a Declaração do IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados\./);
-    assert.match(q.txt, /O imóvel deixa de entrar na tua Declaração do IRS na app, também nos anos de antes\. O que registaste fica\./,
+    assert.match(q.txt, /As quotas de antes ficam guardadas até ontem: o IRS de quem fica, na app, conta com elas até esse dia, e os saldos passam a contar com as novas, também nos movimentos já registados\./);
+    assert.match(q.txt, /O imóvel deixa de entrar no teu IRS na app, também nos anos de antes\. O que registaste fica\./,
       'sem movimentos dele nos anos por entregar, não há PDF a oferecer');
     assert.match(q.txt, /Não se desfaz: para voltares, Rui tem de voltar a partilhá-lo contigo\.$/);
     // só com o Rui e sem quotas escritas: metade, e passa para ele
@@ -175,7 +175,7 @@ describe('o «Apagar imóvel» de quem não criou o imóvel', () => {
     assert.equal(esp.confirmados.length, 1);
     app.delProp('H1');
     assert.equal(esp.confirmados[1].t, 'Apagar imóvel');
-    assert.equal(esp.confirmados[1].txt, 'Apagar “Minha”, o seu contrato e todos os movimentos associados?', 'com um contrato, no singular');
+    assert.equal(esp.confirmados[1].txt, 'Apagar «Minha», o seu contrato e todos os movimentos associados?', 'com um contrato, no singular');
   });
 
   test('CW.sairDaCasa só chama a rota e devolve a promessa, sem perguntar', async () => {
@@ -211,7 +211,7 @@ describe('a seleção das Casas', () => {
     assert.ok(app.db.contracts.some((c) => c.id === 'K1'));
   });
 
-  test('só de outros: uma confirmação «Apagar», as saídas no servidor, sem Anular, e o estado relido', async () => {
+  test('só de outros: uma confirmação «Apagar», as saídas no servidor, sem Anular, os dois fora da lista logo, e o estado relido', async () => {
     app.CW.selL = { tipo: 'prop', ids: { H2: 1, H3: 1 } };
     app.CW.selLApagar();
     await espera();
@@ -223,7 +223,8 @@ describe('a seleção das Casas', () => {
     assert.match(q.txt, /Não se desfaz: para voltares a um deles, o dono tem de te enviar um convite novo ou voltar a partilhá-lo contigo\.$/);
     assert.ok(!/Anular/.test(q.txt));
     assert.deepEqual(esp.api.sort(), ['DELETE /api/houses/H2/participacao', 'DELETE /api/houses/H3/participacao']);
-    assert.equal(app.db.properties.length, 5, 'nada sai da base à mão: sai pelo estado relido');
+    assert.deepEqual(Array.from(app.db.properties, (p) => p.id).filter((id) => id === 'H2' || id === 'H3'), [], 'saem já da lista, sem esperar pelo estado (KAN-576)');
+    assert.equal(app.db.properties.length, 3, 'e só esses');
     assert.equal(esp.desfazer, null, 'sem Anular');
     assert.equal(esp.toasts.at(-1), 'Saíste de 2 imóveis.');
     assert.equal(esp.pulls, 1);
@@ -254,7 +255,8 @@ describe('a seleção das Casas', () => {
     assert.equal(esp.pulls, 1, 'houve uma saída: relê');
     esp.desfazer();
     assert.ok(app.db.properties.some((p) => p.id === 'H1'), 'o Anular repõe o meu');
-    assert.equal(app.db.properties.filter((p) => p.id === 'H3').length, 1, 'e não mexe nos outros');
+    assert.ok(!app.db.properties.some((p) => p.id === 'H3'), 'e não traz de volta aquele de que saí');
+    assert.equal(app.db.properties.filter((p) => p.id === 'H2').length, 1, 'a saída que falhou deixa o imóvel na lista');
   });
 
   test('todas as saídas falham: o aviso diz quais e porquê, e não se relê nada', async () => {

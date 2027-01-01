@@ -11,7 +11,7 @@
    dos primeiros passos (cloud/guia.js:jornadaInicial); com o cartão dos
    passos dispensado e ainda sem movimentos, o vazio que diz de onde vêm os
    números (e, sem imóveis, o que pede o primeiro); com movimentos, os
-   indicadores, os gráficos, o «Pede atenção» e o «Personalizar painel»
+   indicadores, os gráficos, o «Pede atenção» e o «Personalizar a Visão geral»
    (painel-geral.js:vDashboard, cloud/painel.js); e a quem só colabora sem
    acesso às finanças, o «O que podes fazer». Quem
    cria conta já a tem por vista (as boas-vindas marcam-na): esta é
@@ -186,7 +186,7 @@ function aprAFisco(ano) {
 
 /* Um indicador em miniatura (o .kpi da app): o rótulo com a bolinha da cor
    da série, o valor na letra dos títulos e, se houver, a nota por baixo. O
-   escuro é o cartão azul-noite do Cashflow (estilos.css:.vg-kpi.cf).
+   escuro é o cartão azul-noite do Fluxo de caixa (estilos.css:.vg-kpi.cf).
    Recebe: rotulo — o texto; valor — o valor já escrito; o (opcional) —
    {cor: 'in', 'out', 'loan' ou 'acc' (a bolinha; sem ela não há), tom: 'pos'
    ou 'neg' (a cor do valor), nota (o texto pequeno), escuro, alvo}.
@@ -218,7 +218,7 @@ function aprAQuatro(v, alvo) {
     aprAKpi('Receita', aprDinheiro(v.receita), { cor: 'in', alvo: alvo === 0 }),
     aprAKpi('Despesas', aprDinheiro(v.despesas), { cor: 'out', alvo: alvo === 1 }),
     aprAKpi('Prestações', aprDinheiro(v.prestacoes), { cor: 'loan', alvo: alvo === 2 }),
-    aprAKpi('Cashflow', aprDinheiro(v.cashflow), { cor: 'acc', escuro: true, alvo: alvo === 3 }),
+    aprAKpi('Fluxo de caixa', aprDinheiro(v.cashflow), { cor: 'acc', escuro: true, alvo: alvo === 3 }),
   ]);
 }
 
@@ -445,7 +445,7 @@ function aprACaraDoPainel() {
    Devolve: true/false. */
 function aprAPainelEm(caras) { return caras.indexOf(aprACaraDoPainel()) > -1; }
 
-/* O «Personalizar painel» está no fim da Visão geral? Com os números, e
+/* O «Personalizar a Visão geral» está no fim da página? Com os números, e
    quando a pessoa pode registar movimentos (painel-geral.js:dashDepois):
    quem só colabora precisa do cargo com tx.add.
    Devolve: true/false. */
@@ -470,7 +470,7 @@ function aprAPassos() {
     return { atual: e.atual, nFeitos: e.nFeitos, ps: e.ps.map(function (q) {
       var t = tut[q.id];
       return { titulo: q.titulo, sub: q.feito ? q.feitoTxt : q.porque, feito: !!q.feito, botao: q.botao, mais: !!q.mais,
-        tutorial: t ? (vistos[q.id] ? 'Rever o tutorial' : 'Como se faz · ' + t.passos.length + ' passos') : '' };
+        tutorial: t ? (vistos[q.id] ? 'Ver outra vez' : 'Como se faz · ' + t.passos.length + ' passos') : '' };
     }) };
   }
   return { atual: 1, nFeitos: 1, ps: [
@@ -494,7 +494,7 @@ function aprAPainelJornada() {
           (q.tutorial ? aprBotao(q.tutorial, { pequeno: true }) : '') + '</span>' : '') + '</span></span>';
   }).join('');
   return aprCena(aprAEcra('Visão geral', aprADireita('painel'),
-    '<span class="apr-a-ola"><i class="mosaico mosaico-t0"></i><b>Olá' + (nome ? ', ' + esc(nome) : '') + '. Vamos adicionar as tuas casas à app.</b></span>' +
+    '<span class="apr-a-ola"><i class="mosaico mosaico-t0"></i><b>Olá' + (nome ? ', ' + esc(nome) : '') + '. Adiciona as tuas casas à app.</b></span>' +
     aprCartao('<span class="apr-m-cartao-cab"><b>Primeiros passos</b><span class="apr-m-sub">' + j.nFeitos + ' de ' + n + ' feitos</span></span>' +
       aprProgresso(j.nFeitos / n * 100, { tom: 'in' }) + '<span class="apr-a-passos">' + passos + '</span>', { classe: 'apr-a-jornada' }), true),
     { tom: 't0', arranjo: 'tela' });
@@ -565,7 +565,7 @@ function aprAAtencao(icone, tom, titulo, sub, alvo) {
 function aprAPainelAtencao() {
   var ex = APR_EXEMPLO, tm = ex.contrato('c2'), ines = ex.contrato('c3'), helena = ex.proprietarios[0];
   var baixo = aprACaraDoPainel() === 'vazio'
-    ? '<div class="apr-m-vazio"><b>Ainda não há dados para mostrar</b><span class="apr-m-sub">Os indicadores e os gráficos da vista geral saem dos movimentos.</span>' +
+    ? '<div class="apr-m-vazio"><b>Ainda não há dados para mostrar</b><span class="apr-m-sub">Os indicadores e os gráficos da Visão geral saem dos movimentos.</span>' +
       aprBotao('Ir para os movimentos', { pequeno: true }) + '</div>'
     : aprAQuatro(aprAAno());
   return aprCena(aprAEcra('Visão geral', aprADireita('painel'),
@@ -597,7 +597,7 @@ function aprAPainelGraficos() {
   ]), { tom: 't3', arranjo: 'coluna' });
 }
 
-/* A imagem do «Personalizar painel»: o painel em modo de arrumar — a barra
+/* A imagem do «Personalizar a Visão geral»: a página em modo de arrumar — a barra
    com «Repor ordem» e «Concluir», os cartões com a pega e um deles a ser
    levado — e, à frente, o painel do funil com o imóvel em foco.
    Devolve: o HTML da imagem. */
@@ -609,7 +609,7 @@ function aprAPainelArrumar() {
     aprCartao('<span class="apr-a-edicao"><span class="apr-m-sub">Arrasta os cartões para mudar a ordem.</span>' +
         aprBotao('Repor ordem', { pequeno: true }) + aprBotao('Concluir', { primario: true, pequeno: true, icone: 'check' }) + '</span>' +
       '<span class="apr-a-arrumar">' +
-        aprACartao('Cashflow acumulado', '', aprATraco(cum), { acao: pega, classe: 'apr-a-levado apr-flutua' }) +
+        aprACartao('Fluxo de caixa acumulado', '', aprATraco(cum), { acao: pega, classe: 'apr-a-levado apr-flutua' }) +
         aprACartao('Renda por contrato', aprDinheiro(a.rendaMes) + '/mês', '', { acao: pega }) + '</span>', { classe: 'apr-a-cartao-edicao' }),
     aprCartao(aprASeletor('Todos os imóveis', true) + '<span class="apr-a-opcoes">' +
       ['T3 Bonfim', 'T2 Paranhos', 'T0 Campanhã'].map(function (x) { return '<span>' + esc(x) + '</span>'; }).join('') + '</span>' +
@@ -689,10 +689,10 @@ registarApresentacao('dashboard', {
   resumo: 'Os números do ano e o que pede atenção',
   imagens: [
     { titulo: 'Primeiros passos, um de cada vez',
-      texto: 'Enquanto não há movimentos, a <b>Visão geral</b> é a lista dos primeiros passos. Só o de agora tem botões: o que o faz e o <b>Como se faz</b>, com o tutorial dele.',
+      texto: 'Enquanto não há movimentos, a <b>Visão geral</b> é a lista dos primeiros passos. Só o de agora tem botões: o que o faz e o <b>Como se faz</b>, que o mostra passo a passo.',
       maquete: aprAPainelJornada, quando: function () { return aprAPainelEm(['jornada']); } },
     { titulo: 'O teu ano num relance',
-      texto: 'A <b>Visão geral</b> soma o que entrou e saiu este ano: a receita, as despesas, as prestações e o cashflow. Toca num indicador para veres a evolução e os movimentos que o somam.',
+      texto: 'A <b>Visão geral</b> soma o que entrou e saiu este ano: a receita, as despesas, as prestações e o fluxo de caixa, que é o que sobra. Toca num indicador para veres a evolução e os movimentos que o somam.',
       maquete: aprAPainelNumeros, quando: function () { return aprAPainelEm(['numeros']); } },
     { titulo: 'O que o teu cargo deixa fazer',
       texto: 'Quem colabora vê no cimo da <b>Visão geral</b> um botão por cada coisa que o cargo deixa fazer nos imóveis a que tem acesso.',
@@ -700,19 +700,19 @@ registarApresentacao('dashboard', {
     { titulo: 'Primeiro, um imóvel', texto: aprAPainelNadaTexto,
       maquete: aprAPainelNada, quando: function () { return aprAPainelEm(['nada']); } },
     { titulo: 'Os números saem dos movimentos',
-      texto: 'Com a primeira renda ou despesa registada, a <b>Visão geral</b> passa a somar o ano: a receita, as despesas, as prestações e o cashflow, com os gráficos mês a mês.',
+      texto: 'Com a primeira renda ou despesa registada, a <b>Visão geral</b> passa a somar o ano: a receita, as despesas, as prestações e o fluxo de caixa, com os gráficos mês a mês.',
       maquete: aprAPainelPrimeiro, quando: function () { return aprAPainelEm(['jornada', 'vazio', 'nada']); } },
     { titulo: 'No cimo, o que pede atenção',
-      texto: 'No cimo vai só o que muda decisões: os planeados por confirmar, os prazos legais e fiscais, os pedidos por responder. Um toque leva-te ao que há a fazer.',
+      texto: 'No cimo está só o que precisa de ti: os planeados por confirmar, os prazos legais e fiscais, os pedidos por responder. Um toque leva-te ao que há a fazer.',
       maquete: aprAPainelAtencao, quando: function () { return aprAPainelEm(['numeros', 'vazio']); } },
     { titulo: 'Um gráfico lê-se com o dedo',
       texto: 'Percorre as <b>Entradas e saídas</b> com o dedo, ou com o rato carregado: os valores do mês ficam no canto, onde a mão não tapa. Nas despesas, toca numa categoria para veres as subcategorias.',
       maquete: aprAPainelGraficos, quando: function () { return aprAPainelEm(['numeros']); } },
-    { titulo: 'O painel arruma-se à tua maneira',
-      texto: 'No fim da página, <b>Personalizar painel</b> deixa-te arrastar os cartões para a ordem que quiseres. O funil do cabeçalho mostra o painel de um imóvel ou de um grupo.',
+    { titulo: 'Arruma a Visão geral à tua maneira',
+      texto: 'No fim da página, <b>Personalizar a Visão geral</b> deixa-te arrastar os cartões para a ordem que quiseres. O funil do cabeçalho mostra só os números de um imóvel ou de um grupo.',
       maquete: aprAPainelArrumar, quando: aprAPodeArrumar },
-    { titulo: 'Os tutoriais ficam na Ajuda',
-      texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. Os tutoriais de cada passo continuam em <b>Ajuda → Como se faz</b>.',
+    { titulo: 'O «Como se faz» fica na Ajuda',
+      texto: '<b>Dispensar os primeiros passos</b>, por baixo do cartão, deixa de os mostrar neste aparelho. A explicação de cada passo continua em <b>Definições → Ajuda e sugestões → Como se faz</b>.',
       maquete: aprAPainelDispensar, quando: function () { return aprAPainelEm(['jornada']); } },
     { titulo: 'As contas ficam com o dono',
       texto: 'O teu cargo não abre as finanças destes imóveis, e por isso aqui não há indicadores nem gráficos. Os imóveis estão em <b>Casas → Imóveis</b>.',
@@ -735,7 +735,7 @@ function aprAHeroi(valor, noiAnual, conta) {
       '<span class="apr-a-barra-lin apr-a-rend"><span>Valor por rendimento</span><b>' + esc(money(rend)) + '</b></span>' + aprProgresso(rend / topo * 100) +
       '<b class="apr-a-dif ' + (dif >= 0 ? 'pos' : 'neg') + '">' + esc((dif >= 0 ? '+' : '') + pct(dif)) + '</b>' +
       '<span class="apr-a-frase">' + esc(dif >= 0 ? 'As rendas de hoje justificam mais do que o valor de mercado.' : 'As rendas de hoje justificam menos do que o valor de mercado.') + '</span>' +
-      (conta ? '<span class="apr-m-sub">' + esc('Resultado anualizado de ' + money(noiAnual) + ' ÷ yield exigido de ' + pct(y / 100) + '.') + '</span>' : '') +
+      (conta ? '<span class="apr-m-sub">' + esc('Resultado anual de ' + money(noiAnual) + ' a dividir pelos ' + pct(y / 100) + ' de rentabilidade que queres ter.') + '</span>' : '') +
     '</span>';
 }
 
@@ -750,25 +750,25 @@ function aprAAvaliacaoHeroi() {
     { tom: 't0', arranjo: 'tela' });
 }
 
-/* A imagem dos rácios: os cinco cartões (o equity e os quatro de sempre,
+/* A imagem dos rácios: os cinco cartões (o património líquido e os quatro de sempre,
    avaliacao.js:rentGrid), com a conta que os dá, e a conta de exploração
-   por baixo, com o NOI na faixa (avaliacao.js:contaCard).
+   por baixo, com o resultado na faixa (avaliacao.js:contaCard).
    Devolve: o HTML da imagem. */
 function aprAAvaliacaoRacios() {
   var a = aprAAno();
   var linha = function (r, v, c, x) { return '<span class="apr-a-ce' + (x ? ' ' + x : '') + '"><span>' + esc(r) + '</span><b class="apr-m-valor ' + (c || '') + '">' + esc(v) + '</b></span>'; };
   return aprCena(aprColuna([
     aprAKpis([
-      aprAKpi('Equity', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
-      aprAKpi('Yield bruto', pct(a.rendaAno / a.valorArrendados), { nota: 'renda ÷ valor', alvo: true }),
-      aprAKpi('Cap rate', pct(a.noiAnual / a.valor), { nota: 'NOI ÷ valor' }),
-      aprAKpi('Sobre a aquisição', pct(a.cashflow / a.aquisicao), { nota: 'cashflow ÷ aquisição' }),
-      aprAKpi('LTV', pct(a.divida / a.valor), { nota: 'dívida ÷ valor' }),
+      aprAKpi('Património líquido', money(a.valor - a.divida), { nota: 'mercado − dívida' }),
+      aprAKpi('Rentabilidade bruta', pct(a.rendaAno / a.valorArrendados), { nota: 'renda ÷ valor', alvo: true }),
+      aprAKpi('Rentabilidade líquida', pct(a.noiAnual / a.valor), { nota: 'resultado ÷ valor' }),
+      aprAKpi('Sobre a aquisição', pct(a.cashflow / a.aquisicao), { nota: 'fluxo de caixa ÷ aquisição' }),
+      aprAKpi('Dívida face ao valor', pct(a.divida / a.valor), { nota: 'dívida ÷ valor' }),
     ], true),
     aprACartao('Conta de exploração · ' + today().slice(0, 4), '',
-      linha('Rendas recebidas', money(a.receita), 'pos') + linha('Despesas operacionais', money(-a.despesas), 'neg') +
-      linha('Resultado líquido (NOI)', money(a.noi), '', 'noi') + linha('Prestações pagas', money(-a.prestacoes), 'prest') +
-      linha('Cashflow', money(a.cashflow), '', 'cf'), { flutua: true }),
+      linha('Rendas recebidas', money(a.receita), 'pos') + linha('Despesas', money(-a.despesas), 'neg') +
+      linha('Resultado (sem o crédito)', money(a.noi), '', 'noi') + linha('Prestações pagas', money(-a.prestacoes), 'prest') +
+      linha('Fluxo de caixa', money(a.cashflow), '', 'cf'), { flutua: true }),
   ]), { tom: 't2', arranjo: 'coluna' });
 }
 
@@ -788,21 +788,21 @@ function aprAAvaliacaoTabela() {
     return ['<b>' + esc(im.nome) + '</b>', estado(im), esc(money(im.valor)), '<b class="apr-m-valor ' + (cf < 0 ? 'neg' : '') + '">' + esc(money(cf)) + '</b>'];
   });
   return aprCena(aprPar(
-    aprACartao('Por imóvel', ex.imoveis.length + ' imóveis', aprATabela(['Imóvel', 'Ocupação', 'Valor', 'Cashflow'], linhas, { alvo: 1 })),
+    aprACartao('Por imóvel', ex.imoveis.length + ' imóveis', aprATabela(['Imóvel', 'Ocupação', 'Valor', 'Fluxo de caixa'], linhas, { alvo: 1 })),
     aprCartao('<span class="apr-a-topo">' + aprAChipImovel(p.nome) + '</span>' + aprAHeroi(p.valor, por.paranhos.noiAnual), { flutua: true })
   ), { tom: 't1', arranjo: 'par' });
 }
 
 /* A imagem das opções e da partilha: a janela «Opções da avaliação» com o
-   yield exigido (avaliacao.js:avaOpcoes) atrás e o menu do botão de
+   rentabilidade que se quer ter (avaliacao.js:avaOpcoes) atrás e o menu do botão de
    partilha à frente (avaliacao.js:avaPartilha).
    Devolve: o HTML da imagem. */
 function aprAAvaliacaoOpcoes() {
   var y = aprAAno().yieldExigido;
   return aprCena(aprPar(
-    aprFolha('Opções da avaliação', '<span class="apr-a-opcao"><span><b>Yield exigido</b><span class="apr-m-sub">O resultado anual de cada imóvel a dividir por este yield dá o valor por rendimento</span></span>' +
+    aprFolha('Opções da avaliação', '<span class="apr-a-opcao"><span><b>Rentabilidade que queres ter</b><span class="apr-m-sub">O resultado anual de cada imóvel, sem o crédito, a dividir por esta percentagem dá o valor por rendimento</span></span>' +
       '<span class="apr-m-caixa apr-a-valor apr-alvo">' + esc(dec(y.toFixed(1))) + '<span class="apr-m-sub">%</span></span></span>' +
-      '<span class="apr-m-sub">Tem de ser maior que zero; em branco volta aos 5 %.</span>'),
+      '<span class="apr-m-sub">Tem de ser maior que zero; em branco volta aos 5%.</span>'),
     aprCartao(aprLinha({ icone: 'partilhar', titulo: 'Partilhar avaliação' }) + aprLinha({ icone: 'down', titulo: 'Exportar movimentos (folha de cálculo)' }), { flutua: true, classe: 'apr-a-menu' })
   ), { tom: 't3', arranjo: 'par' });
 }
@@ -812,16 +812,16 @@ registarApresentacao('reports', {
   resumo: 'Quanto valem as casas pelo que rendem',
   imagens: [
     { titulo: 'Quanto valem pelo que rendem',
-      texto: 'Em <b>Análise → Avaliação</b>, o valor de mercado fica ao lado do valor por rendimento: o resultado anual a dividir pelo yield que exiges. A diferença diz se as rendas justificam o preço.',
+      texto: 'Em <b>Análise → Avaliação</b>, o valor de mercado fica ao lado do valor por rendimento: o resultado anual a dividir pela rentabilidade que queres ter. A diferença diz se as rendas justificam o preço.',
       maquete: aprAAvaliacaoHeroi },
     { titulo: 'Os rácios e a conta do ano',
-      texto: 'Por baixo, o equity, o yield bruto, o cap rate, o retorno sobre a aquisição e o LTV; um toque abre a explicação ou a evolução de cada um. A conta de exploração chega ao NOI e ao cashflow.',
+      texto: 'Por baixo, o património líquido, a rentabilidade bruta e a líquida, e a dívida face ao valor: um toque explica cada número. A conta de exploração diz o que sobra antes e depois do crédito.',
       maquete: aprAAvaliacaoRacios },
     { titulo: 'Do portefólio para cada imóvel',
       texto: 'A tabela <b>Por imóvel</b> compara as casas lado a lado. Toca numa linha e a página passa a ser a avaliação desse imóvel; o × do chip <b>Imóvel</b> volta ao portefólio.',
       maquete: aprAAvaliacaoTabela },
-    { titulo: 'O yield exigido muda-se na roda',
-      texto: 'A roda dentada do cabeçalho muda o yield exigido (em branco, 5 %), e a avaliação acompanha. O botão de partilha partilha-a em texto, ou exporta os movimentos em CSV.',
+    { titulo: 'A rentabilidade muda-se na roda',
+      texto: 'A roda dentada do cabeçalho muda a rentabilidade que queres ter (em branco, 5%), e a avaliação acompanha. O botão de partilha envia-a em texto, ou exporta os movimentos numa folha de cálculo.',
       maquete: aprAAvaliacaoOpcoes },
   ],
 });
@@ -845,7 +845,7 @@ function aprAProjecoesFluxos() {
   var pj = aprAProjecao().anos, ini = pj[0], fim = pj[pj.length - 1];
   return aprCena(aprAEcraDaAnalise('Projeções', aprADireita('roda'),
     aprAKpis([aprAKpi('Renda anual hoje', money(ini.rendas), { nota: 'a preços de ' + ini.ano }),
-      aprAKpi('Cashflow em ' + fim.ano, money(fim.cashflow), { tom: fim.cashflow >= 0 ? 'pos' : 'neg', nota: 'com IRS, despesas e prestações' })]) +
+      aprAKpi('Fluxo de caixa em ' + fim.ano, money(fim.cashflow), { tom: fim.cashflow >= 0 ? 'pos' : 'neg', nota: 'com IRS, despesas e prestações' })]) +
     aprACartao('Entradas e saídas por ano', '', aprALegenda([['Rendas', 'in'], ['IRS', 'irs'], ['Despesas', 'out'], ['Prestações', 'loan']]) +
       aprAColunas(aprAColunasDaProjecao(pj)), { classe: 'apr-a-cartao-prj' })),
     { tom: 't0', arranjo: 'tela' });
@@ -858,7 +858,7 @@ function aprAProjecoesFluxos() {
 function aprAProjecoesTabela() {
   var ex = APR_EXEMPLO, pj = aprAProjecao().anos, fim = pj[pj.length - 1];
   // duas das colunas dos contratos (a do Quarto 3 com o «—» depois de acabar), e os totais
-  var ids = ['c1', 'c3'], cab = ['Ano'].concat(ids.map(function (id) { return ex.contrato(id).parte; }), ['Rendas', 'Cashflow']);
+  var ids = ['c1', 'c3'], cab = ['Ano'].concat(ids.map(function (id) { return ex.contrato(id).parte; }), ['Rendas', 'Fluxo de caixa']);
   var linhas = pj.slice(0, 5).map(function (r) {
     return ['<b>' + r.ano + '</b>'].concat(ids.map(function (id) { return r.porContrato[id] ? esc(money(r.porContrato[id])) : '—'; }),
       ['<b class="apr-m-valor pos">' + esc(money(r.rendas)) + '</b>', '<b class="apr-m-valor ' + (r.cashflow < 0 ? 'neg' : 'pos') + '">' + esc(money(r.cashflow)) + '</b>']);
@@ -912,7 +912,7 @@ registarApresentacao('projections', {
       texto: 'Em <b>Análise → Projeções</b>, cada ano soma as rendas dos contratos, com o aumento de cada um, e desconta o IRS, as despesas planeadas e as prestações das hipotecas.',
       maquete: aprAProjecoesFluxos },
     { titulo: 'Contrato a contrato',
-      texto: 'A tabela <b>Ano a ano</b> tem uma coluna por contrato, e as rendas, o IRS, as despesas, as prestações e o cashflow. Com hipotecas, o gráfico da dívida diz quanto falta no fim de cada ano.',
+      texto: 'A tabela <b>Ano a ano</b> tem uma coluna por contrato, e as rendas, o IRS, as despesas, as prestações e o fluxo de caixa. Com hipotecas, o gráfico da dívida diz quanto falta no fim de cada ano.',
       maquete: aprAProjecoesTabela },
     { titulo: 'A projeção não inventa renovações',
       texto: 'Um contrato conta até ao dia em que acaba: a renovação só entra quando está registada nele. Os que acabam dentro do horizonte vêm num aviso, com <b>Ver contratos</b>.',
@@ -976,7 +976,7 @@ function aprAPonto(n, tom, texto, botao, alvo) {
 function aprAFiscoTratar() {
   var ex = APR_EXEMPLO, ano = aprAFiscoAno();
   return aprCena(aprColuna([
-    aprCartao('<span class="apr-m-cartao-cab"><b>A tratar antes de entregar ' + aprSelo('3', 'amber') + '</b><span class="apr-m-sub">3 pontos de ' + ano + '</span></span>' +
+    aprCartao('<span class="apr-m-cartao-cab"><b>A tratar antes de entregar ' + aprSelo('3', 'amber') + '</b><span class="apr-m-sub">Em ' + ano + ': 3 por tratar</span></span>' +
       aprAPonto(1, 'red', 'Inquilino ' + ex.inquilino('tiago').nome + ': sem NIF nem país de residência', 'Abrir inquilino', true) +
       aprAPonto(2, 'red', 'Imóvel ' + ex.imovel('campanha').nome + ': sem artigo matricial', 'Abrir imóvel') +
       aprAPonto(3, 'amber', '2 rendas de ' + ano + ' sem recibo eletrónico emitido', 'Ver movimentos') +
@@ -1003,7 +1003,7 @@ function aprAFiscoSituacao() {
    (2026-11-12; até à auditoria ao IRS, D81, a imagem ainda o mostrava) —
    e, à frente, a barra das ações (aprAFiscoBarra) com o «Guia» em destaque,
    que abre o guia público de como declarar as rendas, e o botão de
-   partilha, com o CSV e o PDF (fisco.js:fisBarra).
+   partilha, com a folha de cálculo e o PDF (fisco.js:fisBarra).
    Devolve: o HTML da imagem. */
 function aprAFiscoTitular() {
   var ano = aprAFiscoAno();
@@ -1030,7 +1030,7 @@ registarApresentacao('fisco', {
       texto: 'Em <b>A tua situação fiscal</b> dizes se há tributação conjunta e se tens dispensa dos recibos eletrónicos. Com a dispensa, a página lembra-te o Modelo 44 e o prazo dele.',
       maquete: aprAFiscoSituacao, quando: aprAFiscoAqui },
     { titulo: 'A tua declaração, com o guia ao lado',
-      texto: 'A declaração é a tua: as rendas e os gastos entram pela tua quota-parte de cada imóvel. No <b>funil</b> escolhes o ano. <b>Guia</b> abre o guia de como declarar as rendas; a partilha exporta o CSV ou o PDF.',
+      texto: 'A declaração é a tua: as rendas e os gastos entram pela tua quota-parte de cada imóvel. No <b>funil</b> escolhes o ano. <b>Guia</b> diz como declarar as rendas; a partilha exporta a folha de cálculo ou o PDF.',
       maquete: aprAFiscoTitular, quando: aprAFiscoAqui },
   ],
 });
@@ -1133,7 +1133,7 @@ registarApresentacao('settings', {
       texto: 'Em <b>Categorias, etiquetas e IRS</b> escolhes a coluna do Anexo F de cada despesa. Os <b>Valores por omissão</b> valem quando um contrato ou uma hipoteca não diz outra coisa.',
       maquete: aprADefinicoesDinheiro },
     { titulo: 'A app à tua maneira',
-      texto: 'O <b>Tema</b> escolhe-se aqui mesmo e vale só neste aparelho. Esta janela e a de cada separador reveem-se em <b>Ajuda → Apresentações</b>.',
+      texto: 'O <b>Tema</b> escolhe-se aqui mesmo e vale só neste aparelho. Esta janela e a de cada separador reveem-se em <b>Definições → Ajuda e sugestões → Apresentações</b>.',
       maquete: aprADefinicoesApp },
   ],
 });

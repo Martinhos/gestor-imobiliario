@@ -87,8 +87,8 @@ describe('as perguntas frequentes da montra: a lista', () => {
       [resposta(/dados estão seguros/), /Cloudflare, com cópias de segurança diárias/, legal, /Cloudflare, Inc\.[\s\S]*?base de dados/],
       [resposta(/dados estão seguros/), /cópias de segurança diárias/, legal, /Fazemos cópias de segurança diárias/],
       [resposta(/dados estão seguros/), /resumo criptográfico e o acesso aos dados é verificado a cada pedido/, legal,
-        /resumo criptográfico com sal, a ligação é encriptada, ' \+\s*'as sessões podem ser revogadas em todos os aparelhos e o acesso aos dados é verificado a cada ' \+\s*'pedido/],
-      [resposta(/dados estão seguros/), /Definições › Importar e cópias/, def, /label:'Importar e cópias'/],
+        /resumo criptográfico, que não as deixa ler e que é diferente em cada ' \+\s*'conta mesmo quando a palavra-passe é igual, a ligação é encriptada, ' \+\s*'as sessões podem ser revogadas em todos os aparelhos e o acesso aos dados é verificado a cada ' \+\s*'pedido/],
+      [resposta(/dados estão seguros/), /Definições → Importar e cópias/, def, /label:'Importar e cópias'/],
       // o trabalho de começar
       [resposta(/trabalho/), /começas a partir de hoje/, ler('web/app/planeados.js'), /label:'Começar a partir de hoje'/],
       [resposta(/trabalho/), /registar de uma vez as rendas que faltam/, ler('web/app/planeados.js'), /label:'Preencher '\+n\+' em falta'/],
@@ -96,16 +96,16 @@ describe('as perguntas frequentes da montra: a lista', () => {
       // os quartos e as visitas por quarto
       [resposta(/quartos/), /inteiro ou por quartos/, ler('web/app/imovel.js'), /Por quartos/],
       // o comproprietário: o id e a quota que só muda com todos
-      [resposta(/dono\?$/), /escreve o id da conta do outro, o outro aceita/, partilha, /escreve lá o id do outro, e o outro aceita/],
+      [resposta(/dono\?$/), /escreve o código de partilha do outro, o outro aceita/, partilha, /escreve lá o código do outro, e o outro aceita/],
       [resposta(/dono\?$/), /a divisão só muda quando todos a confirmam/, legal, /a divisão de quotas entre ' \+\s*'comproprietários só muda com a confirmação de todos/],
       // quem ajuda
       [resposta(/acesso a quem me ajuda/), /só edita o que ela própria adicionou/, partilha, /só edita o que ele próprio adicionar/],
       // instalar
-      [resposta(/instalar/), /Partilhar › Adicionar ao ecrã principal/, partilha, /Partilha → <b>Adicionar ao ecrã principal<\/b>|Partilhar → <b>Adicionar ao ecrã principal<\/b>/],
-      [resposta(/instalar/), /app para Android que descarregas nas Definições/, partilha, /Descarregar APK/],
+      [resposta(/instalar/), /Partilhar → Adicionar ao ecrã principal/, partilha, /Partilha → <b>Adicionar ao ecrã principal<\/b>|Partilhar → <b>Adicionar ao ecrã principal<\/b>/],
+      [resposta(/instalar/), /app para Android que descarregas nas Definições/, partilha, /Descarregar a app para Android/],
       // levar os dados e apagar a conta
       [resposta(/apagar a conta/), /exportas os movimentos para uma folha de cálculo/, def, /Os movimentos numa folha de cálculo \(\.xlsx\)/],
-      [resposta(/apagar a conta/), /Definições › Segurança apagas a conta/, partilha, /label: 'Segurança'[\s\S]{0,120}apagar a conta/],
+      [resposta(/apagar a conta/), /Definições → Segurança apagas a conta/, partilha, /label: 'Segurança'[\s\S]{0,120}apagar a conta/],
       [resposta(/apagar a conta/), /eliminados de imediato/, legal, /os dados são eliminados de imediato/],
     ];
     for (const [texto, diz, fonte, sustenta] of casos) {

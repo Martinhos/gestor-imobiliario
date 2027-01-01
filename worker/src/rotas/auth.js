@@ -6,7 +6,7 @@ import { json, err, body, now, clientIp, weakPassword, TERMS_VERSION } from '../
 import { rateLimit, devolverAoLimite } from '../lib/limites.js';
 import { ligarAoEntrar } from '../lib/rasto.js';
 import { fotoDaGoogle, enderecoDaGoogle } from '../lib/foto.js';
-import { apagarFotosDaConta } from '../lib/acesso.js';
+import { apagarFotosDaConta, purgeAccount } from '../lib/acesso.js';
 
 // Quanto vale uma ligação de reposição da palavra-passe: 1 hora, uma vez.
 const REPOR_VALIDADE = 3600 * 1000;
@@ -23,6 +23,14 @@ export const REPOR_POR_DIA = 50;
 export const FALHAS_POR_CONTA = 30;
 // O que ouve quem passou esse limite num aparelho onde a conta nunca entrou.
 const FRASE_CONTA_TRAVADA = 'Demasiadas tentativas nesta conta. Espera uns minutos, ou usa «Esqueci-me da palavra-passe».';
+
+/* As duas recusas que só o suporte resolve dizem a quem escrever: quem as lê
+   está à porta, sem a Ajuda da app. A da conta suspensa só a ouve quem provou
+   ser o dono (a palavra-passe certa, ou a conta Google). */
+const EMAIL_SUPORTE = 'support@rendorium.com';
+const FRASE_SEM_LUGAR = 'O Rendorium chegou ao limite de contas que pode ter por agora. Tenta daqui a uns dias, ou escreve para ' +
+  EMAIL_SUPORTE + ' a pedir uma conta.';
+const FRASE_SUSPENSA = 'Esta conta está suspensa. Para saberes porquê e o que podes fazer, escreve para ' + EMAIL_SUPORTE + '.';
 
 /* A confirmação do email (migração 0027; decisão do Martinho de 2026-10-29,
    «Entra durante 7 dias»): uma conta nova com palavra-passe funciona 7 dias
@@ -52,29 +60,42 @@ export async function estadoDoEmail(env, me, agora) {
   return { confirmado, ate, travada: !confirmado && (agora == null ? now() : agora) > ate };
 }
 
+/* Se a equipa já mudou o email desta conta (a ação «Mudar email» do back
+   office, equipa-api.js, que escreve no audit_log antes de mudar). Essa conta
+   é de alguém que a usa, com um email que pode ter sido mal escrito: quem o
+   recebe não a pode apagar pelo «Não fui eu», nem com um email reenviado.
+   Vai como condição de SQL para o apagar a conferir no mesmo passo em que
+   gasta a ligação.
+   Recebe: coluna — a coluna com o id da conta (texto nosso, nunca do pedido).
+   Devolve: a condição de SQL. */
+const sqlMudadoPelaEquipa = (coluna) => "EXISTS (SELECT 1 FROM audit_log a WHERE a.alvo = " + coluna + " AND a.acao = 'conta.email')";
+
 /* Cria uma ligação de confirmação do email e manda-a, como o repor da
    palavra-passe: um token aleatório, só o SHA-256 na D1
    (email_verifications), válido 7 dias e de uso único. As ligações anteriores
-   desta conta que ainda estavam por usar caem (só a última vale), e as
-   expiradas de toda a gente vão de caminho. Nunca lança: uma falha da base
+   desta conta que ainda estavam por usar caem (só a última vale; ficam na base
+   como gastas até expirarem, para o «Não fui eu» de um email antigo poder dizer
+   que há outro mais recente), e as expiradas de toda a gente vão de caminho. Nunca lança: uma falha da base
    ou do Resend vem no motivo, e quem chama decide se isso conta.
    Recebe: env — o ambiente do worker (DB, RESEND_API_KEY…); conta — { id,
    email, mudou? } da conta (mudou: o email acabou de ser mudado pela
-   equipa, e a carta diz isso); origem — o início do endereço da app (ex.:
+   equipa, e a carta diz isso; num reenvio, lê-se da base:
+   sqlMudadoPelaEquipa); origem — o início do endereço da app (ex.:
    'https://app.rendorium.com'), onde a ligação abre.
    Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser. */
 export async function pedirConfirmacao(env, conta, origem) {
   try {
     const t = randomToken();
     const agora = now();
+    const mudou = conta.mudou || !!(await env.DB.prepare('SELECT 1 AS sim FROM users u WHERE u.id = ? AND ' + sqlMudadoPelaEquipa('u.id')).bind(conta.id).first());
     await env.DB.batch([
-      env.DB.prepare('DELETE FROM email_verifications WHERE expires_at < ? OR (user_id = ? AND used_at IS NULL)')
-        .bind(agora, conta.id),
+      env.DB.prepare('DELETE FROM email_verifications WHERE expires_at < ?').bind(agora),
+      env.DB.prepare('UPDATE email_verifications SET used_at = ? WHERE user_id = ? AND used_at IS NULL').bind(agora, conta.id),
       env.DB.prepare('INSERT INTO email_verifications (token_hash, user_id, email, created_at, expires_at) VALUES (?, ?, ?, ?, ?)')
         .bind(await sha256hex(t), conta.id, String(conta.email), agora, agora + CONFIRMAR_VALIDADE),
     ]);
     const { emailConfirmarEmail } = await import('../lib/correio.js');
-    return await emailConfirmarEmail(env, conta.email, String(origem || '') + '/?confirmar=' + t, conta.mudou);
+    return await emailConfirmarEmail(env, conta.email, String(origem || '') + '/?confirmar=' + t, mudou);
   } catch (e) {
     return { enviado: false, motivo: String((e && e.message) || e) };
   }
@@ -93,6 +114,88 @@ export async function confirmacaoEmFundo(c, conta) {
   });
   if (c.ctx && typeof c.ctx.waitUntil === 'function') c.ctx.waitUntil(envio);
   else await envio;
+}
+
+// Uma ligação «Não fui eu» sem a chave inteira (copiada a meio do email em texto).
+const FRASE_LIGACAO_CORTADA = 'A ligação não está completa. Abre-a outra vez a partir do email, ou copia-a até ao fim.';
+
+/* O que se responde a uma ligação «Não fui eu» que não serve para apagar, por
+   estado (situacaoDoNaoFuiEu): o código HTTP e a frase. A app dá o título a
+   cada um pelo código que vai no campo erro (web/cloud/entrada.js:NAO_FUI_EU). */
+const NAO_FUI_EU = {
+  confirmado: [409, 'Por isso a conta já não se apaga por aqui. Se é tua, podes apagá-la em Definições → Segurança → Apagar a conta. ' +
+    'Se não é tua, escreve para ' + EMAIL_SUPORTE + ' e a equipa ajuda-te.'],
+  apagada: [410, 'Quem a criou já não consegue entrar. Não precisas de fazer mais nada.'],
+  substituida: [410, 'Foi enviado outro email para confirmar a mesma conta, e só o último serve. Abre esse email e toca em «Não fui eu».'],
+  velha: [410, 'A ligação vale 7 dias, e a conta pode já ter sido apagada. Se ainda existir, responde ao email que recebeste e a equipa ajuda-te.'],
+};
+
+/* O que uma ligação «Não fui eu» pode fazer, sem mexer em nada. A chave é a
+   do email de confirmar (email_verifications). Uma chave que não existe, uma
+   expirada, uma enviada para um email que já não é o da conta e uma de uma
+   conta com o email mudado pela equipa respondem igual ('velha'): não se diz a
+   ninguém o que há do outro lado.
+   Recebe: env — o ambiente do worker (DB); h — o SHA-256 da chave; agora — ms
+   de época.
+   Devolve: promessa de { estado, email? } — 'pode' (com o email da conta) ou
+   uma das chaves do NAO_FUI_EU. */
+async function situacaoDoNaoFuiEu(env, h, agora) {
+  const l = await env.DB.prepare(
+    `SELECT v.email, v.used_at, v.expires_at, u.email AS da_conta, u.email_verified_at, u.deleted_at, ${sqlMudadoPelaEquipa('u.id')} AS mudado
+       FROM email_verifications v JOIN users u ON u.id = v.user_id WHERE v.token_hash = ?`
+  ).bind(h).first();
+  if (!l) return { estado: 'velha' };
+  if (l.deleted_at) return { estado: 'apagada' };
+  if (l.mudado || l.da_conta !== l.email) return { estado: 'velha' };
+  if (l.email_verified_at != null) return { estado: 'confirmado' };
+  if (l.expires_at < agora) return { estado: 'velha' };
+  if (l.used_at != null) return { estado: 'substituida' };
+  return { estado: 'pode', email: l.email };
+}
+
+/* A resposta de uma ligação «Não fui eu» que não serve.
+   Recebe: estado — uma das chaves do NAO_FUI_EU.
+   Devolve: a Response, com { error, erro: 'nao_fui_eu_<estado>' }. */
+function naoFuiEuRecusa(estado) {
+  const [status, frase] = NAO_FUI_EU[estado];
+  return json({ error: frase, erro: 'nao_fui_eu_' + estado }, status);
+}
+
+/* Apaga a conta de quem usou o email de outra pessoa, pelo mesmo caminho do
+   «Apagar a conta» (lib/acesso.js:purgeAccount): as sessões deixam de valer, os
+   dados saem e as casas partilhadas ficam para os outros donos. A ligação
+   gasta-se antes, num UPDATE condicional que confere tudo no mesmo passo (por
+   usar, dentro do prazo, conta viva, email ainda por confirmar e o mesmo a que
+   foi enviada, sem mudança pela equipa): uma ligação de confirmar aberta ao
+   mesmo tempo gasta a mesma chave, e só uma das duas ganha. Se o apagar falhar,
+   a chave volta a servir. No fim fica só o hash da chave, sem o email, até
+   expirar, para a ligação aberta outra vez dizer que a conta já foi apagada.
+   Recebe: env — o ambiente do worker (DB, FILES); h — o SHA-256 da chave;
+   agora — ms de época.
+   Devolve: promessa da Response. */
+async function apagarPorNaoFuiEu(env, h, agora) {
+  const gasto = await env.DB.prepare(
+    `UPDATE email_verifications SET used_at = ?1 WHERE token_hash = ?2 AND used_at IS NULL AND expires_at >= ?1
+       AND EXISTS (SELECT 1 FROM users u WHERE u.id = email_verifications.user_id AND u.deleted_at IS NULL
+         AND u.email_verified_at IS NULL AND u.email = email_verifications.email AND NOT ${sqlMudadoPelaEquipa('u.id')})`
+  ).bind(agora, h).run();
+  if (!(gasto.meta && gasto.meta.changes === 1)) {
+    const s = await situacaoDoNaoFuiEu(env, h, agora);
+    return naoFuiEuRecusa(s.estado === 'pode' ? 'velha' : s.estado);
+  }
+  const l = await env.DB.prepare('SELECT user_id, created_at, expires_at FROM email_verifications WHERE token_hash = ?').bind(h).first();
+  try {
+    await purgeAccount(env, l.user_id);
+  } catch (e) {
+    console.error('não fui eu: a conta não se apagou —', String((e && e.message) || e));
+    await env.DB.prepare('UPDATE email_verifications SET used_at = NULL WHERE token_hash = ?').bind(h).run();
+    return err(500, 'Não foi possível apagar a conta agora. Tenta outra vez daqui a pouco.');
+  }
+  try {
+    await env.DB.prepare("INSERT OR IGNORE INTO email_verifications (token_hash, user_id, email, created_at, expires_at, used_at) VALUES (?, ?, '', ?, ?, ?)")
+      .bind(h, l.user_id, l.created_at, l.expires_at, agora).run();
+  } catch (e) { /* a conta já foi: a ligação aberta outra vez diz só que já não serve */ }
+  return json({ ok: true });
 }
 
 /* O que o «Esqueci-me da palavra-passe» faz depois de responder (KAN-455):
@@ -160,7 +263,7 @@ export async function rotasAuth(c) {
     if (max > 0) {
       const c = await env.DB.prepare('SELECT COUNT(*) AS n FROM users WHERE deleted_at IS NULL').first();
       if ((c && c.n) >= max) {
-        return err(503, 'A app atingiu o limite de contas desta fase. Tenta mais tarde ou pede acesso.');
+        return err(503, FRASE_SEM_LUGAR);
       }
     }
     if (weakPassword(b.password)) {
@@ -211,7 +314,7 @@ export async function rotasAuth(c) {
   if (path === '/api/auth/repor' && method === 'POST') {
     const b = await body(request);
     const email = String((b && b.email) || '').trim().toLowerCase();
-    const sempre = json({ ok: true, msg: 'Se esse email tiver conta, enviámos uma ligação para repor a palavra-passe.' });
+    const sempre = json({ ok: true, msg: 'Se esse email tiver conta, recebes lá uma ligação para repor a palavra-passe.' });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return sempre;
     /* A resposta sai antes de tudo o resto (KAN-455): procurar a conta, os
        travões, gravar a ligação e mandar o email correm depois, num
@@ -239,7 +342,7 @@ export async function rotasAuth(c) {
       'UPDATE password_resets SET used_at = ? WHERE token_hash = ? AND used_at IS NULL AND expires_at >= ?'
     ).bind(agora, h, agora).run();
     const linha = gasto.meta && gasto.meta.changes === 1
-      ? await env.DB.prepare('SELECT user_id FROM password_resets WHERE token_hash = ?').bind(h).first()
+      ? await env.DB.prepare('SELECT r.user_id, u.email FROM password_resets r LEFT JOIN users u ON u.id = r.user_id WHERE r.token_hash = ?').bind(h).first()
       : null;
     if (!linha) return err(410, 'Essa ligação já foi usada ou expirou. Pede outra no ecrã de entrada.');
     const { hash, salt, v } = await palavraNova(env, pass);
@@ -257,8 +360,10 @@ export async function rotasAuth(c) {
     ]);
     /* quem abriu a ligação do email provou que é o dono: o aparelho fica
        conhecido, e a entrada a seguir passa o travão por conta mesmo com um
-       ataque a decorrer (o dono num aparelho novo sai por aqui) */
-    return comAparelho(env, request, linha.user_id, json({ ok: true }));
+       ataque a decorrer (o dono num aparelho novo sai por aqui). O email da
+       conta segue só para quem gastou a ligação, que lhe chegou lá: a entrada
+       a seguir já o traz escrito */
+    return comAparelho(env, request, linha.user_id, json({ ok: true, email: linha.email || '' }));
   }
 
   /* Confirmar o email pela ligação do email (?confirmar=<token>). Sem sessão:
@@ -293,6 +398,26 @@ export async function rotasAuth(c) {
     return json({ ok: true });
   }
 
+  /* «Não fui eu» (KAN-394): quem recebeu o email de confirmar de uma conta que
+     não criou apaga-a. São dois pedidos, porque há leitores de email que abrem
+     sozinhos todas as ligações: a página pergunta de que email é a conta, e só
+     o toque em «Apagar a conta» manda o segundo. A chave vem no corpo dos dois,
+     e nunca no endereço de um pedido à API. O limite é o de todo o /api/auth/. */
+  if (path === '/api/auth/nao-fui-eu' && method === 'POST') {
+    const b = await body(request);
+    const t = String((b && b.t) || '');
+    if (!/^[a-f0-9]{64}$/.test(t)) return err(400, FRASE_LIGACAO_CORTADA);
+    const s = await situacaoDoNaoFuiEu(env, await sha256hex(t), now());
+    return s.estado === 'pode' ? json({ ok: true, email: s.email }) : naoFuiEuRecusa(s.estado);
+  }
+
+  if (path === '/api/auth/nao-fui-eu/apagar' && method === 'POST') {
+    const b = await body(request);
+    const t = String((b && b.t) || '');
+    if (!/^[a-f0-9]{64}$/.test(t)) return err(400, FRASE_LIGACAO_CORTADA);
+    return apagarPorNaoFuiEu(env, await sha256hex(t), now());
+  }
+
   if (path === '/api/auth/login' && method === 'POST') {
     const b = await body(request);
     if (!b || !b.email || !b.password) return err(400, 'Email e palavra-passe são obrigatórios.');
@@ -319,7 +444,7 @@ export async function rotasAuth(c) {
     if (!cabe && !(await aparelhoConhecido(env, request, user ? user.id : ''))) {
       return err(429, FRASE_CONTA_TRAVADA);
     }
-    if (user && !user.pass_hash) return err(401, 'Esta conta entra com Google — usa esse botão.');
+    if (user && !user.pass_hash) return err(401, 'Esta conta entra com o Google. Toca em «Continuar com o Google».');
     if (!user) {
       // gasta o mesmo tempo de uma palavra-passe errada numa conta real: sem
       // isto, a diferença de resposta dizia a um atacante que emails existem
@@ -333,7 +458,7 @@ export async function rotasAuth(c) {
     /* Depois da password certa, de propósito: dizer "suspensa" a quem não
        provou ser o dono era contar a estranhos o estado da conta. */
     if (user.suspended_at) {
-      return err(403, 'Esta conta está suspensa.');
+      return err(403, FRASE_SUSPENSA);
     }
     // um hash sem pimenta refaz-se agora que se sabe a palavra-passe (fica pass_v 2)
     if (conf.refazer) {
@@ -386,7 +511,7 @@ export async function rotasAuth(c) {
       const { dominioDaCasa } = await import('../lib/correio.js');
       if (dominioDaCasa(email)) return err(400, FRASE_DA_CASA);
     }
-    if (!v.payload.sub) return err(401, 'Token rejeitado: sem identificador da conta.');
+    if (!v.payload.sub) return googleRecusou(401, 'sem identificador da conta');
     const codigo = randomToken();
     const agora = now();
     // as entradas que ninguém foi buscar vão de caminho
@@ -454,6 +579,8 @@ const DESAFIO_RE = /^[A-Za-z0-9_-]{43}$/;
 // O verificador (RFC 7636, 4.1): 43 a 128 caracteres; a app manda 43, de 32 bytes aleatórios.
 const VERIFICADOR_RE = /^[A-Za-z0-9._~-]{43,128}$/;
 const FRASE_PEDIDO_INVALIDO = 'Esse pedido de entrada não é válido. Volta à app e toca outra vez em «Continuar com o Google».';
+const FRASE_GOOGLE_RECUSOU = 'O Google não confirmou a tua conta. Toca outra vez em «Continuar com o Google». ' +
+  'Se continuar a falhar, entra com o email e a palavra-passe.';
 const FRASE_DA_CASA = 'Os endereços @rendorium.com são da casa — entra com o teu email pessoal.';
 
 /* O desafio de um verificador, como a app o calcula
@@ -468,6 +595,15 @@ export async function desafioDoVerificador(verificador) {
   return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
+/* A recusa de um token do Google: a pessoa lê sempre a mesma frase, com o que
+   fazer, e a razão técnica da verificação vai à parte, no erro, para a app a
+   pôr no relato da equipa (web/cloud/entrada.js:fraseDaRecusaDoGoogle).
+   Recebe: status — 400 ou 401; razao — a razão técnica.
+   Devolve: a Response. */
+function googleRecusou(status, razao) {
+  return json({ error: FRASE_GOOGLE_RECUSOU, erro: 'google: ' + razao }, status);
+}
+
 /* O ID token da Google que vem no corpo, verificado (assinatura, emissor,
    audiência, validade e email confirmado: oauth.js:verifyIdToken).
    Recebe: env — o ambiente do worker (GOOGLE_CLIENT_ID); b — o corpo do
@@ -476,13 +612,13 @@ export async function desafioDoVerificador(verificador) {
    Response a devolver (400 sem configuração ou sem token, 401 rejeitado). */
 async function tokenDaGoogle(env, b) {
   const clientId = env.GOOGLE_CLIENT_ID;
-  if (!clientId) return { erro: err(400, 'Entrada com Google não está configurada.') };
+  if (!clientId) return { erro: err(400, 'A entrada com o Google não está disponível neste momento. Entra com o email e a palavra-passe.') };
   const token = b && (b.credential || b.id_token);
-  if (!token) return { erro: err(400, 'Falta o token do fornecedor.') };
+  if (!token) return { erro: googleRecusou(400, 'pedido sem token') };
   try {
     return { payload: await verifyIdToken('google', token, clientId) };
   } catch (e) {
-    return { erro: err(401, 'Token rejeitado: ' + e.message) };
+    return { erro: googleRecusou(401, e.message) };
   }
 }
 
@@ -520,7 +656,7 @@ export async function entrarPelaGoogle(c, payload, nome) {
      a acabou de criar */
   let nova = false;
   if (!user) {
-    if (!email) return err(400, 'O fornecedor não devolveu um email.');
+    if (!email) return err(400, 'A tua conta Google não tem um email que a app possa usar. Cria a conta com um email e uma palavra-passe.');
     const name = String(nome || payload.name || '').trim();
     let id = newUserId();
     while (await env.DB.prepare('SELECT 1 FROM users WHERE id = ?').bind(id).first()) id = newUserId();
@@ -558,7 +694,7 @@ export async function entrarPelaGoogle(c, payload, nome) {
     if (user.foto_versao) try { await apagarFotosDaConta(env, user.id); } catch (e) { console.error('foto: a de uma conta por confirmar não saiu do R2'); }
   }
   if (user.suspended_at) {
-    return err(403, 'Esta conta está suspensa.');
+    return err(403, FRASE_SUSPENSA);
   }
   const token2 = await createSession(env, user.id, user.sess_epoch || 0);
   await ligarAoEntrar(env, request, user.id);

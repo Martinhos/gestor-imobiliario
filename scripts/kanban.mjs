@@ -21,9 +21,18 @@
 //   node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]
 //   node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]
 //   node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit)
-//        [--testar "…" | --teste "Título :: 1. … 2. …" --teste "…"] [--local]
+//        [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--local]
 //   node scripts/kanban.mjs reabrir <KAN-N> [--local]
-//   node scripts/kanban.mjs partir <KAN-N> --teste "Título :: 1. … 2. …" --teste "…" [--local]
+//   node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]
+//
+// As provas (a regra do Martinho, 2026-12-26: «Isto não pode voltar a
+// acontecer!»): o que se dá a testar sai de um ficheiro de provas, escrito
+// pelo testes/ui/passos.mjs depois de percorrer os passos na app
+// (scripts/provas.mjs confere-o: as frases citadas estavam no ecrã, e a versão
+// é a do commit ou mais nova). O texto dos passos vem do próprio ficheiro. Vale
+// também para o comentar e o editar que escrevem um «O que testar». O que não
+// se percorre na app (um email, o Android) leva --sem-provas "razão", e a
+// razão fica escrita para quem testa.
 //
 // Os subtickets (KAN-162, as decisões do Martinho, 2026-11-25): um cartão que
 // testa várias coisas diferentes parte-se em cartões próprios, um por teste,
@@ -148,6 +157,7 @@ import {
 import {
   configDoAlvo, comRepeticao, erroDoWrangler as erroDoWranglerTicket, lerJsonDoWrangler, ErroTicket, publicadoDev,
 } from './ticket.mjs';
+import { faltasDaProva, porPercorrer, testesDaProva } from './provas.mjs';
 import { porResponder, comentariosPorExtenso, contextoLegivel, quemDoTicket, ticketDaLinha, notaDaResolucao } from './qa.mjs';
 import { tipoDoFicheiro, TIPOS_DOS_ANEXOS } from '../worker/src/lib/imagens.js';
 
@@ -228,22 +238,23 @@ export const USO = [
   '  node scripts/kanban.mjs listar [--coluna <id>] [--etiqueta <e>] [--todos] [--json] [--local]',
   '  node scripts/kanban.mjs ver <KAN-N> [--json] [--local]',
   '  node scripts/kanban.mjs criar --titulo "…" [--descricao "…"] [--tipo tarefa] [--etiquetas a,b] [--coluna a-fazer] [--pai KAN-N] [--prioridade 3] [--prazo AAAA-MM-DD] [--local]',
-  '  node scripts/kanban.mjs editar <KAN-N> [--titulo …] [--descricao …] [--tipo …] [--etiquetas a,b] [--prioridade 1-5] [--pai KAN-N|nenhum] [--prazo AAAA-MM-DD|nenhum] [--local]',
+  '  node scripts/kanban.mjs editar <KAN-N> [--titulo …] [--descricao …] [--tipo …] [--etiquetas a,b] [--prioridade 1-5] [--pai KAN-N|nenhum] [--prazo AAAA-MM-DD|nenhum] [--provas <provas.json> | --sem-provas "razão"] [--local]',
   '  node scripts/kanban.mjs mover <KAN-N> <coluna> [--local]',
-  '  node scripts/kanban.mjs comentar <KAN-N> --texto "…" [--local]',
+  '  node scripts/kanban.mjs comentar <KAN-N> --texto "…" [--provas <provas.json> | --sem-provas "razão"] [--local]',
   '  node scripts/kanban.mjs ligar <KAN-N> bloqueia|bloqueado|relaciona <KAN-M> [--local]',
   '  node scripts/kanban.mjs importar-jira <ficheiro.json> [--local]',
   '  node scripts/kanban.mjs sincronizar [--local]',
   '  node scripts/kanban.mjs fila [--json] [--local]',
   '  node scripts/kanban.mjs anexo <KAN-N> [<id-do-anexo>] [--para <pasta>] [--local]',
   '  node scripts/kanban.mjs comecar <KAN-N> [<KAN-N>…] [--local]',
-  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--testar "…" | --teste "Título :: 1. … 2. …" --teste "…"] [--local]',
+  '  node scripts/kanban.mjs resolver <KAN-N> --nota "…" (--commit <sha> | --sem-commit) [--provas <provas.json> | (--testar "…" | --teste "Título :: 1. … 2. …" --teste "…") --sem-provas "razão"] [--local]',
   '  node scripts/kanban.mjs reabrir <KAN-N> [--local]',
-  '  node scripts/kanban.mjs partir <KAN-N> --teste "Título :: 1. … 2. …" --teste "…" [--local]',
+  '  node scripts/kanban.mjs partir <KAN-N> (--provas <provas.json> | --teste "Título :: 1. … 2. …" --teste "…" --sem-provas "razão") [--local]',
   '',
   'As chaves aceitam os subtickets (KAN-N-X). Um --teste é uma coisa diferente a testar: o título curto, «::», e os passos.',
   'Com dois ou mais, o resolver (e o partir, num cartão já em Human Tests) cria um subticket por teste, KAN-N-1, KAN-N-2…,',
   'em Human Tests, e o pai segue-os (todos em Staging → Staging; algum em Adiado → Adiado; um comentado → A fazer).',
+  'O que se dá a testar vem de um --provas: os passos percorridos na app com node testes/ui/passos.mjs <guião> --saida <pasta>. Sem elas, só com --sem-provas "razão", que fica escrita no cartão.',
   'Tipos: ' + TIPOS.join(', ') + '. Prioridades: 1 (Mais alta) a 5 (Mais baixa), 3 é a Média.',
   'Sem --local é o kanban do dev na Cloudflare (gestor-imobiliario-dev); com --local, a base isolada do 8788 (.wrangler/state-revisao;',
   'KANBAN_PERSIST=<pasta> muda-a, para provas numa base própria).',
@@ -480,6 +491,8 @@ export function confereIdDoAnexo(texto) {
 
 /* ------------------------- argumentos ----------------------------------- */
 
+// um texto que dá passos a testar («O que testar: …» no princípio de uma linha)
+const DA_A_TESTAR = /^\s*O que testar\b/im;
 const CAMPOS = ['--titulo', '--descricao', '--tipo', '--etiquetas', '--prioridade', '--pai', '--prazo'];
 // as opções de cada comando (as que levam valor e as que são só um sinal), os
 // valores soltos que pede, os que pode levar a mais (opcionais) e se aceita
@@ -488,15 +501,15 @@ const OPCOES = {
   fila: { sinais: ['--local', '--json'], valores: [], soltos: [] },
   anexo: { sinais: ['--local'], valores: ['--para'], soltos: ['a chave do cartão'], opcionais: ['o id do anexo'] },
   comecar: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'], varios: true },
-  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
+  resolver: { sinais: ['--local', '--sem-commit'], valores: ['--nota', '--commit', '--testar', '--provas', '--sem-provas'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
   reabrir: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão'] },
-  partir: { sinais: ['--local'], valores: [], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
+  partir: { sinais: ['--local'], valores: ['--provas', '--sem-provas'], repetidos: ['--teste'], soltos: ['a chave do cartão'] },
   listar: { sinais: ['--local', '--todos', '--json'], valores: ['--coluna', '--etiqueta'], soltos: [] },
   ver: { sinais: ['--local', '--json'], valores: [], soltos: ['a chave do cartão'] },
   criar: { sinais: ['--local'], valores: CAMPOS.concat(['--coluna']), soltos: [] },
-  editar: { sinais: ['--local'], valores: CAMPOS, soltos: ['a chave do cartão'] },
+  editar: { sinais: ['--local'], valores: CAMPOS.concat(['--provas', '--sem-provas']), soltos: ['a chave do cartão'] },
   mover: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão', 'a coluna'] },
-  comentar: { sinais: ['--local'], valores: ['--texto'], soltos: ['a chave do cartão'] },
+  comentar: { sinais: ['--local'], valores: ['--texto', '--provas', '--sem-provas'], soltos: ['a chave do cartão'] },
   ligar: { sinais: ['--local'], valores: [], soltos: ['a chave do cartão', 'o tipo da ligação (bloqueia, bloqueado ou relaciona)', 'a chave do outro cartão'] },
   'importar-jira': { sinais: ['--local'], valores: [], soltos: ['o ficheiro .json da exportação'] },
   sincronizar: { sinais: ['--local'], valores: [], soltos: [] },
@@ -519,7 +532,7 @@ function confereColunaDada(texto) {
    Recebe: argv — os argumentos depois do script (array de texto).
    Devolve: { comando, local, todos, json, numero, numeros, outro, coluna,
    etiqueta, ligacao, ficheiro, texto, campos, anexo, para, nota, commit,
-   semCommit, testar } — campos tem só os campos dados (no criar, com os
+   semCommit, testar, testes, provas, semProvas } — campos tem só os campos dados (no criar, com os
    valores de omissão); numeros só no comecar (as chaves, sem repetidas);
    lança ErroKanban (código 2) com a razão e o uso. */
 export function lerArgumentos(argv) {
@@ -531,7 +544,7 @@ export function lerArgumentos(argv) {
   const { sinais, valores, repetidos = [], soltos: pedidos, opcionais = [], varios = false } = OPCOES[comando];
   const r = {
     comando, local: false, todos: false, json: false, numero: null, numeros: null, outro: null, coluna: null, etiqueta: null,
-    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null, testes: [],
+    ligacao: null, ficheiro: null, texto: null, campos: {}, anexo: null, para: null, nota: null, commit: null, semCommit: false, testar: null, testes: [], provas: null, semProvas: null,
   };
   const dados = {};
   const varias = {};
@@ -563,6 +576,19 @@ export function lerArgumentos(argv) {
 
   if (['ver', 'editar', 'mover', 'comentar', 'ligar', 'anexo', 'comecar', 'resolver', 'reabrir', 'partir'].includes(comando)) r.numero = confereChave(soltos[0]);
   r.testes = (varias['--teste'] || []).map(confereTeste);
+  if (tem('--provas')) {
+    r.provas = dados['--provas'].trim();
+    if (!r.provas) falha('O --provas precisa do ficheiro (o provas.json que o testes/ui/passos.mjs escreve).');
+    if (r.testes.length || ['--testar', '--sem-provas', '--descricao'].some(tem)) falha('O --provas já traz os passos: não leva --testar, --teste, --descricao nem --sem-provas.');
+  }
+  if (tem('--sem-provas')) {
+    r.semProvas = dados['--sem-provas'].replace(/\s+/g, ' ').trim().replace(/\.$/, '');
+    if (r.semProvas.length < 12) falha('O --sem-provas precisa da razão, por palavras (fica escrita no cartão, para quem testa).');
+  }
+  // o que se dá a testar foi percorrido na app, ou diz-se que não e porquê
+  if (!r.provas && !r.semProvas && (r.testes.length || tem('--testar') || ['--texto', '--descricao'].some((k) => comando !== 'criar' && tem(k) && DA_A_TESTAR.test(dados[k])))) {
+    falha('O que se dá a testar precisa de provas: percorre os passos na app (node testes/ui/passos.mjs <guião> --saida <pasta>) e dá o --provas <pasta>/<KAN-N>/provas.json. Se não se percorrem na app, --sem-provas "razão".');
+  }
   if (comando === 'comecar') r.numeros = soltos.map(confereChave).filter((n, i, todos) => todos.indexOf(n) === i);
   if (comando === 'anexo') {
     if (soltos.length > 1) r.anexo = confereIdDoAnexo(soltos[1]);
@@ -582,7 +608,7 @@ export function lerArgumentos(argv) {
     // um --teste só é um teste só: vai como o --testar de sempre, sem subtickets
     if (r.testes.length === 1) { r.testar = r.testes[0].titulo + ': ' + r.testes[0].passos; r.testes = []; }
   }
-  if (comando === 'partir' && r.testes.length < 2) {
+  if (comando === 'partir' && !r.provas && r.testes.length < 2) {
     falha('O partir precisa de dois ou mais --teste "Título :: passos" (um subticket por coisa diferente a testar).');
   }
   if (r.testes.length > SUB_BASE - 1) falha('Um cartão leva até ' + (SUB_BASE - 1) + ' subtickets.');
@@ -606,8 +632,8 @@ export function lerArgumentos(argv) {
     }
   }
   if (comando === 'comentar') {
-    if (!tem('--texto')) falha('O comentar precisa de --texto com o comentário.');
-    r.texto = confereComentario(dados['--texto']);
+    if (!tem('--texto') && !r.provas) falha('O comentar precisa de --texto com o comentário.');
+    r.texto = tem('--texto') ? confereComentario(dados['--texto']) : '';
   }
   if (comando === 'criar' || comando === 'editar') {
     const c = r.campos;
@@ -622,7 +648,7 @@ export function lerArgumentos(argv) {
       if (!tem('--titulo')) falha('O criar precisa de --titulo.');
       r.coluna = tem('--coluna') ? confereColunaDada(dados['--coluna']) : 'a-fazer';
       r.campos = Object.assign({ descricao: '', tipo: 'tarefa', etiquetas: [], prioridade: 3, pai: null, prazo: null }, c);
-    } else if (!Object.keys(c).length) {
+    } else if (!Object.keys(c).length && !r.provas) {
       falha('O editar precisa de pelo menos um campo: ' + CAMPOS.join(', ') + '.');
     }
   }
@@ -2076,12 +2102,67 @@ function descarregarDoR2(a, chave, ficheiro) {
   return correWrangler(['r2', 'object', 'get', BUCKETS[a.nome] + '/' + chave].concat(argsDoAlvo(a), ['--file', ficheiro]));
 }
 
+/* A versão da app num commit ou num ramo (o web/versao.json de lá), para uma
+   prova não valer para uma app mais nova do que a que se percorreu.
+   Recebe: ref — o sha ou o ramo (origin/dev).
+   Devolve: o número; lança ErroKanban se não se conseguir ler. */
+function versaoNoGit(ref) {
+  const r = correPrograma('git', ['show', ref + ':web/versao.json']);
+  let v = 0;
+  try { v = Number(JSON.parse(r.stdout).versao); } catch (e) { v = 0; }
+  if (r.status !== 0 || !(v > 0)) throw new ErroKanban('Não consegui ler a versão da app em ' + ref + ' (git show ' + ref + ':web/versao.json).');
+  return v;
+}
+
+/* As opções com o que se dá a testar tirado das provas (--provas), já
+   conferidas (scripts/provas.mjs), ou com a razão de não as haver: o resolver
+   e o partir ficam com o testar ou os testes, o comentar com o texto e o
+   editar com a descrição. O editar é de um subticket: leva o teste com o
+   título dele (o novo, se mudar). O que não se percorreu na app fica dito.
+   Recebe: o — as opções lidas (lerArgumentos); d — as dependências.
+   Devolve: as opções; lança ErroKanban se as provas não servirem. */
+function comProvas(o, d) {
+  if (!o.provas && !o.semProvas) return o;
+  const r = Object.assign({}, o, { campos: Object.assign({}, o.campos) });
+  let aviso = o.semProvas ? 'Não percorri estes passos na app: ' + o.semProvas + '.' : '';
+  if (o.provas) {
+    let prova;
+    try { prova = JSON.parse(d.lerFicheiro(o.provas)); } catch (e) { throw new ErroKanban('Não consegui ler as provas em ' + o.provas + ' (o provas.json do testes/ui/passos.mjs).', 2); }
+    const pai = chaveDe(numeroDoPai(o.numero));
+    const faltas = faltasDaProva(prova, { chave: pai, versao: d.versaoEm(o.commit || (o.local ? 'HEAD' : 'origin/dev')) });
+    if (faltas.length) throw new ErroKanban('As provas do ' + pai + ' não servem, e não mexi em nada:\n' + faltas.map((x) => '  - ' + x).join('\n'));
+    aviso = porPercorrer(prova);
+    const testes = testesDaProva(prova).map((t) => confereTeste((t.titulo || pai) + ' :: ' + t.passos));
+    if (o.comando === 'partir' && testes.length < 2) throw new ErroKanban('O partir precisa de provas com dois ou mais testes (um subticket por coisa diferente a testar).', 2);
+    if (o.comando === 'resolver' || o.comando === 'partir') {
+      if (testes.length > 1) r.testes = testes; else r.testar = testes[0].passos;
+    } else if (o.comando === 'editar') {
+      const titulo = r.campos.titulo || umCartao(d, alvoDe(o.local), o.numero).titulo;
+      const t = testes.length > 1 ? testes.find((x) => normal(x.titulo) === normal(titulo)) : testes[0];
+      if (!t) throw new ErroKanban('As provas do ' + pai + ' não têm um teste com o título «' + titulo + '» (têm: ' + testes.map((x) => '«' + x.titulo + '»').join(', ') + ').', 2);
+      aviso = porPercorrer({ testes: [prova.testes[testes.indexOf(t)]] });
+      r.campos.descricao = confereDescricao('O que testar: ' + t.passos);
+    } else {
+      if (testes.length > 1) throw new ErroKanban('O comentar leva provas de um teste só: com vários, o resolver ou o partir criam os subtickets.', 2);
+      r.texto = confereComentario((o.texto ? o.texto + '\n\n' : '') + 'O que testar: ' + testes[0].passos);
+    }
+  }
+  if (aviso) {
+    if (o.comando === 'resolver') r.nota = confereNota(o.nota + '\n\n' + aviso, '--nota');
+    else if (o.comando === 'partir') r.aviso = aviso;
+    else if (o.comando === 'comentar') r.texto = confereComentario(r.texto + '\n\n' + aviso);
+    else if (r.campos.descricao) r.campos.descricao = confereDescricao(r.campos.descricao + '\n\n' + aviso);
+  }
+  return r;
+}
+
 /* As dependências de fora (o wrangler, o R2, o git e o gh, o relógio, os ids,
    o ficheiro), com as verdadeiras por omissão: os testes trocam-nas para
    correr sem rede.
    Recebe: deps — as que se querem trocar ({ ler, escrever, agora, uuid,
    lerFicheiro, publicadoDev (sha → { publicado, razao, sha }), descarregar
-   ((alvo, chave, ficheiro) → { status, stdout, stderr }) }).
+   ((alvo, chave, ficheiro) → { status, stdout, stderr }), versaoEm (ref →
+   a versão da app lá) }).
    Devolve: as dependências completas. */
 function dependencias(deps = {}) {
   return {
@@ -2092,6 +2173,7 @@ function dependencias(deps = {}) {
     lerFicheiro: deps.lerFicheiro || ((f) => readFileSync(path.resolve(f), 'utf8')),
     publicadoDev: deps.publicadoDev || ((sha) => publicadoDev(sha, { git: (args) => correPrograma('git', args), gh: (args) => correPrograma('gh', args) })),
     descarregar: deps.descarregar || descarregarDoR2,
+    versaoEm: deps.versaoEm || versaoNoGit,
   };
 }
 
@@ -2803,7 +2885,7 @@ function cmdPartir(o, d) {
     ? [instrucao('UPDATE qa_tickets SET resolution = ?, updated_at = ? WHERE id = ? AND removed_at IS NULL', [resolucaoPartida(og.ticket.resolution, testar), agora, og.id])] : [];
   escrever(d, a, doTicket.concat(
     sqlCriarSubtickets(k, o.testes, x0, destino, agora, o.testes.map(() => d.uuid())),
-    sqlComentar(k, 'Parti o que testar em subtickets.\n\nO que testar: ' + testar, agora + 1, uuid),
+    sqlComentar(k, 'Parti o que testar em subtickets.' + (o.aviso ? '\n\n' + o.aviso : '') + '\n\nO que testar: ' + testar, agora + 1, uuid),
     // o pai sobe ao topo, por cima dos subtickets
     [instrucao('UPDATE kanban_cartoes SET posicao = (SELECT COALESCE(MIN(x.posicao), 1024) - 1024 FROM kanban_cartoes x WHERE x.coluna_id = ? AND x.removed_at IS NULL AND x.id <> ?) WHERE id = ?',
       [destino.id, k.id, k.id]),
@@ -2868,15 +2950,15 @@ function cmdAnexo(o, d) {
    saem numa linha clara no stderr, sem pilha.
    Recebe: argv — os argumentos depois do script; deps (opcional) — as
    dependências a trocar ({ ler, escrever, agora, uuid, lerFicheiro,
-   publicadoDev, descarregar }), para os testes; saida (opcional) — { out,
+   publicadoDev, descarregar, versaoEm }), para os testes; saida (opcional) — { out,
    err }, onde escrever (o stdout e o stderr por omissão).
    Devolve: o código de saída (0 bem, 1 falhou, 2 argumentos). */
 export function principal(argv, deps, saida) {
   const out = (saida && saida.out) || ((t) => process.stdout.write(t));
   const err = (saida && saida.err) || ((t) => process.stderr.write(t));
   try {
-    const o = lerArgumentos(argv);
     const d = dependencias(deps);
+    const o = comProvas(lerArgumentos(argv), d);
     const fazer = {
       listar: cmdListar, ver: cmdVer, criar: cmdCriar, editar: cmdEditar, mover: cmdMover, comentar: cmdComentar,
       ligar: cmdLigar, 'importar-jira': cmdImportarJira, sincronizar: cmdSincronizar,

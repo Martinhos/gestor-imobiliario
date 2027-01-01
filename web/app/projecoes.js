@@ -27,11 +27,11 @@ function mesesEmVigor(c,ano){
     return fim?m:m-1;
   };
   const y0=c.start?Number(String(c.start).slice(0,4)):null;
-  const y1=c.end?Number(String(c.end).slice(0,4)):null;
+  const acaba=ctFimMarcado(c)||c.end,y1=acaba?Number(String(acaba).slice(0,4)):null;
   if(y0!=null&&y0>ano)return 0;     /* ainda não começou */
   if(y1!=null&&y1<ano)return 0;     /* já acabou */
   const de=(y0===ano)?mes(c.start,false):0;
-  const ate=(y1===ano)?mes(c.end,true):12;
+  const ate=(y1===ano)?mes(acaba,true):12;
   return Math.max(0,ate-de);
 }
 /* Os números da projeção, sem HTML: por ano do horizonte (s.years), as rendas
@@ -60,7 +60,7 @@ function projRows(pid){
   /* ctVivo: quem corta por datas é o mesesEmVigor, ano a ano. Filtrar à
      entrada com o isActive apagava o contrato de 2028 de TODOS os anos do
      horizonte, incluindo 2028 — e um portefólio só com ele dizia «Nenhum
-     contrato ativo» e não mostrava projeção nenhuma. */
+     contrato em vigor» e não mostrava projeção nenhuma. */
   const act=db.contracts.filter(c=>ctVivo(c)&&inScope(c.propertyId)&&pps.some(p=>p.id===c.propertyId));
   const prev=despesasPrevistas(pid),uma=despesasDeUmaVez(pid);
   const mods=[...Array(n)].map((_,i)=>{const m=irsAno(YEAR+i).taxas.rendaModerada;return m&&YEAR+i<=Number(m.ate)?m:null}).filter(Boolean);
@@ -143,7 +143,7 @@ function projDespesasTxt(base){
      imposto a sério é menor (D100) */
   const irs='IRS sobre as rendas brutas, à taxa de cada contrato: o IMI, o condomínio e as obras baixam-no na declaração, e aqui não se descontam. Conta no ano das rendas — a declaração entrega-se de abril a junho e paga-se até 31 de agosto do ano seguinte.'
     /* N121: o limite das rendas moderadas testa-se com a renda projetada de cada ano, e é o de hoje */
-    +(base.moderada?' Os 10 % das rendas de habitação até '+euro(base.moderada.limite)+' por mês (até '+base.moderada.ate+') testam-se com a renda projetada de cada ano: o limite é o de hoje, e pode subir por portaria.':'')
+    +(base.moderada?' Os 10% das rendas de habitação até '+euro(base.moderada.limite)+' por mês (até '+base.moderada.ate+') testam-se com a renda projetada de cada ano: o limite é o de hoje, e pode subir por portaria.':'')
     /* N052: os contratos sem estimativa do imposto ficam sem IRS, e diz-se quantos */
     +(base.semEst>0?' '+(base.semEst===1?'Um contrato fica':base.semEst+' contratos ficam')+' sem IRS estimado (imóvel fora de Portugal ou rendas da categoria B): escreve a taxa no contrato para o contar.':'');
   /* o «ainda» só faz sentido depois das despesas previstas */
@@ -158,7 +158,7 @@ function projDespesasTxt(base){
    Recebe: nada.
    Devolve: o HTML do corpo do cartão. */
 function livreDeDividas(){
-  return `<div class="livre"><span class="livre-selo">${ic('check',24)}</span><b>Boa! Não tens dívidas registadas.</b>
+  return `<div class="livre"><span class="livre-selo">${ic('check',24)}</span><b>Não tens dívidas registadas.</b>
     <span>Nenhum crédito em uso nos imóveis desta vista: não há prestações a abater às rendas.</span></div>`;
 }
 /* Um cartão da Análise nas Projeções: o título na letra dos títulos e o
@@ -200,7 +200,7 @@ function prjOpcoes(){
       input:"prjOpcao(this,'growth')",change:"prjOpcao(this,'growth',1)"},
     {id:'prjInflacao',titulo:'Inflação das despesas',sub:'Por ano, faz crescer as despesas previstas',valor:dec(s.inflation),modo:'decimal',unidade:'%',
       input:"prjOpcao(this,'inflation')",change:"prjOpcao(this,'inflation',1)"}],
-    'Cada contrato tem o seu aumento. Sem cláusula no contrato, o aumento anual vai até ao coeficiente publicado todos os anos; com cláusula, vale a cláusula. Em branco: 1 ano, e 0 % de aumento e de inflação. São os mesmos valores das Definições, em Valores por omissão.');
+    'Cada contrato tem o seu aumento. Sem cláusula no contrato, o aumento anual vai até ao coeficiente publicado todos os anos; com cláusula, vale a cláusula. Em branco: 1 ano, e 0% de aumento e de inflação. São os mesmos valores das Definições, em Valores por omissão.');
 }
 /* Um campo da janela das opções mudou. Ao escrever, grava o valor que o
    campo vale (as regras das Definições, definicoes.js:NORMA_DOS_VALORES: o
@@ -254,7 +254,7 @@ function prjRepintar(){
    Devolve: o HTML do aviso (string), ou ''. */
 function prjRenovacoes(act,last){
   const fimAno=c=>Number(String(c.end||'').slice(0,4));
-  const acabam=act.filter(c=>c.end&&fimAno(c)>=YEAR&&(fimAno(c)<last.yr||(fimAno(c)===last.yr&&String(c.end).slice(5,7)!=='12')));
+  const acabam=act.filter(c=>c.end&&!ctFimMarcado(c)&&fimAno(c)>=YEAR&&(fimAno(c)<last.yr||(fimAno(c)===last.yr&&String(c.end).slice(5,7)!=='12')));
   if(!acabam.length)return '';
   const porAno={};
   acabam.forEach(c=>{const a=fimAno(c);(porAno[a]=porAno[a]||[]).push(ctName(c))});
@@ -273,7 +273,7 @@ function prjFluxos(rows,anos){
   const g=cBars(rows.map(r=>[{label:'Rendas',value:r.rent,color:COR_SERIE.receita},{label:'IRS',value:-r.irs,color:PAL[4]},
     {label:'Despesas',value:-r.exp,color:COR_SERIE.despesa},{label:'Prestações',value:-r.loan,color:COR_SERIE.prestacao}]),anos,{h:200,titulo:'Entradas e saídas por ano'});
   const cf=comCf?`<div class="prj-cfs" aria-hidden="true">${rows.map(r=>`<span class="${r.cf<0?'neg':'pos'}">${euro(r.cf)}</span>`).join('')}</div>`:'';
-  return prjCartao(comCf?'Entradas, saídas e cashflow por ano':'Entradas e saídas por ano','rendas para cima; IRS, despesas e prestações para baixo',g+cf,'prj-fluxos');
+  return prjCartao(comCf?'Entradas, saídas e fluxo de caixa por ano':'Entradas e saídas por ano','rendas para cima; IRS, despesas e prestações para baixo',g+cf,'prj-fluxos');
 }
 /* A tabela «Ano a ano» (a prancheta): uma coluna por contrato, as rendas, o
    IRS (sobre a renda bruta, D100), as despesas, as prestações, o cashflow e —
@@ -282,7 +282,7 @@ function prjFluxos(rows,anos){
    Devolve: o HTML do cartão (string). */
 function prjTabela(rows,act,debtY,comDivida){
   return prjCartao('Ano a ano','uma coluna por contrato · IRS sobre a renda bruta, no ano das rendas',`<div class="tablewrap"><table class="table ana-fixa prj-tabela"><thead><tr>
-    <th>Ano</th>${act.map(c=>`<th>${esc(ctName(c))}</th>`).join('')}<th>Rendas</th><th>IRS</th><th>Despesas</th><th>Prestações</th><th>Cashflow</th>${comDivida?'<th>Dívida no fim</th>':''}</tr></thead><tbody>
+    <th>Ano</th>${act.map(c=>`<th>${esc(ctName(c))}</th>`).join('')}<th>Rendas</th><th>IRS</th><th>Despesas</th><th>Prestações</th><th>Fluxo de caixa</th>${comDivida?'<th>Dívida no fim</th>':''}</tr></thead><tbody>
     ${rows.map((r,i)=>`<tr><td><b>${r.yr}</b></td>${r.per.map(v=>`<td>${v?euro(v):'—'}</td>`).join('')}
       <td class="pos"><b>${euro(r.rent)}</b></td><td>${euro(r.irs)}</td><td>${euro(r.exp)}</td><td>${euro(r.loan)}</td>
       <td class="${r.cf>=0?'pos':'neg'}"><b>${euro(r.cf)}</b></td>${comDivida?`<td>${euro(debtY[i])}</td>`:''}</tr>`).join('')}</tbody></table></div>`);
@@ -300,7 +300,7 @@ function vProjections(){
   const head=prjChips()+`<div class="ana prj">`;
   /* a saída do vazio leva aos Contratos ou aos Imóveis: com esse serviço
      desligado nesta conta o botão não se escreve, e a frase diz quem o liga */
-  if(!act.length)return head+`<div class="empty"><b>Nenhum contrato ativo</b>As projeções partem das rendas contratadas.
+  if(!act.length)return head+`<div class="empty"><b>Nenhum contrato em vigor</b>As projeções partem das rendas contratadas.
     ${db.properties.length?(servicoLigado('contracts')?saida('Ver contratos',"go('contracts')",'ecra'):vazioServicoDesligado('contracts'))
       :(servicoLigado('properties')?saida('Adicionar imóvel',"go('properties')",'ecra'):vazioServicoDesligado('properties'))}</div></div>`;
   /* o eixo da dívida leva o ano em dois algarismos (cabem mais), a leitura por extenso */
@@ -313,7 +313,7 @@ function vProjections(){
     ${kpi('Renda anual hoje',euro(first.rent),'','a preços de '+YEAR,WHY.rendaHoje,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',yearly:rows.map(r=>({label:r.yr,value:r.rent}))}))}
     ${kpi('Renda em '+last.yr,euro(last.rent),varRenda>=0?'pos':'neg',(varRenda>=0?'+':'')+pct(varRenda)+' acumulado',WHY.rendaFim,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',yearly:rows.map(r=>({label:r.yr,value:r.rent}))}))}
     ${kpi(n>1?'Rendas de '+first.yr+' a '+last.yr:'Rendas de '+first.yr,euro(sum(rows.map(r=>r.rent))),'',n+(n===1?' ano':' anos')+' · só contratos registados',WHY.totalPeriodo,()=>{let a=0;return {fmt:euro,yearlyTitle:'Acumulado ano a ano',yearly:rows.map(r=>({label:r.yr,value:a+=r.rent}))}})}
-    ${kpi('Cashflow em '+last.yr,euro(last.cf),last.cf>=0?'pos':'neg','com IRS, despesas e prestações',WHY.cashflowFim+baseTxt,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',extraTitle:'Prestações',yearly:rows.map(r=>({label:r.yr,value:r.cf,extra:euro(r.loan)}))}))}
+    ${kpi('Fluxo de caixa em '+last.yr,euro(last.cf),last.cf>=0?'pos':'neg','com IRS, despesas e prestações',WHY.cashflowFim+baseTxt,()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',extraTitle:'Prestações',yearly:rows.map(r=>({label:r.yr,value:r.cf,extra:euro(r.loan)}))}))}
     ${comDivida?kpi('Dívida no fim de '+last.yr,euro(debtY[n-1]),'','pelo plano das hipotecas','O capital em dívida no fim de cada ano, somando os créditos em uso nos imóveis desta vista, pelo plano de cada hipoteca.',()=>({fmt:euro,yearlyTitle:'Projeção ano a ano',yearly:rows.map((r,i)=>({label:r.yr,value:debtY[i]}))})):''}</div>
   ${prjRenovacoes(act,last)}
   <div class="cols">

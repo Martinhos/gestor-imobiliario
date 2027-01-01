@@ -11,7 +11,7 @@ const LF_COM_CABECALHO=['properties','contracts'];
 /* As análises cujo botão do cabeçalho é a roda dentada das opções, e não o
    funil dos filtros — as Projeções e a Avaliação, que filtram só pelo chip
    «Imóvel» da página (vistas.js:anaChips) e têm números a afinar (o
-   horizonte, o aumento, a inflação; o yield exigido). Separador → o nome que
+   horizonte, o aumento, a inflação; a rentabilidade exigida). Separador → o nome que
    o leitor de ecrã ouve («Opções da projeção»). Quem a pede é o próprio
    serviço (registarRoda), que regista também o «alternar» da análise dele:
    é esse que a roda abre (hdrFiltToggle). A base não nomeia serviços. */
@@ -817,7 +817,7 @@ function kpiPorque(id){document.getElementById(id).classList.toggle('open')}
    o (opcional) — o que a Visão geral acrescenta ao cartão sem mudar os outros
    ecrãs: cls (classes a juntar ao cartão), cor (a cor da série, para a
    bolinha antes do rótulo — vem do tema.js:COR_SERIE, nunca um hex à mão),
-   serie (a cor das linhas da janela, quando não é a da bolinha — o Cashflow
+   serie (a cor das linhas da janela, quando não é a da bolinha — o Fluxo de caixa
    tem a bolinha do tema escuro, por o cartão ser escuro) e extra (HTML de uma
    linha a mais, entre a série e o rodapé) e janela (verdadeiro: o porquê
    abre numa janela, como os da Visão geral, e o cartão não cresce — os
@@ -854,8 +854,8 @@ const kpi=(l,v,c,f,why,evo,acao,o)=>{
    mesmos valores, mais nada. Ler duas vezes a mesma coisa não é ler melhor.
 
    Fica quando há uma SEGUNDA coluna, que o gráfico não pode mostrar — e que
-   quase sempre está noutra unidade: o Yield bruto traz a renda anual em
-   euros, o LTV e o Equity trazem a dívida, a avaliação traz o NOI. E fica
+   quase sempre está noutra unidade: a rentabilidade bruta traz a renda anual em
+   euros, a dívida face ao valor e o património líquido trazem a dívida, a avaliação traz o resultado anual. E fica
    quando não há gráfico nenhum para repetir: com um ano só não se desenha
    uma linha, e sem a tabela o bloco desaparecia.
    Recebe: k — o registo do cartão ({title,…}); d — o que o evo() devolveu;
@@ -873,7 +873,7 @@ function tabelaDoKpi(k,d,fmt){
    mostra a série mês a mês, a ano a ano e a tabela. Se o evo falhar ou não
    devolver nada, simplesmente não abre.
    As duas linhas levam a cor da série do cartão (o contrato: Receita --in,
-   Despesas --out, Prestações --loan, Cashflow --accent), e sem ela o cobalto
+   Despesas --out, Prestações --loan, Fluxo de caixa --accent), e sem ela o cobalto
    — o «Ano a ano» chegou a sair no laranja das despesas em todos os cartões,
    a Receita incluída. O «Mês a mês» acaba no mês corrente
    (vistas.js:mesesAMostrar): os meses que ainda não chegaram desenhavam-se a
@@ -983,19 +983,19 @@ function evoMoney(field,pid,fmt){
 // Devolve: array de 12 números — o total de cada mês desse ano.
 const monthly_=(y,pid,kind)=>monthly(y,pid,kind,true);
 const WHY={
-  receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, a AT conta a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a Declaração já a conta.',
-  despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações do crédito.',
+  receita:'O que entrou este ano. Não é a renda contratada — é o que foi mesmo lançado. Cauções e empréstimos recebidos ficam de fora: são dinheiro a devolver. No IRS, as Finanças contam a caução de um arrendamento como renda no ano em que a recebes (Ofício Circulado 20256/2023), e a página do IRS já a conta.',
+  despesas:'Soma dos movimentos de despesa do ano: impostos, condomínio, seguros, obras, manutenção. Não inclui prestações da hipoteca.',
   prestacoes:'Capital, juros e selo das prestações. Separado das despesas porque parte é poupança, não custo. As amortizações antecipadas ficam à parte, no rodapé.',
-  cashflow:'Receita menos despesas, prestações e amortizações antecipadas. É o dinheiro que saiu mesmo da carteira — uma amortização também sai, embora seja capital e não custo.',
-  yieldBruto:'Renda anual contratada sobre o valor de mercado dos imóveis com contrato ativo — os mesmos imóveis em cima e em baixo. Ignora despesas; serve para comparar com anúncios.',
-  cap:'Resultado líquido (rendas menos despesas, sem o banco) a dividir pelo valor de mercado. No ano corrente o resultado é anualizado. Mede o imóvel, não o financiamento.',
-  aquisicao:'Cashflow do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o retorno sobre o capital próprio: para isso faltaria tirar ao preço o que o banco emprestou.',
-  ltv:'Dívida a dividir pelo valor de mercado. Quanto mais baixo, menos alavancado está o portefólio.',
+  cashflow:'O que sobra do que entrou: a receita menos as despesas, as prestações e as amortizações antecipadas. Se for negativo, o que falta saiu do teu bolso. Uma amortização também conta como saída, embora baixe a dívida.',
+  yieldBruto:'As rendas de um ano, pelos contratos em vigor, a dividir pelo valor de mercado das casas arrendadas. Não desconta despesas nem impostos; serve para comparar com os anúncios.',
+  cap:'O que as casas rendem depois das despesas, a dividir pelo valor de mercado. As prestações da hipoteca ficam de fora: mede a casa, e não o empréstimo. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
+  aquisicao:'O fluxo de caixa do ano até hoje a dividir pelo preço de compra, com o crédito incluído. Não é o que rendeu só o dinheiro que saiu do teu bolso: para isso, ao preço descontava-se o que o banco emprestou.',
+  ltv:'Quanto deves face ao que as casas valem: a dívida a dividir pelo valor de mercado. Com 40%, deves 40 € por cada 100 € de valor. Quanto mais baixo, menos pesa a dívida.',
   valorIntro:'O valor de mercado que introduziste na ficha do imóvel. É a tua estimativa, não um cálculo.',
-  valorRend:'Quanto valeria o imóvel se o comprasses hoje exigindo o yield que definiste: resultado líquido anual dividido por esse yield. No ano corrente, o resultado até hoje é anualizado.',
+  valorRend:'Quanto podias pagar hoje por um imóvel para ele te dar a rentabilidade que queres ter: o resultado anual (rendas menos despesas, sem o crédito) a dividir por essa rentabilidade. No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
   diferenca:'Positivo: as rendas justificam mais do que o valor de mercado que indicaste. Sem valor de mercado na ficha não há comparação.',
-  equity:'Valor de mercado menos o que ainda está em dívida. É o que sobraria se vendesses e liquidasses as hipotecas hoje.',
-  rendaHoje:'Soma das rendas anuais dos contratos ativos, aos valores de hoje.',
+  equity:'O valor de mercado menos o que ainda deves ao banco. É o que sobraria se vendesses hoje e pagasses os créditos, antes dos impostos e das despesas da venda. Sobe e desce com o valor de mercado: não é o dinheiro que já investiste.',
+  rendaHoje:'Soma das rendas anuais dos contratos em vigor, aos valores de hoje.',
   rendaFim:'A mesma soma no último ano do horizonte, já com os aumentos anuais aplicados.',
   totalPeriodo:'Soma de todas as rendas do período projetado.',
   cashflowFim:'Rendas projetadas menos o IRS sobre elas, as despesas previstas e as prestações desse ano. As despesas são os planeados de despesa — o IMI, o condomínio e o seguro da ficha de cada imóvel e os que marcaste nos Planeados — levados ao ano e a crescer com a inflação; obras e reparações pagas de uma vez não se projetam. IRS sobre as rendas brutas, à taxa de cada contrato: o IMI, o condomínio e as obras baixam-no na declaração, e aqui não se descontam. Conta no ano das rendas, embora se pague no ano seguinte.'
@@ -1047,6 +1047,17 @@ function nomeCurto(id,ids){
   const repete=(ids||[]).some(o=>o!==id&&String((owner(o)||{}).name||'').trim().split(/\s+/)[0]===pri);
   return repete?nome:pri;
 }
+/* De que imóveis são as contas entre proprietários, para a legenda dos cartões
+   (contasCard e avaliacao.js:avaContasCard): com um grupo ou um proprietário no
+   filtro, os saldos são a soma de vários imóveis.
+   Recebe: pid — id do imóvel, 'g:ID' de um grupo, 'g:o:UID' de um proprietário, ou null/vazio para todos.
+   Devolve: o texto (por escapar). */
+function contasDeOnde(pid){
+  if(!pid)return 'Todos os imóveis';
+  const dono=pidDono(pid);
+  if(dono)return dono===DONO_EU?'Os meus imóveis':'Imóveis de '+((owner(dono)||{}).name||'?');
+  return String(pid).startsWith('g:')?'Neste grupo':'Neste imóvel';
+}
 /* O cartão «Contas entre proprietários» (o canvas da Visão geral): um mosaico
    por proprietário — «A receber» em verde suave, «A pagar» em laranja suave,
    «Em dia» em cinzento —, o plano de acerto num quadro tracejado com o botão
@@ -1072,12 +1083,12 @@ function contasCard(pid){
     return `<div class="vg-saldo ${tipo}"><p class="vg-saldo-nome">${esc(r.name)}${eu&&r.id===eu?' (eu)':''}</p>
       <p class="vg-saldo-valor num">${z?'Em dia':r.v>0?'A receber '+euro2(r.v):'A pagar '+euro2(-r.v)}</p></div>`};
   return `<div class="card vg-cartao vg-contas">
-    <div class="vg-card-cab"><h3 class="title vg-tit">Contas entre proprietários</h3><span class="small">${pid?'Neste imóvel':'Todos os imóveis'}</span>
+    <div class="vg-card-cab"><h3 class="title vg-tit">Contas entre proprietários</h3><span class="small">${esc(contasDeOnde(pid))}</span>
       <button type="button" class="btn sm ghost so-icone vg-cab-acao" aria-label="Como se chega aos saldos" title="Como se chega aos saldos" data-toca="camada" data-click="${stop}balancesDetail(${alvo})">${ic('info',18)}</button></div>
     <div class="vg-saldos">${rows.map(tile).join('')}</div>
     ${tot>0.005?`<div class="vg-plano"><p><span class="small">Plano de acerto</span>${plan.map(x=>`<b class="num">${nm(x.from)} paga ${euro2(x.amount)} a ${nm(x.to)}</b>`).join('')}</p>
       <button type="button" class="btn primary" data-toca="camada" data-click="settleModal(${alvo})">Acertar contas</button></div>`
-      :`<p class="small">Está tudo liquidado: ninguém deve nada a ninguém.</p>`}
+      :`<p class="small">Está tudo acertado: ninguém deve nada a ninguém.</p>`}
     ${hist.length?`<div class="vg-acertos"><p class="lbl">Últimos acertos</p>
       ${hist.map(h=>`<div class="vg-acerto num"><span>${dPT(h.date)} · ${nm(h.paidBy)} → ${nm(h.toId)}</span><b>${euro2(h.amount)}</b></div>`).join('')}</div>`:''}
   </div>`;
@@ -1100,25 +1111,27 @@ function settleTargets(pid){
   return out;
 }
 /* pré-visualização do acerto de contas: lista as transferências que vão ser
-   registadas (settleTargets), imóvel a imóvel, e as últimas liquidações. pid
+   registadas (settleTargets), imóvel a imóvel, os últimos acertos e o nome com
+   que ficam nos Movimentos. pid
    limita a um imóvel ou grupo; null abrange o âmbito todo. Só escreve ao confirmar (doSettle).
    Recebe: pid — id do imóvel ou 'g:ID' de um grupo a que limitar, ou null para o âmbito todo.
-   Devolve: nada — abre o modal (ou um toast, se não há dívidas). */
+   Devolve: nada — abre o modal (ou um toast, se não há contas por acertar). */
 function settleModal(pid){
-  if(pid&&!String(pid).startsWith('g:')&&!souDono(pid))return toast('As contas entre proprietários são dos proprietários — só o dono as acerta.');
+  if(pid&&!String(pid).startsWith('g:')&&!souDono(pid))return avisoComAjuda('As contas entre proprietários são dos proprietários — só o dono as acerta.','sem-permissao');
   const plans=settleTargets(pid);
   const total=sum(plans.map(x=>sum(x.plan.map(y=>y.amount))));
-  if(!plans.length)return toast('Não há dívidas para liquidar.');
+  if(!plans.length)return toast('Não há contas por acertar.');
+  const n=plans.reduce((a,x)=>a+x.plan.length,0);
   const hist=db.transactions.filter(t=>t.kind==='settle').sort((a,b)=>String(a.date).localeCompare(String(b.date))).slice(-4).reverse();
   openModal('Acertar contas entre proprietários',`<div class="form">
-    <div class="hint">Vão ser registadas ${plans.reduce((a,x)=>a+x.plan.length,0)} transferências, ${euro2(total)} no total. Os saldos ficam a zero.</div>
+    <div class="hint">${n===1?'Vai ser registado 1 acerto':'Vão ser registados '+n+' acertos'}, ${euro2(total)} no total. Os saldos ficam a zero.</div>
     ${plans.map(x=>`<div class="card u-p-12px-14px">
       <div class="title u-fs-14px">${esc(x.name)}</div>
       ${x.plan.map(y=>`<div class="stat"><span>${esc((owner(y.from)||{}).name)} → ${esc((owner(y.to)||{}).name)}</span><b>${euro2(y.amount)}</b></div>`).join('')}
     </div>`).join('')}
-    ${hist.length?`<div class="divider"></div><div class="flabel">Liquidações anteriores</div>
-      ${hist.map(h=>`<div class="stat"><span class="small">${dPT(h.date)} · ${esc(h.propertyId?propName(h.propertyId):'Todos os imóveis')} · ${esc((owner(h.paidBy)||{}).name)} → ${esc((owner(h.toId)||{}).name)}</span><b>${euro2(h.amount)}</b></div>`).join('')}
-      <div class="hint">Os acertos ficam nos movimentos, onde podem ser editados.</div>`:''}
+    ${hist.length?`<div class="divider"></div><div class="flabel">Acertos anteriores</div>
+      ${hist.map(h=>`<div class="stat"><span class="small">${dPT(h.date)} · ${esc(h.propertyId?propName(h.propertyId):'Todos os imóveis')} · ${esc((owner(h.paidBy)||{}).name)} → ${esc((owner(h.toId)||{}).name)}</span><b>${euro2(h.amount)}</b></div>`).join('')}`:''}
+    <div class="hint">Cada acerto fica nos Movimentos com o nome «Transferência entre proprietários», e podes editá-lo lá.</div>
     </div>`,
     `<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button><button class="btn primary" data-toca="dados" data-click="doSettle(${pid?`'${jsq(pid)}'`:'null'})">Registar pagamentos</button>`);
 }
@@ -1133,7 +1146,7 @@ function doSettle(pid){
     db.transactions.push(normTx({kind:'settle',label:'Transferência entre proprietários',date:today(),propertyId:x.pid,paidBy:y.from,toId:y.to,amount:y.amount}));k++;
   }));
   save();closeModal();render();
-  toast(k?k+' pagamento(s) registado(s). Saldos a zero.':'Não havia nada a liquidar.');
+  toast(k?k+(k===1?' acerto registado':' acertos registados')+'. Saldos a zero.':'Não há contas por acertar.');
 }
 
 /* ================= FILTROS DAS LISTAS =================

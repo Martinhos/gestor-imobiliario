@@ -172,17 +172,17 @@ describe('o fim dos contratos (N031, N032, N033, N098, N101)', () => {
     rendas(3000, M12, 2025);
     rendas(3000, [1, 2, 3, 4, 5, 6]);
     const tudo = json(app.resumoFiscal(2026, 'ana').avisos);
-    assert.equal(tudo.filter((x) => /pode não aplicar a redução pela duração/.test(x.texto)).length, 0);
+    assert.equal(tudo.filter((x) => /podem não aplicar a redução pela duração/.test(x.texto)).length, 0);
     assert.equal(tudo.filter((x) => /Até lá, a app conta a redução/.test(x.texto)).length, 0);
     const com = tudo.filter((x) => /marcada como comunicada/.test(x.texto));
     assert.equal(com.length, 1);
-    assert.match(com[0].texto, /a resposta é NÃO\. A redução pela duração já caiu \(CIRS art\. 72\.º n\.º 20\): não há redução a perder$/);
+    assert.match(com[0].texto, /a resposta é «Não»\. A redução pela duração já caiu \(CIRS art\. 72\.º n\.º 20\): não há redução a perder$/);
     assert.equal(com[0].nivel, 'aviso');
     // a marca da linha manda (l.reducaoCaida)
     const x = { periodoInicio: '2024-01-01', chave: '2024', prazo: '2025-02-15', data: '', foraDePrazo: false };
     const l = linhaMao({ quadro: '4.2', taxa: 25, celebracao: '2024-01-01', inicio: '2024-01-01', comunicacao: x, reducaoCaida: false });
-    assert.equal(avisosMao(resumoMao({ linhas: [l] }), /pode não aplicar a redução/).length, 1, 'sem a marca, a frase fica');
-    assert.equal(avisosMao(resumoMao({ linhas: [Object.assign({}, l, { reducaoCaida: true })] }), /pode não aplicar a redução/).length, 0);
+    assert.equal(avisosMao(resumoMao({ linhas: [l] }), /podem não aplicar a redução/).length, 1, 'sem a marca, a frase fica');
+    assert.equal(avisosMao(resumoMao({ linhas: [Object.assign({}, l, { reducaoCaida: true })] }), /podem não aplicar a redução/).length, 0);
   });
 });
 
@@ -192,9 +192,9 @@ describe('a comunicação da app antiga por confirmar (N003)', () => {
     rendas(1000, M12, 2025);
     const a = json(app.resumoFiscal(2025, 'ana').avisos).filter((x) => /comunica/.test(x.texto));
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Contrato C1: comunicaste a duração do contrato no Portal das Finanças até 15/02/2022? Em que dia? A app antiga pedia esta comunicação todos os anos e marcaste-a a 10/02/2026, '
+    assert.equal(a[0].texto, 'Contrato C1: comunicaste a duração do contrato no Portal das Finanças até 15/02/2022? Em que dia? Uma versão anterior do Rendorium pedia esta comunicação todos os anos e marcaste-a a 10/02/2026, '
       + 'mas essa marca não diz quando comunicaste a duração do contrato. Marca no contrato o dia em que o fizeste: o quadro 4.2A do Anexo F pergunta se foi até 15/02/2022; '
-      + 'se não a comunicaste a tempo, a resposta é NÃO');
+      + 'se não a comunicaste a tempo, a resposta é «Não»');
     assert.doesNotMatch(a[0].texto, /depois do prazo|foi comunicada a/);
     // a forma do resumo (porConfirmar e dataAntiga do irsComunicacaoDoAno)
     const x = { periodoInicio: '2021-06-01', chave: '2021', prazo: '2022-02-15', data: '', foraDePrazo: false, porConfirmar: true, dataAntiga: '2026-02-10' };
@@ -218,7 +218,7 @@ describe('as despesas que a AT não aceita (N117)', () => {
     const a = avisos(/não contam nos gastos/, 2025);
     assert.equal(a.length, 1);
     assert.equal(a[0].nivel, 'info');
-    assert.match(a[0].texto, /^5 despesas de 2025 \(500 €\) não contam nos gastos: Seguro multirriscos, 180 €; Fundo de reserva, 120 €; Reparação da máquina, 90 €; Registo predial, 70 €; Avaliação, 40 €\. A AT não as aceita: /);
+    assert.match(a[0].texto, /^5 despesas de 2025 \(500 €\) não contam nos gastos: Seguro multirriscos, 180 €; Fundo de reserva, 120 €; Reparação da máquina, 90 €; Registo predial, 70 €; Avaliação, 40 €\. As Finanças não as aceitam: /);
     assert.match(a[0].texto, /o notário e os registos são da compra ou da venda do imóvel, e não das rendas; a avaliação do imóvel não é um gasto de obter as rendas\./);
     assert.match(a[0].texto, /Se copiaste daqui gastos de 2025 antes desta versão, confere-os — até aí a app contava-as\. Se estão certas, confirma-as: cada uma fica com a coluna «Não dedutível» escolhida e sai daqui \(muda-se na ficha de cada uma\)$/);
     // KAN-184: o botão que as confirma
@@ -234,7 +234,7 @@ describe('as quotas dos comproprietários (N135, N136, N138, N021, N035)', () =>
     rendas(1000);
     const a = avisos(/só para os donos da app/);
     assert.equal(a.length, 1);
-    assert.match(a[0].texto, /^Imóvel T2 Arroios: conta só para os donos da app \(a tua quota: 50 %\), e não está confirmado que não há outros donos\. /);
+    assert.match(a[0].texto, /^Imóvel T2 Arroios: conta só para os donos da app \(a tua quota: 50%\), e não está confirmado que não há outros donos\. /);
     assert.match(a[0].texto, /se a casa é só vossa, escolhe «Não, mais ninguém»$/);
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "imvAbrirQuotas('v1')");
@@ -247,7 +247,7 @@ describe('as quotas dos comproprietários (N135, N136, N138, N021, N035)', () =>
     rendas(1000);
     const a = avisos(/não somam|somam \d/);
     assert.equal(a.length, 1);
-    assert.equal(a[0].texto, 'Imóvel T2 Arroios: as quotas escritas na ficha somam 90 %, e não 100 %: a app reparte-as na proporção, e a tua quota-parte fica 66,67 %. '
+    assert.equal(a[0].texto, 'Imóvel T2 Arroios: as quotas escritas na ficha somam 90%, e não 100%: a app reparte-as na proporção, e a tua quota-parte fica 66,67%. '
       + 'Se a parte das rendas que cabe a cada um é outra, corrige-as na ficha; se o resto é de quem não está na app, junta-o em «Há outros donos fora da app?»');
     assert.equal(a[0].nivel, 'aviso');
     app.db.properties[0].ownerShares = { ana: 60, bruno: 40 };
@@ -260,7 +260,7 @@ describe('as quotas dos comproprietários (N135, N136, N138, N021, N035)', () =>
     app.CW = { state: { proposals: [{ houseId: 'v1', proposedBy: 'ana', proposedByName: 'Ana', shares: { ana: 70, bruno: 30 }, approvals: ['ana'], desde: '2026-01-01' }] } };
     const a = avisos(/divisão de quotas à espera/);
     assert.deepEqual(a, [{ texto: 'Imóvel T2 Arroios: há uma nova divisão de quotas à espera de confirmação (proposta por ti, desde 01/01/2026; falta a confirmação de Bruno). '
-      + 'Até todos confirmarem, a Declaração conta a divisão em vigor — a tua quota: 50 %', abrir: "propView('v1')", toca: 'camada', nivel: 'aviso' }]);
+      + 'Até todos confirmarem, no IRS conta a divisão em vigor — a tua quota: 50%', abrir: "propView('v1')", toca: 'camada', nivel: 'aviso' }]);
     app.CW.state.proposals[0] = { houseId: 'v1', proposedBy: 'bruno', proposedByName: 'Bruno', shares: { ana: 30, bruno: 70 }, approvals: ['bruno'], desde: 'sempre' };
     assert.match(avisos(/divisão de quotas à espera/)[0].texto, /\(proposta por Bruno, desde sempre; falta a tua confirmação\)/);
     app.CW.state.proposals = [];
@@ -274,7 +274,7 @@ describe('as quotas dos comproprietários (N135, N136, N138, N021, N035)', () =>
     const a = avisos(/saiu do imóvel/);
     assert.equal(a.length, 1);
     // D6: quem sai da app sai da casa — o aviso só diz que saiu e que a quota passou aos que ficaram
-    assert.equal(a[0].texto, 'Imóvel T2 Arroios: Bruno saiu do imóvel a 10/07/2026, e a quota que tinha passou para os donos que ficaram a partir desse dia — a tua passou de 50 % a 100 %');
+    assert.equal(a[0].texto, 'Imóvel T2 Arroios: Bruno saiu do imóvel a 10/07/2026, e a quota que tinha passou para os donos que ficaram a partir desse dia — a tua passou de 50% a 100%');
     assert.doesNotMatch(a[0].texto, /continua a ser dono|só saiu da app/);
     assert.equal(a[0].nivel, 'aviso');
     assert.equal(a[0].abrir, "propView('v1')");
@@ -294,7 +294,7 @@ describe('as quotas dos comproprietários (N135, N136, N138, N021, N035)', () =>
     const a = avisosMao(r, /foram estas o ano todo/);
     assert.equal(a.length, 1);
     assert.equal(a[0].texto, 'Imóvel T2 Arroios: as quotas deste imóvel foram estas o ano todo? Há movimentos de 2026 registados por Bruno, que já não é dono, e a app não sabe quando as quotas mudaram: '
-      + 'conta as de hoje (a tua: 100 %) o ano inteiro. Se mudaram a meio do ano, regista a mudança com o dia em que começou — cada renda e cada gasto contam pela quota do seu dia (CIRS art. 19.º)');
+      + 'conta as de hoje (a tua: 100%) o ano inteiro. Se mudaram a meio do ano, regista a mudança com o dia em que começou — cada renda e cada gasto contam pela quota do seu dia (CIRS art. 19.º)');
     assert.equal(a[0].abrir, "imvAbrirQuotas('v1')");
     assert.equal(avisosMao(resumoMao({ quotasSemHistorico: [] }), /foram estas o ano todo/).length, 0);
   });
@@ -315,13 +315,13 @@ describe('a conjunta com o cônjuge sem conta (N020) e a quota de outro dia (N06
       bensComuns: { imoveis: [], porDecidir: [{ propertyId: 'v1', imovel: 'T2 Arroios', nomes: ['Rui', 'Rita'] }], soMeus: [] } }), /conjunta|cônjuge/);
     assert.equal(b[0].texto, 'Tributação conjunta com os bens comuns do casal: a parte de Bruno nos imóveis em comum vai às linhas do titular B. Os imóveis só de Bruno, que não estão na app, inserem-se à mão no Portal das Finanças');
     assert.equal(b[0].nivel, 'info');
-    assert.match(b[1].texto, /^Imóvel T2 Arroios: tem mais do que um dono fora da app \(Rui e Rita\), e a app não sabe qual é o teu cônjuge — a parte do teu cônjuge não entra\. Junta-a à mão no Portal, numa linha do titular B/);
+    assert.match(b[1].texto, /^Imóvel T2 Arroios: tem mais do que um dono fora da app \(Rui e Rita\), e a app não sabe qual é o teu cônjuge — a parte do teu cônjuge não entra\. Junta-a à mão no Portal das Finanças, numa linha do titular B/);
     assert.equal(b[1].nivel, 'aviso');
     // quem conta como o cônjuge em cada imóvel; com nomes diferentes, âmbar
     const c = avisosMao(resumoMao({ semConjuge: true, titulares: ['ana', 'conjuge~ana'], conjugeFora: { id: 'conjuge~ana', nome: '', letra: 'B' },
       bensComuns: { imoveis: [{ propertyId: 'v1', imovel: 'T2 Arroios', nome: 'Bruno', quota: 50 }, { propertyId: 'v2', imovel: 'T3 Lumiar', nome: 'Rui', quota: 50 }], porDecidir: [], soMeus: [] } }), /^Tributação conjunta/);
     assert.equal(c[0].texto, 'Tributação conjunta com os bens comuns do casal: conta como o teu cônjuge, nas linhas do titular B, Bruno (T2 Arroios) e Rui (T3 Lumiar). '
-      + 'Se algum não é o teu cônjuge (uma casa herdada com um irmão), desliga «Os bens são comuns do casal» em «A tua situação fiscal em 2026» e junta à mão no Portal a parte do teu cônjuge. '
+      + 'Se algum não é o teu cônjuge (uma casa herdada com um irmão), desliga «Os bens são comuns do casal» em «A tua situação fiscal em 2026» e junta à mão no Portal das Finanças a parte do teu cônjuge. '
       + 'Os imóveis só do teu cônjuge, que não estão na app, inserem-se à mão no Portal das Finanças');
     assert.equal(c[0].nivel, 'aviso');
   });
@@ -334,10 +334,10 @@ describe('a conjunta com o cônjuge sem conta (N020) e a quota de outro dia (N06
       imiDeOutraQuota: [{ txId: 'i1', nome: 'IMI', propertyId: 'v1', imovel: 'T2 Arroios', data: '2026-11-30', valor: 400, quotaAno: 1, quotaDia: 0.5 }] });
     const a = avisosMao(r, /quotas mudarem|31\/12\/2025/);
     assert.equal(a.length, 2);
-    assert.equal(a[0].texto, 'Contrato C1: a renda de março de 2026 (1 000 €), paga a 05/08/2026, respeita a um mês antes de as quotas mudarem (a 01/07/2026): a Declaração conta-a pela quota desse mês '
-      + '(a tua: 100 %, e não 50 %) — a de quem era dono quando se venceu (Código Civil, art. 213.º n.º 2). Confirma de quem é');
+    assert.equal(a[0].texto, 'Contrato C1: a renda de março de 2026 (1 000 €), paga a 05/08/2026, respeita a um mês antes de as quotas mudarem (a 01/07/2026): no IRS conta pela quota desse mês '
+      + '(a tua: 100%, e não 50%) — a de quem era dono quando se venceu (Código Civil, art. 213.º n.º 2). Confirma de quem é');
     assert.equal(a[0].abrir, "txView('x1')");
-    assert.match(a[1].texto, /^IMI de 400 € \(T2 Arroios\) pago a 30\/11\/2026: conta pela quota a 31\/12\/2025 \(a tua: 100 %, e não 50 %\) — o IMI é de quem era dono a 31 de dezembro/);
+    assert.match(a[1].texto, /^IMI de 400 € \(T2 Arroios\) pago a 30\/11\/2026: conta pela quota a 31\/12\/2025 \(a tua: 100%, e não 50%\) — o IMI é de quem era dono a 31 de dezembro/);
     assert.equal(a[1].nivel, 'aviso');
   });
 

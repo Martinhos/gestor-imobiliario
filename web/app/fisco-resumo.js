@@ -947,7 +947,7 @@ function fiscoPoePagador(l,ced){
   l.pagador=ced?{nif:ced.nif,numero:ced.numero,nome:ced.nome}:null;
   l.pagadorPorIndicar=!(ced&&ced.nif);
   if(!ced)return;
-  const doArrendamento=/^(contrato por indicar|n\.º do contrato na AT|inquilino do contrato|NIF do inquilino|NIF ou país do inquilino|finalidade do contrato|data de início do contrato)/;
+  const doArrendamento=/^(contrato por indicar|n\.º do contrato nas Finanças|inquilino do contrato|NIF do inquilino|NIF ou país do inquilino|finalidade do contrato|data de início do contrato)/;
   l.faltas=l.faltas.filter(x=>!doArrendamento.test(x));
   const ok=nifValido(ced.nif);
   if(ok===null)l.faltas.push('NIF de quem paga esta receita');
@@ -1044,7 +1044,7 @@ function fiscoLinhaNova(c,p,q,ano,titularId){
   const f=fiscoDe(c),ts=ctTenants(c),faltas=[],v=irsAno(ano),tx=irsTaxa(c,ano);
   const is=tx.motivo==='isento'?(tx.isencao||{}):null,ant=fiscoContratoAnterior(c);
   if(ctFiscoPorIndicar(c))faltas.push('contrato por indicar se está declarado');
-  if(ctDeclarado(c)&&!f.numero)faltas.push('n.º do contrato na AT');
+  if(ctDeclarado(c)&&!f.numero)faltas.push('n.º do contrato nas Finanças');
   fiscoFaltasDoImovel(p).forEach(x=>faltas.push(x));
   if(!ts.length)faltas.push('inquilino do contrato');
   ts.forEach(t=>{const x=fiscoFaltaDoInquilino(t.name,t.nif,t.pais);if(x)faltas.push(x)});
@@ -1156,7 +1156,7 @@ function fiscoAnoInicioBeneficio(c,ano){
   if(ben==='a redução'){
     const com=String((fiscoDe(c).comunicacoes||{})[String(Y)]||''),prazo=irsAno(Y).prazos.comunicacaoDuracao||'';
     if(com&&(!prazo||com<=prazo))return o;
-    if(com)return Object.assign(o,{confirmar:true,porque:quem+' e a duração foi comunicada a '+dPT(com)+', depois do prazo ('+dPT(prazo)+'): confirma o ano da primeira declaração em que a AT aplicou a redução'});
+    if(com)return Object.assign(o,{confirmar:true,porque:quem+' e a duração foi comunicada a '+dPT(com)+', depois do prazo ('+dPT(prazo)+'): confirma o ano da primeira declaração em que as Finanças aplicaram a redução'});
   }
   const desde=ys.filter(y=>y>Y);
   return Object.assign(o,{confirmar:true,porque:quem+(desde.length?' e a app só tem rendas dele desde '+desde[0]:' e a app não tem rendas dele desse ano')
@@ -1357,15 +1357,26 @@ function fiscoReporte(ano,porTitular,L,anterior){
    nem fora do Anexo F (fiscoForaDoAnexoF),
    com meses em vigor no ano (fiscoCoberturaDoAno) e sem linha.
    Recebe: ano — o ano (número); props — {id: imóvel}; L — as linhas;
-   mesesDe — {contractId: {'AAAA-MM': 1}} dos meses com renda.
+   mesesDe — {contractId: {'AAAA-MM': 1}} dos meses com renda; tits — os ids
+   dos titulares ([''] por inteiro).
    Devolve: [{contratoId, nome, imovel, propertyId, mesesEmVigor,
    mesesComRenda}] — mesesComRenda conta as rendas do ano pagas noutro (a de
-   dezembro paga em janeiro). */
-function fiscoSemRendasDoAno(ano,props,L,mesesDe){
+   dezembro paga em janeiro). Um contrato com rendas no ano, todas de dias em
+   que nenhum titular tinha parte no imóvel (KAN-572), leva também
+   rendasSemParte, quantas são, e parteDesde, o primeiro dia do ano depois
+   delas em que algum passou a ter parte ('' se nenhum). */
+function fiscoSemRendasDoAno(ano,props,L,mesesDe,tits){
   const com={};L.forEach(l=>{com[l.contratoId]=1});
+  const temParte=(p,d)=>(tits||[]).some(o=>fiscoQuota(p,o,d)>0),semParte={};
+  (db.transactions||[]).forEach(t=>{
+    const p=t&&t.kind==='income'&&t.contractId&&!com[t.contractId]?props[t.propertyId]:null,d=p?fiscoDataDaQuota(t):'';
+    if(!p||!String(t.date||'').startsWith(String(ano))||!fiscoRendaDoMes(t)||temParte(p,d))return;
+    const x=semParte[t.contractId]||(semParte[t.contractId]={n:0,ultima:''});x.n++;if(d>x.ultima)x.ultima=d;
+  });
   return (db.contracts||[]).filter(c=>c&&!com[c.id]&&props[c.propertyId]&&!ctNaoDeclarado(c)&&!fiscoForaDoAnexoF(c,props[c.propertyId])).map(c=>{
     const p=props[c.propertyId],cob=fiscoCoberturaDoAno(c,p,ano,mesesDe[c.id]);
-    return {contratoId:c.id,nome:ctName(c),imovel:p.name||'',propertyId:c.propertyId,mesesEmVigor:cob.mesesEmVigor,mesesComRenda:cob.mesesComRenda};
+    const x={contratoId:c.id,nome:ctName(c),imovel:p.name||'',propertyId:c.propertyId,mesesEmVigor:cob.mesesEmVigor,mesesComRenda:cob.mesesComRenda},s=semParte[c.id];
+    return s?Object.assign(x,{rendasSemParte:s.n,parteDesde:fiscoDiasDasQuotas(p,ano).find(d=>d>s.ultima&&temParte(p,d))||''}):x;
   }).filter(x=>x.mesesEmVigor>0).sort((a,b)=>String(a.nome).localeCompare(String(b.nome),'pt'));
 }
 /* As rendas do ano de meses depois do dia em que o contrato acabou (N033): o
@@ -1649,18 +1660,18 @@ function fiscoDespesaNaDeclaracao(t,memo){
   if(!S){S=fiscoImoveisComLinha(ano);if(memo)memo[ano]=S}
   const vend=ps.filter(p=>p.vendido&&p.vendido<ano+'-01-01'&&!S.vendidos[p.id]);
   const meus=ps.filter(p=>S.comLinha[p.id]||S.sublocados[p.id]);
-  if(!meus.length)return fim('semRendas',vend.length===ps.length?'Fora da Declaração: o imóvel foi vendido antes de '+ano:'Fora da Declaração: o imóvel não tem rendas em '+ano);
-  if(meus.every(p=>S.sublocados[p.id]&&!S.comLinha[p.id]))return fim('sublocacao','Fora da Declaração: na sublocação (quadro 5) os gastos não se deduzem');
+  if(!meus.length)return fim('semRendas',vend.length===ps.length?'Não conta no IRS: o imóvel foi vendido antes de '+ano:'Não conta no IRS: o imóvel não tem rendas em '+ano);
+  if(meus.every(p=>S.sublocados[p.id]&&!S.comLinha[p.id]))return fim('sublocacao','Não conta no IRS: na sublocação (quadro 5) os gastos não se deduzem');
   const comL=meus.filter(p=>S.comLinha[p.id]&&!(S.vendidos[p.id]&&txCatIrsId(t,true)!=='devolucoes/caucao'));
-  if(!comL.length)return fim('semRendas','Fora da Declaração: o imóvel foi vendido antes de '+ano);
+  if(!comL.length)return fim('semRendas','Não conta no IRS: o imóvel foi vendido antes de '+ano);
   if(!R.semPeriodo&&!comL.some(p=>fiscoHaviaContrato(p.id,d))){
-    if(!comL.some(p=>fiscoFuraPeriodo(t,R,p.id)))return fim('semContrato','Fora da Declaração: paga sem contrato em vigor a '+dPT(d));
+    if(!comL.some(p=>fiscoFuraPeriodo(t,R,p.id)))return fim('semContrato','Não conta no IRS: paga sem contrato em vigor a '+dPT(d));
     Object.assign(o,{col:r.col,conta:true});
     return fim('porEscolha','Conta por teres escolhido a coluna, paga sem contrato em vigor a '+dPT(d));
   }
   const pa=fiscoParteArrendada(comL[0],R.semPeriodo?'':d,ano);
   Object.assign(o,{col:r.col,conta:true,parte:pa.parte});
-  const parte=pa.parte<1-1e-9?' Conta só a parte arrendada da casa ('+String(Math.round(pa.parte*1000)/10).replace('.',',')+' %).':'';
+  const parte=pa.parte<1-1e-9?' Conta só a parte arrendada da casa ('+String(Math.round(pa.parte*1000)/10).replace('.',',')+'%).':'';
   if(r.origem==='consumos')return fim('consumos','Conta em Outros gastos: a renda inclui os consumos.'+parte);
   return fim('',parte.trim());
 }
@@ -2520,7 +2531,7 @@ function fiscoResumoDoAno(ano,eu,opcoes){
     rendasDeOutraQuota:rendasDeOutraQuota.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:pt(a.nome,b.nome)),
     imiDeOutraQuota:imiDeOutraQuota.sort((a,b)=>a.data<b.data?-1:a.data>b.data?1:pt(a.nome,b.nome)),
     quotasSemHistorico:fiscoQuotasSemHistorico(ano,propsDoAno),
-    contratosSemRendas:fiscoSemRendasDoAno(ano,props,L.concat(Q5),mesesDe),
+    contratosSemRendas:fiscoSemRendasDoAno(ano,props,L.concat(Q5),mesesDe,tits),
     quadro5:Q5,obrasPorConfirmar:obrasPorConfirmar,foraPorEscolha:foraPorEscolha,semImovel:semImovel,
     porClassificar:porClassificar,reembolsosGasto:reembolsosGasto,seguroDeRenda:seguroDeRenda,
     rendasForaDosTotais:{n:foraDosTotais.n,valor:r2(foraDosTotais.valor)},

@@ -230,7 +230,7 @@ describe('D71 — os prédios do quadro 9', () => {
     mov({ kind: 'expense', category: 'Impostos', sub: 'AIMI', amount: 400, propertyId: '', date: '2026-09-20' });
     const r = app.resumoFiscal(ANO), campo = r.linhas[0].campo;
     assert.ok(r.aimi && r.aimi.predios.length === 1);
-    assert.ok(app.fiscoTexto().includes('Prédios do quadro 9: T2 Arroios (quadro / campo ' + r.linhas[0].quadro + ' / ' + campo + ', VPT ' + app.euro2(100000) + ')'));
+    assert.ok(app.fiscoTexto().includes('Prédios do quadro 9: T2 Arroios (quadro / campo ' + r.linhas[0].quadro + ' / ' + campo + ', valor patrimonial tributário ' + app.euro2(100000) + ')'));
     const p9 = csv().rows.find((x) => x.declarado === 'quadro 9 · prédio');
     assert.equal(p9['imóvel'], 'T2 Arroios');
     assert.equal(p9.campo, r.linhas[0].quadro + ' / ' + campo);
@@ -305,7 +305,7 @@ describe('D76 — a atualização da renda de 2023', () => {
     imovel(); contrato({ start: '2020-03-01', end: '2030-02-28' });
     rendas(800);
     const nome = app.irsAno(ANO).quadro43.colunas.find((x) => x[0] === 'atualizacao')[1];
-    assert.ok(app.fiscoTexto().includes(nome + ' por responder: a renda de 2023 subiu mais de 2 %?'));
+    assert.ok(app.fiscoTexto().includes(nome + ' por responder: a renda de 2023 subiu mais de 2%?'));
     assert.equal(csv().quadros[0].atualizacao_1_02, 'por responder');
     app.db.contracts[0].fisco.atualizacao2023 = 'sim';
     assert.ok(app.fiscoTexto().includes(nome + ' Sim'));
@@ -327,9 +327,9 @@ describe('D93, D08 — a quota usada e os comproprietários fora da app', () => 
     rendas(800);
     app.CW = { user: { id: 'ana' } };
     const l = app.resumoFiscal(ANO).linhas[0];
-    assert.ok(Math.abs(l.quota - 0.498) < 1e-9, 'o resumo usa 49,8 %');
-    assert.match(app.fiscoTexto(), /· quota-parte 49,8 % ·/);
-    assert.equal(campoDe(cartao(await pdf(), 'Arroios · T2 Arroios'), 'Quota-parte'), '49,8 %');
+    assert.ok(Math.abs(l.quota - 0.498) < 1e-9, 'o resumo usa 49,8%');
+    assert.match(app.fiscoTexto(), /· quota-parte 49,8% ·/);
+    assert.equal(campoDe(cartao(await pdf(), 'Arroios · T2 Arroios'), 'Quota-parte'), '49,8%');
   });
 
   test('os comproprietários fora da app dizem-se na linha', async () => {
@@ -337,17 +337,17 @@ describe('D93, D08 — a quota usada e os comproprietários fora da app', () => 
     rendas(800);
     app.CW = { user: { id: 'ana' } };
     assert.ok(Math.abs(app.resumoFiscal(ANO).linhas[0].quota - 0.5) < 1e-9);
-    assert.ok(app.fiscoTexto().includes('Comproprietários fora da app: Irmão (50 %) — declaram a parte deles'));
-    assert.equal(csv().quadros[0].comproprietarios_fora, 'Irmão (50 %)');
-    assert.equal(campoDe(cartao(await pdf(), 'Arroios · T2 Arroios'), 'Comproprietários fora da app'), 'Irmão (50 %) · declaram a parte deles');
+    assert.ok(app.fiscoTexto().includes('Comproprietários fora da app: Irmão (50%) — declaram a parte deles'));
+    assert.equal(csv().quadros[0].comproprietarios_fora, 'Irmão (50%)');
+    assert.equal(campoDe(cartao(await pdf(), 'Arroios · T2 Arroios'), 'Comproprietários fora da app'), 'Irmão (50%) · declaram a parte deles');
   });
 
   test('as quotas de cada parte do ano, quando mudaram', () => {
     imovel(); contrato();
     rendas(800);
     ajustar((r) => { const l = r.linhas[0]; l.quota = 0.5; l.quotas = [{ desde: '2026-01-01', quota: 1 }, { desde: '2026-07-01', quota: 0.5 }]; });
-    assert.match(app.fiscoTexto(), /quota-parte 50 % \(100 % desde 01\/01\/2026, 50 % desde 01\/07\/2026\)/);
-    assert.equal(csv().quadros[0].quotas_no_ano, '100 % desde 01/01/2026, 50 % desde 01/07/2026');
+    assert.match(app.fiscoTexto(), /quota-parte 50% \(100% desde 01\/01\/2026, 50% desde 01\/07\/2026\)/);
+    assert.equal(csv().quadros[0].quotas_no_ano, '100% desde 01/01/2026, 50% desde 01/07/2026');
   });
 });
 
@@ -374,7 +374,7 @@ describe('o porquê da taxa no PDF', () => {
     ajustar((r) => { const l = r.linhas[0]; l.taxa = 5; l.motivoTaxa = motivo; l.segmentos = null; });
     for (const [m, txt] of [['reabilitacao', 'imóvel reabilitado'], ['dhd', 'direito real de habitação duradoura']]) {
       motivo = m;
-      assert.equal(campoDe(cartao(await pdf(), 'Arroios · T2 Arroios'), 'Taxa'), '5 % · ' + txt);
+      assert.equal(campoDe(cartao(await pdf(), 'Arroios · T2 Arroios'), 'Taxa'), '5% · ' + txt);
     }
   });
 });

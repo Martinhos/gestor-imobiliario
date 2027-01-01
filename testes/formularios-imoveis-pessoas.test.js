@@ -76,7 +76,7 @@ describe('os formulários do imóvel e das pessoas, para lá do básico', () => 
     const abertas = base();
     app.propModal('P1');
     const html = abertas[0].b;
-    assert.match(html, /<div class="sect imv-grupo">\s*<div class="imv-sec-cab"><h3>Proprietários e quota-parte<\/h3><\/div>/);
+    assert.match(html, /<div class="sect imv-grupo">\s*<div class="imv-sec-cab"><h3>Proprietários e quotas<\/h3><\/div>/);
     assert.match(html, /id="p_share_O1"[^>]*aria-label="Quota de Eu \(%, opcional\)"/);
     assert.match(html, /aria-label="Remover Rui Matos"[^>]*data-click="delPropOwner\('O2'\)"/, 'o remover diz quem remove');
     assert.match(html, /id="p_share_O1"[^>]*placeholder="Ex: 50"/);
@@ -86,7 +86,7 @@ describe('os formulários do imóvel e das pessoas, para lá do básico', () => 
     app.db.properties[0].ownerShares = { O1: 70 };
     app.propModal('P1');
     assert.match(abertas[1].b, /id="p_share_O2"[^>]*placeholder="Ex: 30"/);
-    assert.match(abertas[1].b, /Quem não tem percentagem fica com o restante/);
+    assert.match(abertas[1].b, /Quem não tem quota escrita fica com o restante/);
   });
 
   test('imóvel com hipotecas: o capital leva o asterisco; o resto da hipoteca diz «Opcional» e as datas não têm placeholder', () => {

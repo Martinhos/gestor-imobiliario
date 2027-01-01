@@ -176,7 +176,7 @@ describe('KAN-173 · o código da freguesia preenche os dados registais', () => 
     assert.equal(el.p_distrito.value, 'Lisboa');
     assert.equal(el.p_concelho.value, 'Lisboa');
     assert.equal(el.p_freguesia.value, '');
-    assert.match(el.imv_lugar.innerHTML, /Concelho Lisboa · distrito Lisboa\. Preenchido nos Dados registais\./);
+    assert.match(el.imv_lugar.innerHTML, /Concelho Lisboa · distrito Lisboa\. Preenchido em «Dados oficiais»\./);
     assert.match(el.imv_lugarNota.innerHTML, /Preenchido pelo código da freguesia\./);
     el.p_freguesiaCodigo.value = '010612';
     app.imvMatrizEscrito();
@@ -224,7 +224,7 @@ describe('KAN-173 · o código da freguesia preenche os dados registais', () => 
     app.pForm = app.normProp({ id: 'N1', name: 'Novo', freguesiaCodigo: '010612', distrito: 'Aveiro' });
     app.imvForaIniciar('p', app.pForm.comproprietariosFora);
     const h = app.propBody();
-    assert.match(h, /<div id="imv_lugar" class="imv-lugar"><div class="hint imv-colado">Freguesia Bairros · concelho Castelo de Paiva · distrito Aveiro\. Preenchido nos Dados registais\.<\/div><\/div>/);
+    assert.match(h, /<div id="imv_lugar" class="imv-lugar"><div class="hint imv-colado">Freguesia Bairros · concelho Castelo de Paiva · distrito Aveiro\. Preenchido em «Dados oficiais»\.<\/div><\/div>/);
     assert.match(h, /<div id="imv_lugarNota" class="imv-lugar"><div class="hint imv-colado">Preenchido pelo código da freguesia\.<\/div><\/div>/);
     for (const id of ['p_freguesia', 'p_concelho', 'p_distrito']) assert.match(h, new RegExp('id="' + id + '"[^>]*data-input="imvLugarPintar\\(\\)"'), id);
   });
@@ -250,7 +250,7 @@ describe('KAN-152 · a parte da casa é a de cada quarto', () => {
     assert.match(h, /id="p_room_parte_r2" type="text" inputmode="decimal" value=""/);
     // o cabeçalho tem as colunas dos cartões dos quartos (KAN-152-5): o título, «Parte da casa» e o «?»
     assert.match(h, /<span class="imv-quartos-parte">Parte da casa<\/span><button type="button" class="imv-ajuda" data-toca="camada" data-click="imvExplicarParte\(\)" aria-label="Explicar: Parte da casa de cada quarto" aria-haspopup="dialog">/);
-    assert.match(h, /<div id="imv_partesSoma" class="imv-lugar" aria-live="polite"><div class="hint">Os quartos somam 18 % da casa\.<\/div><\/div>/);
+    assert.match(h, /<div id="imv_partesSoma" class="imv-lugar" aria-live="polite"><div class="hint">Os quartos somam 18% da casa\.<\/div><\/div>/);
     assert.doesNotMatch(h, /p_parteArrendada/);
   });
 
@@ -262,7 +262,7 @@ describe('KAN-152 · a parte da casa é a de cada quarto', () => {
     assert.match(j.b, /a área dele com a sua parte das zonas comuns/);
     assert.match(j.b, /CIRS art\. 41\.º n\.º 1/);   // o n.º 4 é o da parte com utilização independente (KAN-234)
     assert.match(j.b, /a área é um critério prudente/);
-    assert.match(j.b, /os quartos sem parte dividem em partes iguais o que sobra até 100 %/);
+    assert.match(j.b, /os quartos sem parte dividem em partes iguais o que sobra até 100%/);
   });
 
   test('grava as partes; recusa uma fora de (0, 100] e a soma acima de 100, junto do campo; em branco fica null', () => {
@@ -273,7 +273,7 @@ describe('KAN-152 · a parte da casa é a de cada quarto', () => {
     assert.equal('parteArrendada' in p, false);
     app.modalStack.length = 0;
     guardar({ p_name: 'T2 Arroios', p_room_parte_r1: '60', p_room_parte_r2: '50' }, 'P1');
-    assert.equal(avisos.at(-1), 'Os quartos somam 110 % da casa: a soma das partes não pode passar de 100 %.');
+    assert.equal(avisos.at(-1), 'Os quartos somam 110% da casa: a soma das partes não pode passar de 100%.');
     igual(app.prop('P1').rooms.map((r) => r.parte), [30, 25.5], 'nada gravado');
     app.modalStack.length = 0;
     guardar({ p_name: 'T2 Arroios', p_room_parte_r1: '150', p_room_parte_r2: '' }, 'P1');
@@ -297,7 +297,7 @@ describe('KAN-152 · a parte da casa é a de cada quarto', () => {
     local();
     casa({ rentalMode: 'quartos', rooms: [{ id: 'r1', name: 'Quarto da varanda', parte: 18 }, { id: 'r2', name: 'Quarto 2' }] });
     const f = app.propFicha('P1');
-    assert.match(f, /Quarto da varanda<\/b><span class="small">Sem contrato · 18 % da casa<\/span>/);
+    assert.match(f, /Quarto da varanda<\/b><span class="small">Sem contrato · 18% da casa<\/span>/);
     assert.match(f, /Quarto 2<\/b><span class="small">Sem contrato<\/span>/);
   });
 

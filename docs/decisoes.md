@@ -275,6 +275,34 @@ confere que cada uma aponta para código que existe.
 - 2026-12-25 · A foto de perfil só se mostra com partilha aceite (KAN-565)
 - 2026-12-25 · O Confirmar da ficha de um planeado confirma logo (KAN-557)
 - 2026-12-25 · A versão nova dos Termos avisa-se também por email (KAN-364)
+- 2026-12-26 · A ligação do /test só vale cifrada (KAN-540)
+- 2026-12-26 · O «percurso» corre em todos os PRs, e o primeiro passo decide (KAN-551)
+- 2026-12-26 · Os indicadores em português (KAN-405, KAN-410)
+- 2026-12-26 · Três meses de renda por confirmar são três rendas (KAN-389, KAN-388)
+- 2026-12-26 · Um aparelho vazio espera pelo servidor enquanto o pedido estiver a caminho (KAN-414)
+- 2026-12-26 · A APK segue o tamanho de letra do telemóvel, até 130% (KAN-413)
+- 2026-12-26 · O convite para ligar as contas entra no sino (KAN-381)
+- 2026-12-26 · O código de cada conta chama-se «código de partilha» (KAN-399)
+- 2026-12-26 · A pergunta do rasto espera pelo primeiro registo (KAN-268)
+- 2026-12-26 · Os Termos também têm «Última alteração» (KAN-279)
+- 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
+- 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
+- 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
+- 2026-12-26 · Os Termos não dizem a morada de quem opera (KAN-279, KAN-362)
+- 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
+- 2026-12-26 · Sem contrato, uma despesa diz sempre que não conta no IRS (KAN-416)
+- 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
+- 2026-12-31 · Colaboradores, partilha e ficha do imóvel: cada ação mostra-se logo (KAN-576)
+- 2026-12-31 · «Não fui eu» no email de confirmar (KAN-394)
+- 2026-12-31 · Terminar um contrato num dia que ainda vem (KAN-577)
+- 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
+- 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
+- 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
+- 2026-12-31 · «Pedir ajuda» nos avisos de falha (KAN-303)
+- 2026-12-31 · O sino guarda o que já se leu (KAN-381)
+- 2026-12-31 · Continuar a usar a app é aceitar os Termos novos (KAN-582)
+- 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
+- 2026-12-31 · As novidades por email só se escolhem nas Definições, em «Comunicações» (KAN-581, KAN-583)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -4919,7 +4947,7 @@ O porquê do resto, por vaga:
   da quota diz-se a 20 pontos, e a regra continua a quota: os gastos seguem a proporção das rendas, desde que
   suportados (CIRS art. 41.º; PIV 25058; N115). Os encargos que o contrato põe a cargo do inquilino dizem-se sem o IMI,
   que a AT liquida ao dono (N111). Frações do mesmo prédio repartem os encargos comuns pela permilagem (CIRS art. 41.º
-  n.º 3), e a frase aponta para «Quotas a definir», que leva o número do título sem contas (N114). A marca de uma linha
+  n.º 3), e a frase aponta para «Partes à escolha», que leva o número do título sem contas (N114). A marca de uma linha
   apagada do Splitwise é da casa, não de quem apagou, numa lista com ids para dois aparelhos ou duas contas não se
   esmagarem, e um resumo da chave porque a ficha também a lê quem colabora (N102).
 - **Os textos, o guia e as exportações (V7).** A dispensa do arrendamento rural é das rendas desses contratos e não
@@ -7358,3 +7386,240 @@ prod». A promessa volta, e o cron manda-o (avisos-termos.js:avisarTermos).
   Resend guarda 24 horas, e a pessoa recebe um só.
 - A lista do que muda (web/legal.js, MUDA) compara-se com o que está em produção:
   é essa a versão que quem lê o email aceitou.
+
+## 2026-12-26 · A ligação do /test só vale cifrada (KAN-540)
+A produção passou a emitir o código cifrado no promove de 2026-12-26 (KAN-376), e
+as ligações antigas duravam dez minutos. O ramo que ainda aceitava o formato
+assinado saiu do teste.js:lerLigacao, com a chave HMAC que só ele usava: uma
+ligação sem o código é inválida (400), mesmo com uma assinatura boa.
+
+## 2026-12-26 · O «percurso» corre em todos os PRs, e o primeiro passo decide (KAN-551)
+A ruleset do main pede os checks «testes» e «percurso». O interface.yml tinha um
+filtro de caminhos no pull_request, e um PR só com scripts ou testes nunca recebia
+o segundo: o PR #195 teve de ser junto com --admin. Agora o workflow dispara em
+todos os PRs e o primeiro passo compara a junção com o destino (HEAD^1). Se nada
+mudou na app, no worker, nas migrações nem no próprio percurso, o job acaba verde
+sem browser; se a comparação falhar, corre tudo. No push o filtro fica: ali
+nenhum check está à espera.
+
+## 2026-12-26 · Os indicadores em português (KAN-405, KAN-410)
+O Martinho escolheu «Tudo em português»: Fluxo de caixa, Rentabilidade bruta, Rentabilidade líquida, Resultado (sem o
+crédito), Dívida face ao valor, Capital próprio e gráfico das despesas. Um senhorio não conhece cashflow, yield, cap rate,
+NOI, LTV nem equity. O «Yield exigido» ficou «Rentabilidade que queres ter», porque é uma escolha de quem usa. O título
+«Cashflow acumulado», pedido dele a 2026-11-03, passa a «Fluxo de caixa acumulado» com a mesma chave, para ninguém perder a
+ordem dos cartões. No cartão da lista dos Imóveis fica «Rentabilidade»: o nome inteiro partia em duas linhas no telemóvel.
+
+## 2026-12-26 · Três meses de renda por confirmar são três rendas (KAN-389, KAN-388)
+Um planeado com três meses em atraso contava como um, e o total era só o do primeiro: quem tinha 1 800 € por receber lia
+600 €. Conta-se por data em toda a parte. As datas contam-se a partir do próximo por confirmar, e não de todas as que
+faltam, porque essas também trazem as que a pessoa recusou. Um mês deixado vazio no «Preencher» conta como por pagar só nas
+rendas, ou quando não há nada registado depois: num condomínio com um mês registado à frente, parar no vazio fazia o
+«Confirmar» registar esse mês outra vez.
+
+## 2026-12-26 · Um aparelho vazio espera pelo servidor enquanto o pedido estiver a caminho (KAN-414)
+Muda a de 2026-09-09 («O que aparece tarde, e o que não devia aparecer já»). Os seis segundos foram pensados para a rede
+pendurada, mas cortavam também a rede lenta: com o estado a demorar 8 segundos, quem entrava num telemóvel novo via a conta
+sem nada («0 de 3 feitos») e os imóveis só depois. O Martinho decidiu: sem dados no aparelho e com o pedido no ar, espera-se
+até ele responder ou falhar. O preço é que, com a rede pendurada, a espera pode chegar aos 45 segundos do pedido em vez de
+6; paga-o só quem não tem nada no aparelho. Sem pedido no ar, ou com dados cá, os seis segundos ficam.
+
+## 2026-12-26 · A APK segue o tamanho de letra do telemóvel, até 130% (KAN-413)
+Ao lado da de 2026-11-14 («Sem zoom na app»), que fica: a pinça e o zoom ao tocar num campo continuam desligados. A letra
+fixa a 100% vinha do primeiro commit da APK, sem razão escrita, e deixava quem aumenta a letra do telemóvel sem caminho
+nenhum. O teto é 130% porque foi até aí que os ecrãs se conferiram a 384px; o Android vai a 200%, e aí as barras e as linhas
+partiam-se. Abaixo de 100% não se desce: há textos a 11,5px.
+
+## 2026-12-26 · O convite para ligar as contas entra no sino (KAN-381)
+Só se via na Visão geral, e quem abria a app noutro separador não dava por ele. O Martinho decidiu: entra no sino, como os
+pedidos de partilha, com Aceitar e Recusar, e conta no número. O cartão da Visão geral fica. Substitui a regra «o sino não os
+mostra».
+
+## 2026-12-26 · O código de cada conta chama-se «código de partilha» (KAN-399)
+«O teu id» não diz para que serve. «Do outro utilizador», a escolha de 2026-10-22, mantém-se: muda só «id». E as contas estão
+«ligadas»; «ligação» fica para um endereço (KAN-398).
+
+## 2026-12-26 · A pergunta do rasto espera pelo primeiro registo (KAN-268)
+Uma conta nova passava por dez janelas antes de poder adicionar o primeiro imóvel. O Martinho decidiu tirar do caminho só a
+pergunta «Ajudas-nos a melhorar o Rendorium?»: aparece depois do primeiro registo que a pessoa guardar. As boas-vindas em
+sete imagens, o aviso e as apresentações dos separadores ficam como estão. Até lá conta como sem resposta, e sem resposta
+nada se recolhe. Quem já tem registos vê-a como antes, e quem já respondeu não volta a ser perguntado. Muda a de 2026-10-29
+(O rasto das pessoas, debaixo de um pseudónimo), só na altura em que a pergunta abre.
+
+## 2026-12-26 · Os Termos também têm «Última alteração» (KAN-279)
+Explicar siglas nos Termos obrigava a subir a versão, e isso manda um email a toda a gente e volta a pedir a aceitação. O
+Martinho decidiu que uma alteração que só explica, sem mudar direitos, deveres, dados nem prazos, leva a «Última alteração»
+com o que mudou, como na Política. Qualquer outra sobe a versão. O teste das datas continua a não deixar o texto mudar sem uma
+delas subir.
+
+## 2026-12-26 · O subtítulo do guia do IRS é a frase direta (KAN-274)
+O Martinho escolheu «Se tens de declarar as rendas no IRS, como o fazes e que despesas podes deduzir.». Substitui a frase de
+2026-11-09: «encontrar se» não se diz, e no resto do guia a palavra é «deduzir». O tom amigável dessa decisão fica.
+
+## 2026-12-26 · O contrato em PDF diz a atividade, os exemplares e o que falta (KAN-561, KAN-316, KAN-266, KAN-409)
+A atividade de um contrato não habitacional é opcional: o DL 160/2006, art. 2.º d), só pede «habitacional ou não
+habitacional». Grava-se em fisco.atividade só nessa finalidade, e o servidor recusa o que não for um texto até 300 letras
+(tipos-dos-campos.js:TEXTO). Um contrato antigo não ganha o campo, e o PDF dele sai como dantes. Os exemplares contam-se por
+pessoa que assina, porque «partes» se lia por lado ou por pessoa. Um contrato sem data de fim é válido na app: só o PDF a
+pede, e o formulário di-lo antes. Os 10% das rendas moderadas só se dizem num ano com regras próprias (irs.js:irsAno, exato);
+nos outros, a nota diz de que ano é a taxa e que o Orçamento seguinte acaba com ela.
+
+## 2026-12-26 · Património líquido, e nunca capital próprio (KAN-405)
+Muda uma palavra da decisão do mesmo dia («Os indicadores em português»). A Visão geral dizia «Património líquido» e a
+Avaliação «Capital próprio» para a mesma conta. O Martinho: «capital próprio é o dinheiro que eu já investi, e património
+líquido é a avaliação das casas (que é volátil) menos as dívidas». A conta é a segunda, por isso o nome é «Património
+líquido» nos dois. «Capital próprio» fica livre para o dia em que a app somar o dinheiro investido, que hoje não soma.
+
+## 2026-12-26 · Os Termos não dizem a morada de quem opera (KAN-279, KAN-362)
+O foro remetia para «a morada de quem opera o serviço», que não está publicada. O Martinho prefere não publicar nenhuma: a
+frase passa a «onde vive quem opera o serviço» e a MORADA fica vazia. O DL 7/2004 (arts. 3.º, n.º 1, e 10.º, n.º 1) pede o
+endereço geográfico e o NIF a quem presta um serviço pago ou no âmbito de uma atividade económica; se um projeto pessoal e
+gratuito lá cabe é incerto, e o KAN-362 espera por um parecer. Se houver cobrança, a dúvida acaba e os dois publicam-se. O
+ponto 11 passa a explicar o «Em vigor desde» e a «Última alteração».
+
+## 2026-12-26 · A pergunta do rasto não aceita respostas no primeiro segundo (KAN-332)
+Um toque que vinha a caminho de outra coisa podia cair em «Aceitar» sem ninguém ter lido a pergunta. O Martinho concordou:
+no primeiro segundo, Recusar e Aceitar ignoram-se, como já acontecia ao toque no fundo. O ✕ e o voltar continuam a fechar.
+
+## 2026-12-26 · Sem contrato, uma despesa diz sempre que não conta no IRS (KAN-416)
+O Martinho abriu despesas de uma casa sem contrato e só algumas falavam do IRS: «Deve aparecer em todas as categorias». Na de uso
+próprio, nenhuma. Desde agora, num dia sem contrato em vigor no imóvel, a ficha e o formulário dizem «Não conta no IRS» e a razão
+em todas as categorias, e também sem categoria. A razão da casa vem antes da da categoria: sem rendas nesse ano, escolher a
+coluna não muda nada, e o formulário deixa de o prometer. Muda a de 2026-11-30 só nisto: a casa de uso próprio continua sem a
+coluna do Anexo F, mas passa a ter a frase. Com um contrato em vigor fica «Não dedutível» ou «A confirmar», como estava. O AIMI
+diz o que diz sempre, porque conta no quadro dele.
+
+## 2026-12-26 · Nada se dá a testar sem os passos percorridos na app (KAN-416, KAN-408)
+O Martinho mandou para trás dois cartões: «o teste não corresponde nada à realidade (…) Isto não pode voltar a acontecer!». Os
+passos tinham sido escritos a partir do código. O testes/ui/passos.mjs percorre-os num browser e guarda o que se via; o
+scripts/kanban.mjs só publica um «O que testar» com essas provas (--provas), com as frases citadas à vista no ecrã e a versão
+do commit, ou com a razão de não se poderem percorrer (--sem-provas), que fica escrita para quem testa. A janela dos tickets
+passa também a avisar quando a app aberta é mais antiga do que a publicada: ele tinha a versão 143 à frente e o teste era da 144.
+
+## 2026-12-31 · Colaboradores, partilha e ficha do imóvel: cada ação mostra-se logo (KAN-576)
+Os grupos tinham uma espera entre o aviso e o ecrã (KAN-574), e a mesma existia em mais vinte ações: todas liam o estado inteiro
+antes de repintar. O Martinho quis a mesma correção nos três sítios.
+A regra antiga dizia que um imóvel de que se sai nunca sai da base à mão. Tinha uma razão: o envio seguinte compara a base com o
+retrato, e um imóvel que falta parece um apagar. Agora sai, com o retrato e as bases dele no mesmo gesto, e um teste com dois
+clientes contra o servidor confirma que não sobe nada: nem um apagar, nem a ficha de um inquilino a tornar-se de quem saiu.
+As quotas põem-se à mão com as funções do formulário sem nuvem, que já tinham a regra do servidor. O mesmo teste compara o que se
+pôs à mão com o que a leitura traz a seguir: têm de ser iguais.
+
+## 2026-12-31 · «Não fui eu» no email de confirmar (KAN-394)
+O Martinho pediu: «Deveria haver um botão que a pessoa deve clicar e avisa logo que não foi ela. Apaga logo a conta». «Logo» é ao
+segundo toque, na página, e não ao abrir a ligação: há programas de email que abrem sozinhos todas as ligações, e uma que apagasse
+sozinha apagava contas verdadeiras. E só com o email por confirmar, para a ligação nunca servir para apagar uma conta em uso.
+
+## 2026-12-31 · Terminar um contrato num dia que ainda vem (KAN-577)
+O Martinho escreveu: «Devo poder terminar um contrato numa data específica e não só hoje». O contrato com o fim marcado fica ligado, e
+o estado sai da data. Gravar o terminado no próprio dia pedia uma tarefa no servidor, e falhava com o telemóvel sem rede.
+O dia vai até ao termo, e não para lá dele: o que continua depois do termo é uma renovação, e a taxa do IRS precisa dela registada
+(quadro 4.2A). Um cliente antigo lê um contrato ligado com cessação como já acabado e apaga o dia ao guardar: por isso a versão mínima
+sobe com esta.
+
+## 2026-12-31 · O acordo para acabar o contrato, em PDF (KAN-578)
+O Martinho perguntou se há um papel assinado por todos para entregar nas Finanças. Há o papel; não se entrega.
+
+- **É uma revogação por acordo** (Código Civil, art. 1082.º), e não uma denúncia nem uma oposição à renovação. O escrito é obrigatório quando a casa não se entrega logo ou quando há outras cláusulas (n.º 2), como o acerto da caução ou uma dívida; sem ele, o acordo é nulo (art. 220.º). A folha diz que a lei o pede por escrito, sem falar em nulidade.
+- **O fim do contrato e a entrega da casa são dois dias**, e o documento diz sempre os dois: o primeiro conta para o prazo das Finanças, o segundo é a «data fixada por convenção» de um despejo (NRAU, art. 15.º, n.º 1). Sem outra resposta é o mesmo dia, como na lei (art. 1081.º, n.º 1).
+- **Não se entrega nas Finanças.** O senhorio comunica o fim do contrato no Portal, até ao fim do mês seguinte (Código do Imposto do Selo, art. 60.º). O acordo guarda-se: num contrato com a taxa reduzida pela duração, é o comprovativo do fim que o senhorio tem de ter (Portaria 110/2019, art. 3.º, al. d)).
+- **O cônjuge do inquilino** tem de consentir quando a casa é a morada de família, mesmo fora do contrato e em qualquer regime de bens (Código Civil, art. 1682.º-B, al. b)). O consentimento é para este ato (art. 1684.º, n.º 1), e por isso o papel di-lo na cláusula e por baixo da assinatura. A app pergunta, porque não sabe se é: vem ligado só com um inquilino, casado, em habitação permanente.
+- **O fiador** só aparece quando o acordo o obriga a algo novo: a garantir uma dívida que fica por pagar. O fim do contrato não precisa da assinatura dele.
+- **O motivo «por acordo» não existe** no Anexo F para um arrendamento (só para o direito real de habitação duradoura). Por isso a folha do «Terminar» não adivinha: oferece o documento quando o dia é antes do prazo e o motivo não é o fim dele. A folha também não diz que a redução da taxa se mantém: não há posição das Finanças sobre um acordo pedido pelo senhorio.
+- **Não se oferece** fora de Portugal, no direito real de habitação duradoura, num contrato que ainda não começou nem num que acabou no fim do prazo.
+- **Nada fica gravado.** Guardar o papel assinado é o anexo do contrato.
+
+A 2027-01-01 o Martinho deu um acordo dele como exemplo: «Quero que o texto inclua isto tudo. […] O formato podes manter o teu, mas o conteúdo deve ser este». O documento passou a ter a vistoria, as chaves, as contas, a caução com o que fica como acerto final, a quitação dos dois lados, a formalização e o auto de restituição. O que se fez de outra maneira, e porquê:
+
+- **A quitação vem sempre**, mas só vale «confirmados» o pagamento, a entrega e a devolução da caução. Por isso a folha passou a exigir a resposta às contas, e a caução do contrato já não pode ficar por dizer.
+- **O auto só se assina com o acordo quando a casa se entrega até esse dia**, como no exemplo. Se a entrega é depois, vai à parte: ninguém declara que recebeu as chaves, ou que a vistoria não deu nada, antes de isso acontecer.
+- **«Integralmente cumprido» só sem nada por pagar.** Com uma dívida ou rendas por vencer, o auto diz que não dá quitação delas, mesmo com o prazo antes da entrega: o papel imprime-se antes e não sabe se foram pagas.
+- **«Não existem outras dívidas» ressalva** a caução por devolver e o que a vistoria assinalar: sem isso, a frase servia para as negar.
+- **Num quarto entrega-se o quarto**, e não a casa, onde podem viver outras pessoas.
+- **O PDF abre, em vez de descarregar logo** («Está bom. Mas em vez de descarregar logo o PDF, deve abri-lo», e a seguir «O mesmo deve ser aplicado ao contrato em PDF»: KAN-578 e KAN-585). Abre na app de PDF do telemóvel, e não num visor nosso: é lá que se imprime, assina e envia, e um visor dentro da app era mais uma biblioteca. O Anexo F em PDF continua a guardar-se: é um «Exportar», para levar ao contabilista.
+- **O que fica da caução é um acerto por acordo**, e não o pagamento de danos nem de dívidas: uma dívida escreve-se já com esse acerto feito.
+
+## 2026-12-31 · «Dados oficiais», e não «Dados registais» (KAN-579)
+O Martinho escreveu: «Fica estranho. Arranja outro nome mais comum/normal».
+
+- «Dados oficiais» e não «Dados da caderneta»: a descrição predial vem do registo, a licença da câmara, o certificado da ADENE. «Documentos do imóvel» confundia-se com os anexos, «Dados do imóvel» não dizia nada.
+
+## 2026-12-31 · Os movimentos antigos quando as quotas mudam (KAN-580)
+O Martinho pediu para se escolher se os movimentos antigos divididos por quotas também mudam, e para se dizer quantos são.
+
+- A escolha guarda as quotas por extenso (`saldos` no período do quotasHist), e não um sim/não. Um período sem a marca conta pelas de hoje, e não pelas dele: marcá-lo com um «sim» mudava as contas que se queriam deixar quietas. E uma data para trás apaga o período de onde as quotas vinham.
+- Os movimentos não se reescrevem: a escolha é da casa e só o servidor a escreve, por isso uma versão antiga da app não a apaga ao gravar.
+- Com alguém acabado de entrar «desde um dia», «antigas» são as quotas de antes de ele entrar: é o que o ecrã da partilha já prometia («Até à véspera, conta como antes da partilha»). A divisão pode ser a mesma e ainda assim mexer em dinheiro, por isso pede o sim do outro e diz porquê.
+- A frase de quem confirma conta os movimentos que essa conta vê, e não um número guardado na proposta.
+
+## 2026-12-31 · «Pedir ajuda» nos avisos de falha (KAN-303)
+Uma recusa por permissão leva o botão, embora a frase já diga «pede ao dono»: a pessoa quis fazer e não conseguiu, e a pergunta
+frequente explica o que cada um pode, que não cabia num aviso.
+O erro repetido não se trava. Avisa-se que já há um pedido em aberto e abre-se esse; o envio continua livre, porque pode ter
+acontecido outra coisa, e o servidor já tem um limite de dez pedidos por hora.
+A frase do aviso vai no texto do pedido tal como a pessoa a leu, com o nome ou o valor que trouxer: está à vista e ela muda-a. No
+contexto, que não se edita, os nomes e os números saem.
+As perguntas novas são duas (permissões e movimentos de vários imóveis). Os outros erros mais prováveis não têm uma resposta que
+sirva a toda a gente, e uma pergunta que não resolve faz perder mais tempo do que o pedido.
+
+## 2026-12-31 · O sino guarda o que já se leu (KAN-381)
+Pedido do Martinho: «No sino
+devem aparecer todas as atualizações aos imóveis, movimentos, créditos, grupos,
+etc do user e tudo o que precisar de ação do user. Todas as notificações push
+também devem aparecer lá». Decidiu que as atualizações são as dos outros e da
+app, e que as lidas ficam 90 dias, a cinzento. Até aqui o que se lia desaparecia.
+
+O registo é uma tabela nova, `notificacoes` (0049), e não a `house_events`: uma
+linha é da casa ou da conta, sem nomes nem valores, e quem a vê decide-se na
+leitura. Assim quem perde o acesso deixa de ver também o que está para trás. As
+quotas, os grupos e os cargos leem-se do rasto das ações, que já os tinha: não se
+escreve duas vezes. Quem muda a mesma parte do mesmo imóvel várias vezes numa hora
+é uma linha, porque a app grava a cada alteração.
+
+A Política diz que se guarda quem mudou o quê nos imóveis partilhados e os 90 dias desde a versão de 31/12/2026, a mesma
+do KAN-581 e do KAN-582: os três vão juntos à produção.
+
+## 2026-12-31 · Continuar a usar a app é aceitar os Termos novos (KAN-582)
+Pedido do Martinho: «Quero que a continuação da utilização da app seja considerado aceitar a política e termos. Assim não
+tenho de estar sempre a pedir para aceitar».
+
+O DL 446/85, artigo 22.º, n.º 2, alínea b), deixa mudar um contrato sem prazo quando se avisa com antecedência razoável e a
+outra parte pode sair. Por isso:
+- As razões para mudar estão escritas no ponto 11 dos Termos, e o aviso vai 30 dias antes, na app e por email.
+- A aceitação pede-se uma última vez, na versão que traz a regra: não se pode dar por aceite uma regra que a pessoa não leu.
+- Usar é o primeiro toque depois do dia. Abrir a app, sincronizar ou só ter a conta não conta.
+- O que se guarda é o que aconteceu, cada coisa no seu campo: o toque em «Aceitar», o aviso visto, o email aceite pelo correio e o
+  primeiro uso. A versão aceite nunca se escreve pelo uso.
+- O consentimento do RGPD não nasce do uso (considerando 32): o rasto e as notificações continuam a pedir-se à parte. Cobrar e
+  as condições do ponto 9 da Política pedem um sim.
+- A versão escrita a 31/12/2026 saiu para produção com a data do promove, 01/01/2027.
+
+## 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
+Pedido do Martinho: «Quando lanço novas versões para prod, devem ser enviados emails para os users com as novidades». Entre pedir
+o sim a cada pessoa e mudar a Política para mandar a todos, decidiu «Mandar a todos».
+
+A ponderação do interesse legítimo (RGPD, artigo 6.º, n.º 1, alínea f)):
+- **O interesse**: quem usa a app saber o que ela passou a fazer. Muitas mudanças nasceram de pedidos de quem a usa.
+- **A necessidade**: as novidades dentro da app só chegam a quem a abre, e só depois de a abrir.
+- **O equilíbrio**: o email já é o da conta, não se junta nenhum dado novo além da escolha e da última versão enviada, não se mede
+  se foi aberto, não leva publicidade, e nunca são dois no mesmo dia.
+- **As garantias**: a Política di-lo antes do primeiro email, e só o recebe quem aceitou essa versão; sai-se com um toque em cada email, sem
+  iniciar sessão, e nas Definições; fica guardado quando.
+
+Se o email passar a levar preços, convites ou parceiros, passa a ser publicidade e precisa do consentimento de cada pessoa (Lei
+41/2004, artigo 13.º-A). A carta diz isto no código, e o teste dela recusa essas palavras.
+
+## 2026-12-31 · As novidades por email só se escolhem nas Definições, em «Comunicações» (KAN-581, KAN-583)
+A primeira versão tinha um interruptor, ligado, no criar conta e no ecrã que pede a aceitação dos Termos. O Martinho viu e
+decidiu: «Novidades por email não devem estar no criar conta, mas devem começar ativos por default e, se a pessoa quiser,
+desativa-os nas definições. Cria uma secção nas definições de comunicações. Onde estão essas todas.»
+
+Saiu dos dois ecrãs: o da aceitação é o criar conta de quem entra com a Google. O servidor deixou de aceitar a escolha por
+esses caminhos, para haver um sítio só. O que se perde é a recusa no momento em que se dá o email, que a Lei 41/2004 pede
+(artigo 13.º-A, n.º 3) para os emails de quem vende a clientes seus. Estes emails não vendem nada, mas a garantia ficou mais
+fraca, e é um ponto a ver com o advogado antes de ir à produção. Ficam a Política, a linha em «O que muda» e a saída em cada email.
+
+As «Notificações» não são um interruptor: o sim ao Android precisa da explicação ao lado do botão. No browser também aparecem, a
+dizer que só chegam pela app para Android, para estar lá tudo.
+
+A 2027-01-01, no KAN-583: «Em vez de secção, deve ser submenu». É uma linha da Conta que abre uma página, e o cartão das
+notificações vive nela, sem outra página por baixo: um submenu dentro de outro escondia-o.

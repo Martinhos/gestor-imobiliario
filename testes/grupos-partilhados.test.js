@@ -24,7 +24,7 @@ import { pedidosDeGrupo } from '../worker/src/rotas/grupos.js';
 
 /* ------------------------------ armações ------------------------------- */
 
-const FRASE_LIGACAO = 'Esta ligação não serve.';
+const FRASE_LIGACAO = 'Esta ligação expirou, foi trocada ou foi desativada. Pede uma nova a quem ta enviou.';
 const FRASE_GRUPO = 'Grupo não encontrado.';
 const FRASE_PEDIDO = 'Pedido não encontrado.';
 const FRASE_TECTO = 'Este grupo já tem demasiados pedidos por responder. Tenta mais tarde.';

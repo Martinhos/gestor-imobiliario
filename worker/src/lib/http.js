@@ -4,9 +4,10 @@
 export const MAX_BODY = 2 * 1024 * 1024;   // 2 MB por pedido
 export const MAX_RECORD = 256 * 1024;      // 256 KB por registo guardado
 
-// Versão dos termos e da política em vigor. Mudá-la faz a app pedir de novo
-// a aceitação a toda a gente, na próxima vez que abrirem.
-export const TERMS_VERSION = '2026-12-26';
+// Versão dos termos e da política publicada (a mesma do web/legal.js). Mudá-la
+// avisa toda a gente, por email e na app, e a nova vale 30 dias depois para
+// quem continua a usar a app (lib/termos.js).
+export const TERMS_VERSION = '2027-01-01';
 
 // Categorias de tudo o que precisa de atenção. Um pedido contado por uma
 // pessoa e um erro apanhado sozinho vivem na mesma fila.

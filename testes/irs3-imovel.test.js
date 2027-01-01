@@ -89,7 +89,7 @@ describe('N057 · o que o Anexo F pede, num grupo sempre aberto e dito na ficha'
     const dobra = entre(html, 'id="fold_reg"', 'id="fold_text"');
     assert.ok(dobra, 'a dobra dos dados registais continua');
     assert.doesNotMatch(dobra, /p_freguesiaCodigo|p_matrix|p_tipoPredio|p_fraction/, 'nenhum dos quatro na dobra');
-    assert.match(g, /o Anexo F pede-os em cada linha do quadro das rendas\. Podes guardar sem eles: a ficha e a Declaração dizem o que falta\./);
+    assert.match(g, /o Anexo F pede-os em cada linha do quadro das rendas\. Podes guardar sem eles: a ficha e a página do IRS dizem o que falta\./);
     assert.equal(app.__sel.p_tipoPredio.options.map((o) => o.label).join('|'), '—|Urbano|Rústico', 'o tipo nasce «—»: nunca se adivinha');
   });
 
@@ -213,8 +213,8 @@ describe('N058 · cada campo só quando conta, e nunca escondido com valor', () 
     local();
     const html = corpo(app.normProp({ id: 'N1', name: 'Novo' }));
     assert.match(html, /Imóvel reabilitado \(quadro 6A\)/);
-    assert.doesNotMatch(html, /as rendas pagam 5 %/);
-    assert.match(corpo(app.normProp({ id: 'N2', name: 'Reab', reabilitacao: { tipo: 'nrau' } })), /as rendas pagam 5 %/);
+    assert.doesNotMatch(html, /as rendas pagam 5%/);
+    assert.match(corpo(app.normProp({ id: 'N2', name: 'Reab', reabilitacao: { tipo: 'nrau' } })), /as rendas pagam 5%/);
   });
 
   test('num rústico saem a tipologia, o andar, o certificado energético e o 6A — menos o que já tem valor', () => {
@@ -244,7 +244,7 @@ describe('N058 · cada campo só quando conta, e nunca escondido com valor', () 
     local();
     const html = corpo(app.normProp({ id: 'N1', name: 'Novo' }));
     const g1 = entre(html, 'id="p_name"', 'id="imv_anexoF"');
-    assert.match(g1, /id="p_sub_ativo"[^>]*> Não sou dono: arrendo-o ao senhorio e subarrendo-o/);
+    assert.match(g1, /id="p_sub_ativo"[^>]*> O imóvel não é meu: arrendo-o ao senhorio e subarrendo-o/);
     assert.doesNotMatch(entre(html, 'id="fold_reg"', 'id="fold_text"'), /p_sub_ativo/);
   });
 });
@@ -257,14 +257,14 @@ describe('N129 · «Uso próprio» com contratos que não acabaram', () => {
     app.propModal('P1');
     app.setUse('proprio');
     const b = app.modalBodyEl().innerHTML;
-    assert.match(b, /Este imóvel tem um contrato em vigor \(Tiago, até 31\/12\/2027\)\. Passar a «Uso próprio» não o termina: as rendas continuam na Declaração/);
+    assert.match(b, /Este imóvel tem um contrato em vigor \(Tiago, até 31\/12\/2027\)\. Passar a «Uso próprio» não o termina: as rendas continuam a contar no IRS/);
     assert.match(b, /data-click="imvTerminarDoFormulario\('C1'\)">Terminar o contrato</);
     app.imvTerminarDoFormulario('C1');
     assert.equal(abertas.at(-1).t, 'Terminar contrato', 'a folha de sempre, por cima do formulário');
     assert.equal(typeof abertas.at(-1).aoFechar, 'function', 'ao fechar, o formulário repinta-se');
     app.prop('P1').use = 'proprio';
     const f = app.propFicha('P1');
-    assert.match(f, /O imóvel está em «Uso próprio», mas este contrato não acabou: as rendas dele contam na Declaração\./);
+    assert.match(f, /O imóvel está em «Uso próprio», mas este contrato não acabou: as rendas dele contam no IRS\./);
     assert.match(f, /data-click="ctView\('C1'\)"/);
   });
 
@@ -374,9 +374,9 @@ describe('a janela das quotas a quem acabou de entrar na casa', () => {
     app.nextShareProposal = () => {};
     app.imvPropostaAbrir('H2', true);
     const b = abertas.at(-1).b;
-    assert.match(b, /Aceitaste a partilha de <b>Do Rui<\/b>\. Indica a quota de cada um, da casa toda, e desde quando és dono\./);
-    assert.match(b, /<label>Já eras dono antes de entrar na app\?/);
-    assert.match(b, /como se tivesses entrado na app no dia em que passaste a ser dono/);
+    assert.match(b, /Aceitaste a partilha de <b>Do Rui<\/b>\. Indica a quota de cada um, da casa toda, e desde quando o imóvel é teu\./);
+    assert.match(b, /<label>O imóvel já era teu antes de entrares na app\?/);
+    assert.match(b, /como se tivesses entrado na app no dia em que o imóvel passou a ser teu/);
     assert.doesNotMatch(b, /\(tu\)<\/b> já era dono/);
   });
 });
@@ -487,7 +487,7 @@ describe('N114 · a permilagem das frações do mesmo prédio numa despesa de gr
     const outro = app.normProp({ id: 'O', name: 'Outro', freguesiaCodigo: '110623', matrix: '999' });
     const f = app.psplitFrasePermilagem([ap, gar, outro]);
     assert.match(f, /^Frações do mesmo prédio \(Apartamento e Garagem\): os encargos comuns, como o condomínio, repartem-se pela permilagem de cada uma, a do título da propriedade horizontal \(CIRS art\. 41\.º n\.º 3\)\./);
-    assert.match(f, /Escolhe «Quotas a definir» e escreve a permilagem de cada fração — 800 e 200, por exemplo\./);
+    assert.match(f, /Escolhe «Partes à escolha» e escreve a permilagem de cada fração — 800 e 200, por exemplo\./);
     assert.equal(app.psplitFrasePermilagem([ap, outro]), '', 'prédios diferentes: nada');
     const r1 = app.normProp({ id: 'R1', name: 'R/C', street: 'Rua do Sol', doorNumber: '12', postalCode: '1200-195' });
     const r2 = app.normProp({ id: 'R2', name: '1.º', street: 'rua do sol', doorNumber: '12' });

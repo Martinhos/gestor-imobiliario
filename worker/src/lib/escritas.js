@@ -42,11 +42,13 @@ import {
 } from './servicos.js';
 import { badId, cleanData, tooBig, now } from './http.js';
 import { camposComTipoErrado, fraseTipoErrado } from './tipos-dos-campos.js';
+import { partesMudadas, registarMudancas } from './notificacoes.js';
 
 // O que as escritas de um pedido partilham: os serviços desligados desta
 // conta, lidos UMA vez (com o fecho dos que os requerem), o acesso a cada
 // casa, resolvido uma vez com o grau (dono, comproprietário ou colaborador),
-// e as linhas das casas lidas (com o que este pedido já lá gravou).
+// as linhas das casas lidas (com o que este pedido já lá gravou), e o que
+// mudou nas casas, para o sino de quem mais lá chega (mudancas, KAN-381).
 // Recebe: env — o ambiente do worker; me — o utilizador com sessão.
 // Devolve: promessa do contexto a passar a aplicarOps/aplicarOp.
 export async function prepararEscritas(env, me) {
@@ -59,6 +61,7 @@ export async function prepararEscritas(env, me) {
     semCasas: casaDesligada(desligados),
     acessos: new Map(),
     casas: new Map(),
+    mudancas: [],
   };
 }
 
@@ -119,7 +122,7 @@ export function recusaPelaCompra(kind, novo, antigo, compra) {
       if (!d || d >= c) continue;
       const velho = l.id ? antes.get(l.id) : null;
       if (velho && dataISO(velho.start) === d) continue;
-      return recusa('O crédito «' + String(l.name || l.bank || 'Hipoteca').slice(0, 60) + '» começa');
+      return recusa('A hipoteca «' + String(l.name || l.bank || 'Hipoteca').slice(0, 60) + '» começa');
     }
   }
   return null;
@@ -309,12 +312,14 @@ function escreverCasa(e, o, linha) {
    nada a gravar): o contexto passa a saber a ficha nova (os registos do
    mesmo pedido olham para a data de compra dela), quem cria fica dono, e os
    anexos da ficha entram no lote dos anexos — com os de quem já não chega a
-   uma casa que ressuscita, que passam ao dono (acesso.js:anexosAoDono).
+   uma casa que ressuscita, que passam ao dono (acesso.js:anexosAoDono). As
+   partes da ficha que mudaram ficam no contexto, para o sino (aplicarOps).
    Recebe: e — o contexto; o — a operação; d — a decisão de escreverCasa;
    anexos — a lista das instruções do linkFiles do pedido.
    Devolve: promessa de nada. */
 async function casaGravada(e, o, d, anexos) {
   const antes = e.casas.get(o.houseId);
+  if (d.sql && !d.criada) partesMudadas(lerJSON(antes.data), d.dados).forEach((parte) => e.mudancas.push({ houseId: o.houseId, tipo: 'casa.editar', parte }));
   e.casas.set(o.houseId, {
     id: o.houseId, owner_id: d.criada ? e.me.id : antes.owner_id, deleted: 0,
     data: JSON.stringify(d.dados), rev: d.sql ? null : antes.rev,
@@ -746,6 +751,12 @@ export async function aplicarOps(e, ops) {
   await escreverLinhas(e, linhas, res, anexos);
   for (const o of apagar) res[o.i] = await apagarImovel(e, o.houseId);
   await prenderAnexos(e, anexos);
+  /* o sino dos outros (lib/notificacoes.js): uma consulta por pedido, e só
+     com alguma coisa mudada ou apagada; já com tudo gravado, e sem lançar */
+  linhas.forEach((o) => {
+    if (o.scope === 'record' && res[o.i] && res[o.i].acao === 'removido') e.mudancas.push({ houseId: o.houseId, tipo: 'casa.apagar', parte: o.kind });
+  });
+  if (e.mudancas.length) await registarMudancas(e.env, e.me.id, e.mudancas.splice(0));
   return res;
 }
 

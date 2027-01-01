@@ -190,7 +190,7 @@ describe('N008: o quadro 10 com a matriz, o titular e o NIF do inquilino', () =>
     const t = app.fiscoTexto();
     assert.match(t, /\n {2}Lumiar — T2 Lumiar: regime 02 [^\n]*motivo 03[^\n]*\n {4}Freguesia 110621 · U · artigo 7000 · fração C · titular A · inquilinos: Tiago \(NIF 123456789\)/);
     const p = await pdf(), b = cartoes(p, 'Lumiar · T2 Lumiar').at(-1);
-    assert.deepEqual(nomes(b).slice(0, 11), ['Regime fiscal', 'N.º do contrato na AT', 'Ano de início do benefício', 'Data da cessação', 'Motivo da cessação',
+    assert.deepEqual(nomes(b).slice(0, 11), ['Regime fiscal', 'N.º do contrato nas Finanças', 'Ano de início do benefício', 'Data da cessação', 'Motivo da cessação',
       'Freguesia (código)', 'Tipo de prédio', 'Artigo matricial', 'Fração', 'Titular', 'Inquilino'], 'a ordem do impresso');
     assert.equal(campoDe(b, 'Freguesia (código)'), '110621');
     assert.equal(campoDe(b, 'Artigo matricial'), '7000');
@@ -308,16 +308,16 @@ describe('N003: a comunicação migrada por confirmar sai «a confirmar» no 4.2
     const l = app.resumoFiscal(2025).linhas.find((x) => x.contratoId === 'C2');
     assert.equal(l.quadro, '4.2');
     const t = app.fiscoTexto();
-    assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem da app antiga/);
-    assert.match(t, /se comunicaste a duração deste período até 15\/02\/2022, no 4\.2A é SIM/);
-    assert.doesNotMatch(t, /no 4\.2A é NÃO · início/, 'nem NÃO');
+    assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem de uma versão anterior do Rendorium/);
+    assert.match(t, /se comunicaste a duração deste período até 15\/02\/2022, no 4\.2A a resposta é «Sim»/);
+    assert.doesNotMatch(t, /no 4\.2A a resposta é «Não» · início/, 'nem NÃO');
     assert.doesNotMatch(t, /fora do prazo/);
     const q = csv().rows.find((x) => x.contrato === 'Contrato C1' && x.declarado === 'sim');
     assert.equal(q.comunicacao_4_2a_resposta, 'a confirmar');
     assert.equal(q.comunicacao_4_2a, '', 'a data antiga não é o dia da comunicação do período');
     assert.equal(q.comunicacao_4_2a_prazo, '2022-02-15');
     const b = cartoes(await pdf(), 'Contrato C1 · T2 Lumiar').at(-1);
-    assert.match(campoDe(b, '4.2A · comunicação'), /^A confirmar \(a marca de 10\/02\/2026 vem da app antiga/);
+    assert.match(campoDe(b, '4.2A · comunicação'), /^A confirmar \(a marca de 10\/02\/2026 vem de uma versão anterior do Rendorium/);
     assert.ok(forte(b, '4.2A · comunicação'), 'a forte');
   });
 
@@ -327,7 +327,7 @@ describe('N003: a comunicação migrada por confirmar sai «a confirmar» no 4.2
       fisco: { estado: 'declarado', numero: '556', finalidade: 'hp', celebracao: '2021-05-20', rendaAcimaDoLimite: false, comunicacoes: { 2025: '2026-02-10' } } }));
     rendas('C3', 700, 2025);
     const t = app.fiscoTexto();
-    assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem da app antiga[^\n]*até 15\/02\/2022, no 4\.2A é SIM, senão é NÃO · início/);
+    assert.match(t, /4\.2A[^\n]*: a confirmar — a marca de 10\/02\/2026 vem de uma versão anterior do Rendorium[^\n]*até 15\/02\/2022, no 4\.2A a resposta é «Sim»; senão, é «Não» · início/);
     assert.doesNotMatch(t, /comunicada fora do prazo/);
     const q = csv().rows.find((x) => x.contrato === 'Contrato antigo' && x.declarado === 'sim');
     assert.deepEqual([q.comunicacao_4_2a, q.comunicacao_4_2a_resposta], ['', 'a confirmar']);

@@ -62,7 +62,8 @@ function visIntervalo(tipo,k1,k2,rotulo){
    (vistas.js:listaPorOrigem), as minhas, as partilhadas comigo e aquelas em
    que colaboro são secções, cada uma com as suas próximas e passadas dentro,
    e há o chip «Origem» (vistas.js:lfOrigem). Sem FAB: o «Marcar visita» está no
-   cabeçalho e no + da barra, e no vazio.
+   cabeçalho e no + da barra, e no vazio — que, sem imóvel nenhum, leva a
+   adicionar um.
    Devolve: o HTML da página (texto). */
 function vVisits(){
   const K='lvis',s=lf(K);
@@ -80,6 +81,10 @@ function vVisits(){
   });
   const lista=org.filtra(achadas);
   const marca=casasComo('visit.add').length>0;   /* sem imóvel onde possa marcar, não há botão */
+  /* sem imóvel nenhum, nem meu nem de colaboração, o caminho é adicionar um,
+     como nos Contratos; a frase de quem colabora é só para quem colabora */
+  if(!(db.visits||[]).length&&!db.properties.length)
+    return esperaDoServidor()||`<div class="empty"><b>Adiciona primeiro um imóvel</b>Uma visita marca-se num imóvel. Depois de o adicionares, volta aqui para a marcar.${saida('Adicionar imóvel',"go('properties')",'ecra')}</div>`;
   if(!(db.visits||[]).length)
     return esperaDoServidor()||`<div class="empty"><b>Ainda não há visitas</b>${marca?'Marca a primeira: quem vem, a que imóvel, e quando.':'As visitas aos imóveis onde colaboras aparecem aqui.'}${marca?saida('Marcar visita','visitModal()','camada'):''}</div>`;
   /* na grelha os pares ficam lado a lado: o imóvel e o estado, os dias, as
@@ -269,7 +274,7 @@ function visFicha(id){
     ${nota?`<p class="hint">${esc(nota)}</p>`:''}
     <div class="vis-topo"><p class="vis-quando num">${visQuando(v)}</p>${selos?`<div class="vis-selos">${selos}</div>`:''}</div>
     ${converte?`<section class="vis-converte"><p class="vis-converte-tit">Há interesse em arrendar.</p>
-      <p>Cria a ficha de inquilino com o nome, o contacto e as notas desta visita. Depois, o contrato já a encontra.</p>
+      <p>Adiciona a pessoa aos inquilinos, com o nome, o contacto e as notas desta visita. Depois, já a encontras ao fazer o contrato.</p>
       <button type="button" class="btn primary" data-toca="camada" data-click="visConverte('${jsq(v.id)}')">${ic('pessoaMais',18)} Converter em inquilino</button></section>`:''}
     <section class="card vis-sec">
       ${visKv('Imóvel',esc(p?(p.name||p.address||'imóvel'):'imóvel apagado'))}
@@ -295,8 +300,8 @@ function visOpcoes(v,comoFuncao){
   const id=v.id,ok=podeEditar(v.propertyId,'visit.add',v),it=[];
   const op=(o,texto,fn)=>it.push(Object.assign(o,{act:comoFuncao?fn:texto}));
   if(v.estado==='agendada'&&ok){
-    op({label:'Marcar realizada',icon:'check',toca:'dados'},`visEstado('${jsq(id)}','realizada')`,()=>visEstado(id,'realizada'));
-    op({label:'Marcar falta',icon:'x',toca:'dados'},`visEstado('${jsq(id)}','faltou')`,()=>visEstado(id,'faltou'));
+    op({label:'Marcar como realizada',icon:'check',toca:'dados'},`visEstado('${jsq(id)}','realizada')`,()=>visEstado(id,'realizada'));
+    op({label:'Marcar que faltou',icon:'x',toca:'dados'},`visEstado('${jsq(id)}','faltou')`,()=>visEstado(id,'faltou'));
   }
   /* converter é criar uma ficha de inquilino, que é dos Inquilinos: com o
      serviço desligado nesta conta a opção não aparece */
@@ -343,7 +348,7 @@ function visitModal(id,extra){
   openModal(id?'Editar visita':'Marcar visita',visBody(),null,m);
   onSave=()=>{
     visColhe();
-    const recusa=motivoRecusa(visForm.propertyId,'visit.add',orig);if(recusa)return toast(recusa);
+    const recusa=motivoRecusa(visForm.propertyId,'visit.add',orig);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
     /* o erro diz-se no campo (componentes.js:falhaCampo); no imóvel, no botão
        do menu da casa — o input escondido do sel() não se vê nem toma o foco,
        e escolher repinta o corpo (visPropMudou), o que larga o erro */
@@ -414,9 +419,9 @@ function visColhe(){
    Devolve: nada — grava e redesenha, com um toast a dizer o que ficou. */
 function visEstado(id,estado){
   const v=(db.visits||[]).find(x=>x.id===id);if(!v)return;
-  const recusa=motivoRecusa(v.propertyId,'visit.add',v);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(v.propertyId,'visit.add',v);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   v.estado=estado;save();render();
-  toast(estado==='realizada'?'Realizada — preenche o desfecho quando souberes.':'Ficou registado.');
+  toast(estado==='realizada'?'Visita marcada como realizada. Preenche o desfecho quando souberes.':'Visita marcada como falta.');
 }
 
 /* Apaga uma visita com rede: seis segundos de «Anular» antes de ser de vez.
@@ -425,7 +430,7 @@ function visEstado(id,estado){
 function visApaga(id){
   const i=(db.visits||[]).findIndex(x=>x.id===id);if(i<0)return;
   const copia=db.visits[i];
-  const recusa=motivoRecusa(copia.propertyId,'visit.add',copia,true);if(recusa)return toast(recusa);
+  const recusa=motivoRecusa(copia.propertyId,'visit.add',copia,true);if(recusa)return avisoComAjuda(recusa,'sem-permissao');
   db.visits.splice(i,1);save();render();
   comDesfazer('Visita apagada.',()=>{db.visits.splice(i,0,copia);save();render()});
 }
@@ -443,8 +448,8 @@ function visConverte(id){
   const v=(db.visits||[]).find(x=>x.id===id);if(!v)return;
   /* a ficha nova é um registo dos Inquilinos: desligados nesta conta, o
      servidor recusava-a — diz-se antes de criar o que não ia subir */
-  if(!servicoLigado('tenants'))return toast(hintServicoDesligado('tenants'));
-  if(!pode(v.propertyId,'tenant.add'))return toast(fraseSemPerm('tenant.add'));
+  if(!servicoLigado('tenants'))return avisoComAjuda(hintServicoDesligado('tenants'),'servico-desligado');
+  if(!pode(v.propertyId,'tenant.add'))return avisoComAjuda(fraseSemPerm('tenant.add'),'sem-permissao');
   const c=(v.contacto||'').trim();
   const novo=normPerson({name:v.nomes,phone:/@/.test(c)?'':c,email:/@/.test(c)?c:'',houseId:souDono(v.propertyId)?'':(v.propertyId||''),
     /* a data vai na forma que se le. E prosa gravada: o que ja esta escrito
@@ -453,7 +458,7 @@ function visConverte(id){
     notes:v.notas?'Da visita de '+(dPT(v.date)||'?')+': '+v.notas:''});
   db.tenants.push(novo);save();
   chamarServico('tenants','personModal','tenant',novo.id);
-  toast('Ficha criada a partir da visita — completa o que faltar.');
+  toast('Inquilino adicionado a partir da visita — completa o que faltar.');
 }
 /* ---- registo do serviço (servicos.js) ---- */
 /* A folha das opções de uma visita (data-lp "vis:<id>"), a que o

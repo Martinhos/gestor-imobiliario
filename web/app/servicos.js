@@ -31,7 +31,7 @@
 const SERVICOS=[
   {id:'dashboard',nome:'Visão geral',ficheiros:['app/painel-geral.js'],kinds:[],userKinds:[],casa:false,colab:false,requer:[],usa:['properties','contracts','transactions','recurring','owners']},
   {id:'properties',nome:'Imóveis',ficheiros:['app/lista-imoveis.js','app/imovel.js','app/tarefas.js','app/fine.js'],kinds:[],userKinds:[],casa:true,colab:false,requer:[],usa:['contracts','credits','owners','transactions']},
-  {id:'contracts',nome:'Contratos',ficheiros:['app/lista-contratos.js','app/contrato.js','app/contrato-pdf.js','app/tarefas.js'],kinds:['contract'],userKinds:[],casa:false,colab:false,requer:['properties','tenants'],usa:['transactions','recurring']},
+  {id:'contracts',nome:'Contratos',ficheiros:['app/lista-contratos.js','app/contrato.js','app/contrato-pdf.js','app/acordo.js','app/tarefas.js'],kinds:['contract'],userKinds:[],casa:false,colab:false,requer:['properties','tenants'],usa:['transactions','recurring']},
   {id:'visits',nome:'Visitas',ficheiros:['app/visitas.js'],kinds:['visit'],userKinds:[],casa:false,colab:false,requer:['properties'],usa:['tenants']},
   {id:'tenants',nome:'Inquilinos',ficheiros:['app/lista-pessoas.js','app/pessoas.js'],kinds:['tenant'],userKinds:['tenant'],casa:false,colab:false,requer:[],usa:['contracts']},
   {id:'owners',nome:'Proprietários',ficheiros:['app/lista-pessoas.js','app/pessoas.js'],kinds:[],userKinds:[],casa:false,colab:false,requer:[],usa:['properties']},
@@ -65,6 +65,11 @@ function servicoDe(id){return SERVICOS.find(s=>s.id===id)||null}
    Recebe: id — o id do serviço.
    Devolve: o nome (string); o próprio id se não existir. */
 function nomeDoServico(id){const s=servicoDe(id);return s?s.nome:String(id||'')}
+/* O nome de um serviço num ecrã da app: o do menu. O da «Declaração» é «IRS»;
+   no catálogo e no back office continua «Declaração».
+   Recebe: id — o id do serviço.
+   Devolve: o nome que se lê (string). */
+function nomeNoEcra(id){return id==='fisco'?'IRS':nomeDoServico(id)}
 /* O serviço a que um separador pertence. As Definições não têm: são a base.
    Recebe: tab — o id do separador.
    Devolve: o id do serviço, ou '' quando o separador é da base. */
@@ -262,8 +267,8 @@ function aoMudarDeSeparador(){
    Recebe: tab — o id do separador.
    Devolve: o HTML do .empty (string). */
 function servicoDesligadoHtml(tab){
-  const id=servicoDoSeparador(tab)||tab,nome=nomeDoServico(id);
-  return `<div class="empty"><b>${esc(nome)} está desligado nesta conta</b>Este serviço não está ativo para ti. ${QUEM_LIGA}
+  const id=servicoDoSeparador(tab)||tab,nome=nomeNoEcra(id);
+  return `<div class="empty"><b>O serviço ${esc(nome)} está desligado nesta conta</b>Este serviço não está ativo para ti. ${QUEM_LIGA}
     <div class="toolbar u-jc-center u-mt-16px"><button type="button" class="btn primary" data-toca="ecra" data-click="go(primeiroSeparadorLigado())">Voltar</button></div></div>`;
 }
 /* Os separadores cuja vista falhou e já foram relatados, para o relato sair
@@ -288,7 +293,7 @@ function vistaNaoCarregouHtml(tab){
     if(typeof reportErr==='function')try{reportErr(msg,'servicos.js:vistaNaoCarregouHtml')}catch(e){}
   }
   const t=(typeof TABS!=='undefined'?TABS:[]).find(x=>x.id===tab);
-  return `<div class="empty"><b>${esc(servicoDoSeparador(tab)?nomeDoServico(tab):(t?t.label:tab))} não carregou</b>É um problema da app, e não da tua conta. Recarregar costuma resolver.
+  return `<div class="empty"><b>O separador ${esc(servicoDoSeparador(tab)?nomeNoEcra(tab):(t?t.label:tab))} não carregou</b>É um problema da app, e não da tua conta. Recarregar costuma resolver.
     <div class="toolbar u-jc-center u-mt-16px"><button type="button" class="btn primary" data-toca="ecra" data-click="recarregarApp()">Recarregar</button></div></div>`;
 }
 /* Recarrega a página — o botão «Recarregar» do ecrã de uma vista que não
@@ -302,7 +307,7 @@ function recarregarApp(){location.reload()}
    está desligado. É a mesma que o servidor devolve ao recusar.
    Recebe: id — o id do serviço.
    Devolve: a frase (string). */
-function hintServicoDesligado(id){return 'O serviço '+nomeDoServico(id)+' está desligado nesta conta.'}
+function hintServicoDesligado(id){return 'O serviço '+nomeNoEcra(id)+' está desligado nesta conta.'}
 /* Quem liga um serviço, dito sempre da mesma maneira e sem juízo. Uma frase
    só, para mudar num sítio: estava escrita à mão em seis vazios. */
 const QUEM_LIGA='O suporte pode ligá-lo quando quiseres.';
@@ -326,8 +331,8 @@ function vazioServicoDesligado(id){return `<div class="hint u-mt-9px">${esc(fras
    com um Error «ação: recusado: …» quando o nome não é de uma função da app
    (uma nativa como o fetch, um nome do browser, um posto depois do arranque). */
 function chamarServico(id,nome,...args){
-  if(!servicoLigado(id)){if(typeof toast==='function')toast(hintServicoDesligado(id));return undefined}
+  if(!servicoLigado(id)){if(typeof toast==='function')avisoComAjuda(hintServicoDesligado(id),'servico-desligado');return undefined}
   const f=funcaoDeTopo(nome,true);
-  if(!f){if(typeof toast==='function')toast('Essa ação não está disponível.');return undefined}
+  if(!f){if(typeof toast==='function')avisoComAjuda('Essa ação não está disponível.','acao-indisponivel');return undefined}
   return f.apply(null,args);
 }

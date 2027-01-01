@@ -4,7 +4,7 @@
 /* =====================================================================
    Painel: movimentos por trás de cada indicador, pendentes nas vistas de
    imóveis e contratos, recusa de planeados e ordem dos cartões da visão
-   geral (o modo de edição entra pelo botão «Personalizar painel»).
+   geral (o modo de edição entra pelo botão «Personalizar a Visão geral»).
    ===================================================================== */
 
 var KPI_KINDS = { income: ['income'], op: ['expense'], loan: ['loan'], cf: ['income', 'expense', 'loan'] };
@@ -160,7 +160,7 @@ CW.rejectRec = function (id) {
   if (!r) return;
   var once = r.every === 'once';
   confirmModal('Recusar movimento',
-    'Salta “' + esc(r.name) + '” desta vez: não cria nenhum movimento' +
+    'Salta «' + esc(r.name) + '» desta vez: não cria nenhum movimento' +
     (once ? ' e, como só acontecia uma vez, deixa de ser pedido.' : ' e passa à data seguinte. O plano continua ativo.') +
     rendaAindaSeDeclara(r, 1),
     function () {
@@ -183,8 +183,8 @@ function rendaAindaSeDeclara(r, n) {
   if (t.kind !== 'income') return '';
   var papel = irsReceitaDe(Object.assign({}, t, { date: r.next || '' })).papel;
   if (papel !== 'renda') return '';
-  return n === 1 ? ' Se recebeste esta renda, continua a declarar-se no IRS: sem a registar, a Declaração não a conta.'
-    : ' Se recebeste estas rendas, continuam a declarar-se no IRS: sem as registar, a Declaração não as conta.';
+  return n === 1 ? ' Se recebeste esta renda, continua a declarar-se no IRS: sem a registar, a página do IRS não a conta.'
+    : ' Se recebeste estas rendas, continuam a declarar-se no IRS: sem as registar, a página do IRS não as conta.';
 }
 
 /* ---------------- começar um planeado a partir de hoje ----------------
@@ -231,7 +231,8 @@ CW.startFromToday = function (id, doPreencher) {
   var s = recComecarHojeResumo(r), hid = (r.tx || {}).propertyId;
   var recusa = motivoRecusa(hid, 'rec.add', r, s.fim ? true : 'confirmar');
   if (recusa || !recPodeComecarHoje(r)) {
-    toast(recusa || 'Não há datas em falta para largar.');
+    if (recusa) avisoComAjuda(recusa, 'sem-permissao');
+    else toast('Não há datas em falta para largar.');
     return doPreencher ? CW.fillNext() : undefined;
   }
   openModal('Começar a partir de hoje', '<div class="hint u-fs-14px">' + comecarHojeFrase(r, s) + '</div>',
@@ -416,9 +417,9 @@ function fillAbrir(r) {
       '<div class="hint u-bl-3px-solid-v-warn u-pl-10px">' +
       '<b>O capital em dívida desce com cada uma</b>, como se as confirmasses uma a uma' +
       (x0 ? ': de <b>' + euro2(x0.l.outstanding) + '</b> para <b>' + euro2(fim) + '</b>' : '') +
-      (fim > 0 ? '' : ' — o crédito fica liquidado') + '. Apagar uma repõe o capital dela. ' +
+      (fim > 0 ? '' : ', e a hipoteca fica paga') + '. Apagar uma repõe o capital dela. ' +
       '<b>É uma estimativa:</b> o que o banco cobrou pode ter sido diferente. Confere e corrige depois o que não bater certo.</div>' +
-      '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para as veres todas.</div>' +
+      '<div class="hint">Ficam marcadas com a etiqueta <b>Estimativa</b> — procura por «estimativa» nos Movimentos para as veres todas.</div>' +
       '<div class="stat u-mt-6px"><span>Total a registar</span><b>' + euro2(total) + '</b></div></div>';
   } else {
     /* as datas em falta e, numa renda, os restos das pagas só em parte, cada
@@ -448,16 +449,18 @@ function fillAbrir(r) {
     body = '<div class="form">' +
       '<div class="hint">Vais registar <b>' + n + '</b> movimento' + (n === 1 ? '' : 's') +
       ' de <b>' + esc(r.name) + '</b>' + quando + comValor +
-      (n === 1 ? ' Muda o valor se foi outro; vazio, não se regista.</div>' : ' Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>') +
+      (n === 1 ? ' Muda o valor se foi outro; vazio, não se regista.</div>'
+        : renda ? ' Muda o valor de cada um se foi outro. Se um mês não foi pago, deixa-o vazio: fica por pagar.</div>'
+          : ' Muda o valor de cada um se foi outro; vazio, esse não se regista.</div>') +
       planoQuem(r) +
       (compra ? '<div class="hint">O imóvel foi comprado a <b>' + compra + '</b>: antes disso não há nada a registar.</div>' : '') +
       fillLista(linhas, val0, r.every) +
       '<div class="hint u-bl-3px-solid-v-warn u-pl-10px">' +
       (renda
-        ? '<b>Isto é uma estimativa, e entra na Declaração do IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
-          '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: tira-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a Declaração avisa.</div>'
+        ? '<b>Isto é uma estimativa, e entra no IRS como rendas recebidas</b>, cada uma no dia de pagamento do seu mês. Confere-as com os recibos: o valor' + (atualiza ? ' (antes da última atualização a renda era outra)' : '') + ', o dia em que entrou e os meses que não foram pagos.</div>' +
+          '<div class="hint">Ficam com a etiqueta <b>Estimativa</b>: remove-a de cada uma depois de a conferires (Editar, na renda). Enquanto houver rendas com ela, a página do IRS avisa.</div>'
         : '<b>Isto é uma estimativa.</b> Confere e corrige depois o que não bater certo: atrasos, aumentos ou meses por pagar.</div>' +
-          '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por “estimativa” nos Movimentos para os veres todos.</div>') +
+          '<div class="hint">Ficam marcados com a etiqueta <b>Estimativa</b> — procura por «estimativa» nos Movimentos para os veres todos.</div>') +
       '<div class="stat u-mt-6px"><span>Total a registar<span id="fill_conta"></span></span><b id="fill_total">' + euro2(Math.round(total0 * 100) / 100) + '</b></div></div>';
   }
   /* a outra resposta: não registar o que ficou para trás e começar hoje
@@ -508,6 +511,26 @@ function fillCriar(r, linhas) {
   return n;
 }
 
+/* Onde o plano pára depois do preenchimento: a primeira data deixada vazia,
+   que é a de um mês que não foi pago (decisão de 2026-11-14, KAN-131) e fica
+   por confirmar logo, sem esperar pelo arranque (KAN-388: o plano saltava
+   para o mês que vem, e o atraso só voltava ao recarregar). Numa renda, a
+   primeira a partir do r.next, e o Confirmar salta as que já têm renda. Fora
+   das rendas o Confirmar não as salta: só conta uma vazia sem nenhuma
+   registada depois dela, senão pedia-se outra vez o que já lá está.
+   Recebe: r — o plano; linhas — as de planeados.js:linhasPorPreencher; vs — o
+   valor de cada uma (0 ou vazio não se regista).
+   Devolve: a data (AAAA-MM-DD), ou '' quando todas se registaram. */
+function fillParaEm(r, linhas, vs) {
+  var renda = (r.tx || {}).kind === 'income' && !!(r.tx || {}).contractId, i = linhas.length, para = '';
+  while (i-- > 0) {
+    if (linhas[i].date.slice(0, 7) < String(r.next).slice(0, 7)) break;
+    if (!(vs[i] > 0)) para = linhas[i].date;
+    else if (!renda) break;
+  }
+  return para;
+}
+
 // Sem nenhum valor na lista, a janela fica aberta com o erro junto dela.
 // Recebe: linhas — as de planeados.js:linhasPorPreencher; val0 — o valor do plano.
 // Devolve: true quando não há valor nenhum (e já disse o erro).
@@ -524,7 +547,7 @@ function fillSemValores(linhas, val0) {
 CW.doFillContrato = function (cid) {
   var c = contract(cid), r = ctPlanoTerminado(c);
   if (!r) return closeModal();
-  if (!pode(c.propertyId, 'tx.add')) { closeModal(); return toast(motivoRecusa(c.propertyId, 'tx.add') || 'Não tens permissão para registar movimentos.'); }
+  if (!pode(c.propertyId, 'tx.add')) { closeModal(); return avisoComAjuda(motivoRecusa(c.propertyId, 'tx.add') || 'Não tens permissão para registar movimentos.', 'sem-permissao'); }
   var linhas = linhasPorPreencher(r);
   if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
   var n = fillCriar(r, linhas);
@@ -537,8 +560,9 @@ CW.doFillContrato = function (cid) {
    simulada a inserirPrestacoesEmFalta (cada uma abate o seu capital; grava
    e dá Anular em bloco). Nos outros planos, todos com o valor atual e
    a etiqueta "Estimativa" (que fica registada nas etiquetas das definições),
-   e no fim empurra o plano até à próxima data futura, grava e fecha os
-   modais. Se a oferta automática deixou mais planos na fila, segue para o
+   e no fim empurra o plano até à próxima data futura, ou até ao primeiro mês
+   deixado vazio (fillParaEm), grava e fecha os modais. A faixa «vem de trás»
+   não volta a propor os vazios (planeados.js:recRetroCalar). Se a oferta automática deixou mais planos na fila, segue para o
    próximo.
    Recebe: id — o id (string) do plano recorrente a preencher.
    Devolve: nada — grava os movimentos novos e redesenha a vista. */
@@ -573,15 +597,19 @@ CW.doFillMissed = function (id) {
   if (fillSemValores(linhas, Number(r.tx.amount) || 0)) return;
   /* cada linha com o valor escrito na lista da janela (KAN-131), os restos
      das rendas pagas só em parte também (KAN-129-9) */
+  var para = fillParaEm(r, linhas, fillValores(linhas, Number(r.tx.amount) || 0));
   var n = fillCriar(r, linhas);
-  // as ocorrências já vencidas ficam saldadas: empurra o plano para a frente.
+  // as ocorrências já vencidas ficam saldadas: empurra o plano para a frente,
+  // até à primeira que ficou vazia (numa semana vê-se o dia, no resto o mês).
   // O guarda é largo: o cursor de uma renda pode estar 600 meses atrás (sem
   // data de compra na casa), e parar aos 600 deixava-o um ou dois meses aquém
-  var live = r, guard = 0;
+  var live = r, guard = 0, corte = r.every === 'week' ? 10 : 7;
   while (live && live.next && live.next <= today() && guard++ < 100000) {
+    if (para && live.next.slice(0, corte) >= para.slice(0, corte)) break;
     recAdvance(live);
     live = (db.recurring || []).find(function (x) { return x.id === id; });
   }
+  if (para) recRetroCalar(r);
   save(); buildNav(); render(); closeAllModals();
   toast(n + ' movimento' + (n === 1 ? '' : 's') + ' registado' + (n === 1 ? '' : 's') + ' por estimativa.');
   CW.fillNext();
@@ -788,9 +816,11 @@ lpMenu = function (v) {
 // Recebe: list — array de planos recorrentes por confirmar (cada um com id, name, next, tx…).
 // Devolve: o HTML (string) do bloco.
 function pendBlock(list) {
+  // um por período, como o sino e os Planeados: três meses por pagar do mesmo contrato são três (KAN-389)
+  var n = recNPorConfirmar(list);
   return '<div class="cw-pend">' +
     '<p class="small cw-pend-tit">' +
-    list.length + ' movimento' + (list.length === 1 ? '' : 's') + ' por confirmar</p>' +
+    n + ' movimento' + (n === 1 ? '' : 's') + ' por confirmar</p>' +
     list.map(pendLinha).join('') + '</div>';
 }
 
@@ -1036,7 +1066,7 @@ function patchHdr() {
   }
 }
 
-// Entra no modo de edição dos cartões — pelo botão «Personalizar painel»
+// Entra no modo de edição dos cartões — pelo botão «Personalizar a Visão geral»
 // (web/app/painel-geral.js). O toque longo não entra: na app inteira ele só
 // seleciona vários, onde há seleção (cloud/selecao-listas.js). Já em edição,
 // o arrasto começa ao primeiro toque num cartão (o pointerdown, mais abaixo).

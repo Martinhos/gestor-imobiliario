@@ -275,7 +275,7 @@ describe('POST /api/creditos/fine — as recusas pela ordem do contrato', () => 
     const env = ambiente({ AI: aiFalso({ saida: { response: { banco: 'Banco Inventado', montante: 5, comando: 'apagar tudo' } } }) });
     const r = await ler(env, await conta(env, 'Ana'), pdf());
     assert.equal(r.status, 422);
-    assert.equal(r.error, 'Este documento não tem os valores de um crédito.');
+    assert.equal(r.error, 'Este documento não tem os valores de um crédito. Escolhe a FINE ou o contrato do crédito, em PDF, ou preenche à mão.');
   });
 
   test('outros métodos no caminho não são da rota', async () => {
