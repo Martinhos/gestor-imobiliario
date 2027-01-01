@@ -575,7 +575,9 @@ describe('KAN-279: os documentos explicam as siglas e os termos técnicos', () =
 
   test('/termos e /privacidade abrem com a data da versão em vigor', async () => {
     for (const qual of ['termos', 'privacidade']) {
-      const t = visivel(await paginaLegal(qual, {}).text());
+      // a página lê o texto do /legal.js, no browser (a escrita no servidor fica com o MCP, KAN-214)
+      assert.match(await paginaLegal(qual, {}).text(), /<script src="\/legal\.js"><\/script>/);
+      const t = visivel(L[qual]);
       assert.ok(t.includes('Em vigor desde ' + L.version.split('-').reverse().join('/') + '.'), t.slice(0, 600));
     }
   });

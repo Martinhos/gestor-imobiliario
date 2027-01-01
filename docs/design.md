@@ -82,6 +82,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O capital em dívida deriva-se
 - Navegação
 - Fora da app: a montra, os emails e o back office
+- A escrita dos guias, da montra e dos documentos
 - A app em serviços
 - Os tickets de QA
 - O kanban da equipa

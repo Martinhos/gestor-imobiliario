@@ -4,7 +4,7 @@
    Até à TERMOS_PASSAGEM, uma versão nova trancava a app até a pessoa a
    aceitar. A partir dela, uma versão nova avisa-se com 30 dias, por email e
    na app, e quem continua a usar a app depois desse dia aceita-a (web/legal.js,
-   ponto 11 dos Termos e ponto 15 da Política). Quem ainda não aceitou a
+   ponto 11 dos Termos e ponto 14 da Política). Quem ainda não aceitou a
    TERMOS_PASSAGEM aceita uma versão com um toque, uma última vez: a regra
    nova não se pode dar por aceite por uma pessoa que nunca a leu.
 
