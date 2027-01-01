@@ -1285,3 +1285,10 @@ Com uma linha em branco antes: sem ela entra no último passo
 
 Um UPDATE que dispara um gatilho devolve mais do que 1 em `meta.changes` (a tabela
 `tickets` tem um, migração 0052). Mede-se com `>= 1`, nunca com `=== 1`.
+
+## Uma linha presa num batch precisa da mesma condição do texto
+
+Na D1 o batch é atómico, mas uma instrução que não muda nada não o faz falhar. As
+capturas só se prendem com a condição de a mensagem ter entrado
+(lib/anexos-pedidos.js:opsDePrender): sem ela, um pedido concluído a meio ficava
+com capturas sem mensagem.

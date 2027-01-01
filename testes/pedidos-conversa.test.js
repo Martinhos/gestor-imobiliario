@@ -398,6 +398,7 @@ describe('KAN-534: na app', () => {
     assert.equal(campos.pm_b.value, 'Falta isto.');
     assert.match(campos.pm_e.textContent, /entretanto/);
     app.CW.pedidoEnviarMensagem();
+    await assentar();
     assert.deepEqual(JSON.parse(JSON.stringify(pedidos.pop()[2])), { texto: 'Falta isto.', reabrir: true });
   });
 });

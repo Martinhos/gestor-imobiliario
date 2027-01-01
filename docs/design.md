@@ -9546,6 +9546,11 @@ a «por decidir», com o mesmo dono. Passado o prazo, a ficha diz para abrir um
 pedido novo. Se a equipa conclui enquanto a pessoa escreve, a janela di-lo, o
 texto fica, e o segundo «Enviar» reabre.
 
+Uma mensagem leva até 3 capturas de ecrã, PNG, JPEG ou WebP, de até 10 MB. Vê-se
+a miniatura e «Remover» antes de enviar, com o aviso de que uma captura pode
+mostrar nomes e montantes. Sobem antes do texto: se alguma falha, nada sai da
+janela, e a vez seguinte não repete as que chegaram.
+
 A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
 por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de
 ajuda de uma pessoa por concluir, de uma conta nem apagada nem suspensa

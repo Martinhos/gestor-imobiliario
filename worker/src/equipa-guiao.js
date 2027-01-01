@@ -843,6 +843,19 @@ function ultimaDaPessoa(msgs) {
   return ((msgs || []).filter(function (x) { return x.tipo === 'pessoa'; }).pop() || {}).id || '';
 }
 
+/* As capturas de ecrã de um pedido ou de uma mensagem da pessoa (KAN-533):
+   miniaturas que abrem a imagem inteira num separador novo.
+   Recebe: id — o pedido; ids — as capturas (pode faltar).
+   Devolve: o HTML, ou '' sem capturas. */
+function capturasDoFio(id, ids) {
+  if (!ids || !ids.length) return '';
+  return '<div class="ms-caps">' + ids.map(function (c, i) {
+    var url = '/api/equipa/pedidos/' + encodeURIComponent(id) + '/capturas/' + encodeURIComponent(c);
+    return '<a href="' + esc(url) + '" target="_blank" rel="noopener" aria-label="Abrir a captura ' + (i + 1) + ' de ' + ids.length + ' num separador novo">' +
+      '<img src="' + esc(url) + '" alt="Captura ' + (i + 1) + '" loading="lazy" width="96" height="96"></a>';
+  }).join('') + '</div>';
+}
+
 /* O HTML do pedido aberto: o cabeçalho (estado, assunto, de onde veio e o
    Tomar para mim), o fio, a caixa de responder e, ao lado, quem escreveu.
    Recebe: d — a resposta do servidor ({pedido, msgs, quem, outros}); tipo —
@@ -872,7 +885,7 @@ function detalhePedido(d, tipo, comLista) {
 
   var autor = q && !q.desconhecido ? esc(q.nome || q.email) : 'Conta que já não existe';
   var fio = '<div class="ms"><p class="ms-quem">' + autor + ' · ' + data(p.created_at) + '</p>' +
-    '<p class="ms-texto' + (tecnico ? ' mono' : '') + '">' + esc(p.body) + '</p></div>' +
+    '<p class="ms-texto' + (tecnico ? ' mono' : '') + '">' + esc(p.body) + '</p>' + capturasDoFio(p.id, d.capturas) + '</div>' +
     (p.context ? '<p class="sub pd-contexto"><span class="lbl">Contexto</span><span>' + esc(p.context) + '</span></p>' : '');
   // resposta de antes do fio existir (ou escrita por um caminho antigo):
   // está na coluna reply e a pessoa vê-a — a equipa também tem de a ver
@@ -882,7 +895,7 @@ function detalhePedido(d, tipo, comLista) {
   // o fio: o que a pessoa acrescentou, as respostas que ela vê e as notas que só a equipa vê
   fio += (d.msgs || []).map(function (x) {
     if (x.tipo === 'pessoa') {
-      return '<div class="ms pessoa"><p class="ms-quem">Mensagem da pessoa · ' + autor + ' · ' + data(x.at) + '</p><p class="ms-texto">' + esc(x.texto) + '</p></div>';
+      return '<div class="ms pessoa"><p class="ms-quem">Mensagem da pessoa · ' + autor + ' · ' + data(x.at) + '</p><p class="ms-texto">' + esc(x.texto) + '</p>' + capturasDoFio(p.id, x.capturas) + '</div>';
     }
     var nota = x.tipo === 'nota';
     return '<div class="ms ' + (nota ? 'nota' : 'equipa') + '"><p class="ms-quem">' + (nota ? 'Nota interna · ' : 'Resposta · ') +
@@ -2945,6 +2958,7 @@ var ACOES_RASTO = {
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
   'CW.pedidoResponder': 'Responder, ou Não ficou resolvido', 'CW.pedidoEnviarMensagem': 'Enviar (mensagem num pedido)',
+  'CW.capturaEscolher': 'Adicionar captura', 'CW.capturasEscolhidas': 'Escolher as capturas de um pedido', 'CW.capturaRemover': 'Remover uma captura', 'CW.capturaVer': 'Ver uma captura de um pedido',
   'CW.autorizacaoAceitar': 'Autorizar a equipa a ver a conta', 'CW.autorizacaoRecusar': 'Recusar que a equipa veja a conta',
   'CW.autorizacaoRemover': 'Remover a autorização',
   'CW.autorizacaoDeNovo': 'Tentar de novo',

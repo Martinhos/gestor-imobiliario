@@ -1022,6 +1022,25 @@ MATRIZ.push(
     porque: 'só quem escreveu o pedido o continua: o pedido de outra conta não se encontra',
   },
   {
+    rota: 'PUT /api/tickets/capturas',
+    onde: ["rotas/tickets.js › rotasTickets › path === '/api/tickets/capturas' && method === 'PUT'"],
+    tipo: 'conta', objeto: 'nenhum: a captura nasce da conta que pede',
+    pedido: () => ['PUT', '/api/tickets/capturas', PNG, { 'Content-Type': 'image/png' }], estranho: 201,
+  },
+  ...['GET', 'DELETE'].map((metodo) => ({
+    rota: metodo + ' /api/tickets/capturas/:captura',
+    onde: ["rotas/tickets.js › rotasTickets › seg[1] === 'tickets' && seg.length === 4 && seg[2] === 'capturas' && method === '" + metodo + "'"],
+    tipo: 'objeto', objeto: 'uma captura de ecrã de A, ainda por enviar',
+    criar: async (m) => {
+      const r = await m.bater(m.A, 'PUT', '/api/tickets/capturas', PNG, { 'Content-Type': 'image/png' });
+      if (!r.j || !r.j.id) throw new Error('captura: ' + r.texto);
+      return { captura: r.j.id };
+    },
+    pedido: (o) => [metodo, '/api/tickets/capturas/' + o.captura],
+    dono: 200, estranho: 404,
+    porque: 'só quem enviou a captura a abre ou a remove; a equipa abre-a dentro do pedido, no back office',
+  })),
+  {
     rota: 'GET /api/conta/autorizacao-equipa',
     onde: ["rotas/autorizacao.js › rotasAutorizacao › method === 'GET' && !pedidoId"],
     tipo: 'conta', objeto: 'nenhum: o estado da autorização da equipa em cada pedido e as vistas de quem pede (os de A não se leem)',

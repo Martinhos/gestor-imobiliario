@@ -593,6 +593,9 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 /* o que a pessoa acrescentou ao pedido: o fundo do que ela escreveu, com um filete que o escuro forçado não apaga */
 .ms.pessoa{border-left:3px solid var(--accent-text)}
 .ms.pessoa .ms-quem{color:var(--ink)}
+.ms-caps{display:flex;flex-wrap:wrap;gap:8px}
+.ms-caps a{display:block;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--card)}
+.ms-caps img{display:block;width:96px;height:96px;object-fit:cover}
 .ms.nota{background:var(--warn-soft);color:var(--warn)}
 .ms-quem{font-size:13px;font-weight:600;color:var(--muted)}
 .ms.nota .ms-quem{color:var(--warn)}

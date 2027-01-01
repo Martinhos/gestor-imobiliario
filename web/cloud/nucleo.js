@@ -438,7 +438,7 @@ function saveSnap() {
    envio são os pedidos maiores (uma conta com anos de movimentos são MB, num
    telemóvel em 3G): têm mais margem — o tecto existe para largar, não para
    apressar. */
-var TEMPO_API = { estado: 45000, sync: 45000, outros: 20000 };
+var TEMPO_API = { estado: 45000, sync: 45000, captura: 90000, outros: 20000 };
 /* O que o api() diz quando não há frase do servidor para mostrar: sem rede,
    sem resposta a tempo, e com uma resposta que não é da app (uma página de
    erro em HTML). Quem chama mostra a mensagem do erro tal como chega. A
@@ -554,7 +554,7 @@ function api(method, path, data, opcoes) {
   }
   var ctl = typeof AbortController === 'function' ? new AbortController() : null;
   if (ctl) opts.signal = ctl.signal;
-  var ms = path === '/api/state' ? TEMPO_API.estado : path === '/api/sync' ? TEMPO_API.sync : TEMPO_API.outros;
+  var ms = path === '/api/state' ? TEMPO_API.estado : path === '/api/sync' ? TEMPO_API.sync : path === '/api/tickets/capturas' ? TEMPO_API.captura : TEMPO_API.outros;
   var pedido = fetch(path, opts).catch(function () { rastoPoe(method + ' ' + path + ' → sem rede'); throw new Error(FRASES_API.semRede); }).then(function (r) {
     rastoPoe(method + ' ' + path + ' → ' + r.status);
     // um 304 não traz corpo: não há nada para ler, e nada para aplicar

@@ -120,6 +120,8 @@
       'Quando apagas a conta, o teu nome e o teu email saem logo desse registo.',
       'A sessão em cada aparelho renova-se enquanto usas a app: só acaba depois de 30 dias sem a abrires. Antes acabava 30 dias ' +
       'depois de entrares.',
+      'Podes juntar capturas de ecrã aos pedidos de ajuda e continuar a conversa num pedido. Ficam guardadas com o pedido ' +
+      'enquanto a tua conta existir.',
     ] },
   ];
 
@@ -297,6 +299,16 @@
     'apaga-se no mesmo prazo. Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a conta, a ' +
     'sessão deixa logo de servir.';
 
+  // os pedidos de ajuda, com a conversa e as capturas de ecrã (rotas/tickets.js, lib/anexos-pedidos.js, KAN-534 e KAN-533)
+  var PEDIDOS = {
+    dados: '<b>Pedidos de ajuda:</b> o que escreves no pedido e nas mensagens que juntas depois, as nossas respostas, a versão ' +
+      'da app e o browser que usavas e, se as adicionares, até 3 capturas de ecrã em cada mensagem. Uma captura mostra o que ' +
+      'estava no teu ecrã, que pode incluir nomes e montantes: podes recortá-la antes de a enviar.',
+    quem: 'escreveste, com as mensagens e as capturas de ecrã que juntaste, e os erros que a app nos comunicou;',
+    prazo: 'Os pedidos de ajuda ficam, com as mensagens, as nossas respostas e as capturas de ecrã, enquanto a conta existir, e ' +
+      'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois.',
+  };
+
   /* O registo das ações (a audit_log, KAN-542), ponto a ponto: o que leva, para
      quê, quem o vê, quanto tempo fica e a oposição. À parte porque são também o
      que se tira para dar a versão de 01/01/2027 (VERSOES). Cada frase tem de ser
@@ -360,6 +372,7 @@
       'guardados (ponto 13).',
       '<b>Rasto de utilização</b>, só se aceitares: onde tocas e o que abres na app e em rendorium.com, ' +
       'debaixo de um identificador sem nome. Nunca o que escreves. Está explicado no ponto 12.',
+      PEDIDOS.dados,
       '<b>Autorização à equipa para ver a tua conta</b>, só quando a equipa a pede num pedido de ajuda teu: o ' +
       'pedido de ajuda, quem da equipa pediu a autorização, quando e com que motivo, se autorizaste ou recusaste e quando, até quando vale, quando acabou e ' +
       'porquê e, cada vez que alguém da equipa vê a tua conta, o nome dessa pessoa, a hora a que entrou e a hora ' +
@@ -470,7 +483,7 @@
       'nossa equipa não a vê quando a autorizas a ver a tua conta.') +
     p('Sem a tua autorização, a nossa equipa vê só o que precisa para gerir a tua conta e responder aos teus ' +
       'pedidos: o nome, o email, quando criaste a conta, se aceitaste os termos e como entras; os pedidos que nos ' +
-      'escreveste e os erros que a app nos comunicou; as ligações a outras pessoas (o nome e o email delas) e as ' +
+      PEDIDOS.quem + ' as ligações a outras pessoas (o nome e o email delas) e as ' +
       'propostas de quotas por responder; quantos imóveis e registos tens, quando mexeste neles pela última vez e ' +
       'a versão da app que usas; os serviços que tens ligados; ' + REGISTO.quem + 'e os limites de tentativas que atingiste. O que ' +
       'tens dentro da app — os imóveis, os contratos, os movimentos, os documentos e o teu perfil — só o vê se a ' +
@@ -502,6 +515,7 @@
     h('7. Durante quanto tempo') +
     ul([
       'Os dados da conta e da tua atividade são conservados enquanto a conta existir.',
+      PEDIDOS.prazo,
       'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
       'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a «Conta apagada» e o ' +
       'email e a palavra-passe são apagados, para as referências nos dados de outros utilizadores continuarem ' +
@@ -712,6 +726,9 @@
         [li(REGISTO.prazo) + li(REGISTO.apagar) + li(REGISTO.depois), ''],
         [REGISTO.oposicao, ''],
         [SESSAO, ''],
+        [li(PEDIDOS.dados), ''],
+        [PEDIDOS.quem, 'escreveste e os erros que a app nos comunicou;'],
+        [li(PEDIDOS.prazo), ''],
         ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
       ] },
   ];

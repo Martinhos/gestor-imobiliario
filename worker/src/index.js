@@ -321,6 +321,16 @@ export default {
       } catch (e) {
         await registarOp(env, 'notificacoes', false, String((e && e.message) || e));
       }
+      /* as capturas dos pedidos de ajuda que nunca foram enviadas, ou que
+         ficaram de um pedido ou de uma conta que já não existe
+         (lib/anexos-pedidos.js:podarCapturas, que nunca lança, KAN-533) */
+      try {
+        const { podarCapturas } = await import('./lib/anexos-pedidos.js');
+        const p = await podarCapturas(env, event.scheduledTime || Date.now());
+        await registarOp(env, 'capturas', p.ok, p.ok ? p.apagadas + ' capturas podadas' : 'a poda falhou');
+      } catch (e) {
+        await registarOp(env, 'capturas', false, String((e && e.message) || e));
+      }
       // o resultado é o do envio a sério: um resumo que não chegou a lado
       // nenhum registado como verde era o batimento a mentir
       let entregue = null;

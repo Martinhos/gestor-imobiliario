@@ -30,6 +30,8 @@ import { sha256hex, randomToken } from './auth.js';
 import { BILHETE_MS, fecharVencidasComRasto, fecharVistasDaContaComRasto, papelQueAbre, auditarSaidas } from './lib/sessao-leitura.js';
 import { rateLimit } from './lib/limites.js';
 import { notificar } from './lib/push.js';
+import { capturasDosPedidos, capturaParaAbrir } from './lib/anexos-pedidos.js';
+import { respostaDoAnexo } from './rotas/kanban.js';
 
 /* Quantas vezes a equipa pode pedir para ver a mesma conta, e em quanto
    tempo (o travão autzp:, lib/limites.js): três pedidos em 24 horas. Cada
@@ -181,6 +183,18 @@ export function foraDeOrdem(t, eu, acao) {
 function sqlGuardaDaOrdem(t, acao) {
   if (!t || t.category !== 'user' || acao === 'reabrir') return '';
   return " AND status <> 'concluido' AND assignee IS NOT NULL AND assignee <> ''" + (acao === 'fechar' ? ' AND accepted_at IS NOT NULL' : '');
+}
+
+/* O fio de um pedido, pela ordem em que foi escrito, cada mensagem com as
+   capturas de ecrã que trouxe (KAN-533).
+   Recebe: env; id — o pedido.
+   Devolve: promessa da lista das linhas de ticket_msgs, com capturas: [ids]. */
+async function fioDoPedido(env, id) {
+  const msgs = (await env.DB.prepare(
+    'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at, rowid'
+  ).bind(id).all()).results || [];
+  const capturasDe = await capturasDosPedidos(env, [id]);
+  return msgs.map((m) => Object.assign(m, { capturas: capturasDe(id, m.id) }));
 }
 
 /* A condição SQL de que a pessoa não escreveu no pedido depois da última
@@ -602,19 +616,26 @@ export async function rotasEquipaApi(c) {
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
     if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
-    const msgs = (await env.DB.prepare(
-      'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at, rowid'
-    ).bind(id).all()).results;
+    const msgs = await fioDoPedido(env, id);
     const outros = (await env.DB.prepare(
       `SELECT id, subject, status, created_at FROM tickets
         WHERE user_id = ? AND id <> ? AND category = 'user' ORDER BY created_at DESC LIMIT 10`
     ).bind(t.user_id, id).all()).results;
-    const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id), outros };
+    const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id), outros, capturas: (await capturasDosPedidos(env, [id]))(id, null) };
     // nos pedidos das pessoas, o pedido para ver a conta (KAN-528): o estado e se se pode pedir
     if (t.category === 'user') resposta.conta = await contaDoPedido(env, eu, t, resposta.quem);
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
     return json(resposta);
+  }
+
+  /* ---- uma captura de ecrã de um pedido (KAN-533): só para quem o vê ---- */
+  const mCaptura = /^\/api\/equipa\/pedidos\/([^/]+)\/capturas\/([^/]+)$/.exec(path);
+  if (mCaptura && method === 'GET') {
+    const id = decodeURIComponent(mCaptura[1]);
+    const t = badId(id) ? null : await env.DB.prepare('SELECT category FROM tickets WHERE id = ?').bind(id).first();
+    const a = t && cats.indexOf(t.category) > -1 ? await capturaParaAbrir(env, decodeURIComponent(mCaptura[2]), { pedido: id }) : null;
+    return a ? respostaDoAnexo(env, a) : err(404, 'Captura não encontrada.');
   }
 
   /* ---- pedir à pessoa para ver a conta, num pedido dela (KAN-528) ----
@@ -898,10 +919,7 @@ export async function rotasEquipaApi(c) {
     }
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
-    const msgs = (await env.DB.prepare(
-      'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at, rowid'
-    ).bind(id).all()).results;
-    return json({ pedido: novo, msgs });
+    return json({ pedido: novo, msgs: await fioDoPedido(env, id) });
   }
 
   /* ---- respostas-tipo ---- */

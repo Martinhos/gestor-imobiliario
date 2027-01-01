@@ -120,13 +120,13 @@ function corpoDoPedidoAjuda(x) {
     '<p class="aj-ler-tit">' + esc(x.subject) + '</p>' +
     (azEspera ? az : '') +
     '<div class="aj-ler-bloco"><div class="flabel">' + textosDoPedido(x.kind).rotulo + '</div>' +
-      '<p class="aj-ler-texto">' + esc(x.body || '') + '</p></div>' +
+      '<p class="aj-ler-texto">' + esc(x.body || '') + '</p>' + capturasNaFicha(x.capturas) + '</div>' +
     '<div class="aj-ler-bloco"><div class="flabel">' + (conversa ? 'Conversa' : rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
       (conversa
         ? ms.map(function (m) {
           var minha = m.de === 'pessoa';
           return '<div class="' + (minha ? 'aj-minha' : 'aj-resposta') + ' aj-ler-resp"><span class="small"><b>' + (minha ? 'Tu' : 'Equipa') + '</b> · <span class="num">' + hora(m.at) + '</span></span>' +
-            '<p class="aj-ler-texto">' + esc(m.texto) + '</p></div>';
+            '<p class="aj-ler-texto">' + esc(m.texto) + '</p>' + capturasNaFicha(m.capturas) + '</div>';
         }).join('')
         : rs.length
         ? rs.map(function (r) {
@@ -483,6 +483,205 @@ CW.pedidoAbrir = function (id) {
   });
 };
 
+/* ---------------- as capturas de ecrã de um pedido (KAN-533) ----------------
+   O pedido novo e cada mensagem da pessoa levam até 3 imagens. Ficam na
+   janela até se enviar (L.capturas), sobem uma a uma antes do texto, e as que
+   já subiram guardam o id: se o envio falhar, a vez seguinte não as repete. */
+
+// quantas capturas leva cada mensagem, e o tamanho máximo de uma (lib/anexos-pedidos.js volta a conferir)
+var AJ_MAX_CAPTURAS = 3, AJ_MAX_CAPTURA = 10 * 1024 * 1024;
+var AJ_TIPOS_CAPTURA = ['image/png', 'image/jpeg', 'image/webp'];
+CW._capUrls = {};      // id da captura → o endereço dela neste aparelho (blob:)
+CW._capPedidas = {};   // id → a promessa de a ir buscar
+CW._capFalhou = {};    // id → a última tentativa falhou
+
+/* O bloco das capturas do formulário de um pedido ou de uma mensagem.
+   Devolve: o HTML (texto). */
+function blocoDasCapturas() {
+  return '<div class="tk-caps"><div class="flabel">Capturas de ecrã</div><div class="tk-caps-lista"></div>' +
+    '<input type="file" class="u-d-none tk-caps-in" multiple accept="' + AJ_TIPOS_CAPTURA.join(',') + '" aria-label="Escolher capturas de ecrã" data-change="CW.capturasEscolhidas(this)">' +
+    '<button type="button" class="btn sm tk-caps-mais" data-toca="rascunho" data-click="CW.capturaEscolher()">' + ic('photo', 14) + ' Adicionar captura</button>' +
+    '<div class="small u-c-v-danger tk-caps-erro" role="alert"></div>' +
+    '<div class="hint">Opcional, até ' + AJ_MAX_CAPTURAS + ' imagens. Uma captura pode mostrar nomes e montantes: se quiseres, recorta-a antes.</div></div>';
+}
+
+/* Prepara a janela acabada de abrir para levar capturas, e larga o que tiver
+   subido e não foi enviado quando ela fecha.
+   Recebe: L — a camada (componentes.js:openModal).
+   Devolve: o estado, { itens: [{ blob, url, id }], aEnviar }. */
+function capturasDaJanela(L) {
+  var c = { itens: [], aEnviar: false };
+  if (!L) return c;
+  L.capturas = c;
+  L.aoFechar = function () { if (!c.aEnviar) capturasLargar(c); };
+  return c;
+}
+
+/* Liberta as miniaturas e pede ao servidor que apague as capturas que subiram
+   e ficaram por enviar. Uma que não se consiga apagar sai sozinha no dia
+   seguinte (lib/anexos-pedidos.js:podarCapturas).
+   Recebe: c — o estado (capturasDaJanela).
+   Devolve: nada. */
+function capturasLargar(c) {
+  c.itens.splice(0).forEach(capturaLargar);
+}
+
+/* Larga uma captura por enviar: a miniatura e, se já subiu, o ficheiro.
+   Recebe: x — { url, id }.
+   Devolve: nada. */
+function capturaLargar(x) {
+  try { URL.revokeObjectURL(x.url); } catch (e) {}
+  if (x.id) api('DELETE', '/api/tickets/capturas/' + encodeURIComponent(x.id)).catch(function () {});
+}
+
+/* Pinta as miniaturas da janela de cima, com «Remover» em cada uma; com as
+   três já lá, o botão de adicionar sai.
+   Recebe: L — a camada; erro (opcional) — a frase a mostrar por baixo.
+   Devolve: nada. */
+function capturasPintar(L, erro) {
+  var lista = L && L.capturas && L.el && L.el.querySelector('.tk-caps-lista');
+  if (!lista) return;
+  var c = L.capturas;
+  lista.innerHTML = c.itens.map(function (x, i) {
+    return '<div class="tk-cap"><img src="' + esc(x.url) + '" alt="Captura ' + (i + 1) + '">' +
+      '<button type="button" class="btn sm" data-toca="rascunho" aria-label="Remover a captura ' + (i + 1) + '" data-click="CW.capturaRemover(' + i + ')"' + (c.aEnviar ? ' disabled' : '') + '>Remover</button></div>';
+  }).join('');
+  var mais = L.el.querySelector('.tk-caps-mais');
+  mais.hidden = c.itens.length >= AJ_MAX_CAPTURAS;
+  mais.disabled = c.aEnviar;
+  L.el.querySelector('.tk-caps-erro').textContent = erro || '';
+}
+
+/* Abre o seletor de imagens da janela de cima. Procura-o dentro dela, porque
+   pode haver outro formulário de pedido por baixo.
+   Devolve: nada. */
+CW.capturaEscolher = function () {
+  var L = modalTop(), campo = L && L.el && L.el.querySelector('.tk-caps-in');
+  if (campo) campo.click();
+};
+
+/* Junta à janela as imagens escolhidas. As que não entram (outro tipo,
+   grandes de mais, ou além das três) dizem-se por baixo, e as outras ficam.
+   Recebe: campo — o <input type="file">.
+   Devolve: nada. */
+CW.capturasEscolhidas = function (campo) {
+  var L = modalTop(), c = L && L.capturas, erro = '';
+  var lista = [].slice.call((campo && campo.files) || []);
+  if (campo) campo.value = '';   // escolher a mesma imagem outra vez volta a contar
+  if (!c || c.aEnviar) return;
+  lista.forEach(function (f) {
+    if (AJ_TIPOS_CAPTURA.indexOf(f.type) < 0) erro = 'Só entram imagens PNG, JPEG ou WebP.';
+    else if (f.size > AJ_MAX_CAPTURA) erro = 'Cada captura pode ter até 10 MB.';
+    else if (c.itens.length >= AJ_MAX_CAPTURAS) erro = 'Cada mensagem leva até ' + AJ_MAX_CAPTURAS + ' capturas.';
+    else { c.itens.push({ blob: f, url: URL.createObjectURL(f), id: '' }); L.tocado = true; }
+  });
+  capturasPintar(L, erro);
+};
+
+/* Remove uma captura da janela, antes de enviar.
+   Recebe: i — a posição dela.
+   Devolve: nada. */
+CW.capturaRemover = function (i) {
+  var L = modalTop(), c = L && L.capturas;
+  if (!c || c.aEnviar) return;
+  c.itens.splice(i, 1).forEach(capturaLargar);
+  capturasPintar(L);
+};
+
+/* Envia as capturas que ainda não subiram, uma de cada vez.
+   Recebe: c — o estado (capturasDaJanela).
+   Devolve: promessa da lista dos ids, pela ordem da janela. */
+function capturasSubir(c) {
+  return c.itens.reduce(function (antes, x) {
+    return antes.then(function () {
+      return x.id ? null : api('PUT', '/api/tickets/capturas', x.blob).then(function (r) { x.id = r.id; });
+    });
+  }, Promise.resolve()).then(function () { return c.itens.map(function (x) { return x.id; }); });
+}
+
+/* Envia um texto com as capturas da janela: primeiro elas, depois o texto.
+   Enquanto corre, a janela diz «A enviar…» e um segundo toque não faz nada.
+   Recebe: L — a camada do formulário; c — o estado (capturasDaJanela); rota;
+   corpo — o que a rota leva, sem as capturas.
+   Devolve: promessa da resposta da rota; rejeita com o erro do nucleo.js:api. */
+function enviarComCapturas(L, c, rota, corpo) {
+  var ocupado = function (sim) {
+    c.aEnviar = sim;
+    var b = L && L.el && L.el.querySelector && L.el.querySelector('.foot .btn.primary');
+    if (b) { b.disabled = sim; b.textContent = sim ? 'A enviar…' : 'Enviar'; }
+  };
+  ocupado(true);
+  capturasPintar(L);
+  // sem capturas, o texto segue logo
+  return (c.itens.length ? capturasSubir(c).then(function (ids) {
+    corpo.capturas = ids;
+    return api('POST', rota, corpo);
+  }) : api('POST', rota, corpo)).then(function (r) {
+    // já são do pedido: fechar a janela não as apaga
+    c.itens.splice(0).forEach(function (x) { try { URL.revokeObjectURL(x.url); } catch (e) {} });
+    c.aEnviar = false;
+    return r;
+  }, function (err) {
+    ocupado(false);
+    if (err.erro === 'capturas') c.itens.forEach(function (x) { x.id = ''; });
+    // a janela fechou a meio: o que subiu não fica lá
+    if (L && modalStack.indexOf(L) < 0) { capturasLargar(c); toast(err.message || 'Não foi possível enviar.'); } else capturasPintar(L);
+    throw err;
+  });
+}
+
+/* As capturas de uma mensagem na ficha de um pedido: uma miniatura por
+   imagem, que abre a captura inteira. As que este aparelho ainda não tem
+   pedem-se aqui, e cada uma aparece quando chega.
+   Recebe: ids — os ids (pode faltar).
+   Devolve: o HTML, ou '' sem capturas. */
+function capturasNaFicha(ids) {
+  if (!ids || !ids.length) return '';
+  ids.forEach(function (id) { if (!CW._capFalhou[id]) pedirCaptura(id).catch(function () {}); });
+  return '<div class="aj-caps">' + ids.map(function (id, i) {
+    return '<button type="button" class="aj-cap" data-cap="' + esc(id) + '" data-toca="camada" data-click="CW.capturaVer(\'' + jsq(id) + '\')" aria-label="Ver a captura ' + (i + 1) + ' de ' + ids.length + '">' + capturaPorDentro(id) + '</button>';
+  }).join('') + '</div>';
+}
+
+/* O que a caixa de uma captura mostra: a imagem, o convite a tentar outra vez
+   se não chegou, ou nada enquanto vem.
+   Recebe: id — a captura.
+   Devolve: o HTML. */
+function capturaPorDentro(id) {
+  return CW._capUrls[id] ? '<img src="' + esc(CW._capUrls[id]) + '" alt="">'
+    : CW._capFalhou[id] ? '<span class="small">Não abriu. Toca para tentar de novo.</span>' : '';
+}
+
+/* Vai buscar uma captura ao servidor, uma vez só, e pinta-a nas caixas dela.
+   Recebe: id — a captura.
+   Devolve: promessa do endereço (blob:); rejeita se não chegar. */
+function pedirCaptura(id) {
+  if (CW._capUrls[id]) return Promise.resolve(CW._capUrls[id]);
+  if (CW._capPedidas[id]) return CW._capPedidas[id];
+  var pintar = function () {
+    [].slice.call(document.querySelectorAll('[data-cap="' + id + '"]')).forEach(function (b) { b.innerHTML = capturaPorDentro(id); });
+  };
+  return (CW._capPedidas[id] = fetch('/api/tickets/capturas/' + encodeURIComponent(id), { headers: cabecalhosDaSessao(), credentials: 'same-origin' })
+    .then(function (r) { if (!r.ok) throw new Error('captura ' + r.status); return r.blob(); })
+    .then(function (b) {
+      delete CW._capPedidas[id]; delete CW._capFalhou[id];
+      CW._capUrls[id] = URL.createObjectURL(b);
+      pintar();
+      return CW._capUrls[id];
+    })
+    .catch(function (e) { delete CW._capPedidas[id]; CW._capFalhou[id] = true; pintar(); throw e; }));
+}
+
+/* Abre uma captura inteira, por cima da ficha do pedido.
+   Recebe: id — a captura.
+   Devolve: nada. */
+CW.capturaVer = function (id) {
+  pedirCaptura(id).then(function (url) {
+    openModal('Captura de ecrã', '<div class="form"><img src="' + esc(url) + '" alt="Captura de ecrã enviada no pedido" class="u-w-100pc u-br-12px"></div>',
+      '<button class="btn" data-toca="camada" data-click="closeModal()">Fechar</button>');
+  }).catch(function () { toast('Não foi possível abrir a captura.'); });
+};
+
 /* A janela para a pessoa continuar um pedido dela (KAN-534): responder num
    por concluir, ou dizer que não ficou resolvido num concluído, que volta a
    abrir. Abre por cima da ficha, que se refresca sozinha e não pode levar a
@@ -494,15 +693,16 @@ CW.pedidoResponder = function (id) {
   var x = (CW.tickets || []).filter(function (t) { return t.id === id; })[0];
   if (!x) return;
   var reabre = x.status === 'concluido';
-  CW._pmPedido = { id: id, reabrir: reabre, aEnviar: false };
-  openModal(reabre ? 'Não ficou resolvido' : 'Responder', '<div class="form tk-form">' +
+  var L = openModal(reabre ? 'Não ficou resolvido' : 'Responder', '<div class="form tk-form">' +
     '<div class="tk-campo"><label><span class="rotulo-txt">' + (reabre ? 'O que falta resolver' : 'Mensagem') + '</span> <span class="req">*</span>' +
       '<textarea id="pm_b" class="tk-desc" maxlength="4000" placeholder="Ex: ' + (reabre ? 'Experimentei hoje e o gráfico continua em branco.' : 'É a renda de março, e no computador acontece o mesmo.') + '"></textarea></label>' +
       '<div class="hint u-m-n4px-0-0">' + (reabre ? 'O pedido volta a abrir com a tua mensagem. ' : '') + 'A resposta chega aqui e por email.</div>' +
       '<span class="small num tk-conta" id="pm_b_n" aria-hidden="true">0 / 4000</span></div>' +
+    blocoDasCapturas() +
     '<div id="pm_e" class="small u-c-v-danger" role="alert"></div></div>',
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.pedidoEnviarMensagem()">Enviar</button>');
+  CW._pmPedido = { id: id, reabrir: reabre, L: L, capturas: capturasDaJanela(L) };
   var campo = document.getElementById('pm_b'), conta = document.getElementById('pm_b_n');
   if (campo && conta && campo.addEventListener) campo.addEventListener('input', function () { conta.textContent = String(campo.value || '').length + ' / 4000'; });
 };
@@ -514,19 +714,17 @@ CW.pedidoResponder = function (id) {
    Devolve: nada. */
 CW.pedidoEnviarMensagem = function () {
   var p = CW._pmPedido, e = document.getElementById('pm_e'), texto = val('pm_b').trim();
-  if (!p || p.aEnviar) return;
+  if (!p || p.capturas.aEnviar) return;
   e.textContent = '';
   if (!texto) return falhaCampo('pm_b', p.reabrir ? 'Conta o que falta resolver.' : 'Escreve a mensagem.');
-  p.aEnviar = true;
-  api('POST', '/api/tickets/' + encodeURIComponent(p.id) + '/mensagens', { texto: texto, reabrir: p.reabrir })
+  enviarComCapturas(p.L, p.capturas, '/api/tickets/' + encodeURIComponent(p.id) + '/mensagens', { texto: texto, reabrir: p.reabrir })
     .then(function (r) {
       CW.tickets = r.tickets || []; CW._ticketsMarca = r.marca || '';
-      if (CW._pmPedido === p) { CW._pmPedido = null; closeModal(); }
+      if (CW._pmPedido === p) { CW._pmPedido = null; if (!p.L || modalTop() === p.L) closeModal(); }
       toast(p.reabrir ? 'Mensagem enviada. O pedido voltou a abrir.' : 'Mensagem enviada.');
       render();
     })
     .catch(function (err) {
-      p.aEnviar = false;
       if (err.erro === 'concluido') p.reabrir = true;
       if (err.status === 409) loadTickets();
       e.textContent = err.message || 'Não foi possível enviar.';
@@ -804,13 +1002,15 @@ CW.newTicket = function (kind, de) {
       'placeholder="Ex: ' + tx.exemplo + '">' + esc(ja.texto) + '</textarea></label>' +
       '<div class="hint u-m-n4px-0-0" id="tk_nota">' + tx.nota + '</div>' +
       '<span class="small num tk-conta" id="tk_b_n" aria-hidden="true">' + ja.texto.length + ' / 4000</span></div>' +
+    blocoDasCapturas() +
     '<div class="tk-junto">' + ic('info', 18) + '<p>' + (erro
       ? 'Com o pedido vão a versão da app, o browser que usas e o erro: o aviso, o ecrã onde estavas e o código, sem nomes nem valores. Não vão os teus imóveis nem os outros registos da app. '
-      : 'Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. ') + 'O que escreves fica no suporte do Rendorium: a equipa recebe só um aviso com o número do pedido. A resposta chega ' + (erro ? 'por email e a Definições → Ajuda e sugestões' : 'aqui e por email') + '.</p></div>' +
+      : 'Com o pedido vai a versão da app e o browser que usas, e não vão os teus imóveis nem os outros registos da app. ') + 'O que escreves e as capturas ficam no suporte do Rendorium: a equipa recebe só um aviso com o número do pedido. A resposta chega ' + (erro ? 'por email e a Definições → Ajuda e sugestões' : 'aqui e por email') + '.</p></div>' +
     '<div id="tk_e" class="small u-c-v-danger" role="alert"></div></div>';
-  openModal('Novo pedido', body,
+  var L = openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.sendTicket()">Enviar</button>');
+  CW._tkCapturas = { L: L, estado: capturasDaJanela(L) };
   ['tk_s', 'tk_b'].forEach(function (id) {
     var campo = document.getElementById(id), conta = document.getElementById(id + '_n');
     if (!campo || !conta || !campo.addEventListener) return;
@@ -841,7 +1041,7 @@ CW.ticketTipo = function (kind) {
 /* Valida e envia o pedido escrito no modal, juntando a versão da app e o
    browser (os dados do utilizador não vão), e, num pedido aberto a partir de
    um erro, o contexto dele (ajContextoDoErro) antes do browser, que é o que
-   se pode cortar. Um campo vazio diz-se junto
+   se pode cortar. As capturas vão antes do pedido (enviarComCapturas). Um campo vazio diz-se junto
    dele (componentes.js:falhaCampo); com sucesso fecha o modal e recarrega a
    lista; o erro do servidor fica escrito dentro do próprio modal.
    Recebe: kind (opcional) — 'problema' ou 'sugestao', o tipo que segue para
@@ -849,16 +1049,17 @@ CW.ticketTipo = function (kind) {
    Devolve: nada — envia o pedido e fecha o modal quando corre bem. */
 CW.sendTicket = function (kind) {
   kind = kind || CW._tkTipo || 'problema';
-  var e = document.getElementById('tk_e');
+  var e = document.getElementById('tk_e'), caps = CW._tkCapturas;
+  if (caps.estado.aEnviar) return;
   e.textContent = '';
   var subject = val('tk_s').trim(), text = val('tk_b').trim();
   if (!subject) return falhaCampo('tk_s', 'Escreve o assunto.');
   if (!text) return falhaCampo('tk_b', kind === 'sugestao' ? 'Conta a tua ideia.' : 'Conta o que aconteceu.');
   var erro = CW._tkErro;
   var ctx = 'v' + (typeof VERSAO !== 'undefined' ? VERSAO : '?') + ' · ' + (erro ? erro.contexto + ' · ' : '') + (navigator.userAgent || '').slice(0, 120);
-  api('POST', '/api/tickets', { kind: kind, subject: subject, body: text, context: ctx })
+  enviarComCapturas(caps.L, caps.estado, '/api/tickets', { kind: kind, subject: subject, body: text, context: ctx })
     .then(function (r) {
-      closeModal();
+      if (!caps.L || modalTop() === caps.L) closeModal();
       if (erro) {
         CW._tkErro = null;
         if (r && r.id) CW._ajEnviados[erro.id] = r.id;

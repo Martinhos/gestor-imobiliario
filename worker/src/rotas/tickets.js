@@ -2,6 +2,8 @@
 import { notifySuporte, ticketEmbed } from '../notify.js';
 import { json, err, body, now, badId } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
+import { guardarCaptura, capturasDoCorpo, opsDePrender, capturasDosPedidos, capturaParaAbrir, largarCaptura } from '../lib/anexos-pedidos.js';
+import { respostaDoAnexo } from './kanban.js';
 
 // até quantos dias depois de concluído a pessoa pode dizer que um pedido não ficou resolvido
 export const DIAS_PARA_REABRIR = 30;
@@ -10,8 +12,9 @@ const MAX_TEXTO = 4000;
 
 /* Rotas dos pedidos de ajuda: criar um pedido (grava na D1, avisa o suporte
    no Discord e envia o número por email a quem escreveu), listar os pedidos
-   da própria pessoa — só os que ela contou, não os erros registados pela app —
-   e continuar um deles (escreverNoPedido). Devolve a Response, ou nada.
+   da própria pessoa — só os que ela contou, não os erros registados pela app —,
+   continuar um deles (escreverNoPedido), e as capturas de ecrã que vão com o
+   que ela escreve (lib/anexos-pedidos.js). Devolve a Response, ou nada.
    Recebe: c — o contexto do pedido montado pelo handleApi (env, request,
    ctx, path, method e o utilizador em c.me).
    Devolve: a Response da rota que casar com o pedido, ou nada (undefined)
@@ -30,15 +33,18 @@ export async function rotasTickets(c) {
     const subject = String((b && b.subject) || '').trim().slice(0, 140);
     const text = String((b && b.body) || '').trim().slice(0, MAX_TEXTO);
     if (!subject || !text) return err(400, 'Escreve um assunto e a descrição.');
+    const caps = await capturasDoCorpo(env, me.id, b.capturas);
+    if (caps.recusa) return caps.recusa;
     const id = crypto.randomUUID(), t = now();
     const row = {
       id, kind, subject, body: text, status: 'criado', created_at: t,
       context: String((b && b.context) || '').slice(0, 900),
     };
-    await env.DB.prepare(
+    const criar = env.DB.prepare(
       `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, context, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 'criado', 'user', ?, ?, ?)`
-    ).bind(id, me.id, kind, subject, text, row.context, t, t).run();
+    ).bind(id, me.id, kind, subject, text, row.context, t, t);
+    await env.DB.batch([criar, ...opsDePrender(env, me.id, caps.ids, id, null)]);
     const { ticketButtons } = await import('../discord.js');
     // um pedido contado por alguém é trabalho de suporte, não de quem programa;
     // ao Discord vai só o número e a ligação ao back office (KAN-458)
@@ -55,6 +61,21 @@ export async function rotasTickets(c) {
 
   if (path === '/api/tickets' && method === 'GET') {
     return json(await pedidosDaPessoa(env, me.id));
+  }
+
+  // ---- as capturas de ecrã: enviar, abrir e largar antes de enviar o texto ----
+  if (path === '/api/tickets/capturas' && method === 'PUT') {
+    if (!(await rateLimit(env, 'tkc:' + me.id, 40, 3600))) {
+      return err(429, 'Já enviaste várias capturas seguidas. Espera um pouco.');
+    }
+    return guardarCaptura(env, request, me.id);
+  }
+  if (seg[1] === 'tickets' && seg.length === 4 && seg[2] === 'capturas' && method === 'GET') {
+    const a = await capturaParaAbrir(env, seg[3], { conta: me.id });
+    return a ? respostaDoAnexo(env, a) : err(404, 'Captura não encontrada.');
+  }
+  if (seg[1] === 'tickets' && seg.length === 4 && seg[2] === 'capturas' && method === 'DELETE') {
+    return largarCaptura(env, me.id, seg[3]);
   }
 
   // ---- continuar um pedido: responder, ou dizer que não ficou resolvido ----
@@ -108,10 +129,10 @@ export function reabrirAte(t) {
    pedido enquanto a pessoa escreve, nada se grava e a resposta diz o que
    mudou, para a app guardar o texto e perguntar.
    Recebe: env; uid — a conta de quem escreve; id — o pedido; b — o corpo
-   ({ texto, reabrir (opcional) }).
+   ({ texto, reabrir (opcional), capturas (opcional, os ids) }).
    Devolve: promessa da Response: 201 com { ok, tickets, marca }; 404 num
    pedido que não é desta conta (ou que é um erro); 400 sem texto ou com texto
-   a mais; 409 com { error, erro: 'concluido', 'prazo' ou 'mudou' }. */
+   a mais; 409 com { error, erro: 'concluido', 'prazo', 'mudou' ou 'capturas' }. */
 async function escreverNoPedido(env, uid, id, b) {
   const texto = String((b && b.texto) || '').trim();
   const ler = () => env.DB.prepare(
@@ -122,6 +143,8 @@ async function escreverNoPedido(env, uid, id, b) {
   if (!t) return err(404, 'Pedido não encontrado.');
   if (!texto) return err(400, 'Escreve a mensagem.');
   if (texto.length > MAX_TEXTO) return err(400, 'A mensagem tem de ter até ' + MAX_TEXTO + ' caracteres.');
+  const caps = await capturasDoCorpo(env, uid, b.capturas);
+  if (caps.recusa) return caps.recusa;
   // duas voltas: o pedido pode mudar entre a leitura e a escrita, e à segunda escreve-se no que ele passou a ser
   for (let volta = 0; volta < 2 && t; volta++) {
     const agora = now(), concluido = t.status === 'concluido';
@@ -131,7 +154,7 @@ async function escreverNoPedido(env, uid, id, b) {
     if (concluido && agora > reabrirAte(t)) {
       return recusa('prazo', 'Este pedido foi concluído há mais de ' + DIAS_PARA_REABRIR + ' dias. Abre um pedido novo.');
     }
-    const feito = await env.DB.batch(concluido ? opsDeReabrir(env, t, texto, agora) : opsDeResponder(env, t, texto, agora));
+    const feito = await env.DB.batch(concluido ? opsDeReabrir(env, t, texto, agora, caps.ids) : opsDeResponder(env, t, texto, agora, caps.ids));
     const ultimo = feito[feito.length - 1];
     if (ultimo && ultimo.meta && ultimo.meta.changes >= 1) return json({ ok: true, ...(await pedidosDaPessoa(env, uid)) }, 201);
     t = await ler();
@@ -142,13 +165,14 @@ async function escreverNoPedido(env, uid, id, b) {
 /* Uma linha do fio, só se o pedido continua como se leu.
    Recebe: env; t — o pedido lido; tipo — 'pessoa', 'nota' ou 'resposta';
    texto; autor; nome; at — a hora; sqlSe — a condição sobre o pedido (SQL fixo
-   deste ficheiro), com um ? para cada valor; vals — esses valores.
+   deste ficheiro), com um ? para cada valor; vals — esses valores; id
+   (opcional) — o da linha, quando o resto do lote precisa dele.
    Devolve: a instrução, para o batch. */
-function linhaDoFio(env, t, tipo, texto, autor, nome, at, sqlSe, vals) {
+function linhaDoFio(env, t, tipo, texto, autor, nome, at, sqlSe, vals, id) {
   return env.DB.prepare(
     `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, '', ?
       WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND ${sqlSe})`
-  ).bind(crypto.randomUUID(), t.id, tipo, texto, autor, nome, at, t.id, ...vals);
+  ).bind(id || crypto.randomUUID(), t.id, tipo, texto, autor, nome, at, t.id, ...vals);
 }
 
 /* A última resposta de um pedido de antes do fio (só a coluna reply), posta
@@ -166,13 +190,14 @@ function respostaAntigaNoFio(env, id) {
 }
 
 /* As escritas de uma resposta da pessoa num pedido por concluir.
-   Recebe: env; t — o pedido; texto; agora.
+   Recebe: env; t — o pedido; texto; agora; capturas — os ids (capturasDoCorpo).
    Devolve: as instruções do batch; a última é a do pedido. */
-function opsDeResponder(env, t, texto, agora) {
-  const sqlAberto = "status <> 'concluido'";
+function opsDeResponder(env, t, texto, agora, capturas) {
+  const sqlAberto = "status <> 'concluido'", msg = crypto.randomUUID();
   return [
     respostaAntigaNoFio(env, t.id),
-    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, sqlAberto, []),
+    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, sqlAberto, [], msg),
+    ...opsDePrender(env, t.user_id, capturas, t.id, msg),
     env.DB.prepare(`UPDATE tickets SET updated_at = ? WHERE id = ? AND ${sqlAberto}`).bind(agora, t.id),
   ];
 }
@@ -180,14 +205,16 @@ function opsDeResponder(env, t, texto, agora) {
 /* As escritas de «Não ficou resolvido»: a nota com o que se larga, a mensagem
    da pessoa e o pedido outra vez por decidir. O updated_at lido entra na
    condição: se alguém mexeu no pedido entretanto, a nota já não era verdade.
-   Recebe: env; t — o pedido concluído; texto; agora.
+   Recebe: env; t — o pedido concluído; texto; agora; capturas — os ids
+   (capturasDoCorpo).
    Devolve: as instruções do batch; a última é a do pedido. */
-function opsDeReabrir(env, t, texto, agora) {
-  const sqlComoSeLeu = "status = 'concluido' AND updated_at = ?";
+function opsDeReabrir(env, t, texto, agora, capturas) {
+  const sqlComoSeLeu = "status = 'concluido' AND updated_at = ?", msg = crypto.randomUUID();
   return [
     respostaAntigaNoFio(env, t.id),
     linhaDoFio(env, t, 'nota', notaDeReaberto(t), 'sistema', 'Rendorium', agora, sqlComoSeLeu, [t.updated_at]),
-    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, sqlComoSeLeu, [t.updated_at]),
+    linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, sqlComoSeLeu, [t.updated_at], msg),
+    ...opsDePrender(env, t.user_id, capturas, t.id, msg),
     env.DB.prepare(
       `UPDATE tickets SET status = 'criado', updated_at = ?,
               accepted_at = NULL, accepted_by = NULL, accepted_by_nome = NULL, accepted_changes = NULL,
@@ -272,22 +299,28 @@ export function marcaDeLinhas(rows) {
    como saem do SELECT do GET /api/tickets.
    Devolve: promessa das mesmas linhas, cada uma com respostas: [{texto, at}] e
    mensagens: [{de: 'equipa' ou 'pessoa', texto, at}], pela ordem em que foram
-   escritas. */
+   escritas. O pedido e as mensagens com capturas trazem os ids delas em
+   capturas. */
 async function comAsRespostas(env, rows) {
   if (!rows || !rows.length) return rows || [];
   const ids = rows.map((r) => r.id);
   const msgs = (
     await env.DB.prepare(
-      `SELECT ticket_id, tipo, texto, at FROM ticket_msgs
+      `SELECT id, ticket_id, tipo, texto, at FROM ticket_msgs
         WHERE tipo IN ('resposta', 'pessoa') AND ticket_id IN (${ids.map(() => '?').join(', ')})
         ORDER BY at, rowid`
     ).bind(...ids).all()
   ).results || [];
+  const capturasDe = await capturasDosPedidos(env, ids);
+  const comCapturas = (o, caps) => (caps.length ? Object.assign(o, { capturas: caps }) : o);
   const porPedido = {};
-  msgs.forEach((m) => { (porPedido[m.ticket_id] = porPedido[m.ticket_id] || []).push({ de: m.tipo === 'pessoa' ? 'pessoa' : 'equipa', texto: m.texto, at: m.at }); });
+  msgs.forEach((m) => {
+    (porPedido[m.ticket_id] = porPedido[m.ticket_id] || [])
+      .push(comCapturas({ de: m.tipo === 'pessoa' ? 'pessoa' : 'equipa', texto: m.texto, at: m.at }, capturasDe(m.ticket_id, m.id)));
+  });
   return rows.map((r) => {
     let mensagens = porPedido[r.id] || [];
     if (r.reply && !mensagens.some((m) => m.de === 'equipa')) mensagens = [{ de: 'equipa', texto: r.reply, at: r.updated_at }].concat(mensagens);
-    return Object.assign({}, r, { mensagens, respostas: mensagens.filter((m) => m.de === 'equipa').map(({ texto, at }) => ({ texto, at })) });
+    return Object.assign(comCapturas({}, capturasDe(r.id, null)), r, { mensagens, respostas: mensagens.filter((m) => m.de === 'equipa').map(({ texto, at }) => ({ texto, at })) });
   });
 }
