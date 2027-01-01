@@ -7677,6 +7677,7 @@ outra parte pode sair. Por isso:
   primeiro uso. A versão aceite nunca se escreve pelo uso.
 - O consentimento do RGPD não nasce do uso (considerando 32): o rasto e as notificações continuam a pedir-se à parte. Cobrar e
   as condições do ponto 9 da Política pedem um sim.
+- A versão escrita a 31/12/2026 saiu para produção com a data do promove, 01/01/2027.
 
 ## 2026-12-31 · As novidades de cada versão vão por email a todos (KAN-581)
 Pedido do Martinho: «Quando lanço novas versões para prod, devem ser enviados emails para os users com as novidades». Entre pedir
