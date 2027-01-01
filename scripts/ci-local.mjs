@@ -161,8 +161,11 @@ export function argumentosDoNode(script) {
   return [...l.matchAll(/(?:[^\s"]+|"[^"]*")+/g)].slice(1).map((x) => x[0].replace(/"/g, ''));
 }
 
+// O plano de um passo que esta máquina não consegue correr (o veredicto fica PARCIAL). Recebe: razao — a frase. Devolve: {tipo, razao}.
 const nao = (razao) => ({ tipo: 'nao-corre', razao });
+// O plano de um passo que só faz sentido no GitHub. Recebe: razao — a frase. Devolve: {tipo, razao}.
 const fora = (razao) => ({ tipo: 'nao-se-aplica', razao });
+// O plano de um passo que o script não conhece (o veredicto chumba). Recebe: razao — a frase. Devolve: {tipo, razao}.
 const desconhecido = (razao) => ({ tipo: 'desconhecido', razao });
 // Recebe: r — o {status, saida} de um comando. Devolve: {ok, saida}.
 const resultado = (r) => ({ ok: r.status === 0, saida: r.saida });
