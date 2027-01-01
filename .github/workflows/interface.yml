@@ -3,10 +3,15 @@ name: Interface
 # Corre a app a sério num browser e verifica o interface em todos os estados.
 # Separado dos testes unitários porque é lento (descarrega um browser) e
 # porque falha por razões diferentes: ali é a lógica, aqui é o que se vê.
+#
+# As partes correm a par, cada uma na sua máquina:
+#   chromium                   o percurso inteiro (testes/ui/percorrer.js)
+#   ecras                      o que mudou no ecrã sem ninguém o dizer (testes/ui/referencia.mjs)
+# O check «percurso», que a ruleset do main pede, é o job do fim: junta-as.
 on:
   # Sem filtro de caminhos: a ruleset do main pede o check «percurso» a todos os
   # PRs, e um workflow que não dispara deixa-o à espera para sempre. Quem decide
-  # se o browser corre é o primeiro passo do job.
+  # se o browser corre é o job «caminhos».
   pull_request:
   push:
     branches: [main, dev]
@@ -24,6 +29,10 @@ on:
         description: Pedir também um parecer do modelo sobre a qualidade
         type: boolean
         default: false
+      aceitar_ecras:
+        description: Aceitar os ecrãs que mudaram sem estarem ditos num commit (testes/ui/referencia.mjs)
+        type: boolean
+        default: false
 
 # Três pushes seguidos ao mesmo ramo pagavam três corridas inteiras. Cancela-se
 # a anterior — mas só em pull request: um push a main ou a dev é uma promoção
@@ -33,9 +42,16 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+permissions:
+  contents: read
+
 jobs:
-  percurso:
+  # Decide o que há para provar, antes de instalar seja o que for.
+  caminhos:
     runs-on: ubuntu-latest
+    outputs:
+      correr: ${{ steps.caminhos.outputs.correr }}
+      partes: ${{ steps.caminhos.outputs.partes }}
     steps:
       # num PR o commit é a junção com o destino: com a profundidade 2 vem também
       # o destino (HEAD^1), e a diferença entre os dois é o que o PR muda
@@ -46,66 +62,90 @@ jobs:
       # O check passa sem browser só quando o PR não toca em nada disto. O git
       # diff --quiet sai com 0 quando nada mudou nestes caminhos e com 1 quando
       # mudou; se falhar (outro código), corre-se o percurso inteiro.
+      # Os ecrãs comparam-se no dev e nos PRs para lá. Um PR para o main leva
+      # cartões escolhidos, e cada um já passou por essa comparação no dev.
       - name: Ver se o que mudou pede o percurso
         id: caminhos
         run: |
           correr=sim
+          partes='"chromium"'
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             if git diff --quiet HEAD^1 HEAD -- web worker migrations migrations-equipa wrangler.toml testes/ui .github/workflows/interface.yml package.json package-lock.json; then
               correr=nao
               echo "Este PR não mexe na app nem no worker: o percurso não tem o que provar."
             fi
           fi
+          if [ "${GITHUB_BASE_REF:-$GITHUB_REF_NAME}" != main ]; then partes="$partes,\"ecras\""; fi
           echo "correr=$correr" >> "$GITHUB_OUTPUT"
+          echo "partes=[$partes]" >> "$GITHUB_OUTPUT"
+
+  partes:
+    needs: caminhos
+    if: needs.caminhos.outputs.correr == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read # para achar o último Interface verde, a referência dos ecrãs
+    strategy:
+      # uma parte que falha não esconde o que a outra tinha a dizer
+      fail-fast: false
+      matrix:
+        parte: ${{ fromJSON(needs.caminhos.outputs.partes) }}
+    env:
+      BROWSER: chromium
+    steps:
+      # os ecrãs precisam da história, para achar o antepassado verde e ler os commits
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: ${{ matrix.parte == 'ecras' && '0' || '1' }}
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.caminhos.outputs.correr == 'sim'
         with:
           node-version: 22.18.0
 
       - run: npm ci --no-audit --no-fund
-        if: steps.caminhos.outputs.correr == 'sim'
 
-      # O browser são ~150 MB por corrida, e não muda entre corridas. A cache
-      # das Actions é uma verba à parte (10 GB por repositório) que não conta
-      # para os 500 MB dos artefactos. O --with-deps instala também pacotes
-      # apt que não vivem nesta pasta, por isso com a cache a acertar só se
-      # repõem esses.
+      # O browser são ~150 MB por corrida, e não muda entre corridas. A cache das Actions é
+      # uma verba à parte (10 GB por repositório) que não conta para os 500 MB
+      # dos artefactos. O --with-deps instala também pacotes apt que não vivem
+      # nesta pasta, por isso com a cache a acertar só se repõem esses.
       - name: Cache do browser
         id: browser
-        if: steps.caminhos.outputs.correr == 'sim'
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+          key: playwright-${{ runner.os }}-${{ env.BROWSER }}-${{ hashFiles('package-lock.json') }}
 
       # Os dois passos fazem apt-get update, que puxa TODOS os repositórios do
       # runner — incluindo um da Microsoft que não usamos e que às vezes responde
       # 403. Com ~230 corridas por mês, um apt que espirra custava uma reexecução
       # de cada vez. Três tentativas com quinze segundos entre elas.
       - name: Instalar o browser
-        if: steps.caminhos.outputs.correr == 'sim' && steps.browser.outputs.cache-hit != 'true'
+        if: steps.browser.outputs.cache-hit != 'true'
         run: |
           for tentativa in 1 2 3; do
-            npx playwright install --with-deps chromium && exit 0
+            npx playwright install --with-deps "$BROWSER" && exit 0
             echo "o apt falhou (tentativa $tentativa) — a repetir"; sleep 15
           done
           exit 1
 
       - name: Repor as dependências do sistema
-        if: steps.caminhos.outputs.correr == 'sim' && steps.browser.outputs.cache-hit == 'true'
+        if: steps.browser.outputs.cache-hit == 'true'
         run: |
           for tentativa in 1 2 3; do
-            npx playwright install-deps chromium && exit 0
+            npx playwright install-deps "$BROWSER" && exit 0
             echo "o apt falhou (tentativa $tentativa) — a repetir"; sleep 15
           done
           exit 1
+
+      # ---- o percurso ----
 
       # Base local: o percurso cria a conta e semeia os dados, e não toca em
       # nada que esteja publicado. As duas bases do wrangler.toml: a do
       # ambiente e a da equipa (os objetivos, KAN-555).
       - name: Preparar a base local
-        if: steps.caminhos.outputs.correr == 'sim'
+        if: matrix.parte == env.BROWSER
         run: |
           set -e
           npx wrangler d1 migrations apply gestor-imobiliario --local
@@ -117,10 +157,11 @@ jobs:
       # --local: o [ai] do wrangler.toml é uma ligação remota, e sem credenciais
       # da Cloudflare o wrangler dev nem arranca; assim o env.AI fica de fora e
       # a leitura da FINE dá o 503 dela (o percurso não a usa).
+      # servidor-dia-fixo.mjs: o mesmo worker, no dia do percurso (relogio.js).
       - name: Levantar a app
-        if: steps.caminhos.outputs.correr == 'sim'
+        if: matrix.parte == env.BROWSER
         run: |
-          npx wrangler dev --local --port 8788 --var ENV_NAME:percurso > /tmp/app.log 2>&1 &
+          npx wrangler dev testes/ui/servidor-dia-fixo.mjs --local --port 8788 --var ENV_NAME:percurso > /tmp/app.log 2>&1 &
           for _ in $(seq 1 40); do
             if curl -sf -o /dev/null http://127.0.0.1:8788/; then echo "a app respondeu"; exit 0; fi
             sleep 2
@@ -129,19 +170,35 @@ jobs:
 
       # É isto que trava o processo: regras duras sobre o que se vê, e também
       # uma cena que não se monta, um erro na página e um erro na consola fora
-      # do ruído conhecido do Google Sign-In (testes/ui/percorrer.js:veredicto).
+      # do ruído conhecido (testes/ui/percorrer.js:veredicto).
       - name: Percorrer e verificar
-        if: steps.caminhos.outputs.correr == 'sim'
+        if: matrix.parte == env.BROWSER
         run: node testes/ui/percorrer.js
 
       # O parecer do modelo é opinião, não regra: nunca trava o processo.
       # Sem a chave definida, o próprio script não faz nada e devolve 0.
       - name: Parecer sobre a qualidade
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.avaliar }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.avaliar && matrix.parte == 'chromium' }}
         continue-on-error: true
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node testes/ui/avaliar.js
+
+      # ---- o que mudou no ecrã ----
+
+      # Os commits com o Interface verde, do mais novo para o mais antigo. As
+      # corridas dos PRs não contam: o commit delas é a junção, que não fica. Se
+      # a API falhar, a lista vai vazia e o script diz que não comparou.
+      - name: Comparar os ecrãs com o último Interface verde
+        if: matrix.parte == 'ecras'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ACEITAR_ECRAS: ${{ inputs.aceitar_ecras }}
+        run: |
+          VERDES=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/interface.yml/runs?branch=dev&status=success&per_page=100" \
+            --jq '.workflow_runs[] | select(.event != "pull_request") | .head_sha') || VERDES=
+          export VERDES
+          node testes/ui/referencia.mjs --ci
 
       # Falhando, as capturas dizem mais do que qualquer mensagem de erro. E
       # só aí: guardavam-se em TODAS as corridas, catorze dias, 11 MB cada —
@@ -149,10 +206,29 @@ jobs:
       # A exceção é a avaliação pedida à mão, que acaba verde e cujo parecer
       # (relatorio/avaliacao.md) é o que se quer ler.
       - name: Guardar as capturas
-        if: failure() || (github.event_name == 'workflow_dispatch' && inputs.avaliar)
+        if: failure() || (github.event_name == 'workflow_dispatch' && inputs.avaliar && matrix.parte == 'chromium')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: interface-${{ github.run_id }}
+          name: interface-${{ matrix.parte }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: testes/ui/relatorio/
           retention-days: 3
           if-no-files-found: warn
+
+  # O check que a ruleset do main pede, por este nome. O always() não é
+  # enfeite: sem ele, uma parte que falha salta este job, e o GitHub dá por
+  # cumprido um check obrigatório que saltou.
+  percurso:
+    needs: [caminhos, partes]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Juntar as partes
+        env:
+          CAMINHOS: ${{ needs.caminhos.result }}
+          CORRER: ${{ needs.caminhos.outputs.correr }}
+          PARTES: ${{ needs.partes.result }}
+        run: |
+          echo "caminhos: $CAMINHOS · correr: $CORRER · partes: $PARTES"
+          if [ "$CAMINHOS" = success ] && [ "$CORRER" = nao ] && [ "$PARTES" = skipped ]; then exit 0; fi
+          if [ "$CAMINHOS" = success ] && [ "$CORRER" = sim ] && [ "$PARTES" = success ]; then exit 0; fi
+          echo "uma das partes não passou: o registo dela diz qual e porquê"; exit 1

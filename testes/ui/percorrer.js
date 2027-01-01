@@ -2,6 +2,9 @@
    ----------------------------------------------------
      node testes/ui/percorrer.js [url]        (por omissão http://127.0.0.1:8788)
      node testes/ui/percorrer.js --sem-fotos  só as regras, sem capturas
+     … --referencia --saida <pasta>           só os ecrãs e os estados que se
+                                              comparam (quem o chama é o
+                                              referencia.mjs)
 
    Faz duas coisas de cada vez:
 
@@ -24,17 +27,28 @@
    vê depois das boas-vindas, responde-se «Aceitar» (responderAoRasto): o
    resto do percurso corre com a recolha ligada.
 
+   O fuso, o idioma e o dia são sempre os mesmos (relogio.js): os dados de
+   exemplo contam-se de hoje, e as capturas mudavam todas as noites. O servidor
+   acerta-se pelo mesmo dia quando foi levantado pela entrada de testes:
+     npx wrangler dev testes/ui/servidor-dia-fixo.mjs --local --port 8788 --var ENV_NAME:percurso
+   Num wrangler dev normal diz-se e segue tudo na hora verdadeira: as regras
+   valem na mesma, as capturas é que não se comparam.
+
    Precisa da app a correr. Em CI é o workflow que a levanta. Lido por um
    require (os testes), não arranca: expõe as regras e mais nada. */
 
 const fs = require('fs');
 const path = require('path');
 const invariantes = require('./invariantes.js');
+const { DIA, trocarRelogio, trocarAcaso, acertarServidor } = require('./relogio.js');
 const { lerCatalogo } = require('../lib/catalogo.cjs');
 
 const URL_BASE = process.argv.find((a) => a.startsWith('http')) || 'http://127.0.0.1:8788';
 const SEM_FOTOS = process.argv.includes('--sem-fotos');
-const SAIDA = path.join(__dirname, 'relatorio');
+const REFERENCIA = process.argv.includes('--referencia');
+// Recebe: nome — uma opção da linha de comandos. Devolve: o valor que a segue, ou undefined.
+const opcao = (nome) => { const i = process.argv.indexOf(nome); return i > 0 ? process.argv[i + 1] : undefined; };
+const SAIDA = path.resolve(opcao('--saida') || path.join(__dirname, 'relatorio'));
 
 /* Os ecrãs. O toque (hasTouch) é o que faz o Chromium responder a
    (pointer:coarse), que é onde a app põe os mínimos de toque
@@ -303,6 +317,19 @@ const CENAS = [
   },
 ];
 
+/* O que se compara com a versão anterior (referencia.mjs): o telemóvel em
+   escuro e em claro, com os separadores todos e as cenas em que há uma peça
+   própria à vista. As outras cenas provam um gesto sobre um ecrã que já cá
+   está. Cada estado custa perto de um segundo por ecrã e por versão. */
+const DA_REFERENCIA = {
+  ecras: ['telemovel', 'telemovel-claro'],
+  cenas: ['modal-movimento', 'modal-imovel', 'modal-contrato', 'modal-pessoa', 'menu-no-fundo-do-modal', 'painel-de-filtros',
+    'ficha-de-imovel', 'ficha-de-contrato', 'ficha-de-movimento', 'ficha-de-inquilino',
+    'ficha-de-planeado', 'primeiros-passos', 'edicao-dos-cartoes', 'faixa-sem-ligacao',
+    'calendario-dia-escolhido', 'selecao-de-movimentos-toque-longo-marca',
+    'tutorial'],   // no fim: o guia fica aberto, e tapava o topo das fichas que viessem depois
+};
+
 /* O ruído de fora, e só esse. O Google Sign-In recusa a origem local — o
    cliente OAuth só conhece os domínios publicados (wrangler.toml:
    GOOGLE_CLIENT_ID) — e di-lo duas vezes na consola: o GSI_LOGGER da
@@ -349,11 +376,11 @@ const RUIDO_DE_FORA = [
 // As regras do veredicto que não são invariantes: vêm dos erros apanhados pelo caminho.
 const REGRAS_DE_ERRO = ['a cena monta-se', 'a página não rebenta', 'a consola não tem erros'];
 
-/* Diz se um erro de consola é ruído conhecido: o de fora (RUIDO_DE_FORA) ou
-   um pedido que o próprio percurso fez falhar de propósito — o 401 de
-   perguntar por uma conta que ainda não existe, que o entrar() anota com o
-   endereço. Cada pedido anotado desculpa UM erro, no ecrã onde foi feito, e
-   fica gasto.
+/* Diz se um erro de consola é ruído conhecido: o de fora (RUIDO_DE_FORA)
+   ou um pedido que o próprio
+   percurso fez falhar de propósito — o 401 de perguntar por uma conta que
+   ainda não existe, que o entrar() anota com o endereço. Cada pedido anotado
+   desculpa UM erro, no ecrã onde foi feito, e fica gasto.
    Recebe: e — o erro de consola {ecra, consola, url}; provocados — os pedidos
    anotados [{ecra, url, status}], que esta função vai gastando.
    Devolve: a razão, se for ruído; null se for um erro a sério. */
@@ -796,6 +823,18 @@ async function confirmar(pagina, onde) {
   if (mal.length) throw new Error('estado inválido em "' + onde + '": ' + mal.join(', '));
 }
 
+/* Tira do ecrã o que muda de corrida para corrida sem ser da app: espera que o
+   aviso de há pouco saia, que o instante em que isso calha não se escolhe; e
+   põe zeros no código de partilha da conta, que o servidor sorteia.
+   Recebe: pagina. Devolve: nada. */
+async function semAcasos(pagina) {
+  await pagina.waitForFunction(() => !document.querySelector('#toast.on'), null, { timeout: 8000 }).catch(() => {});
+  await pagina.evaluate(() => {
+    const codigo = String(CW.user.id);
+    for (const e of document.querySelectorAll('#view *')) if (!e.children.length && e.textContent.trim() === codigo) e.textContent = codigo.replace(/[A-Za-z0-9]/g, '0');
+  });
+}
+
 /* Mede um estado: confirma que se está dentro da app, espera que a página
    assente e corre as regras nela; guarda a captura.
    Recebe: pagina; estado — o nome do estado; ecra — o nome do ecrã; esperas —
@@ -803,12 +842,15 @@ async function confirmar(pagina, onde) {
    Devolve: {estado, ecra, falhas, medidas}. */
 async function verificar(pagina, estado, ecra, esperas) {
   await confirmar(pagina, ecra + ' · ' + estado);
+  if (REFERENCIA) await semAcasos(pagina);
   // mede-se em repouso: a razão está no repouso()
   esperas.push(await repouso(pagina));
   const r = await pagina.evaluate(invariantes.dentroDaPagina);
   const nome = ecra + '__' + estado;
   if (!SEM_FOTOS) {
-    await pagina.screenshot({ path: path.join(SAIDA, nome + '.png'), fullPage: false });
+    /* na comparação, uma animação que um temporizador comece entre o repouso e a
+       captura vai logo ao fim dela */
+    await pagina.screenshot({ path: path.join(SAIDA, nome + '.png'), fullPage: false, animations: REFERENCIA ? 'disabled' : 'allow' });
   }
   return { estado, ecra, ...r };
 }
@@ -820,23 +862,41 @@ async function verificar(pagina, estado, ecra, esperas) {
    Devolve: nada — sai com 1 quando o veredicto tem falhas. */
 async function correr() {
   // aqui e não no topo: quem só lê as regras (os testes) não precisa do browser
-  const { chromium } = require('playwright');
+  const playwright = require('playwright');
   fs.rmSync(SAIDA, { recursive: true, force: true });
   fs.mkdirSync(SAIDA, { recursive: true });
 
-  const navegador = await chromium.launch();
+  const navegador = await playwright.chromium.launch();
   const resultados = [];
   const erros = [];
   const provocados = [];
   const esperas = [];
+  const ecras = REFERENCIA ? ECRAS.filter((e) => DA_REFERENCIA.ecras.includes(e.nome)) : ECRAS;
+  const cenas = REFERENCIA ? DA_REFERENCIA.cenas.map((nome) => CENAS.find((c) => c.nome === nome)) : CENAS;
 
-  for (const ecra of ECRAS) {
+  /* um desvio só para a corrida inteira: a página e o servidor andam juntos, e
+     um ecrã não recua no tempo em relação ao anterior, que usa a mesma conta */
+  const desvio = DIA - Date.now();
+  const rede = await playwright.request.newContext();
+  const fixo = await acertarServidor(rede, URL_BASE, desvio);
+  await rede.dispose();
+  if (!fixo) console.log('o servidor não tem a entrada do dia fixo (servidor-dia-fixo.mjs): corre tudo na hora verdadeira.');
+
+  for (const ecra of ecras) {
     const ctx = await navegador.newContext({
       viewport: { width: ecra.width, height: ecra.height },
       colorScheme: ecra.tema,
       hasTouch: ecra.toque,
       deviceScaleFactor: 1,
+      locale: 'pt-PT',
+      timezoneId: 'Europe/Lisbon',
     });
+    if (fixo) {
+      await ctx.addInitScript(trocarRelogio, desvio);
+      await ctx.addInitScript(trocarAcaso, ecra.nome);
+    }
+    // o «?» brilha uma vez por aparelho, quando um temporizador o deixa (navegacao.js:ajudaBrilhoTentar): na comparação, já brilhou
+    if (REFERENCIA) await ctx.addInitScript(() => { localStorage.setItem('gi_ajuda_brilho', '1'); });
     const pagina = await ctx.newPage();
     let onde = 'entrada';   // o estado em curso: um erro diz onde apareceu
     pagina.on('pageerror', (e) => erros.push({ ecra: ecra.nome, onde, erro: String(e.message).split('\n')[0].slice(0, 300) }));
@@ -862,7 +922,7 @@ async function correr() {
         erro: String(e.message).replace(/^page\.\w+: /, '').split('\n')[0].slice(0, 300) });
     }
 
-    for (const c of CENAS) {
+    for (const c of cenas) {
       onde = c.nome;
       await limpar(pagina);
       await pagina.evaluate(() => { go('dashboard'); render(); });
@@ -889,7 +949,8 @@ async function correr() {
   const resumo = {
     url: URL_BASE,
     estados: resultados.length,
-    ecras: ECRAS.map((e) => e.nome),
+    ecras: ecras.map((e) => e.nome),
+    diaFixo: fixo,
     errosDeConsola: erros,
     ruidoIgnorado: ruido,
     falhas,
@@ -898,7 +959,7 @@ async function correr() {
   };
   fs.writeFileSync(path.join(SAIDA, 'resumo.json'), JSON.stringify(resumo, null, 2));
 
-  console.log(resultados.length + ' estados verificados em ' + ECRAS.length + ' ecrãs (repouso: mediana ' +
+  console.log(resultados.length + ' estados verificados em ' + ecras.length + ' ecrãs (repouso: mediana ' +
     resumo.repouso.medianaMs + ' ms, máximo ' + resumo.repouso.maximoMs + ' ms, ' + resumo.repouso.noTeto + ' no teto).');
   if (ruido.length) {
     const conta = {};
@@ -919,9 +980,9 @@ async function correr() {
     process.exit(1);
   }
   console.log('todos os invariantes cumpridos.');
-  if (!SEM_FOTOS) console.log('capturas e resumo em testes/ui/relatorio/');
+  if (!SEM_FOTOS) console.log('capturas e resumo em ' + SAIDA);
 }
 
 if (require.main === module) correr().catch((e) => { console.error(e); process.exit(1); });
 
-module.exports = { ECRAS, VISTAS, CENAS, RUIDO_DE_FORA, ruidoConhecido, veredicto, botaoGoogle };
+module.exports = { ECRAS, VISTAS, CENAS, DA_REFERENCIA, RUIDO_DE_FORA, ruidoConhecido, veredicto, botaoGoogle };
