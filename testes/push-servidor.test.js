@@ -288,7 +288,8 @@ describe('as rotas do aparelho (rotas/push.js)', () => {
     assert.equal(l.ambiente, 'dev');
     assert.match(l.sessao_hash, /^[a-f0-9]{64}$/);
     assert.notEqual(l.sessao_hash, ana.token, 'nunca o token da sessão');
-    assert.ok(l.sessao_ate > Date.now() + 29 * 86400000 && l.sessao_ate <= Date.now() + 30 * 86400000 + 1000);
+    // o fim da sessão, que se guarda 31 dias desde a última renovação (KAN-590)
+    assert.ok(l.sessao_ate > Date.now() + 30 * 86400000 && l.sessao_ate <= Date.now() + 31 * 86400000 + 1000);
   });
 
   test('um aparelho é de uma conta só: quem entra a seguir no mesmo telemóvel fica com ele', async () => {
