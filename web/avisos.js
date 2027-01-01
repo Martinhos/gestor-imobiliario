@@ -37,7 +37,7 @@ var AVISOS = [
         itens: [
           'Se a ligação falhar ao enviar e tocares outra vez, a mensagem chega uma vez só.',
           'Se a sessão acabar a meio do envio, o texto está lá quando voltares a abrir a janela.',
-          'As capturas vão sem o lugar onde foram tiradas nem o modelo do telemóvel, e a app pergunta antes de deitar fora as que não enviaste.',
+          'As capturas vão sem a localização nem o modelo do telemóvel, e a app pergunta antes de fechar a janela com capturas por enviar.',
         ],
       },
     ],
