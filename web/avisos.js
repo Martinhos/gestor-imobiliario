@@ -27,6 +27,44 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 157,
+    data: '2027-01-01',
+    titulo: 'A app já não te pede para entrares todos os meses',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Enquanto usares a app, a sessão mantém-se. Só tens de entrar outra vez se passares 30 dias sem a abrires, se terminares a sessão ou se mudares a palavra-passe noutro aparelho.',
+          'O registo de quem fez o quê na app passa a apagar-se ao fim de 2 anos. Quando apagas a conta, o teu nome sai logo dele. Está na Política de Privacidade.',
+        ],
+      },
+      {
+        titulo: 'Análise',
+        afeta: ['imoveis'],
+        itens: [
+          'No princípio do ano, a Avaliação usa os últimos 12 meses até entrar a primeira renda, em vez de dizer que o imóvel vale 0 €.',
+        ],
+      },
+      {
+        titulo: 'Agenda e Planeados',
+        afeta: ['movimentos'],
+        itens: [
+          'Os planeados de dia 29, 30 ou 31 voltam ao dia certo depois de fevereiro, na Agenda e no calendário do telemóvel.',
+          'A app que fica aberta de um dia para o outro passa sozinha ao dia, ao mês e ao ano novos.',
+        ],
+      },
+      {
+        titulo: 'Ajuda e sugestões',
+        afeta: ['suporte'],
+        itens: [
+          'Podes responder nos teus pedidos de ajuda e, durante 30 dias, dizer que um pedido concluído não ficou resolvido.',
+          'Podes juntar capturas de ecrã a um pedido de ajuda e a cada resposta.',
+        ],
+      },
+    ],
+  },
+  {
     v: 156,
     data: '2027-01-01',
     titulo: 'Os Termos e a Política de Privacidade de 01/01/2027',
@@ -3493,7 +3531,7 @@ var VERSAO = AVISOS[0].v;
 /* Versão mínima aceite. Subir isto obriga toda a gente a atualizar antes de
    continuar a usar a app — é para quando uma versão antiga passa a estar
    errada, não para empurrar novidades. */
-var VERSAO_MINIMA = 151;
+var VERSAO_MINIMA = 152;
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = { AVISOS: AVISOS, VERSAO: VERSAO, VERSAO_MINIMA: VERSAO_MINIMA, FUNCIONALIDADES: FUNCIONALIDADES };

@@ -314,6 +314,10 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · As imagens de uma nota do Claude são anexos do cartão (KAN-497)
 - 2027-01-01 · «Aceitar e pedir mais» são dois pedidos (KAN-493)
 - 2027-01-01 · O resolver pede as respostas aos pontos cegos (KAN-483)
+- 2027-01-01 · Um pedido de ajuda reabre com «Não ficou resolvido» (KAN-534)
+- 2027-01-01 · Os feriados contam como dias úteis na caixa dos pedidos (KAN-532)
+- 2027-01-01 · O CI corre-se em casa pelo próprio testes.yml (KAN-481)
+- 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
