@@ -38,7 +38,7 @@ import {
 } from './acesso.js';
 import {
   fundirCasa, fundirCasaComBase, fusaoIguais, fusaoObjeto, fraseRecusa, temPerm, podeApagarPlaneado, podeCriarPlaneado,
-  podeAddKind, arrumarOrigens, planeadoSemRazao, planeadoRepetido, planeadoAceite,
+  podeAddKind, arrumarOrigens, planeadoSemRazao, planeadoRepetido, planeadoAceite, planeadoComOrigem, podeReporPlaneado,
 } from './permissoes.js';
 import {
   servicosDesligados, kindsDesligados, userKindsDesligados, casaDesligada, servicoDoKind, FRASE_DESLIGADO,
@@ -536,7 +536,7 @@ function planeadoDeColaborador(e, o) {
 
 /* Lê da base o que decide os planeados dos colaboradores: os contratos e os
    planeados vivos das casas deles, e os meses de cada contrato com uma receita
-   inteira (as pagas só em parte não fecham o mês). Uma consulta por pedido,
+   (as pagas só em parte vêm marcadas: não fecham o mês). Uma consulta por pedido,
    sejam quantas forem as operações e as casas, e nenhuma sem planeados de um
    colaborador. Corre depois de o resto do pedido estar gravado: o contrato
    renovado, a renda apagada e o planeado vêm muitas vezes juntos.
@@ -551,11 +551,11 @@ async function lerOrigens(e, ops) {
      SELECT DISTINCT 'tx', house_id, json_extract(data, '$.contractId'), json_object(
          'mes', CASE WHEN json_extract(data, '$.periodo') GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]'
                      THEN json_extract(data, '$.periodo') ELSE substr(json_extract(data, '$.date'), 1, 7) END,
-         'category', json_extract(data, '$.category'), 'sub', json_extract(data, '$.sub'), 'catIrs', json_extract(data, '$.catIrs'))
+         'category', json_extract(data, '$.category'), 'sub', json_extract(data, '$.sub'), 'catIrs', json_extract(data, '$.catIrs'),
+         'parcial', CASE WHEN COALESCE(json_extract(data, '$.parcial'), 0) = 0 THEN 0 ELSE 1 END)
        FROM records
       WHERE house_id IN (SELECT value FROM json_each(?1)) AND kind = 'tx' AND deleted = 0 AND json_valid(data)
-        AND json_extract(data, '$.kind') = 'income' AND COALESCE(json_extract(data, '$.contractId'), '') <> ''
-        AND COALESCE(json_extract(data, '$.parcial'), 0) = 0`
+        AND json_extract(data, '$.kind') = 'income' AND COALESCE(json_extract(data, '$.contractId'), '') <> ''`
   ).bind(JSON.stringify(casas)).all()).results;
   return arrumarOrigens(rows, casas);
 }
@@ -579,8 +579,11 @@ async function lerOrigens(e, ops) {
    (lerOrigens): o que já não tem razão de ser apaga-o qualquer um
    (permissoes.js:planeadoSemRazao), e os outros só quem vê de onde vêm
    (permissoes.js:podeApagarPlaneado); criar um pede ver a origem
-   (permissoes.js:podeCriarPlaneado), e que ela ainda não tenha outro
-   (permissoes.js:planeadoRepetido); o fim, o valor e o recuo da data entram
+   (permissoes.js:podeCriarPlaneado), que ela esteja viva nesta casa
+   (permissoes.js:planeadoComOrigem) e que ainda não tenha outro
+   (permissoes.js:planeadoRepetido); repor o do dono, que saiu por já não ter
+   razão de ser, pede o mesmo, e volta com o que ele lá tinha
+   (permissoes.js:podeReporPlaneado); o fim, o valor e o recuo da data entram
    quando batem com ela (permissoes.js:planeadoAceite). A recusa é um 403, o que
    o cliente larga sem repetir (web/cloud/nucleo.js:pushNow; um «del» com 422
    voltava a subir em cada ciclo).
@@ -603,12 +606,14 @@ function gravarRegisto(e, o, row, presos, origens) {
   const onde = user ? 'user_id = ? AND kind = ? AND id = ?' : 'house_id = ? AND kind = ? AND id = ?';
   let a = null, dados = o.data;
   const b = (origens && origens.get(o.houseId)) || null;
-  let semRazao = false;
+  let semRazao = false, reposto = false;
   if (!user) {
     a = e.acessos.get(o.houseId) || SEM_ACESSO;
     semRazao = !o.put && vivo && planeadoDeColaborador(e, o) && podeAddKind(a.collab.perms, 'rec')
       && planeadoSemRazao(lerJSON(row.data), o.id, b, fichaDe(e, o.houseId), new Date(now()).toISOString().slice(0, 10));
-    const veredicto = semRazao ? null : regraDoRegisto(me, a, o.kind, row, o.put);
+    reposto = !!(o.put && row && row.deleted && row.created_by !== me.id) && planeadoDeColaborador(e, o) && podeAddKind(a.collab.perms, 'rec')
+      && podeReporPlaneado(lerJSON(row.data), o.data, o.id, b, fichaDe(e, o.houseId), new Date(now()).toISOString().slice(0, 10), a.collab.perms);
+    const veredicto = semRazao || reposto ? null : regraDoRegisto(me, a, o.kind, row, o.put);
     if (veredicto) {
       return { res: veredicto.gone ? { ok: true, gone: true } : { ok: false, status: veredicto.status, error: veredicto.error } };
     }
@@ -631,8 +636,8 @@ function gravarRegisto(e, o, row, presos, origens) {
     const chega = dados;
     dados = planeadoAGravar(me, a, o.kind, row, dados);
     if (planeadoDeColaborador(e, o)) {
-      const era = vivo ? antes : null;
-      if (!podeCriarPlaneado(era, dados, a.collab.perms)) return { res: { ok: false, status: 403, error: fraseRecusa('origem') } };
+      const era = vivo || reposto ? antes : null;
+      if (!podeCriarPlaneado(era, dados, a.collab.perms) || !planeadoComOrigem(era, dados, b, fichaDe(e, o.houseId))) return { res: { ok: false, status: 403, error: fraseRecusa('origem') } };
       if (planeadoRepetido(era, dados, o.id, b)) return { res: { ok: false, status: 403, error: fraseRecusa('repetido') } };
       if (era) dados = planeadoAceite(era, chega, dados, b, fichaDe(e, o.houseId), a.collab.perms);
       if (b) b.recs.set(o.id, dados);

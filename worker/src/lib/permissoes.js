@@ -482,7 +482,8 @@ export function planeadoTermina(data) {
 function origemDoPlaneado(data) {
   const t = data && data.tx;
   if (!data || !data.auto || !t || typeof t !== 'object' || t.propRec) return null;
-  if (t.kind === 'loan' || t.loanId) return { perm: 'loan.view', id: String(t.loanId || '') };
+  // o contrato ganha ao tipo: é por ele, e não pelo kind, que a app o encontra (planeados.js:ctRecRepetidos)
+  if (t.loanId || (t.kind === 'loan' && !t.contractId)) return { perm: 'loan.view', id: String(t.loanId || '') };
   return { perm: 'contract.view', id: String(t.contractId || '') };
 }
 
@@ -554,18 +555,20 @@ function ehRendaNaBase(t) {
    contratos vivos, os planeados vivos, e os meses de cada contrato com renda.
    Recebe: linhas — as da consulta (escritas.js:lerOrigens): {tipo: 'contract',
    'rec' ou 'tx', house_id, id, data}; num 'tx' o id é o do contrato e o data
-   tem {mes, category, sub, catIrs}; casas — os ids das casas pedidas.
-   Devolve: Map id da casa → {contratos, recs: Map id → objeto, pagos, talvez:
-   Map contrato → Set de 'AAAA-MM'}. */
+   tem {mes, category, sub, catIrs, parcial}; casas — os ids das casas pedidas.
+   Uma renda paga só em parte não fecha o mês, mas diz que o contrato continua
+   (continuaDepoisDoTermo): fica à parte.
+   Devolve: Map id da casa → {contratos, recs: Map id → objeto, pagos, talvez,
+   parciais: Map contrato → Set de 'AAAA-MM'}. */
 export function arrumarOrigens(linhas, casas) {
-  const out = new Map(casas.map((id) => [id, { contratos: new Map(), recs: new Map(), pagos: new Map(), talvez: new Map() }]));
+  const out = new Map(casas.map((id) => [id, { contratos: new Map(), recs: new Map(), pagos: new Map(), talvez: new Map(), parciais: new Map() }]));
   linhas.forEach((l) => {
     const b = out.get(l.house_id);
     let d = null;
     try { d = JSON.parse(l.data); } catch (e) {}
     if (!b || !d || typeof d !== 'object') return;
     if (l.tipo !== 'tx') { (l.tipo === 'rec' ? b.recs : b.contratos).set(l.id, d); return; }
-    const q = ehRendaNaBase(d), onde = q === 'sim' ? b.pagos : b.talvez;
+    const q = ehRendaNaBase(d), onde = d.parcial ? b.parciais : q === 'sim' ? b.pagos : b.talvez;
     if (q === 'nao' || !d.mes) return;
     if (!onde.has(l.id)) onde.set(l.id, new Set());
     onde.get(l.id).add(d.mes);
@@ -587,14 +590,14 @@ function termoDe(c) {
 }
 
 /* O contrato continua depois do termo, pelo que está na base? Há uma receita
-   dele num mês depois do fim escrito, e ninguém o terminou (a mesma ideia de
-   web/app/planeados.js:ctRendaDepoisDoTermo).
+   dele num mês depois do fim escrito, mesmo paga só em parte, e ninguém o
+   terminou (a mesma ideia de web/app/planeados.js:ctRendaDepoisDoTermo).
    Recebe: c — o contrato; cid — o id dele; b — as origens da casa.
    Devolve: true ou false. */
 function continuaDepoisDoTermo(c, cid, b) {
   const fim = dia(c.end);
   if (!fim || c.active === false || dia(((c.fisco || {}).cessacao || {}).data)) return false;
-  return mesesComRenda(b, cid).some((m) => m > fim.slice(0, 7));
+  return [...mesesComRenda(b, cid), ...(b.parciais.get(cid) || [])].some((m) => m > fim.slice(0, 7));
 }
 
 /* O primeiro mês que o planeado da renda de um contrato pode pedir: o do início
@@ -652,6 +655,48 @@ export function planeadoSemRazao(rec, id, b, ficha, hoje) {
   const ultimo = diaDePagar(c, fim.slice(0, 7), 'payDay') <= fim ? fim.slice(0, 7) : mesMais(fim.slice(0, 7), -1);
   const desde = dia(rec.desde).slice(0, 7), dispensa = desde && desde <= mesMais(hoje.slice(0, 7), 1) ? rec.desde : '';
   return (b.pagos.get(o.id) || new Set()).has(ultimo) || ultimo < chaoDaRenda(c, ficha.purchaseDate, dispensa);
+}
+
+/* A origem deste planeado está viva nesta casa? Um planeado novo com o
+   contrato de outra casa enganava a app do dono, que ficava com ele e largava o
+   verdadeiro.
+   Recebe: dados — o JSON do planeado (objeto); b — as origens da casa; ficha —
+   a ficha da casa (objeto).
+   Devolve: true quando está, ou quando o planeado não vem de lado nenhum. */
+function origemViva(dados, b, ficha) {
+  const o = origemDoPlaneado(dados);
+  if (!o || !o.id) return true;
+  if (!b) return false;
+  return o.perm === 'loan.view' ? !!(ficha && Array.isArray(ficha.loans) && ficha.loans.some((l) => l && l.id === o.id)) : b.contratos.has(o.id);
+}
+
+/* Um colaborador pode dar a este contrato, ou a esta hipoteca, um planeado
+   automático que ele ainda não tem? Só se a origem estiver viva nesta casa.
+   Recebe: antes — o JSON do planeado vivo na base (objeto, ou null num novo);
+   dados — o que se vai gravar (objeto); b — as origens da casa; ficha — a ficha
+   da casa (objeto).
+   Devolve: true quando pode. */
+export function planeadoComOrigem(antes, dados, b, ficha) {
+  const o = origemDoPlaneado(dados), a = origemDoPlaneado(antes);
+  return (!!o && !!a && a.perm === o.perm && a.id === o.id) || origemViva(dados, b, ficha);
+}
+
+/* Um colaborador pode repor este planeado automático apagado, que outra pessoa
+   criou? É o «Anular» depois de «Terminar» ou de «Apagar» o contrato: o planeado
+   saiu por já não ter razão de ser (planeadoSemRazao), e volta a tê-la. Sem isto
+   era recusado, e a app criava outro sem a divisão nem os comentários do dono.
+   Pede o mesmo que criar um novo (ver a origem, e ela não ter outro), por isso
+   não abre nada: só que o que volta é o do dono, com o que ele lá tinha.
+   Recebe: morto — o JSON do planeado apagado (objeto, ou null); dados — o que o
+   cliente mandou (objeto); id — o id dele; b — as origens da casa; ficha — a
+   ficha da casa (objeto); hoje — 'AAAA-MM-DD'; perms — Set ou array de
+   permissões.
+   Devolve: true quando pode. */
+export function podeReporPlaneado(morto, dados, id, b, ficha, hoje, perms) {
+  const o = origemDoPlaneado(dados), m = origemDoPlaneado(morto);
+  return !!o && !!o.id && !!m && m.perm === o.perm && m.id === o.id && !!b
+    && temPerm(perms, o.perm) && origemViva(dados, b, ficha) && !planeadoRepetido(null, dados, id, b)
+    && !planeadoSemRazao(Object.assign({}, morto, { next: dados.next, desde: dados.desde }), id, b, ficha, hoje);
 }
 
 /* Já há outro planeado automático vivo desta origem? Cada contrato e cada

@@ -602,3 +602,66 @@ describe('KAN-588: o servidor julga o planeado de quem colabora pelo que está n
     assert.equal(await conta1(150), await conta1(1));
   });
 });
+
+describe('KAN-588: o planeado que sai e volta, e o que o servidor não conhece', () => {
+  const op = (o, id, data, houseId = 'H1') => Object.assign({ op: o, scope: 'record', houseId, kind: 'rec', id }, data ? { data: Object.assign({ id }, data) } : {});
+  const auto = (x, tx) => Object.assign({ auto: true, name: 'Renda', every: 'month', next: '2027-01-01', until: '', end: '2027-01-20', tx: Object.assign({ kind: 'income', propertyId: 'H1', contractId: 'C1', amount: 500 }, tx) }, x);
+
+  test('uma renda paga só em parte depois do termo diz que o contrato continua, e a app antiga não o apaga', async () => {
+    const { env, ana, bruno } = await montar(['rec.add', 'house.edit'], { end: '', next: '2026-12-01' }, { ct: { end: '2026-11-20' } });
+    await env.DB.prepare("DELETE FROM records WHERE id = 'T12'").run();
+    await registo(env, 'H1', 'tx', 'TP', renda('2026-12', { id: 'TP', amount: 300, parcial: true }), ana.id);
+    const ops = await abrir(await aparelho(env, bruno, true));
+    assert.equal(apagares(ops).length, 1, 'a app de antes ainda o manda apagar');
+    const r = await naBase(env, 'R1');
+    assert.deepEqual([r.apagado, r.dados.tx.notes], [false, 'Paga por transferência']);
+    await env.DB.prepare("UPDATE records SET deleted = 1 WHERE id = 'TP'").run();
+    assert.equal((await sync(env, bruno, [op('del', 'R1')]))[0].ok, true, 'sem ela o contrato acabou no termo, e já não tem razão de ser');
+  });
+  test('«Terminar» e «Apagar» o contrato com «Anular» devolvem o planeado do dono como ele o tinha', async () => {
+    const gestos = {
+      terminar: (b) => b.ctTerminar('C1', '2027-01-04', '', {}),
+      apagar: (b) => { b.confirmModal = (t, m, f) => f(); b.delContract('C1'); },
+    };
+    for (const [nome, fazer] of Object.entries(gestos)) {
+      const { env, ana, bruno } = await montar([...TUDO, 'tenant.view']);
+      await criadosPor(env, bruno, 'contract');
+      const b = await aparelho(env, bruno); let anular; b.comDesfazer = (t, g) => { anular = g; };
+      fazer(b); await enviar(b);
+      assert.equal((await naBase(env, 'R1')).apagado, true, nome);
+      anular(); b.save(); await enviar(b);
+      const vivos = await vivosDe(env, 'C1');
+      assert.deepEqual(vivos.map((r) => [r.id, r.next, r.tx.notes, r.tx.split.parts[ana.id]]), [['R1', '2027-01-01', 'Paga por transferência', 100]], nome);
+    }
+  });
+  test('repor o do dono pede o mesmo que criar um, e volta com o que ele lá tinha', async () => {
+    const morto = async (perms, x, antes) => {
+      const { env, ana, bruno } = await montar(perms, {}, x);
+      if (antes) await antes(env, ana);
+      await env.DB.prepare("UPDATE records SET deleted = 1 WHERE id = 'R1'").run();
+      const res = (await sync(env, bruno, [op('put', 'R1', auto({ next: '2027-01-01' }, { amount: 1, notes: 'minhas' }))]))[0];
+      return { res, r: await naBase(env, 'R1') };
+    };
+    const bom = await morto(['rec.add', 'contract.view']);
+    assert.deepEqual([bom.res.ok, bom.r.apagado, bom.r.dados.tx.amount, bom.r.dados.tx.notes], [true, false, 500, 'Paga por transferência']);
+    for (const [nome, perms, x, antes] of [
+      ['sem ver o contrato', ['rec.add']],
+      ['com o contrato terminado', ['rec.add', 'contract.view'], { ct: { active: false } }],
+      ['com o automático desligado', ['rec.add', 'contract.view'], { ct: { autoRec: false } }],
+      ['com outro já no lugar dele', ['rec.add', 'contract.view'], {}, (env, ana) => registo(env, 'H1', 'rec', 'R9', Object.assign({ id: 'R9' }, auto()), ana.id)],
+    ]) {
+      const { res, r } = await morto(perms, x, antes);
+      assert.deepEqual([res.status, r.apagado], [403, true], nome);
+    }
+  });
+  test('um planeado com o contrato de outra casa, ou com o contrato escondido num pagamento, não entra', async () => {
+    const { env, ana, bruno } = await montar(['rec.add', 'contract.view', 'loan.view'], { end: '' }, { ct: { end: '' } });
+    await casa(env, ana, 'H2', { id: 'H2', name: 'Outra', loans: [{ id: 'L9', outstanding: 10 }] });
+    await registo(env, 'H2', 'contract', 'C9', { id: 'C9', propertyId: 'H2', rent: 700, start: '2026-01-01', end: '', payDay: 1, active: true }, ana.id);
+    const res = await sync(env, bruno, [
+      op('put', 'X1', auto({}, { contractId: 'C9' })), op('put', 'X2', auto({}, { kind: 'loan', contractId: '', loanId: 'L9' })),
+      op('put', 'X3', auto({}, { kind: 'loan' })), op('put', 'X4', auto({ auto: false }, { contractId: 'C9' })),
+    ]);
+    assert.deepEqual(res.map((y) => y.status || 'ok'), [403, 403, 403, 'ok'], 'e um feito à mão entra');
+  });
+});
