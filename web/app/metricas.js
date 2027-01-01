@@ -35,16 +35,34 @@ const mesAtual=()=>new Date().getMonth()+1;
    Recebe: y — o ano (número ou texto).
    Devolve: o fator (número ≥ 1). */
 const anualFator=y=>Number(y)===new Date().getFullYear()?12/mesAtual():1;
+/* Os 12 meses inteiros antes do corrente, para o resultado anual enquanto o ano não tem rendas
+   (KAN-591, a decisão do Martinho de 2027-01-01): a 1 de janeiro, 0 € de rendas levado a 12 meses
+   dava um imóvel arrendado a valer zero. O mês corrente fica de fora, que ainda está a meio, e as
+   rendas e as despesas saem dos mesmos meses. É a soma do que se registou: um contrato com três
+   meses dá três rendas.
+   Recebe: peso — a fração de cada movimento que conta (t → número).
+   Devolve: {noi, meses} — o resultado desses meses (euros) e a lista deles ({y, m}); null sem
+   rendas neles. */
+function resultado12Meses(peso){
+  const meses=mesesAte(new Date().getFullYear(),mesAtual(),13).slice(0,12),em={};
+  meses.forEach(({y,m})=>{em[y+'-'+String(m).padStart(2,'0')]=1});
+  const t=db.transactions.filter(x=>em[String(x.date||'').slice(0,7)]&&countsInTotals(x));
+  const soma=k=>sum(t.filter(x=>x.kind===k).map(x=>x.amount*peso(x)));
+  const rendas=soma('income');
+  return rendas>0?{noi:rendas-soma('expense'),meses}:null;
+}
 /* opts.share: com a vista filtrada por proprietário, cada imóvel entra pela quota-parte dele
    e cada movimento pela parte dela na divisão (txWeight). Prestações e amortizações
    antecipadas vêm separadas; o cashflow desconta as duas. O NOI vem também anualizado
-   (noiAnual) — no ano corrente, ×12 sobre os meses decorridos — e é esse que alimenta o cap
+   (noiAnual) — no ano corrente, ×12 sobre os meses decorridos ou, enquanto o ano não tem
+   rendas, o dos 12 meses anteriores (resultado12Meses) — e é esse que alimenta o cap
    rate e a avaliação por rendimento. O yield bruto usa o mesmo conjunto em cima e em
    baixo: os imóveis com contrato ativo.
    Recebe: y — o ano (número, ex.: 2026); pid — o id de um imóvel, 'g:ID' de um grupo, ou vazio
    para o âmbito atual; opts (opcional) — com opts.share, os valores entram pela quota-parte do
    proprietário filtrado.
-   Devolve: objeto com os movimentos do ano que contam (t), os imóveis (props, rented), os totais
+   Devolve: objeto com os movimentos do ano que contam (t), os 12 meses de onde vem o noiAnual
+   (doze, {y, m}; null quando é o do ano), os imóveis (props, rented), os totais
    (income, op, loan, amort, noi, noiAnual, cf, value, rentedValue, annualRent, purchase, debt,
    gain, gainOut) e os rácios (grossYield, cap, coc, ltv — NaN quando a base é zero). */
 function metrics(y,pid,opts){
@@ -62,14 +80,15 @@ function metrics(y,pid,opts){
   const annualRent=sum(rented.map(p=>rentOf(p)*12*k(p)));
   const purchase=sum(ps.map(p=>p.purchase*k(p)));
   const debt=sum(ps.map(p=>debtOf(p)*k(p)));
-  const noi=income-op,noiAnual=noi*anualFator(y),cf=noi-loan-amort;
+  const r12=!(income>0)&&Number(y)===new Date().getFullYear()?resultado12Meses(f):null;
+  const noi=income-op,noiAnual=r12?r12.noi:noi*anualFator(y),cf=noi-loan-amort;
   /* Mais-valia potencial: valor de mercado menos o de aquisição. So entram os
      imoveis que tem os dois — sem aquisicao registada, a diferenca seria o
      valor inteiro e o total ficava inflacionado sem se dar por isso. */
   const gp=ps.filter(p=>p.value>0&&p.purchase>0);
   const gain=sum(gp.map(p=>(p.value-p.purchase)*k(p)));
   const gainOut=ps.length-gp.length;
-  return{t,props:ps,rented,income,op,loan,amort,noi,noiAnual,cf,value,rentedValue,annualRent,purchase,debt,gain,gainOut,
+  return{t,doze:r12?r12.meses:null,props:ps,rented,income,op,loan,amort,noi,noiAnual,cf,value,rentedValue,annualRent,purchase,debt,gain,gainOut,
     grossYield:rentedValue?annualRent/rentedValue:NaN,cap:value?noiAnual/value:NaN,
     coc:purchase?cf/purchase:NaN,ltv:value?debt/value:NaN};
 }

@@ -40,7 +40,8 @@ const FUSOS = [
      renda no dia 1, o condomínio no último dia do mês, os semanais, a janela
      que fecha a 28 de março.
    ano — o ano dos indicadores; receita, despesas — os do ano até ao dia;
-     anual — o resultado levado a 12 meses (× 12 ÷ meses decorridos).
+     anual — o resultado levado a 12 meses (× 12 ÷ meses decorridos), ou o dos
+     12 meses anteriores enquanto o ano não tem rendas.
    meses — o primeiro e o último dos 12 meses; ent, sai — o que entrou e saiu
      em cada um; janeiro — em que coluna está a divisão do ano.
    irs — [o ano que a Declaração mostra, as rendas dele]; prazo — o do IRS no
@@ -101,7 +102,8 @@ const DIAS = {
     irs: [2027, 1000], prazo: null, m44: 'Passou há 245 dias',
     agenda: ['2027-10-01', '2027-10-24', '2027-10-31'], telefone: ['2027-10-01', '2027-11-01'] },
   '2028-02-28': { plan: { RENDA: [14, 14], COND: [14, 14], SEMANAL_MAR: [4, 4], SEMANAL_OUT: [3, 3], JANELA: [1, 1] },
-    ano: 2028, receita: 0, despesas: 30, anual: -180,
+    // sem rendas em 2028, o resultado é o de fevereiro de 2027 a janeiro de 2028: 500 − (40 + 10 + 25 + 15 + 5)
+    ano: 2028, receita: 0, despesas: 30, anual: 405,
     meses: ['2027-03', '2028-02'], ent: [0, 0, 0, 0, 500, ...zeros(7)], sai: [10, 0, 0, 25, 0, 0, 0, 15, 0, 5, 0, 30], janeiro: 10,
     irs: [2027, 1000], prazo: null, m44: 'Falta 1 dia',
     agenda: ['2028-02-01', '2028-02-29'], telefone: ['2028-02-01', '2028-03-01'] },
@@ -356,6 +358,11 @@ describe('KAN-486: os avisos de atraso às 9h de Lisboa', () => {
       for (const a of meus.values()) contas[a.recId] = a.linha.datas.length;
       assert.deepEqual(contas, Object.fromEntries(Object.entries(d.plan).filter(([, v]) => v[1]).map(([id, v]) => [id, v[1]])), dia);
     }
+  });
+
+  test('o dia dos avisos é o de Lisboa: às 23:30 UTC já é amanhã no verão, e ainda é hoje no inverno', () => {
+    assert.equal(hojeEmLisboa(Date.parse('2027-06-30T23:30:00Z')), '2027-07-01');
+    assert.equal(hojeEmLisboa(Date.parse('2026-12-31T23:30:00Z')), '2026-12-31');
   });
 
   test('na mudança da hora, as 9h são às 08:00 UTC desde 28 de março e às 09:00 UTC desde 31 de outubro', async () => {

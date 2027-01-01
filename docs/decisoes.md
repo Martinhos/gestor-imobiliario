@@ -7715,3 +7715,10 @@ notificações vive nela, sem outra página por baixo: um submenu dentro de outr
 O audit_log guardava tudo para sempre, e a Política não lhe dava prazo. O Martinho: «2 anos, sem o nome». As linhas ficam com o
 id, a ação e a hora. Os detalhes com texto livre saem por inteiro quando a conta se apaga, porque não há maneira segura de tirar
 só o nome de dentro de uma frase. As exceções de 1 ano (os pedidos da equipa para ver uma conta) mantêm-se.
+
+## 2027-01-01 · A Avaliação sem rendas no ano usa os últimos 12 meses (KAN-591)
+
+A 1 de janeiro um imóvel arrendado valia 0 €, com -100 %. O Martinho escolheu os últimos 12 meses, ditos no ecrã, em vez de
+esconder o valor. São os 12 meses inteiros antes do corrente, e não a janela dos gráficos: essa acaba no mês corrente, e a 1 de
+janeiro só tinha 11 rendas. Não se leva a 12 meses o que um contrato recente ainda não rendeu: multiplicar uma despesa única, como
+o IMI, dava um número que ninguém pagou.

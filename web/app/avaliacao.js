@@ -133,6 +133,15 @@ const capTargetFrac=()=>Math.max(0.1,Number(db.settings.capTarget)||5)/100;
    Recebe: noiA — o NOI anual (metrics().noiAnual); value — o valor de mercado (euros).
    Devolve: {valuation, diff} — o valor por rendimento em euros e a fração (valuation/value − 1). */
 function valuationOf(noiA,value){const valuation=noiA/capTargetFrac();return {valuation,diff:value>0?valuation/value-1:NaN}}
+/* De onde vem o resultado anual enquanto o ano não tem rendas (metricas.js:resultado12Meses):
+   a frase que o herói, a tabela, as evoluções e o texto partilhado dizem.
+   Recebe: m — as métricas do ano (metrics()).
+   Devolve: o texto (sem HTML), ou '' quando o resultado anual é o do ano. */
+function avaDozeTexto(m){
+  if(!m.doze)return '';
+  const r=rotulosDaJanela(m.doze).ler;
+  return 'Ainda sem rendas em '+YEAR+': o resultado anual é o dos últimos 12 meses, de '+r[0]+' a '+r[11]+'.';
+}
 /* a «Diferença» pronta a mostrar: sinal, cor e rodapé; sem valor de mercado é «—», sem cor nem juízo
    Recebe: diff — a fração (valuation/valor − 1), ou NaN.
    Devolve: {v, c, f} — o texto do valor, a classe de cor e o rodapé. */
@@ -151,7 +160,7 @@ function diffKpi(diff){
 function rentGrid(m,pid,eq){
   return `<div class="grid ava-metricas">${eq||''}
     ${kpi('Rentabilidade bruta',pct(m.grossYield),'','renda contratada ÷ valor, só imóveis arrendados',WHY.yieldBruto,()=>evoRatio('grossYield',pid))}
-    ${kpi('Rentabilidade líquida',pct(m.cap),'','resultado anual, sem o crédito, ÷ valor de mercado',WHY.cap,()=>evoRatio('cap',pid))}
+    ${kpi('Rentabilidade líquida',pct(m.cap),'',(m.doze?'resultado dos últimos 12 meses':'resultado anual')+', sem o crédito, ÷ valor de mercado',[WHY.cap,avaDozeTexto(m)].filter(Boolean).join(' '),()=>evoRatio('cap',pid))}
     ${kpi('Sobre a aquisição',pct(m.coc),'','fluxo de caixa ÷ '+euro(m.purchase)+' de aquisição',WHY.aquisicao,()=>evoRatio('coc',pid))}
     ${kpi('Dívida face ao valor',pct(m.ltv),'',euro(m.debt)+' em dívida ÷ valor',WHY.ltv,()=>evoRatio('ltv',pid))}</div>`;
 }
@@ -186,6 +195,7 @@ function avaHeroi(m,valuation,diff,p){
       ${p?`<button type="button" class="ava-evo ava-pct-btn" data-toca="camada" data-click="kpiModal('${reg('Diferença',WHY.diferenca,()=>evoValuation(p,'diff'))}')" aria-label="Diferença, ${d.v}: ver a evolução">${pctTxt}</button>`:pctTxt}
       <p class="ava-frase">${frase}</p>
       <p class="small num">Resultado anual de ${euro(m.noiAnual)} a dividir pelos ${pct(capTargetFrac())} de rentabilidade que queres ter.</p>
+      ${m.doze?`<p class="small num">${avaDozeTexto(m)}</p>`:''}
       <button type="button" class="btn sm ghost ava-porque" data-toca="nada" data-click="kpiPorque('${id}')">${ic('info',16)}Como se calcula</button>
       <div class="hint ava-expl">${WHY.valorIntro} ${WHY.valorRend} ${WHY.diferenca} A rentabilidade que queres ter muda-se na roda dentada do cabeçalho; em branco, conta 5%.</div>
     </div></section>`;
@@ -220,7 +230,7 @@ function avaContasCard(m,pid,netY,semEst){
   const ind=`<div class="ava-ind">
     <div><span class="small">Renda anual contratada</span><b>${euro(m.annualRent)}</b></div>
     ${netY!=null?`<div><span class="small">Renda anual líquida de impostos (estimativa)</span><b>${euro(netY)}</b>${semEst>0?`<span class="small">${avaSemEstimativaTexto(semEst)}</span>`:''}</div>`:''}
-    <div><span class="small">Resultado anual (sem o crédito)</span><b>${euro(m.noiAnual)}</b></div></div>`;
+    <div><span class="small">Resultado anual (sem o crédito)</span><b>${euro(m.noiAnual)}</b>${m.doze?'<span class="small">dos últimos 12 meses</span>':''}</div></div>`;
   const dono=!pid||String(pid).startsWith('g:')||souDono(pid),bal=dono?ownerBalances(pid):{},ks=Object.keys(bal);
   if(!ks.length)return avaCartao('Indicadores','',ind,'ava-contas');
   const tot=debtTotal(bal),plan=settlePlan(bal),arg=pid?`'${jsq(pid)}'`:'null';
@@ -261,19 +271,21 @@ function avaDonos(p){
    'g:ID' do grupo em foco, ou null.
    Devolve: o HTML do cartão (string). */
 function avaTabela(list,pid){
+  let doze='';   // a frase dos 12 meses, quando alguma linha os usa
   const linha=p=>{const x=metrics(YEAR,p.id,{share:true}),st=propStatus(p),donos=avaDonos(p);
+    if(x.doze)doze=avaDozeTexto(x);
     return `<tr data-toca="vista" data-click="repFoco('${jsq(p.id)}')" aria-label="${esc(p.name)}: abrir a avaliação">
       <td><b>${esc(p.name)}</b>${donos?`<div class="small">${esc(donos)}</div>`:''}</td>
       <td class="u-ta-left"><span class="badge ${avaSelo(st)}">${esc(st.label)}</span></td>
       <td>${euro(x.value)}</td><td>${x.annualRent?euro(x.annualRent):'—'}</td>
-      <td class="${x.noiAnual<0?'neg':''}">${euro(x.noiAnual)}</td>
+      <td class="${x.noiAnual<0?'neg':''}">${euro(x.noiAnual)}${x.doze?'<div class="small">12 meses</div>':''}</td>
       <td>${pct(x.grossYield)}</td><td>${pct(x.cap)}</td><td>${pct(x.ltv)}</td>
       <td class="${x.cf<0?'neg':''}"><b>${euro(x.cf)}</b></td></tr>`};
   const sub=list.length+' '+(list.length===1?'imóvel':'imóveis')+(pid?' · grupo '+esc((grp(String(pid).slice(2))||{}).name||''):'')+' · toca numa linha para abrir a avaliação do imóvel';
   return avaCartao('Por imóvel',sub,`<div class="tablewrap"><table class="table ana-fixa ava-tabela"><thead><tr>
     <th>Imóvel</th><th class="u-ta-left">Ocupação</th><th>Valor</th><th>Renda anual</th><th class="u-ws-normal">Resultado\u00a0anual (sem\u00a0o\u00a0crédito)</th><th class="u-ws-normal">Rentabilidade bruta</th><th class="u-ws-normal">Rentabilidade líquida</th><th class="u-ws-normal">Dívida\u00a0face ao\u00a0valor</th><th class="u-ws-normal">Fluxo de\u00a0caixa</th></tr></thead>
     <tbody>${list.map(linha).join('')}</tbody></table></div>
-    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações da hipoteca. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor. Fluxo de caixa: o que sobra depois de pagas as prestações.</p>`,'ava-por-imovel');
+    <p class="small u-mt-8px">Resultado: as rendas menos as despesas, sem as prestações da hipoteca. Rentabilidade bruta: as rendas de um ano ÷ o valor. Rentabilidade líquida: o resultado ÷ o valor. Fluxo de caixa: o que sobra depois de pagas as prestações.${doze?' Com «12 meses» por baixo: '+doze.charAt(0).toLowerCase()+doze.slice(1):''}</p>`,'ava-por-imovel');
 }
 /* os dois gráficos, lado a lado: rendas, despesas e prestações mês a mês nos
    últimos 12 meses de registos (metricas.js:janelaMeses, a decisão do Martinho
@@ -390,7 +402,7 @@ function evoValuation(p,what){
       yearly:[...Array(n)].map((_,i)=>{const debt=q*sum(liveLoans(p).map(l=>{const a=amort(l,(i+1)*12);return a.rows.length?a.rows[a.rows.length-1].bal:0}));
         return {label:YEAR+i,value:p.value*q-debt,extra:euro(debt)}})};
   }
-  return {fmt:what==='diff'?(v=>pct(v)):euro,extraTitle:'Resultado anual (sem o crédito)',note:'No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
+  return {fmt:what==='diff'?(v=>pct(v)):euro,extraTitle:'Resultado anual (sem o crédito)',note:avaDozeTexto(metrics(YEAR,p.id,{share:true}))||'No ano em curso, o resultado até hoje divide-se pelos meses que já passaram e multiplica-se por 12.',
     yearly:yearsWithData(p.id).map(y=>{const m=metrics(y,p.id,{share:true}),v=valuationOf(m.noiAnual,m.value);
       return {label:y,value:what==='diff'?v.diff:v.valuation,extra:euro(m.noiAnual)}})};
 }
@@ -398,10 +410,10 @@ function evoValuation(p,what){
    histórico real; grossYield e ltv são projeções para a frente — daí o
    título e a nota diferentes que devolve. Na quota-parte do proprietário filtrado.
    Recebe: field — o rácio ('cap', 'coc', 'grossYield' ou 'ltv'); pid — id do imóvel, 'g:ID' de um grupo, ou null/vazio para o âmbito todo.
-   Devolve: objeto {fmt, yearly (array de {label, value, extra?})} para a janela do KPI; nas projeções
+   Devolve: objeto {fmt, yearly (array de {label, value, extra?}), note} para a janela do KPI; nas projeções
    (grossYield e ltv) leva ainda yearlyTitle, extraTitle, marks e note. */
 function evoRatio(field,pid){
-  if(field==='cap'||field==='coc')return {fmt:v=>pct(v),yearly:yearsWithData(pid).map(y=>({label:y,value:metrics(y,pid,{share:true})[field]}))};
+  if(field==='cap'||field==='coc')return {fmt:v=>pct(v),yearly:yearsWithData(pid).map(y=>({label:y,value:metrics(y,pid,{share:true})[field]})),note:field==='cap'?avaDozeTexto(metrics(YEAR,pid,{share:true})):''};
   /* rentabilidade bruta e dívida face ao valor: projeção com os aumentos de renda e a amortização das hipotecas */
   const s=db.settings,n=Math.max(2,Math.round(s.years)),ps=pidProps(pid);
   const value=sum(ps.map(p=>p.value*sh(p)));
@@ -439,7 +451,7 @@ function reportText(){
 Imóveis: ${m.props.length} · contratos em vigor: ${act.length}
 Renda contratada ${euro(sum(act.map(c=>c.rent*cs(c))))}/mês · líquida de impostos (estimativa) ${euro(liquida)}/mês${semEst?' ('+avaSemEstimativaTexto(semEst)+')':''}
 Valor de mercado: ${euro(m.value)} · em dívida ${euro(m.debt)} · líquido ${euro(m.value-m.debt)}
-Valor por rendimento ${euro(v.valuation)} (resultado anual de ${euro(m.noiAnual)}, sem o crédito, para uma rentabilidade de ${pct(capTargetFrac())}) · diferença ${diffKpi(v.diff).v}
+Valor por rendimento ${euro(v.valuation)} (resultado anual de ${euro(m.noiAnual)}, sem o crédito, para uma rentabilidade de ${pct(capTargetFrac())}) · diferença ${diffKpi(v.diff).v}${m.doze?'\n'+avaDozeTexto(m):''}
 
 Rendas ${euro(m.income)} · gastos ${euro(m.op)} · resultado sem o crédito ${euro(m.noi)} · prestações ${euro(m.loan)}${m.amort?' · amortizações antecipadas '+euro(m.amort):''} · fluxo de caixa ${euro(m.cf)}
 Rentabilidade bruta ${pct(m.grossYield)} · rentabilidade líquida ${pct(m.cap)} · sobre a aquisição ${pct(m.coc)} · dívida face ao valor ${pct(m.ltv)}
@@ -449,7 +461,7 @@ ${(()=>{const b=ownerBalances(null),ks=Object.keys(b);
 POR IMÓVEL
 ${m.props.map(p=>{const x=metrics(YEAR,p.id,{share:true}),vp=valuationOf(x.noiAnual,x.value);
   return `  ${p.name} [${propStatus(p).label}]${ownerNames(p)?' — '+ownerNames(p):''}${sh(p)<1?' · quota-parte '+pct(sh(p),0):''}
-    Valor ${euro(x.value)} · avaliação por rendimento ${euro(vp.valuation)} · diferença ${diffKpi(vp.diff).v}
+    Valor ${euro(x.value)} · avaliação por rendimento ${euro(vp.valuation)} · diferença ${diffKpi(vp.diff).v}${x.doze?' (com os últimos 12 meses)':''}
     Renda ${euro(rentOf(p)*sh(p))}/mês · fluxo de caixa ${euro(x.cf)}
 ${activeContracts(p.id).map(c=>`      ${c.roomId?roomName(p,c.roomId):'Imóvel inteiro'}: ${ctNames(c)} — ${euro(c.rent)}`).join('\n')}`}).join('\n')}
 `;

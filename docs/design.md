@@ -3570,6 +3570,16 @@ das rendas moderadas, com o limite de hoje, e o cabeçalho di-lo
 (projecoes.js:projTaxaDoAno); um contrato sem estimativa (fora de Portugal,
 na categoria B) fica sem IRS, e o cabeçalho conta-os.
 
+### A Avaliação no princípio do ano (KAN-591)
+
+Enquanto o ano não tem rendas, o resultado anual (noiAnual) é o dos 12 meses
+inteiros antes do corrente, com as rendas e as despesas dos mesmos meses
+(web/app/metricas.js:resultado12Meses; o metrics() diz quais no campo doze). A
+frase é uma só (web/app/avaliacao.js:avaDozeTexto): no herói, por baixo da tabela
+«Por imóvel», nas evoluções e no texto partilhado. Com a primeira renda do ano, ou
+sem rendas nesses 12 meses, a conta é a do ano, levada a 12 meses. Um ecrã novo
+que mostre o noiAnual ou o cap mostra também a frase.
+
 ## A Declaração resume, não declara
 Um movimento é de um mês só (o mês a que respeita): pagar dois meses de uma
 vez é uma receita com o valor das duas rendas num mês e nada no outro. O teste
@@ -11767,7 +11777,7 @@ montra, e o «porquê» explica a conta (a decisão de 2026-12-26):
 | No código | No ecrã | A conta |
 |---|---|---|
 | `cf` | Fluxo de caixa (acumulado, por imóvel) | receitas − despesas − prestações − amortizações |
-| `noi`, `noiAnual` | Resultado (sem o crédito); Resultado anual (sem o crédito) | rendas − despesas; no ano em curso, levado a 12 meses |
+| `noi`, `noiAnual` | Resultado (sem o crédito); Resultado anual (sem o crédito) | rendas − despesas; no ano em curso, levado a 12 meses; sem rendas nele, o dos 12 meses anteriores |
 | `grossYield` | Rentabilidade bruta | rendas de um ano ÷ valor dos arrendados |
 | `cap` | Rentabilidade líquida | resultado anual ÷ valor de mercado |
 | `ltv` | Dívida face ao valor | dívida ÷ valor de mercado |
