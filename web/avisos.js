@@ -27,6 +27,21 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 154,
+    data: '2027-01-01',
+    titulo: 'O acordo para acabar o contrato, completo',
+    seccoes: [
+      {
+        titulo: 'Contratos',
+        afeta: ['contratos'],
+        itens: [
+          'O acordo para acabar o contrato passa a ter tudo: a vistoria, as chaves, as contas, o que se devolve e o que fica da caução, e a quitação dos dois lados.',
+          'Traz também o auto de restituição da casa. Se a entrega for depois de assinarem o acordo, sai numa página à parte, para assinar nesse dia.',
+        ],
+      },
+    ],
+  },
+  {
     v: 153,
     data: '2026-12-31',
     titulo: 'Tudo o que a app te manda, num só sítio',

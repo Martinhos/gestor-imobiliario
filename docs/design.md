@@ -5665,9 +5665,11 @@ mesmo desenho. Abre das opções da ficha (acordo.js:acordoPossivel diz quando) 
 da folha do «Terminar» (acordo.js:acordoNaFolha), já com o dia que lá está. A
 folha di-lo logo no princípio: não se entrega nas Finanças.
 
-- Um documento para assinar leva só o que está nas fichas e o que se respondeu. O que ficou por responder não entra; um dia ou um valor em branco sai com uma linha para escrever à mão, que nunca se parte em duas linhas.
+- Um documento para assinar leva só o que está nas fichas e o que se respondeu. Um dia ou um valor em branco sai com uma linha para escrever à mão, que nunca se parte em duas linhas.
+- Nenhum documento dá por feito o que ainda não aconteceu (acordo.js:acordoDias). Com a casa por entregar, a vistoria nem se pergunta, o auto de restituição vai numa página à parte com as assinaturas dele, e o resultado da vistoria escreve-se à mão. Só diz que está tudo cumprido quando não há nada por pagar.
 - Uma cláusula não se parte entre duas páginas. As assinaturas vão numa grelha, duas por linha, e nunca ficam sozinhas numa página: a última cláusula vai com elas.
-- As perguntas facultativas de um documento abrem em «Não dizer nada»; as que o documento tem sempre de dizer (a entrega da casa) abrem na resposta da lei, e os campos de cada resposta só aparecem com ela escolhida.
+- Uma pergunta de um documento abre na resposta mais comum, e os campos de cada resposta só aparecem com ela escolhida. A que é uma declaração de quem assina (se está tudo pago) não vem respondida: é obrigatória e escolhe-se.
+- O que a app já sabe vem escrito no campo: o valor da caução, o local e o dia em que se assina.
 
 Os botões que abrem um campo dentro do formulário do contrato («Escrever outra
 taxa», «Outro encargo») são botões pequenos com contorno e letra de ação
