@@ -3002,8 +3002,9 @@ também no ⋯.
 O botão do rodapé é sempre «Editar» — menos em três fichas, e as três
 dizem porquê. No planeado por confirmar é «Confirmar», porque é o que se
 quer a seguir a ler; no modelo é «Usar modelo», que é a pergunta que traz
-lá alguém; e na folha «Contrato em PDF» é «Descarregar PDF», que é o que se
-lá vai fazer (contrato-pdf.js:ctPdfJanela).
+lá alguém; e na folha «Contrato em PDF» é «Abrir PDF», que é o que se
+lá vai fazer (contrato-pdf.js:ctPdfJanela; «Descarregar PDF» onde não se abre,
+contrato-pdf.js:pdfRotulo).
 
 E o TOQUE LONGO ficou só com o que se pode FAZER. Antes da ficha, o «Ver
 movimento» do toque longo era a única maneira de ver um movimento sem o
@@ -5640,9 +5641,19 @@ as duas em falta. O «Completar» de uma pessoa abre o formulário dela
 estilos.css:.ct-pdf-mini>p põe-lhe o text-transform; o título do ficheiro
 gerado (contrato-pdf.js:CONTRACT_XML) fica como está, porque é o texto do
 documento. É uma ficha (componentes.js:abrirFicha): completar por cima e voltar
-deixa-a com o que mudou. O «Descarregar PDF» do rodapé fecha-a e gera
-(contrato-pdf.js:ctPdfDescarregar), ou, enquanto falta alguma coisa, diz a
-primeira e fica.
+deixa-a com o que mudou. O «Abrir PDF» do rodapé fecha-a, gera e abre o
+ficheiro (contrato-pdf.js:ctPdfDescarregar), ou, enquanto falta alguma coisa,
+diz a primeira e fica.
+
+Um documento que a app escreve para se ler e assinar abre, e não descarrega
+logo (o contrato e o acordo; contrato-pdf.js:pdfGerar, KAN-578 e KAN-585). Na app
+para Android, na app de PDF do telemóvel, de onde se guarda, imprime ou envia
+(a ponte `abrirPdf`, da APK 38.0); num browser com visor, num separador, com o
+título do documento. O botão diz o que vai acontecer neste aparelho
+(contrato-pdf.js:pdfRotulo): «Abrir PDF», ou «Descarregar PDF» onde não há como abrir
+— um browser sem visor, como o Samsung Internet, a app instalada no iPhone e
+uma APK anterior à 38.0. O separador abre-se no próprio toque, com «A preparar
+o PDF…», e fecha-se se o ficheiro não chegar a nascer.
 
 O ficheiro tem o aspeto da app no tema claro, seja qual for o da app
 (contrato-pdf.js:PDF_COR, contrato-pdf.js:pdfCor). A letra é a da app,

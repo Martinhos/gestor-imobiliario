@@ -1038,6 +1038,19 @@ de rede, sem as mandar: a nuvem cala-se nesse caminho e o anexo fica na
 memória da janela. Uma rota nova de escrita de anexos, fora de
 `/api/files/`, precisa da mesma regra.
 
+## Um separador aberto depois de esperar é travado
+
+O browser só deixa abrir uma janela enquanto o toque está fresco. Um PDF demora
+a gerar-se (as letras, as fotografias), por isso o separador abre-se vazio no
+toque e recebe o endereço no fim (`web/app/contrato-pdf.js:pdfGerar`). Entre o toque
+e o `pdfGerar` não pode haver um `await`. O endereço é um `blob:`: a app
+instalada no iPhone não o lê noutro separador, e o visor volta a lê-lo ao
+guardar, por isso não se revoga logo.
+
+O Chromium das provas (o headless shell) não tem visor: `pdfViewerEnabled` dá
+`false` e o botão diz «Descarregar PDF». Para ver o separador, usar o Edge
+instalado (`channel: 'msedge'`); para a APK, uma ponte a fingir.
+
 ## A ponte da APK pode não se deixar tirar
 
 O WebView injeta a `window.Android`.

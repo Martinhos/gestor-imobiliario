@@ -114,6 +114,20 @@
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="avisos" />
 
+        <!-- Da um PDF gerado na app a ler a app de PDF do telemovel (KAN-578,
+             APK 38.0). Nao se exporta: quem abre o PDF recebe licenca de
+             leitura so para esse ficheiro, e so a pasta de res/xml/ficheiros.xml
+             se pode dar. -->
+        <provider
+            android:name=".FicheirosProvider"
+            android:authorities="${applicationId}.ficheiros"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/ficheiros" />
+        </provider>
+
         <receiver
             android:name=".ReminderReceiver"
             android:exported="false">
