@@ -10259,6 +10259,22 @@ Lisboa sem a primeira resposta, o tempo fica a vermelho e a linha di-lo por
 palavras. «Meus» e «Sem dono» ligam-se e desligam-se por cima de «Por tratar» e
 de «Todos». As listas dos erros não têm grupos nem filtro de dono.
 
+Cada tipo de pedido tem os seus cargos (KAN-505, lib/papeis.js:DAS_PESSOAS): a
+ajuda é do suporte, as sugestões são do admin, os pedidos sobre os dados são dos
+dois, e o master vê tudo. Um pedido confere-se com o lib/papeis.js:vePedido e uma
+lista com o lib/papeis.js:sqlDosPedidos; nenhuma leitura ou escrita olha só para
+a categoria. A lista de quem não vê a ajuda chama-se «Sugestões e dados
+pessoais» e não fala em ver a conta.
+
+Um erro de produção visto no dev (KAN-507, lib/erros-de-producao.js) leva a marca
+«Produção», e os do dev a marca «Dev»: só na lista que junta os dois. O estado
+que se pede mostra-se logo, com «À espera da produção» e quem pediu.
+
+Em produção, um pedido com cartão diz em que ponto ele está (KAN-504), por baixo
+do título: o ponto a negrito, o número do cartão e uma frase que diz se já se
+pode responder. Num pedido concluído a frase sai. Uma coluna fixa nova do quadro
+precisa de palavras em lib/cartoes-da-equipa.js:PONTOS (um teste confere).
+
 Pedidos iguais juntam-se em «O mesmo problema» (KAN-531). O principal mostra os que lhe estão juntos, e «Enviar a todos»
 confirma quem recebe antes de enviar. Juntar não mexe no que a pessoa vê.
 

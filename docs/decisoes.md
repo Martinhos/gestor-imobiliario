@@ -328,6 +328,9 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · Os tipos conferidos pelo tsc, sem compilar (KAN-478)
 - 2027-01-01 · A mutação só nas linhas mudadas (KAN-474)
 - 2027-01-01 · A mutação corre todas as semanas, à parte (KAN-473)
+- 2027-01-01 · Os erros de produção chegam ao dev pela base da equipa (KAN-507)
+- 2027-01-01 · O quadro não vai à produção, só o ponto de cada cartão (KAN-504)
+- 2027-01-01 · O bot confere o ambiente antes de tudo (KAN-508)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7836,3 +7839,18 @@ O `scripts/mutacao-do-diff.mjs` corre o Stryker só nas linhas que mudaram desde
 ## 2027-01-01 · A mutação corre todas as semanas, à parte (KAN-473)
 
 O `mutacao.yml` mede cinco grupos ao domingo, no dev, e compara com a semana anterior, que vem do artefacto da última corrida. Falha com uma descida de meio ponto ou mais, com um grupo abaixo do limiar e com um grupo por medir; a falha é o aviso. Cada grupo corre só os testes que importam os módulos dele: a bateria inteira por estrago levaria dias. O `stryker.config.json` saiu, para não haver duas listas do que se mede.
+
+## 2027-01-01 · Os erros de produção chegam ao dev pela base da equipa (KAN-507)
+
+- O dev não lê a base da produção, nem a produção a do dev. A produção escreve na base da equipa uma linha por erro, com o id do pedido: a assinatura guardada na produção traz o começo da mensagem por limpar.
+- O que o dev muda fica escrito como pedido. Quem muda o erro é a produção, na ocorrência seguinte ou à hora certa, com quem pediu na auditoria dela. Se o erro mudou de estado na produção depois do pedido, vale a produção. Se voltou a acontecer depois de dado como concluído, reabre e avisa.
+- A limpeza tira a mais, e não a menos: uma palavra com maiúscula que não esteja na lista das técnicas (`worker/src/lib/erros-de-producao.js:PALAVRAS_TECNICAS`) sai como «(nome)». O que não se apanha é um nome todo em minúsculas e sem aspas.
+- Uma linha sai 90 dias depois de o erro ficar concluído.
+
+## 2027-01-01 · O quadro não vai à produção, só o ponto de cada cartão (KAN-504)
+
+Vão para a base da equipa o número, a coluna e o id do pedido de cada cartão, e nada do que está escrito nele. O dev escreve depois de cada mudança e à hora certa, porque o `scripts/kanban.mjs` move cartões sem passar pelo worker. Uma linha sai 180 dias depois de o cartão chegar a Produção, e logo se for removido.
+
+## 2027-01-01 · O bot confere o ambiente antes de tudo (KAN-508)
+
+A regra está no `worker/src/discord.js:encaminhar`, antes de qualquer comando, botão ou menu, e não em cada um: um comando novo nasce fechado. Um acesso dado à mão pelo /access não passa por cima dela.

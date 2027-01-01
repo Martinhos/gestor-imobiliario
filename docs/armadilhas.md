@@ -1394,3 +1394,7 @@ Liga o estrago pelo `process.env`, que não existe dentro do contexto do `testes
 ## O GitHub só lê o schedule e o botão de correr à mão do ramo principal
 
 Um workflow novo que só tenha esses dois não corre nenhuma vez enquanto não for promovido.
+
+## O ON CONFLICT depois de um INSERT … SELECT … FROM json_each(?)
+
+Precisa de um `WHERE 1` antes: sem ele, o SQLite lê o `ON` como o de um JOIN e recusa a instrução (`worker/src/lib/cartoes-da-equipa.js:passarCartoes`).

@@ -9,14 +9,19 @@ serviços de uma conta, no back office, está em «A app em serviços», no
 docs/design.md).
 
 ## pedidos
-Lista os pedidos por tratar que o teu papel vê (o suporte vê os de
-pessoas; o dev vê erros de app e servidor; o admin vê infraestrutura e
-segurança). Sem opções, mostra os abertos de todas as categorias tuas.
+Lista os pedidos por tratar que o teu papel vê (o suporte vê os de ajuda
+e os que são sobre os dados pessoais; o admin vê as sugestões, os que são
+sobre os dados, a infraestrutura e a segurança; o dev vê os erros da app e
+do servidor, e a segurança do dev). Sem opções, mostra os abertos de todas as categorias tuas.
 `categoria` restringe a uma origem; `estado` filtra por recebidos, em
 resolução ou concluídos. Resultado: uma lista com botões por pedido —
 «Em resolução» e «Concluir» — que agem na hora, sem sair do Discord. Cada
 botão conta como o comando dele (o /responder e o /fechar): quem não o pode
 correr é recusado, e o pedido fica como estava.
+
+O bot de cada ambiente só responde a quem entra no back office dele: o do
+dev ao dev e ao master, o de produção ao suporte, ao admin e ao master. Quem
+é recusado lê onde pode entrar. Vale para todos os comandos, botões e menus.
 
 ## pedido
 Mostra um pedido concreto por inteiro: quem escreveu, o fio de mensagens,
