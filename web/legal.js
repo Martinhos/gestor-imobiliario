@@ -23,7 +23,7 @@
 (typeof window !== 'undefined' ? window : globalThis).LEGAL = (function () {
   'use strict';
 
-  var VERSION = '2026-12-31';
+  var VERSION = '2027-01-01';
   var OPERADOR = 'Martinho Fé Santos';
   var MORADA = '';                       // apartado, escritório virtual ou sede
   var NIF = '';                          // obrigatório quando houver cobrança
@@ -47,12 +47,11 @@
      pontos 29 a 31). Sobe com cada mudança do texto que não mexe na VERSION, e
      o testes/legal-privacidade-datas.test.js não deixa o texto mudar sem uma
      das duas datas subir (KAN-340: a de 07/12/2026 mudou o texto e não a data). */
-  var ALTERADA = '2027-01-01';
+  var ALTERADA = VERSION;
   var ALTERADA_TERMOS = VERSION;
   /* o que mudou nessa data, numa frase, logo a seguir à data: vazia enquanto a
      última alteração é a própria versão (o que ela traz está na MUDA) */
-  var O_QUE_MUDOU = 'Mudou só o sítio da app onde se desligam as notificações do telemóvel, que passou a ser «Comunicações» (ponto 4). ' +
-    'O que fazemos com os teus dados não mudou.';
+  var O_QUE_MUDOU = '';
   var O_QUE_MUDOU_TERMOS = '';
 
   /* O começo de um documento: a data em que entrou em vigor e, se o texto
@@ -94,7 +93,7 @@
       'A página de entrada só fala com a Google quando tocas em «Continuar com o Google».',
       'Os Termos deixam de indicar a plataforma europeia de resolução de litígios em linha, que acabou.',
     ] },
-    { versao: '2026-12-31', linhas: [
+    { versao: '2027-01-01', linhas: [
       'Das próximas vezes que estes documentos mudarem, avisamos-te na app e por email pelo menos 30 dias antes. Se ' +
       'continuares a usar a app a partir do dia que o aviso disser, a versão nova passa a valer para ti, sem a teres de aceitar outra vez.',
       'Se não concordares com uma mudança, podes guardar uma cópia dos teus dados e apagar a conta, sem custos. O que só ' +

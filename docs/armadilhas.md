@@ -129,7 +129,7 @@ Qualquer alteração de substância aos termos ou à privacidade exige subir
 depois: ver «Uma versão nova dos Termos».
 
 ### Uma versão nova dos Termos (worker/src/lib/termos.js, KAN-582)
-Desde a versão de 31/12/2026 (`TERMOS_PASSAGEM`), a aceitação não se volta a
+Desde a versão de 01/01/2027 (`TERMOS_PASSAGEM`), a aceitação não se volta a
 pedir: quem continua a usar a app 30 dias depois do aviso aceita a versão nova.
 Antes de publicar uma:
 - **Precisa de um sim?** Cobrar, mudar as condições do ponto 9 da Política ou
@@ -150,8 +150,9 @@ Antes de publicar uma:
 - **A `VERSAO_MINIMA` tem de ser 152 ou mais.** Uma app mais antiga compara a
   versão aceite com a de agora e pede a aceitação em vez de avisar.
 - **A data é a do dia do promove**, em todo o lado: `VERSION`, `TERMS_VERSION`, a
-  última entrada da `MUDA`, o REGISTO do testes/legal-privacidade-datas.test.js e,
-  enquanto a de 31/12/2026 não chegar à produção, a `TERMOS_PASSAGEM`.
+  última entrada da `MUDA` e o REGISTO do testes/legal-privacidade-datas.test.js.
+  A `TERMOS_PASSAGEM` já não anda com ela: ficou no dia em que a regra chegou à
+  produção.
 
 ## Um colaborador nunca entra em participants
 `canAccessHouse`/`participantsOf` (worker/src/lib/acesso.js) significam

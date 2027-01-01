@@ -57,14 +57,14 @@ describe('os documentos legais', () => {
     });
   });
 
-  /* A versão de 31/12/2026 é a última que se aceita com um toque (KAN-582), e
+  /* A versão de 01/01/2027 é a última que se aceita com um toque (KAN-582), e
      traz os emails das novidades (KAN-581) e o sino (KAN-381). O que muda vai
      no ecrã da aceitação (L.muda), com as linhas das versões que cada pessoa
      saltou. */
-  test('a versão é a de 31/12/2026; a Política mudou depois só no caminho das Definições; a lista do que muda vai no ecrã dos termos', () => {
+  test('a versão é a de 01/01/2027, sem alteração depois dela; a lista do que muda vai no ecrã dos termos', () => {
     const texto = L.privacidade.replace(/<[^>]+>/g, ' ');
-    assert.match(texto, /^\s*Em vigor desde 31\/12\/2026\. Última alteração: 01\/01\/2027\.\s+Mudou só o sítio da app onde se desligam as notificações [^.]+\. O que fazemos com os teus dados não mudou\. Esta política explica/);
-    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 31\/12\/2026\.\s+Estes termos regulam/);
+    assert.match(texto, /^\s*Em vigor desde 01\/01\/2027\.\s+Esta política explica/);
+    assert.match(L.termos.replace(/<[^>]+>/g, ' '), /^\s*Em vigor desde 01\/01\/2027\.\s+Estes termos regulam/);
     assert.match(L.mudaDesde('2026-12-26').join(' '), /30 dias antes[\s\S]*sem custos[\s\S]*email com as novidades[\s\S]*O sino mostra, durante 90 dias/);
     assert.ok(Array.isArray(L.muda) && L.muda.length >= 3, 'o que muda nesta versão');
     assert.match(L.muda.join(' '), /foto de perfil[\s\S]*conta Google[\s\S]*partilha aceite/);

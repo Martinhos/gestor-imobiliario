@@ -20,7 +20,7 @@ import { TERMS_VERSION } from './http.js';
 // A última versão que se aceita com um toque. Fica fixa: subi-la volta a
 // trancar a app a toda a gente. É o que se faz com uma mudança que não pode ir
 // pelo uso (cobrar, ou mudar as condições do ponto 9 da Política).
-export const TERMOS_PASSAGEM = '2026-12-31';
+export const TERMOS_PASSAGEM = '2027-01-01';
 const DIA_MS = 86400000;
 // Quantos dias se avisa antes de uma versão nova valer.
 export const DIAS_DE_AVISO = 30;

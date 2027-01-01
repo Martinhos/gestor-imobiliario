@@ -27,6 +27,20 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 156,
+    data: '2027-01-01',
+    titulo: 'Os Termos e a Política de Privacidade de 01/01/2027',
+    seccoes: [
+      {
+        titulo: 'Conta',
+        afeta: ['conta'],
+        itens: [
+          'Os Termos e a Política de Privacidade novos têm a data de 01/01/2027. A app pede-te que os aceites uma última vez, e o ecrã que os pede diz o que muda.',
+        ],
+      },
+    ],
+  },
+  {
     v: 155,
     data: '2027-01-01',
     titulo: 'O contrato em PDF abre logo',
