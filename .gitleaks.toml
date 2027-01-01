@@ -12,3 +12,12 @@ paths = [
   '''^\.wrangler/''',
   '''^node_modules/''',
 ]
+
+# O segredo «auth» do exemplo do RFC 8291 (secção 5): é um valor público da norma,
+# que o testes/web-push.test.js usa para conferir a cifra dos avisos byte a byte.
+# Só este valor exato, e em mais nenhum sítio se abre a mão (KAN-513).
+[[allowlists]]
+description = "o exemplo público do RFC 8291"
+regexes = [
+  '''^BTBZMqHH6r4Tts7J_aSIgg$''',
+]
