@@ -74,6 +74,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { instrucao, paraWrangler, erroDoWrangler, pastaDaBaseIsolada, quando, soLeitura, ErroKanban } from './kanban.mjs';
 import { comRepeticao, lerJsonDoWrangler, ErroTicket } from './ticket.mjs';
+import { taparSaida } from '../worker/src/lib/tapar.js';
 import {
   confereRoadmap, hojeEmLisboa, diasEntre, estadoDoPasso, progresso, nivelDoFilho, lerEtiquetas, MAX_NIVEIS, MAX_PASSOS,
 } from '../worker/src/lib/objetivos.js';
@@ -1192,14 +1193,16 @@ function cmdJuntar(o, d) {
 }
 
 /* A linha de comandos: lê os argumentos, corre o comando e escreve o
-   resultado (ou o erro, sem pilha quando é um dos nossos).
+   resultado (ou o erro, sem pilha quando é um dos nossos). Tudo o que escreve
+   passa pelo taparSaida (os contactos no texto livre, KAN-596).
    Recebe: argv — os argumentos depois do script; deps (opcional) — as
    dependências a trocar ({ ler, escrever, agora, uuid, lerFicheiro }), para
    os testes; saida (opcional) — { out, err }, onde escrever.
    Devolve: o código de saída (0 bem, 1 falhou, 2 argumentos). */
 export function principal(argv, deps, saida) {
-  const out = (saida && saida.out) || ((t) => process.stdout.write(t));
-  const err = (saida && saida.err) || ((t) => process.stderr.write(t));
+  const para = (onde) => (t) => onde(taparSaida(t));
+  const out = para((saida && saida.out) || ((t) => process.stdout.write(t)));
+  const err = para((saida && saida.err) || ((t) => process.stderr.write(t)));
   try {
     const o = lerArgumentos(argv);
     const d = dependencias(Object.assign({ out }, deps));

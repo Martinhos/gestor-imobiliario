@@ -50,6 +50,12 @@
 // ligados, e o texto das notas e das respostas é livre. As escritas de um
 // comando vão numa só chamada ao wrangler, e cada uma deixa uma linha no
 // audit_log (quem 'claude'), como as ações do back office.
+// Quem escreveu um pedido sai como «conta» e o id dela (oito caracteres, o
+// mesmo que a pessoa vê na app), e nunca com o nome nem o email: leem-se só para
+// os tapar no texto livre, e saem de cada linha mal ela chega da base
+// (executar, worker/src/lib/tapar.js:semAutor, KAN-596). O que este script
+// escreve passa ainda pelo taparSaida: outros emails, telefones, NIF e IBAN.
+// Os nomes da equipa ficam.
 // Com TICKET_VERBOSO=1, cada chamada ao wrangler, ao git e ao gh é escrita no
 // stderr antes de correr (a prova usa-o para mostrar que o listar remoto só lê).
 
@@ -61,6 +67,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { passosDaProposta, propostaDaVersao } from '../worker/src/lib/pedidos-juntos.js';
 import { sqlEmTexto } from '../worker/src/lib/kanban.js';
+import { SQL_DO_AUTOR, semAutor, taparSaida } from '../worker/src/lib/tapar.js';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const WRANGLER = path.join(RAIZ, 'node_modules', 'wrangler', 'bin', 'wrangler.js');
@@ -319,19 +326,20 @@ export function textoComCommit(texto, commit) {
   return commit ? n + '\n\nCommit: ' + commit : n;
 }
 
-/* As colunas do listar: as do pedido, quem o escreveu, quantas pessoas
-   apanharam o erro, e as da 0024 — ou, numa base sem ela (a produção antes
-   do «promove»), NULL com o mesmo nome, para as linhas terem sempre a mesma
-   forma.
+// quantas pessoas apanharam o erro (o ORDER BY do listar também a lê)
+const PESSOAS = '(SELECT COUNT(*) FROM ticket_users x WHERE x.fingerprint = t.fingerprint) AS pessoas';
+
+/* As colunas do listar: as do pedido, quem o escreveu (que o executar tapa e
+   tira), se a conta foi apagada, quantas pessoas apanharam o erro, e as da
+   0024 — ou, numa base sem ela (a produção antes do «promove»), NULL com o
+   mesmo nome, para as linhas terem sempre a mesma forma.
    Recebe: com0024 — se a base já tem as colunas da 0024.
    Devolve: a lista de colunas do SELECT (texto). */
 function colunasDaLista(com0024) {
   const novas = COLUNAS_0024.map((c) => (com0024 ? 't.' + c : 'NULL AS ' + c));
-  return ['t.id', 't.user_id', 't.kind', 't.subject', 't.body', 't.status', 't.reply', 't.context', 't.category',
-    't.fingerprint', 't.n', 't.versao', 't.assignee', 't.assignee_nome', 't.created_at', 't.updated_at']
-    .concat(novas, ['u.name AS autor_nome', 'u.email AS autor_email', 'u.deleted_at AS autor_apagado',
-      '(SELECT COUNT(*) FROM ticket_users x WHERE x.fingerprint = t.fingerprint) AS pessoas'])
-    .join(', ');
+  return ['id', 'user_id', 'kind', 'subject', 'body', 'status', 'reply', 'context', 'category',
+    'fingerprint', 'n', 'versao', 'assignee', 'assignee_nome', 'created_at', 'updated_at'].map((c) => 't.' + c)
+    .concat(novas, [SQL_DO_AUTOR, 'u.deleted_at AS autor_apagado', PESSOAS]).join(', ');
 }
 
 /* O SELECT dos tickets do listar, na ordem em que se escrevem: os abertos
@@ -342,12 +350,13 @@ function colunasDaLista(com0024) {
    antes dos em resolução —, e com todos os concluídos no fim, do mais recente
    para o mais antigo. Teto de 200.
    Recebe: todos — true para juntar os concluídos; com0024 — se a base tem as
-   colunas da 0024 (false: o SELECT de recurso, sem elas).
+   colunas da 0024 (false: o SELECT de recurso, sem elas); colunas (opcional) —
+   outras colunas em vez das do listar, com PESSOAS entre elas.
    Devolve: o SQL (texto, uma instrução). */
-export function sqlTicketsLista(todos, com0024 = true) {
+export function sqlTicketsLista(todos, com0024 = true, colunas = colunasDaLista(com0024)) {
   const aceite = com0024 ? '(t.accepted_at IS NOT NULL AND t.refused_at IS NULL)' : '0';
   const aberto = "t.status <> 'concluido'";
-  return 'SELECT ' + colunasDaLista(com0024)
+  return 'SELECT ' + colunas
     + ' FROM tickets t LEFT JOIN users u ON u.id = t.user_id'
     + (todos ? '' : ' WHERE ' + aberto)
     + ' ORDER BY CASE WHEN ' + aberto + ' THEN 0 ELSE 1 END,'
@@ -361,12 +370,15 @@ export function sqlTicketsLista(todos, com0024 = true) {
 }
 
 /* O SELECT do fio (ticket_msgs) dos tickets que o listar mostra: os mesmos
-   200, pela mesma consulta, cada fio pela ordem do tempo.
+   200, pela mesma consulta, cada fio pela ordem do tempo. Traz quem
+   escreveu o pedido (que o executar tapa e tira), e uma mensagem da pessoa
+   não traz nome nenhum; as da equipa trazem o de quem as escreveu.
    Recebe: todos e com0024 — como em sqlTicketsLista.
    Devolve: o SQL (texto, uma instrução). */
 export function sqlFioLista(todos, com0024 = true) {
-  return 'SELECT m.ticket_id, m.id, m.tipo, m.texto, m.autor, m.nome, m.papel, m.at FROM ticket_msgs m'
-    + ' WHERE m.ticket_id IN (SELECT id FROM (' + sqlTicketsLista(todos, com0024) + '))'
+  return 'SELECT m.ticket_id, m.id, m.tipo, m.texto, m.autor, ' + "CASE WHEN m.tipo = 'pessoa' THEN '' ELSE m.nome END AS nome, m.papel, m.at, " + SQL_DO_AUTOR
+    + ' FROM ticket_msgs m JOIN tickets d ON d.id = m.ticket_id LEFT JOIN users u ON u.id = d.user_id'
+    + ' WHERE m.ticket_id IN (SELECT id FROM (' + sqlTicketsLista(todos, com0024, 't.id, ' + PESSOAS) + '))'
     + ' ORDER BY m.ticket_id, m.at, m.rowid';
 }
 
@@ -701,14 +713,15 @@ export function decisaoLegivel(l) {
   return ['Decisão: por decidir (espera pelo Aceitar no back office; não se mexe nele).'];
 }
 
-/* Quem escreveu o ticket, como se diz: nome <email>; «Sem utilizador» na
-   conta do sistema (os erros sem pessoa); e se a conta foi apagada.
-   Recebe: l — a linha (user_id, autor_nome, autor_email, autor_apagado).
+/* Quem escreveu o ticket, como se diz: a conta pelo id, que chega para ver que
+   dois pedidos são da mesma pessoa e para a encontrar no back office (KAN-596:
+   nunca o nome nem o email); «Sem utilizador» na conta do sistema (os erros
+   sem pessoa); e se a conta foi apagada.
+   Recebe: l — a linha (user_id, autor_apagado).
    Devolve: o texto. */
 function quemLegivel(l) {
   if (l.user_id === 'SISTEMA') return 'Sem utilizador';
-  const t = [l.autor_nome, l.autor_email ? '<' + l.autor_email + '>' : ''].filter(Boolean).join(' ');
-  return (t || 'conta desconhecida (' + (l.user_id || '?') + ')') + (l.autor_apagado != null ? ' (conta apagada)' : '');
+  return 'conta ' + (l.user_id || 'desconhecida') + (l.autor_apagado != null ? ' (apagada)' : '');
 }
 
 /* Um ticket por extenso, como o listar o escreve: tudo o que é preciso para
@@ -844,6 +857,8 @@ export function erroDoWrangler(texto) {
   if (/fetch failed|ENOTFOUND|ECONNRESET|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN|getaddrinfo|socket hang up|network/i.test(t)) {
     return { tipo: 'rede', mensagem: 'Sem ligação à Cloudflare (rede): repete daqui a pouco.' };
   }
+  // uma resposta que ficou a meio traz linhas da base, com o que as pessoas escreveram: não se cita
+  if (/"results"\s*:/.test(t)) return { tipo: 'outro', mensagem: 'O wrangler falhou a meio da resposta da base: repete daqui a pouco.' };
   // a linha [ERROR] do wrangler, se houver; senão as primeiras que não são avisos, banners nem o «Logs were written»
   const linhas = t.replace(/\u001b\[[0-9;]*m/g, '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const doErro = linhas.filter((l) => /\[ERROR\]/.test(l)).map((l) => l.replace(/^.*?\[ERROR\]\s*/, ''));
@@ -1172,10 +1187,11 @@ function dependencias(deps = {}) {
 /* Corre as instruções no alvo, depois de a guarda o conferir (também com
    um executor de testes).
    Recebe: d — as dependências; a — o alvo; instrucoes — o SQL (array).
-   Devolve: as linhas de cada instrução (array de arrays). */
+   Devolve: as linhas de cada instrução (array de arrays), já sem o nome nem
+   o email de quem escreveu (semAutor). */
 function executar(d, a, instrucoes) {
   confereAlvo(a);
-  return d.executar(a, instrucoes);
+  return d.executar(a, instrucoes).map((linhas) => linhas.map(semAutor));
 }
 
 /* Um alvo do listar: o SELECT com a 0024 e, numa base sem ela, o de recurso.
@@ -1356,14 +1372,16 @@ function cmdPublicado(o, d) {
 }
 
 /* Corre a linha de comandos e devolve o código de saída; os erros conhecidos
-   saem numa linha clara no stderr, sem pilha.
+   saem numa linha clara no stderr, sem pilha. Tudo o que escreve passa pelo
+   taparSaida.
    Recebe: argv — os argumentos depois do script; deps (opcional) — as
    dependências a trocar ({ executar, git, gh, agora, uuid }), para os testes;
    saida (opcional) — { out, err }, onde escrever (o stdout e o stderr por omissão).
    Devolve: o código de saída (0 bem, 1 falhou ou por publicar, 2 argumentos). */
 export function principal(argv, deps, saida) {
-  const out = (saida && saida.out) || ((t) => process.stdout.write(t));
-  const err = (saida && saida.err) || ((t) => process.stderr.write(t));
+  const para = (onde) => (t) => onde(taparSaida(t));
+  const out = para((saida && saida.out) || ((t) => process.stdout.write(t)));
+  const err = para((saida && saida.err) || ((t) => process.stderr.write(t)));
   try {
     const o = lerArgumentos(argv);
     const d = dependencias(deps);

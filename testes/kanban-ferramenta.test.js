@@ -889,7 +889,7 @@ describe('a fila', () => {
 
   test('fila: o cartão de um ticket de QA trata-se aqui e mostra o ticket; o de um pedido diz o comando do ticket.mjs (do dev; da produção)', () => {
     const r = corre(['fila'], { dev: comFila() });
-    assert.match(r.out, /### KAN-4[\s\S]*Origem: ticket de QA q-1 \(último estado visto: auto-tests\):\n {2}O Guardar não responde\n {2}Quem: Maria <maria@x\.pt> · .+\n {2}Gravidade: nenhuma escolhida\n {2}Captura: não\n {2}Contexto: nenhum\n {2}Trata-se aqui, pela chave: o comecar, o resolver e o reabrir levam o ticket com o cartão\.\n/);
+    assert.match(r.out, /### KAN-4[\s\S]*Origem: ticket de QA q-1 \(último estado visto: auto-tests\):\n {2}O Guardar não responde\n {2}Quem: Maria · .+\n {2}Gravidade: nenhuma escolhida\n {2}Captura: não\n {2}Contexto: nenhum\n {2}Trata-se aqui, pela chave: o comecar, o resolver e o reabrir levam o ticket com o cartão\.\n/);
     assert.doesNotMatch(r.out, /qa\.mjs|skill qa/, 'a fila já não manda nada para o qa.mjs');
     assert.match(r.out, /Origem: pedido d-pedido \(último estado visto: resolucao\):\n {2}Pedido d-pedido\n {2}Este cartão trata-se pelo scripts\/ticket\.mjs \(a skill ticket\), com o id do pedido: node scripts\/ticket\.mjs comecar d-pedido --dev\n/);
     assert.match(r.out, /Origem: pedido p-da-producao \(último estado visto: aceite\) — não está nesta base \(um pedido da produção\)\n {2}Este cartão trata-se pelo scripts\/ticket\.mjs \(a skill ticket\), com o id do pedido: node scripts\/ticket\.mjs comecar p-da-producao --prod\n/);

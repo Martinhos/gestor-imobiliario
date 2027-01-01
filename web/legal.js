@@ -125,6 +125,10 @@
       'Podes pedir uma cópia, a correção ou o apagamento dos teus dados, ou opor-te a um tratamento, num pedido «Os meus dados», na ' +
       'Ajuda. Respondemos no prazo de um mês. A cópia que te enviarmos fica no pedido até ao fim do 7.º dia, só para ti.',
       'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
+      'As que se seguem valem para ti a partir do dia que o aviso disser.',
+      'A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.',
+      'Para tratar os pedidos de ajuda usamos o Claude, um assistente de inteligência artificial da Anthropic, que lê o texto do ' +
+      'pedido sem o teu nome nem o teu email.',
     ] },
   ];
 
@@ -338,6 +342,11 @@
       'tinhas ligados.', ''],
     // web/cloud/rasto.js:rstAoErro
     erro: ['<b>que a página deu um erro</b>, nunca a mensagem dele;', ''],
+    // o Cloudflare Web Analytics, que entra nas páginas pela Cloudflare (worker/src/index.js, a CSP)
+    visitas: [' A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.', ''],
+    // scripts/ticket.mjs, que é por onde ele lê os pedidos, e worker/src/lib/tapar.js (KAN-596)
+    claude: ['Para tratar os pedidos de ajuda usamos o Claude, um assistente de inteligência artificial da Anthropic, que lê o texto do ' +
+      'pedido sem o teu nome nem o teu email.', ''],
     // worker/src/lib/medidas.js, desligado enquanto o wrangler.toml não tiver o MEDIDAS
     contagens: ['Podemos guardar só contagens,', 'Guardamos só contagens,'],
   };
@@ -490,7 +499,7 @@
       'subcontratantes:') +
     ul([
       '<b>Cloudflare, Inc.</b> — alojamento da aplicação, base de dados e sessões, e a leitura da FINE ou ' +
-      'do contrato de um crédito (Workers AI), quando a pedes.',
+      'do contrato de um crédito (Workers AI), quando a pedes.' + ACERTOS.visitas[0],
       '<b>Google LLC</b> (Estados Unidos) — a entrega das notificações no telemóvel na app para Android (Firebase Cloud ' +
       'Messaging), só se as quiseres: recebe o identificador do telemóvel, o endereço IP dele e cada aviso, com o ' +
       'título, a frase e a ligação. Nunca recebe os dados dos teus imóveis, contratos ou inquilinos, por isso não ' +
@@ -526,6 +535,7 @@
       'hora, numa lista que vês na Ajuda. Quando removes a autorização, quando o teu pedido de ajuda fica ' +
       'concluído ou quando passam os 7 dias, quem estiver a ver a tua conta perde logo o acesso. Fora disto, só acedemos diretamente à base de dados quando é preciso para manter o serviço a ' +
       'funcionar e seguro, ou por obrigação legal.') +
+    p(ACERTOS.claude[0]) +
     p('Se criares a ligação do calendário do telemóvel (Definições), quem tiver essa ligação vê o que ' +
       'escolheres que ela leve: as tuas tarefas por cumprir com dia (o nome da tarefa, o do imóvel ou do ' +
       'contrato, o dia e a hora), as visitas marcadas (o imóvel, o dia e a hora) e os movimentos planeados ' +
@@ -767,7 +777,8 @@
         [li(PEDIDOS.prazo), ''],
         [p(PEDIDOS.direitos), ''],
         ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
-        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens,
+        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens, ACERTOS.visitas,
+        [p(ACERTOS.claude[0]), ''],
         [li(ACERTOS.aparelho[0]), ''],
         [li(ACERTOS.erro[0]), ''],
       ] },

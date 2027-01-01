@@ -179,6 +179,7 @@ import { faltasDaProva, porPercorrer, testesDaProva } from './provas.mjs';
 import { faltasDosPontos, lerRespostas, porTestar } from './pontos-cegos.mjs';
 import { porResponder, comentariosPorExtenso, contextoLegivel, quemDoTicket, ticketDaLinha, notaDaResolucao } from './qa.mjs';
 import { tipoDaImagem, tipoDoFicheiro, TIPOS_DOS_ANEXOS } from '../worker/src/lib/imagens.js';
+import { SQL_DO_AUTOR, semAutor, taparSaida } from '../worker/src/lib/tapar.js';
 
 // O worker/src não tem um package.json com "type": "module", e o Node avisa no
 // stderr, a cada corrida, que leu a lib/kanban.js como ES module: cala-se esse
@@ -860,22 +861,24 @@ export function sqlArvore() {
 // os cartões da fila (não removidos, nas colunas de FILA), para as subconsultas
 const IDS_DA_FILA = 'SELECT id FROM kanban_cartoes WHERE removed_at IS NULL AND coluna_id IN (' + FILA.map(() => '?').join(', ') + ')';
 
-// o que se lê de um ticket de QA para o tratar pelo cartão (os nomes de qa.mjs:ticketDaLinha)
+// o que se lê de um ticket de QA para o tratar pelo cartão (os nomes de qa.mjs:ticketDaLinha): o nome é o
+// de alguém da equipa, que é quem os escreve, e fica; o email nem se pede (KAN-596)
 const DO_TICKET_QA = ['q.body', 'q.severity', 'q.context', 'q.image_key', 'q.resolution', 'q.resolved_at', 'q.created_at', 'q.updated_at',
-  'q.removed_at AS ticket_removed_at', 'q.user_id', 'q.discord_id', 'q.discord_nome', 'u.name AS autor_nome', 'u.email AS autor_email'];
+  'q.removed_at AS ticket_removed_at', 'q.user_id', 'q.discord_id', 'q.discord_nome', 'u.name AS autor_nome'];
 
 /* A origem dos cartões dados (o ticket de QA ou o pedido, se estiver nesta
    base): o tipo, o id, o estado e o resumo (o texto do ticket, o assunto do
    pedido), com o número do cartão; num ticket de QA, também o resto do
    ticket (DO_TICKET_QA: a gravidade, o contexto, a captura, a resolução,
-   quem o escreveu e se foi removido), que num pedido vem a NULL.
+   quem o escreveu e se foi removido), que num pedido vem a NULL. Num pedido
+   vem quem o escreveu, que o ler tapa no assunto e tira.
    Recebe: onde — a condição sobre os cartões c (texto com ?); params — os valores dela.
    Devolve: a instrução (texto). */
 function sqlOrigens(onde, params) {
-  return instrucao("SELECT c.numero, 'qa' AS tipo, q.id, q.status AS estado, q.body AS resumo, " + DO_TICKET_QA.join(', ') + ' FROM qa_tickets q'
+  return instrucao("SELECT c.numero, 'qa' AS tipo, q.id, q.status AS estado, q.body AS resumo, " + DO_TICKET_QA.join(', ') + ', NULL AS de_nome, NULL AS de_email FROM qa_tickets q'
     + " JOIN kanban_cartoes c ON c.origem_tipo = 'qa' AND c.origem_id = q.id LEFT JOIN users u ON u.id = q.user_id WHERE " + onde
-    + " UNION ALL SELECT c.numero, 'pedido', t.id, t.status, t.subject, " + DO_TICKET_QA.map(() => 'NULL').join(', ') + ' FROM tickets t'
-    + " JOIN kanban_cartoes c ON c.origem_tipo = 'pedido' AND c.origem_id = t.id WHERE " + onde, params.concat(params));
+    + " UNION ALL SELECT c.numero, 'pedido', t.id, t.status, t.subject, " + DO_TICKET_QA.map(() => 'NULL').join(', ') + ', ' + SQL_DO_AUTOR + ' FROM tickets t'
+    + " JOIN kanban_cartoes c ON c.origem_tipo = 'pedido' AND c.origem_id = t.id LEFT JOIN users u ON u.id = t.user_id WHERE " + onde, params.concat(params));
 }
 
 /* A fila numa só chamada, sejam quantos forem os cartões: as colunas, os
@@ -2378,10 +2381,11 @@ function dependencias(deps = {}) {
 /* Lê no alvo, depois de a guarda das leituras o conferir (também com um
    executor de testes).
    Recebe: d — as dependências; a — o alvo; instrucoes — o SQL (array, só SELECT).
-   Devolve: as linhas de cada instrução (array de arrays). */
+   Devolve: as linhas de cada instrução (array de arrays), já sem o nome nem
+   o email de quem escreveu um pedido (semAutor). */
 function ler(d, a, instrucoes) {
   confereLeitura(a, instrucoes);
-  return d.ler(a, instrucoes);
+  return d.ler(a, instrucoes).map((linhas) => linhas.map(semAutor));
 }
 
 /* Escreve no alvo, depois de a guarda das escritas o conferir (a produção
@@ -3154,15 +3158,17 @@ function cmdAnexo(o, d) {
 }
 
 /* Corre a linha de comandos e devolve o código de saída; os erros conhecidos
-   saem numa linha clara no stderr, sem pilha.
+   saem numa linha clara no stderr, sem pilha. Tudo o que escreve passa pelo
+   taparSaida (os contactos no texto livre, KAN-596).
    Recebe: argv — os argumentos depois do script; deps (opcional) — as
    dependências a trocar ({ ler, escrever, agora, uuid, lerFicheiro,
    publicadoDev, descarregar, lerBytes, enviar, apagar, versaoEm }), para os testes; saida (opcional) — { out,
    err }, onde escrever (o stdout e o stderr por omissão).
    Devolve: o código de saída (0 bem, 1 falhou, 2 argumentos). */
 export function principal(argv, deps, saida) {
-  const out = (saida && saida.out) || ((t) => process.stdout.write(t));
-  const err = (saida && saida.err) || ((t) => process.stderr.write(t));
+  const para = (onde) => (t) => onde(taparSaida(t));
+  const out = para((saida && saida.out) || ((t) => process.stdout.write(t)));
+  const err = para((saida && saida.err) || ((t) => process.stderr.write(t)));
   try {
     const d = dependencias(deps);
     const o = comFotos(comPontosCegos(comProvas(lerArgumentos(argv), d), d), d);

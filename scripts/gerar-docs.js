@@ -70,7 +70,7 @@ const MAPA = [
       'worker/src/rotas/autorizacao.js', 'worker/src/lib/autorizacao-equipa.js',
       'worker/src/rotas/incidente.js', 'worker/src/equipa-incidente.js', 'web/cloud/incidente.js',
       'worker/src/leitura.js', 'worker/src/lib/sessao-leitura.js', 'web/app/leitura.js',
-      'worker/src/lib/relatos.js', 'worker/src/lib/registos.js', 'worker/src/lib/erros-de-producao.js', 'worker/src/lib/medidas.js', 'worker/src/notify.js', 'web/cloud/ajuda.js',
+      'worker/src/lib/relatos.js', 'worker/src/lib/registos.js', 'worker/src/lib/erros-de-producao.js', 'worker/src/lib/tapar.js', 'worker/src/lib/medidas.js', 'worker/src/notify.js', 'web/cloud/ajuda.js',
       'scripts/ticket.mjs', 'scripts/registos.mjs'] },
   { id: 'qa', titulo: 'Tickets de QA (só fora de produção)',
     ficheiros: ['worker/src/rotas/qa.js', 'web/cloud/qa.js', 'scripts/qa.mjs',

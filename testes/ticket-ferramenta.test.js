@@ -237,7 +237,7 @@ describe('o SQL, corrido contra o esquema verdadeiro', () => {
     const [ts, ms] = sqlListar(false).map((s) => db.prepare(s).all());
     assert.deepEqual(ts.map((l) => l.id), ['p-aceite', 'p-aceite-res', 'p-decidir', 'e-muitos', 'e-recente', 'e-n', 'e-res']);
     assert.deepEqual(ts.map((l) => l.pessoas), [0, 0, 0, 3, 1, 1, 5]);
-    assert.equal(ts[0].autor_nome, 'Rui');
+    assert.deepEqual([ts[0].user_id, 'autor_nome' in ts[0], 'autor_email' in ts[0]], ['U2', false, false], 'a conta pelo id, sem o nome nem o email (KAN-596)');
     assert.equal(ts[0].accepted_changes, 'Só no separador Casas.');
     assert.deepEqual(ms.map((m) => m.id), ['m1'], 'o fio só dos listados');
     const [todos, msTodos] = sqlListar(true).map((s) => db.prepare(s).all());
@@ -477,9 +477,9 @@ describe('o texto de um ticket', () => {
       ['pedido de uma pessoa: problema', 'pedido de uma pessoa: sugestão', 'erro do browser', 'erro do servidor', 'erro da infraestrutura', 'ticket de segurança (limite atingido)']);
     assert.deepEqual(['criado', 'resolucao', 'concluido', 'outro'].map(estadoLegivel), ['recebido', 'em resolução', 'concluído', 'outro']);
     assert.match(decisaoLegivel({ accepted_at: 1, refused_at: null, accepted_by_nome: 'Dina', accepted_changes: null })[0], /aceite por Dina a .*, sem alterações\./);
-    const t = textoDoTicket({ id: 'x', category: 'user', kind: 'problema', status: 'criado', subject: 'a\nb', user_id: 'U9', autor_nome: 'Ana', autor_email: 'a@x.pt', autor_apagado: 5,
+    const t = textoDoTicket({ id: 'x', category: 'user', kind: 'problema', status: 'criado', subject: 'a\nb', user_id: 'U9', autor_apagado: 5,
       created_at: Date.UTC(2026, 9, 28, 13, 5), updated_at: Date.UTC(2026, 9, 28, 13, 5), body: 'um\ndois', accepted_at: null, refused_at: null, assignee_nome: 'Rita', msgs: [] });
-    assert.match(t, /^== x · pedido de uma pessoa: problema · recebido\nAssunto: a b\nQuem: Ana <a@x\.pt> \(conta apagada\)\nQuando: criado a 28\/10\/2026, 13:05\n/);
+    assert.match(t, /^== x · pedido de uma pessoa: problema · recebido\nAssunto: a b\nQuem: conta U9 \(apagada\)\nQuando: criado a 28\/10\/2026, 13:05\n/);
     assert.match(t, /^Tomado por: Rita$/m);
     assert.match(t, /^Descrição:\n {2}um\n {2}dois$/m);
     assert.match(t, /^Fio: nenhum$/m);
