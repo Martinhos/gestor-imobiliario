@@ -209,6 +209,21 @@ const CENAS = [
      faixa antes da cena seguinte. */
   { nome: 'faixa-sem-ligacao', fazer: () => { go('dashboard'); render(); setSyncBadge('off', 3); } },
   { nome: 'faixa-a-tentar', fazer: () => { go('dashboard'); render(); setSyncBadge('off', 1); setSyncBadge('liga'); } },
+  /* A faixa de incidente (cloud/incidente.js), com o texto mais comprido que
+     o back office deixa escrever: empurra a página e não tapa nada. O
+     incLidoEm evita que uma leitura a meio a tire; o limpar() tira-a antes da
+     cena seguinte. */
+  {
+    nome: 'faixa-de-incidente',
+    fazer: () => {
+      go('dashboard'); render();
+      incLidoEm = Date.now();
+      localStorage.setItem(LS_INC, JSON.stringify({ id: 'cena', onde: 'toda', ate: Date.now() + 3600000,
+        texto: 'A entrada com a Google está a falhar desde as nove da manhã. Entra com o email e a palavra-passe, e os teus dados aparecem todos como sempre.' }));
+      incAcertar(true);
+      if (!document.querySelector('#hdrIncidente .faixa-inc-x')) throw new Error('a faixa de incidente não apareceu');
+    },
+  },
   {
     /* Andar no calendario, que e o gesto desta vista. O percurso passava por
        ca e nunca mudava de mes: tres defeitos seguidos nesta zona nao podiam
@@ -497,6 +512,7 @@ async function limpar(pagina) {
     try { if (CW.editMode) CW.exitEdit(true); } catch (e) {}
     // a faixa sem ligação de uma cena não fica por cima da seguinte
     try { setSyncBadge(''); } catch (e) {}
+    try { localStorage.removeItem(LS_INC); incAcertar(true); } catch (e) {}
     document.getElementById('cwUpdBar')?.remove();
     document.getElementById('cwLegal')?.remove();
     document.getElementById('cwTerms')?.remove();

@@ -34,6 +34,7 @@
    (mostrarAvisoDesligar). */
 
 import { CLIENTE_CHAVES } from './lib/equipa-webauthn-cliente.js';
+import { CLIENTE_INCIDENTE } from './equipa-incidente.js';
 import { CLIENTE_RESPOSTAS } from './lib/respostas-tipo.js';
 
 /* O guião leva no fim o cliente das chaves de acesso (lib/equipa-webauthn-cliente.js),
@@ -2379,7 +2380,8 @@ function verOperacao() {
     var agora = Date.now();
     medidasDoConsumo = d.medidas || {};
     var cab = cabecalho('Operação', '<span class="n">' + (d.teste ? 'Ambiente ' + esc(d.teste) : 'Produção') + ' · atualizado às ' + hora(agora) + ' de ' + dia(agora) + '</span>',
-      '<button type="button" class="btn"' + comAcao('ir', ['operacao']) + '>' + ic('atualizar') + 'Atualizar</button>');
+      '<button type="button" class="btn"' + comAcao('abrirIncidente') + '>' + ic('erros') + 'Incidente</button>' +
+      '<button type="button" class="btn"' + comAcao('ir', ['operacao']) + '>' + ic('atualizar') + 'Atualizar</button>') + '<div id="opIncidente"></div>';
 
     /* fora de produção: uma sessão de teste a um clique — a mesma ligação
        que o /test do Discord dá, com a mesma lavagem de contas */
@@ -2430,6 +2432,7 @@ function verOperacao() {
         '</div>' : '') + '</section>';
 
     el('conteudo').innerHTML = cab + consumo + teste + tarefas + cartaoCopias(d) + cartaoEnderecos();
+    verIncidente();   // o incidente ligado (equipa-incidente.js, KAN-526)
     verEnderecos();
     if (d.teste) verSessoesTeste();
   }).catch(falha);
@@ -3415,7 +3418,7 @@ var ACOES_RASTO = {
   aprRever: 'Rever uma apresentação', aprMarcarTodasVistas: 'Marcar todas como vistas',
   'CW.guiaAbrir': 'Abrir o «Como se faz»', 'CW.guiaFechar': 'Fechar o «Como se faz»', 'CW.guiaAnterior': 'Anterior',
   'CW.guiaSeguinte': 'Seguinte', 'CW.passosFora': 'Dispensar os primeiros passos', 'CW.novToggle': 'Abrir ou fechar uma novidade',
-  'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
+  'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois', 'CW.incidenteFechar': 'Fechar a faixa de incidente',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.dadosEscolher': 'Escolher o que pedir sobre os dados', 'CW.dadosEnviar': 'Enviar (os meus dados)', 'CW.copiaDescarregar': 'Descarregar a cópia dos meus dados', 'CW.dadosIr': 'Ir fazer já, num pedido sobre os dados', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
   'CW.pedidoResponder': 'Responder, ou Não ficou resolvido', 'CW.pedidoEnviarMensagem': 'Enviar (mensagem num pedido)',
@@ -4737,4 +4740,4 @@ function arrancar() {
    corre o documento ainda está a ler-se (readyState 'loading') e o evento
    ainda não disparou; noutro caso (o guião injetado depois) arranca logo. */
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
-else arrancar();` + CLIENTE_CHAVES + CLIENTE_RESPOSTAS;
+else arrancar();` + CLIENTE_CHAVES + CLIENTE_RESPOSTAS + CLIENTE_INCIDENTE;

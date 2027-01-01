@@ -24,6 +24,8 @@
 # E os objetivos da equipa e os roadmaps (objetivos, objetivos_passos e
 # objetivos_ligacoes, 2026-12-11): são de pessoas da equipa pelo Discord,
 # não de uma conta, e uma limpeza não apaga os planos de ninguém.
+# E o incidente (KAN-526), o aviso que a equipa liga para toda a gente: não é
+# de nenhuma conta, e acaba sozinho à hora marcada.
 #
 # A lista das tabelas é conferida contra as migrações por um teste
 # (testes/correcao-entrega.test.js): uma tabela nova que não esteja nem na

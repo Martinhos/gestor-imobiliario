@@ -292,7 +292,7 @@ function showAuth(msg, nota) {
     (ch
       ? '<div class="ent-faixa mosaico mosaico-noite"><div class="ent-chip">' + marca + '</div></div>'
       : '<div class="ent-marca">' + marca + '</div>') +
-    '<div class="ent-corpo">' +
+    '<div class="ent-corpo"><div id="entIncidente" role="status"></div>' +
     (ch ? '' : '<h1 class="ent-tit">O teu portefólio de arrendamento, arrumado.</h1>') +
     (msg && nota
       ? '<div class="ent-convite"><span class="avatar ent-convite-av" id="cwa_msg_av" aria-hidden="true">' + ic('users', 20) + '</span>' +
@@ -320,6 +320,7 @@ function showAuth(msg, nota) {
       : '<p class="small ent-rodape">Grátis, sem planos e sem limite de imóveis.</p>') +
     '</div></div>';
   lockScroll(true);
+  if (typeof incAcertar === 'function') incAcertar(true);   // o incidente ligado, por cima do formulário (incidente.js)
   if (ch) pintarNotaDaChegada();
   var em = document.getElementById('cwa_email');
   if (em && (emailAntes || CW._emailDaEntrada)) em.value = emailAntes || CW._emailDaEntrada;
@@ -890,7 +891,8 @@ function pintarFaixaDoEmail() {
   if (!info) return;
   var el = document.getElementById('faixaEmail');
   if (!el) {
-    var ancora = document.getElementById('hdrSync') || document.querySelector('header.top');
+    // abaixo da faixa de incidente (cloud/incidente.js), que fica sempre primeiro
+    var ancora = document.getElementById('hdrIncidente') || document.getElementById('hdrSync') || document.querySelector('header.top');
     if (!ancora || !ancora.parentNode) return;
     el = document.createElement('div');
     el.id = 'faixaEmail';

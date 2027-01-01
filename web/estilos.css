@@ -6422,6 +6422,27 @@ button.qa-pai-cab:active{background:var(--press)}
 @media(hover:hover) and (pointer:fine){.faixa-email-btn:hover{background:var(--tint)}}
 .faixa-email-btn:disabled{cursor:progress;opacity:.7}
 @media(max-width:900px){.faixa-email{margin:8px calc(16px + var(--inset-right)) 0 calc(16px + var(--inset-left))}}
+/* A faixa de incidente (cloud/incidente.js): o mesmo par âmbar e o mesmo
+   alinhamento da do email, e sempre por cima dela. Distinguem-se pelo ícone,
+   e a borda em --warn é cor da frente: fica no escuro forçado do Samsung. O
+   fechar tem 44px e encosta ao canto e ao texto, que fica com a largura toda.
+   No ecrã de entrada e no pedido de ajuda vai dentro do formulário, que já dá
+   as margens. */
+#hdrIncidente{flex:none}
+#hdrIncidente:empty,#entIncidente:empty,#tkIncidente:empty{display:none}
+.faixa-inc{display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:12px;
+  border:1px solid var(--warn);background:var(--warn-soft);color:var(--ink);font-size:14px;line-height:1.35}
+#hdrIncidente .faixa-inc{margin:16px calc(clamp(16px,3vw,36px) + var(--inset-right)) 0 calc(clamp(16px,3vw,36px) + var(--inset-left));
+  max-width:calc(1240px - 2 * clamp(16px,3vw,36px));padding-right:4px}
+.faixa-inc-ic{flex:0 0 auto;display:grid;place-items:center;height:19px;color:var(--warn)}
+.faixa-inc p{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.faixa-inc b{font-weight:650}
+.faixa-inc p span{color:var(--muted)}
+.faixa-inc-x{flex:0 0 auto;display:grid;place-items:center;width:44px;height:44px;margin:-12px 0 -12px -12px;border:0;border-radius:10px;background:transparent;color:var(--ink);cursor:pointer}
+@media(hover:hover) and (pointer:fine){.faixa-inc-x:hover{background:var(--tint)}}
+.faixa-inc-x:active{background:var(--press)}
+.faixa-inc-x:focus-visible{outline:2px solid var(--accent);outline-offset:-4px}
+@media(max-width:900px){#hdrIncidente .faixa-inc{margin:8px calc(16px + var(--inset-right)) 0 calc(16px + var(--inset-left))}}
 /* O ecrã (entrada.js:mostrarPortaoDoEmail) é um portão como o dos termos
    (o .tg-caixa e os seus, ajuda.js:showTermsGate): por cima da app e dos
    termos (196), abaixo da entrada (200), que é para onde o «Sair» leva. O

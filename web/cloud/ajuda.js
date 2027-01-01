@@ -1246,7 +1246,7 @@ CW.newTicket = function (kind, de) {
     return '<button type="button" role="radio" aria-checked="' + (k === kind) + '" data-tk="' + k + '" data-toca="rascunho" data-click="CW.ticketTipo(\'' + k + '\')">' + rotulo + '</button>';
   };
   // o aviso do texto por enviar vai com o formulário dele: «Os meus dados» tem o seu (ticketTipo)
-  var body = '<div class="form tk-form">' + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
+  var body = '<div class="form tk-form"><div id="tkIncidente">' + (typeof incidenteNoPedido === 'function' ? incidenteNoPedido() : '') + '</div>' + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
     '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + (erro ? '' : opcao('dados', 'Os meus dados')) + '</div>' +
     '<div id="tk_dados" class="tk-dados" hidden></div><div id="tk_geral" class="tk-dados">' + avisoDoRascunho(r) +
     '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"' + (ja.assunto ? ' value="' + esc(ja.assunto) + '"' : '') + '></label>' +

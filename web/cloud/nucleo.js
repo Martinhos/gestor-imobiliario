@@ -2665,7 +2665,10 @@ function syncCycle() {
   pushNow().then(function () {
     if (document.hidden || modalStack.length || aEscreverNumCampo()) return;
     var ler = semLigacao ? ultimaTentativa < desde : Date.now() - lastPull > intervaloDeLeitura();
-    if (ler || migracoesPorLer) pullNow();
+    if (ler || migracoesPorLer) {
+      pullNow();
+      if (typeof incLer === 'function') incLer(INC.espaco);   // o incidente da equipa (incidente.js), à boleia desta leitura
+    }
   });
 }
 

@@ -721,6 +721,11 @@ export async function rotasEquipaApi(c) {
     const { rotasChavesDaEquipa } = await import('./equipa-chaves.js');
     return (await rotasChavesDaEquipa(c)) || err(404, 'Rota desconhecida.');
   }
+  // a faixa de incidente (equipa-incidente.js, KAN-526): é lá que se confere o cargo
+  if (path === '/api/equipa/incidente') {
+    const { rotasIncidenteDaEquipa } = await import('./equipa-incidente.js');
+    return rotasIncidenteDaEquipa(c);
+  }
   const cats = categoriasDe(eu);
   if (!cats.length) return err(403, 'O teu papel não vê pedidos.');
 

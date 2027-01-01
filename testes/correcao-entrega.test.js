@@ -474,7 +474,7 @@ describe('limpar o dev', () => {
     'kanban_colunas', 'kanban_contador', 'kanban_cartoes', 'kanban_etiquetas', 'kanban_comentarios',
     'kanban_historico', 'kanban_ligacoes', 'kanban_anexos', 'consumo_amostras', 'qa_modelos',
     'objetivos', 'objetivos_passos', 'objetivos_ligacoes',
-    'equipa_membros', 'equipa_chaves', 'equipa_convites', 'equipa_desafios'];
+    'equipa_membros', 'equipa_chaves', 'equipa_convites', 'equipa_desafios', 'incidente'];
 
   // achado A.7-10
   test('a lista de tabelas do limpar-dev é a do esquema menos o que fica, por ordem das chaves estrangeiras', () => {

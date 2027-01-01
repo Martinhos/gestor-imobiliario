@@ -1192,6 +1192,13 @@ MATRIZ.push(
     publico: 200, tocaEmA: null,
   },
   {
+    rota: 'GET /api/incidente',
+    onde: ["index.js › fetch › url.pathname === '/api/incidente'", "rotas/incidente.js › rotaIncidente › path !== '/api/incidente' || method !== 'GET'"],
+    tipo: 'publica', objeto: 'nenhum: o aviso de incidente que a equipa ligou, igual para toda a gente (testes/incidente.test.js)',
+    pedido: () => ['GET', '/api/incidente'],
+    publico: 200, tocaEmA: null, peloWorker: true,
+  },
+  {
     rota: 'POST /api/discord',
     onde: ["index.js › fetch › url.pathname === '/api/discord' && request.method === 'POST'"],
     tipo: 'publica', objeto: 'nenhum: as interações do bot, autenticadas pela assinatura do Discord e não pela sessão',

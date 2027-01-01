@@ -743,6 +743,14 @@ export default {
       }
       return new Response('Não encontrado', { status: 404 });
     }
+    /* O incidente que a app mostra no topo (rotas/incidente.js, KAN-526):
+       público, sem sessão. Aqui, e não no handleApi, porque a seguir toda a
+       API sai com no-store, e esta resposta guarda-se um minuto. */
+    if (url.pathname === '/api/incidente') {
+      const { rotaIncidente } = await import('./rotas/incidente.js');
+      const ri = await rotaIncidente({ env, path: url.pathname, method: request.method });
+      if (ri) return harden(ri);
+    }
     if (url.pathname.startsWith('/api/')) {
       // a API é de uso próprio: nada de a chamar a partir de outro site
       const origin = request.headers.get('Origin');
