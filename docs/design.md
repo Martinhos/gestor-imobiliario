@@ -9564,8 +9564,8 @@ resposta perdida não gravar duas vezes.
 terceiro troca o formulário por quatro escolhas (uma cópia, corrigir, apagar,
 opor-me). Cada uma diz primeiro o que a app já faz sozinha, com o caminho e,
 quando há uma página só, um botão que leva lá. A caixa do texto é obrigatória em
-«Corrigir» e «Opor-me», e opcional nas outras. O pedido diz «Respondemos-te
-até…», com o dia.
+«Corrigir» e «Opor-me», e opcional nas outras. O pedido diz «A resposta
+chega até…», com o dia.
 
 A cópia que a equipa envia (KAN-523) aparece no cimo do pedido, com «Descarregar»
 e o dia até quando se pode. Passados os 7 dias, o bloco sai.

@@ -319,12 +319,12 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · O CI corre-se em casa pelo próprio testes.yml (KAN-481)
 - 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
 - 2027-01-01 · Os registos do servidor voltaram (KAN-484)
-- 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
-- 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
 - 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
 - 2027-01-01 · A referência dos ecrãs é um commit, e não imagens no repositório (KAN-490)
 - 2027-01-01 · O dia fixo do servidor é uma entrada à parte, e não uma variável (KAN-490)
 - 2027-01-01 · O planeado de quem colabora julga-se pelo que está na base (KAN-588)
+- 2027-01-01 · Um pedido sobre os dados pessoais não se recusa (KAN-525)
+- 2027-01-01 · A cópia dos dados faz-se no servidor, com um teste que a compara com a da app (KAN-523)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:

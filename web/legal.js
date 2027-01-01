@@ -316,6 +316,9 @@
       'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois. ' +
       'Se nos pedires uma cópia dos teus dados, o ficheiro fica no teu pedido, só para ti, durante <b>7 dias</b>: depois deixa de se ' +
       'poder descarregar e apaga-se até ao dia seguinte, ou logo que apagues a conta. As cópias de segurança não o levam.',
+    direitos: 'Para tudo o resto, envia um pedido «Os meus dados» em <b>Definições → Ajuda e sugestões</b>, ou escreve para ' + EMAIL + '. ' +
+      'Respondemos no prazo de um mês. Se o pedido for complexo, podemos precisar de mais dois meses: nesse caso dizemos-te porquê ' +
+      'antes de o primeiro mês acabar.',
   };
 
   /* O que a política não dizia, ou dizia mal, sobre o que a app já fazia antes
@@ -596,9 +599,7 @@
       'trocas ou removes. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Definições → Ajuda e sugestões</b>, onde a removes ' +
       'quando quiseres, e quem a viu está na mesma página.') +
-    p('Para tudo o resto, envia um pedido «Os meus dados» em <b>Definições → Ajuda e sugestões</b>, ou escreve para ' + EMAIL + '. ' +
-      'Respondemos no prazo de um mês. Se o pedido for complexo, podemos precisar de mais dois meses: nesse caso dizemos-te porquê ' +
-      'antes de o primeiro mês acabar.') +
+    p(PEDIDOS.direitos) +
     p('<b>Não queres os emails de novidades?</b> Podes opor-te a qualquer momento, sem custos e sem dizeres porquê. Toca ' +
       'em «Deixar de receber» em qualquer um desses emails e confirma na página que se abre, desliga-os nas ' +
       '<b>Definições</b> ou escreve para ' + EMAIL + '. ' +
@@ -764,6 +765,7 @@
         [li(PEDIDOS.dados), ''],
         [PEDIDOS.quem, 'escreveste e os erros que a app nos comunicou;'],
         [li(PEDIDOS.prazo), ''],
+        [p(PEDIDOS.direitos), ''],
         ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
         ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens,
         [li(ACERTOS.aparelho[0]), ''],

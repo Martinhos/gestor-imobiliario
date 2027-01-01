@@ -144,7 +144,7 @@ function corpoDoPedidoAjuda(x) {
         }).join('')
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
     '</div>' +
-    (x.dados && x.status !== 'concluido' ? '<p class="hint aj-ler-sem">Respondemos-te até ' + dPT(x.dados.prazo) + '.</p>' : '') +
+    (x.dados && x.status !== 'concluido' ? '<p class="hint aj-ler-sem">A resposta chega até ' + dPT(x.dados.prazo) + '.</p>' : '') +
     (x.status !== 'concluido' || !x.reabrirAte ? ''
       : pedidoReabre(x) ? '<p class="hint aj-ler-sem">Se não ficou resolvido, podes dizê-lo aqui até ' + ultimoDiaDoPedido(x.reabrirAte) + '.</p>'
       : '<p class="hint aj-ler-sem">Este pedido foi concluído há mais de 30 dias. Se voltou a acontecer, abre um pedido novo.</p>') +
@@ -1123,7 +1123,7 @@ function textosDoPedido(kind) {
    de cada escolha, o que a app já faz sozinha (com o caminho, e a página das
    Definições onde está; '' não tem uma só), e a caixa do texto. */
 var AJ_DADOS = {
-  copia: { nome: 'Uma cópia', sub: 'do que temos sobre ti',
+  copia: { nome: 'Uma cópia', sub: 'do que a app tem sobre ti',
     ja: 'Podes guardar já uma cópia dos imóveis, dos contratos, das pessoas e dos movimentos, sem esperar por nós, em <b>Definições → Importar e cópias</b>.',
     pagina: 'dados', ir: 'Ir para Importar e cópias', rotulo: 'Queres acrescentar alguma coisa?' },
   corrigir: { nome: 'Corrigir', sub: 'dados errados',
@@ -1147,7 +1147,7 @@ function blocoDosDados() {
     }).join('') + '</div></div>' +
     '<div id="tk_d_ja" role="status"></div>' +
     '<div class="tk-campo" id="tk_d_campo" hidden><label><span class="rotulo-txt" id="tk_d_txt"></span><textarea id="tk_dt" class="tk-desc" maxlength="4000"></textarea></label></div>' +
-    '<p class="hint aj-ler-sem">Respondemos no prazo de um mês, aqui e por email. Se precisarmos de mais tempo, dizemos-te porquê.</p>';
+    '<p class="hint aj-ler-sem">A resposta chega no prazo de um mês, aqui e por email. Se for preciso mais tempo, a equipa diz-te porquê.</p>';
 }
 
 /* Escolhe o que se pede sobre os dados: mostra o que a app já faz sozinha e
