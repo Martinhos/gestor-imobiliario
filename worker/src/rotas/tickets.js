@@ -1,5 +1,5 @@
 // Pedidos de ajuda e erros comunicados pela app.
-import { notifySuporte, ticketEmbed } from '../notify.js';
+import { notifyAdmin, notifySuporte, ticketEmbed } from '../notify.js';
 import { json, err, body, now, badId } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { guardarCaptura, capturasDoCorpo, opsDePrender, capturasDosPedidos, capturaParaAbrir, largarCaptura } from '../lib/anexos-pedidos.js';
@@ -13,8 +13,8 @@ export const DIAS_PARA_REABRIR = 30;
 // o máximo de caracteres de um pedido e de cada mensagem da pessoa
 const MAX_TEXTO = 4000;
 
-/* Rotas dos pedidos de ajuda: criar um pedido (grava na D1, avisa o suporte
-   no Discord e envia o número por email a quem escreveu), listar os pedidos
+/* Rotas dos pedidos de ajuda: criar um pedido (grava na D1, avisa o suporte,
+   ou o admin numa sugestão, no Discord e envia o número por email a quem escreveu), listar os pedidos
    da própria pessoa — só os que ela contou, não os erros registados pela app —,
    continuar um deles (escreverNoPedido), e as capturas de ecrã que vão com o
    que ela escreve (lib/anexos-pedidos.js). Devolve a Response, ou nada.
@@ -60,9 +60,9 @@ export async function rotasTickets(c) {
       throw e;
     }
     const { ticketButtons } = await import('../discord.js');
-    // um pedido contado por alguém é trabalho de suporte, não de quem programa;
-    // ao Discord vai só o número e a ligação ao back office (KAN-458)
-    notifySuporte(env, ctx, ticketEmbed(row, env), ticketButtons(id));
+    // uma ajuda é trabalho de suporte e uma sugestão é do admin (KAN-505); ao
+    // Discord vai só o número e a ligação ao back office (KAN-458)
+    (kind === 'sugestao' ? notifyAdmin : notifySuporte)(env, ctx, ticketEmbed(row, env), ticketButtons(id));
     // quem escreveu fica logo com o número na caixa de correio — o mesmo
     // que o suporte vai citar quando responder
     if (me.email) {

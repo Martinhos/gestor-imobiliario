@@ -59,7 +59,10 @@ export const PERMISSOES = {
    no back office de produção, e o dev a do dev, no do dev. Um ticket de
    segurança de produção que o admin aceita chega ao dev como cartão no
    kanban do dev (KAN-506, lib/kanban.js:cartaoDaSeguranca, pelo
-   scripts/kanban.mjs sincronizar), sem os dados de quem bateu no limite. */
+   scripts/kanban.mjs sincronizar), sem os dados de quem bateu no limite.
+
+   'user' é quem fala com as pessoas e lhes abre a ficha. Qual dos pedidos
+   delas cada papel vê depende do tipo, e está em DAS_PESSOAS. */
 export const CATS_DO_PAPEL = {
   master: ['user', 'client', 'server', 'infra', 'seguranca'],
   admin: ['infra', 'seguranca'],
@@ -72,6 +75,55 @@ export const CATS_DO_PAPEL = {
    outros (decisão do Martinho): ver é lê-los e responder-lhes; tratar é
    enviar a cópia dos dados e apagar a conta. */
 export const DADOS_PESSOAIS = { ver: ['master', 'admin', 'suporte'], tratar: ['master', 'admin'] };
+
+/* Os pedidos das pessoas (category 'user'), por tipo, e quem vê cada um
+   (KAN-505): a ajuda é do suporte; as sugestões são do admin, que as aceita ou
+   recusa, e só as aceites chegam a quem programa (Martinho, 2026-12-11). O
+   master vê tudo. Quem vê um pedido responde-lhe e decide-o.
+   É a regra só: o back office e o bot passam por vePedido (um pedido já lido)
+   e por sqlDosPedidos (uma lista), e mais nada compara papéis com tipos. */
+export const DAS_PESSOAS = { ajuda: ['master', 'suporte'], sugestao: ['master', 'admin'], dados: DADOS_PESSOAIS.ver };
+
+// A condição SQL de cada tipo, sobre a linha de tickets: a mesma leitura do tipoDoPedido.
+const SQL_DO_TIPO = {
+  ajuda: "(category = 'user' AND kind NOT IN ('sugestao', 'dados'))",
+  sugestao: "(category = 'user' AND kind = 'sugestao')",
+  dados: "(category = 'user' AND kind = 'dados')",
+};
+
+// O tipo de um pedido de uma pessoa; um kind que não se conhece conta como ajuda.
+// Recebe: t — o pedido (usa category e kind).
+// Devolve: 'ajuda', 'sugestao' ou 'dados', ou null num erro, num limite ou na infraestrutura.
+function tipoDoPedido(t) {
+  if ((t.category || 'user') !== 'user') return null;
+  return t.kind === 'sugestao' || t.kind === 'dados' ? t.kind : 'ajuda';
+}
+
+// Os tipos de pedido das pessoas que estes papéis veem.
+// Recebe: pap — um papel (string) ou lista de papéis.
+// Devolve: lista com 'ajuda', 'sugestao' e 'dados', os que forem.
+export const tiposDe = (pap) => Object.keys(DAS_PESSOAS).filter((t) => comoLista(pap).some((p) => DAS_PESSOAS[t].indexOf(p) > -1));
+
+/* Se algum destes papéis vê este pedido, de uma pessoa ou técnico.
+   Recebe: pap — um papel (string) ou lista de papéis; t — o pedido (usa
+   category e kind).
+   Devolve: true ou false. */
+export function vePedido(pap, t) {
+  const tipo = tipoDoPedido(t);
+  return tipo ? tiposDe(pap).indexOf(tipo) > -1 : catsDe(pap).indexOf(t.category) > -1;
+}
+
+/* A condição SQL dos pedidos que estes papéis veem: o vePedido, para uma
+   consulta. É SQL fixo, feito das constantes daqui, e serve sobre tickets em
+   qualquer consulta em que mais nenhuma tabela tenha category ou kind.
+   Recebe: pap — um papel (string) ou lista de papéis.
+   Devolve: '(<condição>)'; '(0)' para quem não vê nenhum. */
+export function sqlDosPedidos(pap) {
+  const tecnicas = catsDe(pap).filter((c) => c !== 'user');
+  const partes = tiposDe(pap).map((t) => SQL_DO_TIPO[t])
+    .concat(tecnicas.length ? "category IN ('" + tecnicas.join("', '") + "')" : []);
+  return '(' + (partes.join(' OR ') || '0') + ')';
+}
 
 // Se algum dos papéis faz isto aos pedidos sobre os dados pessoais.
 // Recebe: pap — um papel (string) ou lista de papéis; o — 'ver' ou 'tratar'.

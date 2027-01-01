@@ -707,6 +707,14 @@ var LISTAS = {
     vazio: 'Quando a app ou o servidor apanharem um erro, aparece aqui.',
   },
 };
+// quem opera vê as sugestões e os pedidos sobre os dados, e não os de ajuda (lib/papeis.js:DAS_PESSOAS, KAN-505)
+if (eu.cats.indexOf('user') < 0) {
+  LISTAS.pessoas = {
+    titulo: 'Sugestões e dados pessoais',
+    sub: 'As ideias que as pessoas enviam pela app, e os pedidos sobre os dados delas. A resposta chega à app e por email.',
+    vazio: 'Quando alguém enviar uma sugestão, ou um pedido sobre os dados, aparece aqui.',
+  };
+}
 // os tipos de pedido que a app manda, por extenso
 var KINDS = { problema: 'Problema', sugestao: 'Sugestão', dados: 'Dados pessoais' };
 // o que a pessoa pede num pedido sobre os dados pessoais (lib/pedidos-de-dados.js:DIREITOS)
@@ -968,6 +976,7 @@ function blocoDosJuntos(p, g) {
     h += '<button type="button" class="lado-linha"' + comAcao('verPedido', [g.principal.id]) + '><span class="sub">Junto a #' + esc(curto(g.principal.id)) +
       ' · </span><span class="lado-tit">' + esc(g.principal.subject) + '</span></button>';
   }
+  else if (g.deOutro) h += '<p class="sub">Está junto a um pedido que o teu cargo não vê.</p>';
   // o principal já não existe (a conta foi apagada): diz-se, e separa-se
   else if (p.junto_a) h += '<p class="sub">O pedido principal já não existe.</p>';
   if (p.junto_a) h += '<button type="button" class="btn sm"' + comAcao('separarPedido', [p.id, 'pedido', p.id]) + '>Separar do principal</button>';
@@ -1154,6 +1163,8 @@ function detalhePedido(d, tipo, comLista) {
      responde-se, pede-se ou não para ver a conta, e conclui-se. O bloco diz o
      estado e o próximo passo. Decidido, fica quem decidiu e quando. */
   var decisao = '', passo = tecnico ? '' : passoDoPedido(p);
+  // ver a conta é do suporte e do master: a quem só opera, o bloco só aparece se alguém já a pediu
+  var pedeConta = eu.cats.indexOf('user') > -1;
   if (d.dados) decisao = blocoDosDados(p, d.dados, passo);
   else if (!tecnico) {
     var quemAceitou = esc(p.accepted_by_nome || p.accepted_by || 'alguém da equipa');
@@ -1177,7 +1188,7 @@ function detalhePedido(d, tipo, comLista) {
     else if (passo === 'aceite') {
       decisao = '<div class="pd-decisao"><p><span class="pd-decisao-tit">Aceite</span>' +
         '<span class="sub n">Por ' + quemAceitou + ' · ' + data(p.accepted_at) + (p.accepted_changes ? ', com alterações (na nota interna acima)' : '') + '.</span>' +
-        '<span class="sub">Próximo passo: responder à pessoa, pedir para ver a conta se for preciso, e concluir o pedido.</span></p></div>';
+        '<span class="sub">Próximo passo: responder à pessoa' + (pedeConta ? ', pedir para ver a conta se for preciso,' : '') + ' e concluir o pedido.</span></p></div>';
     }
   } else if (p.category === 'seguranca') {
     /* um ticket de segurança (um limite atingido) também espera por uma
@@ -1254,7 +1265,7 @@ function detalhePedido(d, tipo, comLista) {
   }
 
   return '<section class="card pd-det" aria-label="Pedido aberto">' + cab +
-    '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + (tecnico ? '' : blocoContaDoPedido(p, d.conta, q)) + resposta + '</div>' +
+    '<div class="pd-det-corpo"><div class="pd-fio">' + fio + categoria + decisao + (tecnico || !pedeConta && d.conta && d.conta.estado === 'nenhum' ? '' : blocoContaDoPedido(p, d.conta, q)) + resposta + '</div>' +
     (lado ? '<aside class="pd-lado">' + lado + '</aside>' : '') + '</div></section>';
 }
 

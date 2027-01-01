@@ -78,15 +78,16 @@ export async function autorizacaoAtiva(env, userId, agora, pedidoId) {
    cada pedido (a ficha do back office pergunta qual) e o motivo com que a
    equipa pediu (sem ele, o «Ver a conta» pede-o).
    Recebe: env; userId — o id da conta; agora (opcional) — ms.
-   Devolve: promessa de [{ id, pedidoId, assunto, criadaAt, expiraAt, motivo }],
+   Devolve: promessa de [{ id, pedidoId, kind (o tipo do pedido, para quem
+   chama ver se é de quem pergunta), assunto, criadaAt, expiraAt, motivo }],
    a que vale até mais tarde primeiro. */
 export async function autorizacoesAtivas(env, userId, agora) {
   const rs = (await env.DB.prepare(
-    `SELECT a.id, a.pedido_id, a.aceite_at, a.expira_at, a.motivo, t.subject FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
+    `SELECT a.id, a.pedido_id, a.aceite_at, a.expira_at, a.motivo, t.subject, t.kind FROM autorizacoes_equipa a JOIN tickets t ON t.id = a.pedido_id
       WHERE a.user_id = ?1 AND ${EM_VIGOR}
       ORDER BY a.expira_at DESC LIMIT 20`
   ).bind(String(userId), instante(agora)).all()).results || [];
-  return rs.map((r) => ({ id: r.id, pedidoId: r.pedido_id, assunto: r.subject || '', criadaAt: r.aceite_at, expiraAt: r.expira_at, motivo: r.motivo || '' }));
+  return rs.map((r) => ({ id: r.id, pedidoId: r.pedido_id, kind: r.kind, assunto: r.subject || '', criadaAt: r.aceite_at, expiraAt: r.expira_at, motivo: r.motivo || '' }));
 }
 
 // o motivo de um pedido para ver a conta: de 5 a 300 caracteres, como nas ações de conta

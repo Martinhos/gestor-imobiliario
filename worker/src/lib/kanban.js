@@ -388,8 +388,9 @@ export function cartaoDoTicketQa(q) {
 
 /* O cartão que um pedido aceite cria: uma História, com o pedido na
    descrição e, quando a aceitação as trouxe, as alterações (que mandam mais
-   do que o pedido).
-   Recebe: t — a linha de tickets (id, subject, body, accepted_changes).
+   do que o pedido). A etiqueta diz quem o aceitou: sugestao (o admin) ou
+   suporte (KAN-505).
+   Recebe: t — a linha de tickets (id, kind, subject, body, accepted_changes).
    Devolve: {tipo, titulo, descricao, prioridade, etiquetas}. */
 export function cartaoDoPedido(t) {
   const curto = String(t.id || '').replace(/-/g, '').slice(0, 8).toUpperCase();
@@ -399,7 +400,7 @@ export function cartaoDoPedido(t) {
     titulo: tituloDe(t.subject || t.body),
     descricao: String(t.body || '').trim() + mudancas + '\n\nPedido #' + curto + '.',
     prioridade: 3,
-    etiquetas: ['suporte'],
+    etiquetas: [t.kind === 'sugestao' ? 'sugestao' : 'suporte'],
   };
 }
 

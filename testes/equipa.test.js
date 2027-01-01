@@ -311,9 +311,9 @@ describe('o que a ferramenta não faz', () => {
   });
 
   test('filtra sempre pelas categorias do papel', () => {
-    assert.match(api, /category IN \(/, 'a lista filtra');
-    // o detalhe passa pelo vePedido, que junta às categorias quem vê os pedidos sobre os dados (KAN-525)
-    assert.match(api, /podeNosDados\(eu\.papeis \|\| eu\.papel, 'ver'\) : cats\.indexOf\(t\.category\) > -1/, 'e o detalhe também');
+    // a regra vive no lib/papeis.js; quem vê o quê, rota a rota, prova-se em testes/cargos-sugestoes.test.js (KAN-505)
+    assert.match(api, /const onde = \[sqlDosPedidos\(papeisDaSessao\(eu\)\)\]/, 'a lista filtra');
+    assert.match(api, /if \(!vePedido\(papeisDaSessao\(eu\), t\)\) return err\(403/, 'e o detalhe também');
   });
 
   test('deixa registo de quem respondeu — agora na auditoria a sério', () => {

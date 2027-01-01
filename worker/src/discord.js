@@ -6,7 +6,7 @@ import { dailyReport, usageFields, ligacaoDaEquipa, numeroCurto, SO_NO_BACK_OFFI
 import { lerAcessos, guardarAcessos, origemDoAcesso, excecoesDoMenu } from './acessos.js';
 import {
   PODEM_TUDO, SO_MASTER, PERMISSOES,
-  comoLista, nomeDoPapel, cor, catsDe, papeisDe, entraNoAmbiente, recusaDoAmbiente,
+  comoLista, nomeDoPapel, cor, catsDe, tiposDe, vePedido, sqlDosPedidos, papeisDe, entraNoAmbiente, recusaDoAmbiente,
 } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
 import { enderecoDaEquipa } from './lib/endereco-unico.js';
@@ -113,6 +113,8 @@ const CATS = {
   infra: 'infraestrutura',
   seguranca: 'segurança',
 };
+// os tipos de pedido das pessoas que não são ajuda, quando importa dizê-lo
+const TIPOS_DAS_PESSOAS = { sugestao: 'sugestão', dados: 'dados pessoais' };
 const ICONE = { user: '💬 ', client: '🐞 ', server: '🔥 ', infra: '📊 ', seguranca: '🔒 ' };
 const COR = { user: 0x2f7d5b, client: 0xd6a34a, server: 0xb94a48, infra: 0x7aa9d6, seguranca: 0x8a7bb8 };
 // Corta o texto a n caracteres, com reticências — o Discord recusa campos longos.
@@ -247,8 +249,8 @@ async function mudarEstado(env, ref, estado, resposta, quem, ctx) {
 
 /* ------------------------------ comandos ------------------------------ */
 
-/* /pedidos: até dez pedidos, do mais recente para trás, sempre dentro das
-   categorias que o papel vê. Sem filtros mostra o que está por tratar; aceita
+/* /pedidos: até dez pedidos, do mais recente para trás, sempre dentro do que
+   o papel vê (lib/papeis.js:sqlDosPedidos). Sem filtros mostra o que está por tratar; aceita
    estado e categoria — e pedir uma categoria vedada é dito, não escondido.
    Recebe: env — acesso à base; opts — as opções do comando (estado e categoria,
    ambos opcionais, como strings); pap — um papel (string) ou lista de papéis
@@ -257,20 +259,16 @@ async function mudarEstado(env, ref, estado, resposta, quem, ctx) {
    aviso de que não há nada, ou a recusa da categoria vedada. */
 async function cmdPedidos(env, opts, pap) {
   const estado = (opts.estado || '').trim();
-  const permitidas = catsDe(pap);
   let cat = (opts.categoria || '').trim();
   // pedir uma categoria que o papel não vê não devolve vazio às escondidas
-  if (cat && permitidas.indexOf(cat) < 0) {
+  if (cat && !(cat === 'user' ? tiposDe(pap).length : catsDe(pap).indexOf(cat) > -1)) {
     return reply('O papel **' + nomeDoPapel(pap) + '** não vê pedidos de *' + (CATS[cat] || cat) + '*.');
   }
   const onde = [], vals = [];
   if (estado) { onde.push('status = ?'); vals.push(estado); } else onde.push("status <> 'concluido'");
+  // só o que o papel vê, com ou sem categoria pedida
+  onde.push(sqlDosPedidos(pap));
   if (cat) { onde.push('category = ?'); vals.push(cat); }
-  else {
-    // sem categoria pedida, mostra-se o que o papel vê (para o admin, tudo)
-    onde.push('category IN (' + permitidas.map(() => '?').join(',') + ')');
-    vals.push(...permitidas);
-  }
   const st = env.DB.prepare(
     'SELECT * FROM tickets WHERE ' + onde.join(' AND ') + ' ORDER BY n DESC, created_at DESC LIMIT 10'
   );
@@ -420,12 +418,14 @@ async function cmdCopias(env, opts) {
   }]);
 }
 
-// Um pedido só se lê e se responde de dentro do papel a que pertence.
-// Recebe: pap — um papel (string) ou lista de papéis; categoria — a categoria
-// do pedido ('user' quando vier vazia).
-// Devolve: booleano — true se o papel vê essa categoria.
-function podeVer(pap, categoria) {
-  return catsDe(pap).indexOf(categoria || 'user') > -1;
+/* A recusa de um pedido que não é do papel de quem o pede: um pedido só se lê
+   e se responde de dentro do papel a que pertence (lib/papeis.js:vePedido).
+   Recebe: t — o pedido (usa category e kind); pap — um papel (string) ou
+   lista de papéis.
+   Devolve: a resposta efémera, que diz o que o pedido é. */
+function recusaDoPedido(t, pap) {
+  const oQueE = (t.category || 'user') === 'user' && TIPOS_DAS_PESSOAS[t.kind] || CATS[t.category] || t.category;
+  return reply('Esse pedido é de *' + oQueE + '*, fora do papel **' + nomeDoPapel(pap) + '**.');
 }
 
 /* A guarda comum dos comandos que mexem num pedido: acha-o e confirma que o
@@ -437,11 +437,7 @@ function podeVer(pap, categoria) {
 async function guardaDoPedido(env, id, pap) {
   const t = await acharTicket(env, id);
   if (!t) return { erro: reply('Não encontrei nenhum pedido com esse id.') };
-  if (!podeVer(pap, t.category)) {
-    return { erro: reply('Esse pedido é de *' + (CATS[t.category] || t.category) +
-      '*, fora do papel **' + nomeDoPapel(pap) + '**.') };
-  }
-  return { t };
+  return vePedido(pap, t) ? { t } : { erro: recusaDoPedido(t, pap) };
 }
 
 const DESCRICAO = {
@@ -459,7 +455,7 @@ const DESCRICAO = {
 };
 
 // /comandos: o que esta pessoa pode correr, com a nota do que lhe foi dado
-// por exceção e as categorias de pedidos que vê.
+// por exceção e os pedidos que vê.
 // Recebe: pap — um papel (string) ou lista de papéis; acessos — as exceções
 // { mais, menos } da pessoa.
 // Devolve: a resposta efémera com a lista de comandos e as categorias que vê.
@@ -475,7 +471,8 @@ function cmdComandos(pap, acessos) {
     }).join('\n'),
     fields: [{
       name: 'Pedidos que vês',
-      value: catsDe(pap).map((c) => (ICONE[c] || '') + (CATS[c] || c)).join('\n') || 'nenhum',
+      value: tiposDe(pap).map((t) => ICONE.user + (TIPOS_DAS_PESSOAS[t] || CATS.user))
+        .concat(catsDe(pap).filter((c) => c !== 'user').map((c) => (ICONE[c] || '') + (CATS[c] || c))).join('\n') || 'nenhum',
     }],
   }]);
 }
@@ -859,9 +856,7 @@ async function encaminhar(i, env, ctx, request) {
       return json(reply('Este botão faz o mesmo que o **/' + comando + '**, que não é para ti.'));
     }
     const antes = await env.DB.prepare('SELECT category, kind, accepted_at FROM tickets WHERE id = ?').bind(id).first();
-    if (antes && !podeVer(pap, antes.category)) {
-      return json(reply('Esse pedido é de *' + (CATS[antes.category] || antes.category) + '*, fora do papel **' + nomeDoPapel(pap) + '**.'));
-    }
+    if (antes && !vePedido(pap, antes)) return json(recusaDoPedido(antes, pap));
     if (acao === 'fim' && antes && antes.category === 'seguranca' && antes.accepted_at == null) {
       return json(reply(SEGURANCA_SEM_DECISAO));
     }

@@ -11,6 +11,7 @@
    scripts/ticket.mjs, que as corre na base da produção. */
 
 import { now } from './http.js';
+import { vePedido, sqlDosPedidos } from './papeis.js';
 
 // quantos pedidos cabem num grupo: cada um é um email no mesmo «Enviar a todos»
 export const MAX_JUNTOS = 20;
@@ -34,16 +35,19 @@ function sqlNoGrupo() {
 }
 
 /* O grupo de um pedido, para o detalhe do back office.
-   Recebe: env; t — o pedido (a linha de tickets).
+   Recebe: env; t — o pedido (a linha de tickets); pap — os papéis de quem o
+   abre: um pedido que eles não veem (lib/papeis.js:vePedido) não sai daqui.
    Devolve: promessa de { principal — { id, subject, status } quando este está
-   junto a outro, ou null; cartao — o número, ou null; juntos — os outros do
+   junto a outro, ou null; deOutro — true quando esse outro não é destes
+   papéis; cartao — o número, ou null; juntos — os outros do
    grupo, do mais antigo ao mais novo: { id, subject, status, nome (o email,
    numa conta sem nome), nomeDaConta, direto (se está junto a este mesmo), trecho — o último que a pessoa escreveu —,
    ultima — o id dessa mensagem ('' quando é o próprio pedido) —, nova — a
    pessoa escreveu depois da equipa } }. */
-export async function grupoDoPedido(env, t) {
+export async function grupoDoPedido(env, t, pap) {
   const principal = t.junto_a
-    ? await env.DB.prepare('SELECT id, subject, status FROM tickets WHERE id = ?').bind(t.junto_a).first() : null;
+    ? await env.DB.prepare('SELECT id, subject, status, category, kind FROM tickets WHERE id = ?').bind(t.junto_a).first() : null;
+  const ve = !!principal && vePedido(pap, principal);
   const cartao = t.cartao == null ? null : Number(t.cartao);
   const rows = (await env.DB.prepare(
     `SELECT t.id, t.subject, t.body, t.status, t.junto_a, u.name AS nome, u.email,
@@ -51,10 +55,11 @@ export async function grupoDoPedido(env, t) {
             (SELECT m.texto FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo = 'pessoa' ORDER BY m.rowid DESC LIMIT 1) AS escreveu,
             (SELECT m.tipo FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa') ORDER BY m.at DESC, m.rowid DESC LIMIT 1) AS ultima_de
        FROM tickets t LEFT JOIN users u ON u.id = t.user_id
-      WHERE ${sqlNoGrupo()} ORDER BY (t.status = 'concluido'), t.created_at LIMIT 100`
+      WHERE ${sqlNoGrupo()} AND ${sqlDosPedidos(pap)} ORDER BY (t.status = 'concluido'), t.created_at LIMIT 100`
   ).bind(t.id, t.id, cartao, cartao).all()).results || [];
   return {
-    principal: principal || null,
+    principal: ve ? { id: principal.id, subject: principal.subject, status: principal.status } : null,
+    deOutro: !!principal && !ve,
     cartao,
     juntos: rows.map((r) => {
       const texto = String(r.escreveu || r.body || '').trim();

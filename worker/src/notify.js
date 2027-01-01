@@ -166,6 +166,16 @@ export function notifySuporte(env, ctx, embed, components) {
     () => avisar(env, null, embed, components, env.DISCORD_DEV_CHANNEL, env.DISCORD_DEV_WEBHOOK));
 }
 
+// As sugestões das pessoas: quem as decide é quem opera (KAN-505). Sem canal
+// de administração configurado, vão para onde iam antes.
+// Recebe: env — o ambiente do worker; ctx — o contexto do pedido (pode vir nulo);
+// embed — o embed do Discord (objeto); components (opcional) — os botões.
+// Devolve: Promise de true/false — se o aviso chegou.
+export function notifyAdmin(env, ctx, embed, components) {
+  return avisar(env, ctx, embed, components, env.DISCORD_ADMIN_CHANNEL, env.DISCORD_ADMIN_WEBHOOK,
+    () => notifySuporte(env, null, embed, components));
+}
+
 /* O que vai para o Discord é só o aviso (KAN-458, decisão do Martinho de
    2026-12-19): o número do pedido ou do erro e a ligação ao back office, onde
    se lê o resto. Nunca o assunto, o texto, a mensagem ou o detalhe de um erro,

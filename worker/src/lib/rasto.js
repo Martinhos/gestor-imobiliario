@@ -44,7 +44,7 @@
 import { now, clientIp } from './http.js';
 import { rateLimit } from './limites.js';
 import { registarErro } from './relatos.js';
-import { catsDe, comoLista } from './papeis.js';
+import { comoLista, sqlDosPedidos } from './papeis.js';
 
 // Quantos dias vive um evento (a poda) e quantos se aceitam num lote.
 export const DIAS_DO_RASTO = 90;
@@ -744,8 +744,8 @@ export function veTodoORasto(eu) {
 
 /* Quem pode ver o rasto de um pid (a emenda do Martinho, 2026-10-29): master
    e admin veem todas as pessoas; o suporte vê só o pid de uma conta que tem
-   um pedido numa categoria que o papel dele vê (tickets.user_id,
-   lib/papeis.js:catsDe); os outros papéis não veem. Não diz se o pid existe.
+   um pedido que o papel dele vê (tickets.user_id,
+   lib/papeis.js:sqlDosPedidos); os outros papéis não veem. Não diz se o pid existe.
    Recebe: env — o ambiente do worker; eu — a sessão de equipa; pid — o pseudónimo.
    Devolve: promessa de true/false. */
 export async function podeVerRasto(env, eu, pid) {
@@ -753,12 +753,10 @@ export async function podeVerRasto(env, eu, pid) {
   if (veTodoORasto(eu)) return true;
   const papeis = comoLista(eu.papeis || eu.papel);
   if (papeis.indexOf('suporte') < 0 || !PID_RE.test(String(pid || ''))) return false;
-  const cats = catsDe(papeis);
-  if (!cats.length) return false;
   const r = await env.DB.prepare(
     `SELECT 1 AS ok FROM rasto_ids i JOIN tickets t ON t.user_id = i.user_id
-      WHERE i.pid = ? AND t.category IN (${cats.map(() => '?').join(',')}) LIMIT 1`
-  ).bind(pid, ...cats).first();
+      WHERE i.pid = ? AND ${sqlDosPedidos(papeis)} LIMIT 1`
+  ).bind(pid).first();
   return !!r;
 }
 

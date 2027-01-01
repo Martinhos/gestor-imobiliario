@@ -1863,7 +1863,7 @@ export function sqlImportar(novos, uuid, agora) {
    Recebe: nada.
    Devolve: o SQL (texto). */
 export function sqlPedidosAceites() {
-  return 'SELECT id, category, status, subject, body, accepted_at, refused_at, accepted_changes, draft_reply'
+  return 'SELECT id, category, kind, status, subject, body, accepted_at, refused_at, accepted_changes, draft_reply'
     + " FROM tickets WHERE category = 'user' AND accepted_at IS NOT NULL ORDER BY accepted_at, id";
 }
 
@@ -1934,7 +1934,7 @@ export function sqlSincronizar(aMexer, agora, uuid) {
    Recebe: nada.
    Devolve: o SQL (texto). */
 export function sqlSegurancaDaProducao() {
-  return 'SELECT id, category, status, subject, body, n, accepted_at, accepted_by_nome, accepted_changes, refused_at'
+  return 'SELECT id, category, kind, status, subject, body, n, accepted_at, accepted_by_nome, accepted_changes, refused_at'
     + " FROM tickets WHERE category = 'seguranca' AND (accepted_at IS NOT NULL OR refused_at IS NOT NULL OR status <> 'concluido') ORDER BY created_at, id";
 }
 

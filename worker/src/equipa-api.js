@@ -1,8 +1,8 @@
 /* O que a ferramenta de equipa pode fazer.
    ----------------------------------------
-   As mesmas regras do bot, pelos mesmos papéis: o suporte vê os pedidos
-   contados por pessoas, quem programa vê os erros, quem opera vê as
-   máquinas — e nenhum vê o canto dos outros. A diferença é a forma: aqui
+   As mesmas regras do bot, pelos mesmos papéis: o suporte vê os pedidos de
+   ajuda das pessoas, quem programa vê os erros, quem opera vê as máquinas e
+   as sugestões — e nenhum vê o canto dos outros. A diferença é a forma: aqui
    procura-se e navega-se, que é o que um canal de Discord não sabe fazer.
 
    Nada aqui devolve dados de imóveis, contratos ou movimentos. Quem faz
@@ -17,7 +17,7 @@
    género de atalho que só se nota quando já ninguém sabe o que se passou. */
 
 import { json, err, body, now, badId, CATEGORIAS } from './lib/http.js';
-import { catsDe, podeNosDados } from './lib/papeis.js';
+import { catsDe, podeNosDados, vePedido, sqlDosPedidos } from './lib/papeis.js';
 import { auditar, registarOp } from './lib/auditoria.js';
 import { registarErro } from './lib/relatos.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
@@ -72,7 +72,7 @@ function papelQueVe(env, eu) {
 async function leituraDaFicha(env, eu, f) {
   const t = now();
   await fecharVencidasComRasto(env, t, f.id);
-  const as = (await autorizacoesAtivas(env, f.id, t))
+  const as = (await autorizacoesAtivas(env, f.id, t)).filter((a) => vePedido(papeisDaSessao(eu), a))
     .map((a) => ({ pedidoId: a.pedidoId, assunto: a.assunto, criadaAt: a.criadaAt, expiraAt: a.expiraAt, motivo: a.motivo }));
   const vistas = await vistasDe(env, f.id, { comMotivo: true });
   let porque = '';
@@ -261,14 +261,9 @@ function categoriasDe(eu) {
 // Recebe: t — o pedido (usa category e kind). Devolve: true ou false.
 const eDeDados = (t) => t.category === 'user' && t.kind === 'dados';
 
-/* Esta pessoa da equipa vê este pedido? Pela categoria, como sempre; num pedido
-   sobre os dados pessoais, pelo papel (lib/papeis.js:DADOS_PESSOAIS).
-   Recebe: eu — a sessão de equipa; cats — as categorias dela; t — o pedido
-   (usa category e kind).
-   Devolve: true ou false. */
-function vePedido(eu, cats, t) {
-  return eDeDados(t) ? podeNosDados(eu.papeis || eu.papel, 'ver') : cats.indexOf(t.category) > -1;
-}
+// Os papéis de uma sessão, para a regra de quem vê o quê (lib/papeis.js:vePedido e sqlDosPedidos).
+// Recebe: eu — a sessão de equipa. Devolve: a lista de papéis, ou o papel único.
+const papeisDaSessao = (eu) => eu.papeis || eu.papel;
 
 // As ações sobre contas são só do master. Não por desconfiança dos outros —
 // por serem as únicas ações daqui que mexem na vida de quem usa a app, e
@@ -279,12 +274,13 @@ const eMaster = (eu) => ((eu.papeis || [eu.papel]).indexOf('master') > -1);
 
 /* A ficha de quem escreveu. É a mesma informação que o bot mostra, e pela
    mesma razão: responder sem saber quem é a pessoa é responder às cegas.
-   Recebe: env — o ambiente do worker (a base em env.DB); userId — o id da conta.
+   Recebe: env — o ambiente do worker (a base em env.DB); userId — o id da
+   conta; eu — a sessão de equipa (só se contam os pedidos que ela vê).
    Devolve: promessa da ficha ({id, nome, email, emailConfirmado, desde, apagada,
    suspensa, aceitouTermos, termos, entrada, e as contagens casas, registos,
    pedidos, errosApanhados}); de { id, desconhecido: true } quando a conta não
    existe; de null sem userId. */
-async function ficha(env, userId) {
+async function ficha(env, userId, eu) {
   if (!userId) return null;
   const u = await env.DB.prepare(
     `SELECT id, name, email, created_at, deleted_at, suspended_at,
@@ -310,7 +306,7 @@ async function ficha(env, userId) {
     registos: await q(
       'SELECT COUNT(*) AS n FROM records r JOIN houses h ON h.id = r.house_id WHERE h.owner_id = ? AND r.deleted = 0'
     ),
-    pedidos: await q("SELECT COUNT(*) AS n FROM tickets WHERE user_id = ? AND category = 'user'"),
+    pedidos: await q("SELECT COUNT(*) AS n FROM tickets WHERE user_id = ? AND category = 'user' AND " + sqlDosPedidos(papeisDaSessao(eu))),
     errosApanhados: await q('SELECT COUNT(*) AS n FROM ticket_users WHERE user_id = ?'),
   };
 }
@@ -341,12 +337,13 @@ async function errosAntesDoPedido(env, t, cats) {
 
 /* O resto da vista a 360º: só na página da pessoa, porque são mais seis
    consultas e a ficha básica também serve dentro de cada pedido.
-   Recebe: env — o ambiente do worker (a base em env.DB); userId — o id da conta.
+   Recebe: env — o ambiente do worker (a base em env.DB); userId — o id da
+   conta; eu — a sessão de equipa.
    Devolve: promessa da ficha completa — a da ficha() mais ultimaAtividade,
    versaoApp, limites, ligacoes e propostas; tal e qual a ficha() (null ou
    desconhecido) quando a conta não existe. */
-async function ficha360(env, userId) {
-  const f = await ficha(env, userId);
+async function ficha360(env, userId, eu) {
+  const f = await ficha(env, userId, eu);
   if (!f || f.desconhecido) return f;
   const t = now();
 
@@ -525,14 +522,14 @@ const ACOES_DE_CONTA = {
 
 /* Um pedido sobre os dados pessoais pronto para se mexer: existe, quem pede
    vê-o, e está tomado e por concluir (foraDeOrdem).
-   Recebe: env; eu — a sessão de equipa; cats — as categorias dela; id — o pedido.
+   Recebe: env; eu — a sessão de equipa; id — o pedido.
    Devolve: promessa de { t (a linha de tickets), p (a de pedidos_de_dados) },
    ou { recusa: Response }. */
-async function pedidoDeDadosAberto(env, eu, cats, id) {
+async function pedidoDeDadosAberto(env, eu, id) {
   if (badId(id)) return { recusa: err(400, 'Id inválido.') };
   const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
   if (!t) return { recusa: err(404, 'Pedido não encontrado.') };
-  if (!vePedido(eu, cats, t)) return { recusa: err(403, 'Esse pedido é de outro papel.') };
+  if (!vePedido(papeisDaSessao(eu), t)) return { recusa: err(403, 'Esse pedido é de outro papel.') };
   const p = eDeDados(t) ? await dadosDoPedido(env, id) : null;
   if (!p) return { recusa: err(400, 'Este pedido não é sobre os dados pessoais.') };
   const fora = foraDeOrdem(t, eu, 'responder');
@@ -720,16 +717,14 @@ export async function rotasEquipaApi(c) {
   const cats = categoriasDe(eu);
   if (!cats.length) return err(403, 'O teu papel não vê pedidos.');
 
-  const marcas = cats.map(() => '?').join(',');
-
   /* ---- lista, com procura e filtro ---- */
   if (path === '/api/equipa/pedidos' && method === 'GET') {
     const estado = (url.searchParams.get('estado') || '').trim();
     const tipo = (url.searchParams.get('tipo') || '').trim();
     const procura = (url.searchParams.get('q') || '').trim().slice(0, 80);
     const veDados = podeNosDados(eu.papeis || eu.papel, 'ver');
-    const onde = ['(category IN (' + marcas + ')' + (veDados ? ' OR ' + SQL_DE_DADOS : '') + ')'];
-    const vals = [...cats];
+    const onde = [sqlDosPedidos(papeisDaSessao(eu))];
+    const vals = [];
     /* Um id (o inteiro, o curto «#acfc9784» que o back office mostra, ou o
        começo dele, como vem no rodapé do Discord) acha o pedido em qualquer
        separador e em qualquer estado: o id é único, e quem o cola não sabe
@@ -770,7 +765,7 @@ export async function rotasEquipaApi(c) {
               t.created_at, t.updated_at, t.reply, t.assignee, t.assignee_nome,
               t.accepted_at, t.accepted_by_nome, t.refused_at, t.refused_by_nome,
               (t.draft_reply IS NOT NULL) AS proposta, t.junto_a, t.cartao,
-              (SELECT COUNT(*) FROM tickets j WHERE j.junto_a = t.id) AS juntos,
+              (SELECT COUNT(*) FROM tickets j WHERE j.junto_a = t.id AND ` + sqlDosPedidos(papeisDaSessao(eu)) + `) AS juntos,
               (SELECT m.tipo FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')
                 ORDER BY m.at DESC, m.rowid DESC LIMIT 1) AS ultima_de,
               (SELECT MAX(m.at) FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')) AS ultima_em,
@@ -796,13 +791,13 @@ export async function rotasEquipaApi(c) {
     if (badId(id)) return err(400, 'Id inválido.');
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
-    if (!vePedido(eu, cats, t)) return err(403, 'Esse pedido é de outro papel.');
+    if (!vePedido(papeisDaSessao(eu), t)) return err(403, 'Esse pedido é de outro papel.');
     const msgs = await fioDoPedido(env, id);
     const outros = (await env.DB.prepare(
       `SELECT id, subject, status, created_at FROM tickets
-        WHERE user_id = ? AND id <> ? AND category = 'user' AND (? = 1 OR kind = 'dados') ORDER BY created_at DESC LIMIT 10`
-    ).bind(t.user_id, id, cats.indexOf('user') > -1 ? 1 : 0).all()).results;
-    const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id), outros, capturas: (await capturasDosPedidos(env, [id]))(id, null) };
+        WHERE user_id = ? AND id <> ? AND category = 'user' AND ` + sqlDosPedidos(papeisDaSessao(eu)) + ` ORDER BY created_at DESC LIMIT 10`
+    ).bind(t.user_id, id).all()).results;
+    const resposta = { pedido: t, msgs, quem: await ficha(env, t.user_id, eu), outros, capturas: (await capturasDosPedidos(env, [id]))(id, null) };
     // nos pedidos das pessoas, o pedido para ver a conta (KAN-528): o estado e se se pode pedir
     if (t.category === 'user') {
       resposta.campos = camposDoPedido(eu, t, (resposta.quem && resposta.quem.nome) || '', await versaoDaApp(env, url));
@@ -815,7 +810,7 @@ export async function rotasEquipaApi(c) {
     else if (t.category === 'user') {
       resposta.conta = await contaDoPedido(env, eu, t, resposta.quem);
       // os pedidos do mesmo problema, e o principal ou o cartão a que está junto (KAN-531)
-      resposta.grupo = await grupoDoPedido(env, t);
+      resposta.grupo = await grupoDoPedido(env, t, papeisDaSessao(eu));
       resposta.erros = await errosAntesDoPedido(env, t, cats);
     }
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
@@ -828,7 +823,7 @@ export async function rotasEquipaApi(c) {
   if (mCaptura && method === 'GET') {
     const id = decodeURIComponent(mCaptura[1]);
     const t = badId(id) ? null : await env.DB.prepare('SELECT category, kind FROM tickets WHERE id = ?').bind(id).first();
-    const a = t && vePedido(eu, cats, t) ? await capturaParaAbrir(env, decodeURIComponent(mCaptura[2]), { pedido: id }) : null;
+    const a = t && vePedido(papeisDaSessao(eu), t) ? await capturaParaAbrir(env, decodeURIComponent(mCaptura[2]), { pedido: id }) : null;
     return a ? respostaDoAnexo(env, a) : err(404, 'Captura não encontrada.');
   }
 
@@ -850,9 +845,9 @@ export async function rotasEquipaApi(c) {
     if (!papel) return err(403, 'Pedir para ver a conta é só do suporte e do master.');
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
-    if (!vePedido(eu, cats, t)) return err(403, 'Esse pedido é de outro papel.');
+    if (!vePedido(papeisDaSessao(eu), t)) return err(403, 'Esse pedido é de outro papel.');
     if (t.category !== 'user') return err(400, 'Só se pede para ver a conta num pedido de uma pessoa: os erros não têm a quem pedir.');
-    const quem = await ficha(env, t.user_id);
+    const quem = await ficha(env, t.user_id, eu);
     const antes = await contaDoPedido(env, eu, t, quem);
     if (!antes.pode) return err(409, antes.porque);
     const b = await body(request);
@@ -888,7 +883,7 @@ export async function rotasEquipaApi(c) {
     if (badId(id)) return err(400, 'Id inválido.');
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
-    if (!vePedido(eu, cats, t)) return err(403, 'Esse pedido é de outro papel.');
+    if (!vePedido(papeisDaSessao(eu), t)) return err(403, 'Esse pedido é de outro papel.');
     // cada um tem a sua data-limite e a sua resposta (KAN-525)
     if (eDeDados(t)) return err(400, 'Um pedido sobre os dados pessoais não se junta a outro: responde-se a cada um.');
     if (t.category !== 'user') return err(400, 'Só se juntam os pedidos das pessoas: os erros iguais já vêm agrupados.');
@@ -918,6 +913,7 @@ export async function rotasEquipaApi(c) {
         const p = await pedidoPeloComeco(env, comeco);
         if (!p) return err(404, 'Não há nenhum pedido com esse número.');
         if (p.varios) return err(409, 'Há mais do que um pedido a começar assim. Escreve mais algarismos do número.');
+        if (!vePedido(papeisDaSessao(eu), p)) return err(403, 'Esse pedido é de outro papel.');
         if (p.kind === 'dados') return err(400, 'Esse pedido é sobre os dados pessoais, e não se junta a outros.');
         if (p.id === id) return err(400, 'É este mesmo pedido. Escreve o número do outro.');
         if (t.cartao != null) return err(409, 'Este pedido está ligado a um cartão. Separa-o primeiro, ou junta o outro a este.');
@@ -943,7 +939,7 @@ export async function rotasEquipaApi(c) {
     if (badId(id)) return err(400, 'Id inválido.');
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
-    if (!vePedido(eu, cats, t)) return err(403, 'Esse pedido é de outro papel.');
+    if (!vePedido(papeisDaSessao(eu), t)) return err(403, 'Esse pedido é de outro papel.');
     if (t.category !== 'user') return err(400, 'Só se responde a todos nos pedidos das pessoas.');
     const fora = foraDeOrdem(t, eu, 'fechar');
     if (fora) return err(fora.status, fora.erro);
@@ -951,7 +947,7 @@ export async function rotasEquipaApi(c) {
     const texto = String((b && b.texto) || '').trim().slice(0, 2000);
     if (!texto) return err(400, 'Escreve a resposta.');
     const vistos = new Map((Array.isArray(b.vistos) ? b.vistos : []).filter((v) => v && typeof v.id === 'string').map((v) => [v.id, String(v.ultima || '')]));
-    const abertos = (await grupoDoPedido(env, t)).juntos.filter((p) => p.status !== 'concluido');
+    const abertos = (await grupoDoPedido(env, t, papeisDaSessao(eu))).juntos.filter((p) => p.status !== 'concluido');
     if (!abertos.length) return err(409, 'Não há outros pedidos por concluir juntos a este.');
     if (abertos.length + 1 > MAX_JUNTOS) return err(409, 'São ' + (abertos.length + 1) + ' pedidos, e de uma vez vão até ' + MAX_JUNTOS + '. Separa alguns primeiro.');
     /* cada pessoa com os valores dela: os campos trocam-se aqui, e não no ecrã,
@@ -987,7 +983,7 @@ export async function rotasEquipaApi(c) {
      A pessoa recebe o motivo como resposta, na app e por email. */
   const mProrrogar = /^\/api\/equipa\/pedidos\/([^/]+)\/prorrogar$/.exec(path);
   if (mProrrogar && method === 'POST') {
-    const r = await pedidoDeDadosAberto(env, eu, cats, decodeURIComponent(mProrrogar[1]));
+    const r = await pedidoDeDadosAberto(env, eu, decodeURIComponent(mProrrogar[1]));
     if (r.recusa) return r.recusa;
     const b = await body(request), motivo = String((b && b.motivo) || '').trim(), agora = now();
     if (motivo.length < 10 || motivo.length > 1000) return err(400, 'Escreve porque precisas de mais tempo, entre 10 e 1000 caracteres: a pessoa lê-o.');
@@ -1008,7 +1004,7 @@ export async function rotasEquipaApi(c) {
   const mCopia = /^\/api\/equipa\/pedidos\/([^/]+)\/copia$/.exec(path);
   if (mCopia && method === 'POST') {
     if (!podeNosDados(eu.papeis || eu.papel, 'tratar')) return err(403, 'Enviar a cópia dos dados é só do master e do admin.');
-    const r = await pedidoDeDadosAberto(env, eu, cats, decodeURIComponent(mCopia[1]));
+    const r = await pedidoDeDadosAberto(env, eu, decodeURIComponent(mCopia[1]));
     if (r.recusa) return r.recusa;
     if (r.p.direito !== 'copia') return err(400, 'Este pedido não é de uma cópia dos dados.');
     const b = await body(request), motivo = String((b && b.motivo) || '').trim().slice(0, 300);
@@ -1054,7 +1050,7 @@ export async function rotasEquipaApi(c) {
   const mApagar = /^\/api\/equipa\/pedidos\/([^/]+)\/apagar-conta$/.exec(path);
   if (mApagar && method === 'POST') {
     if (!podeNosDados(eu.papeis || eu.papel, 'tratar')) return err(403, 'Apagar a conta é só do master e do admin.');
-    const r = await pedidoDeDadosAberto(env, eu, cats, decodeURIComponent(mApagar[1]));
+    const r = await pedidoDeDadosAberto(env, eu, decodeURIComponent(mApagar[1]));
     if (r.recusa) return r.recusa;
     if (r.p.direito !== 'apagar') return err(400, 'Este pedido não é para apagar os dados.');
     const b = await body(request), motivo = String((b && b.motivo) || '').trim().slice(0, 300);
@@ -1088,7 +1084,7 @@ export async function rotasEquipaApi(c) {
     if (badId(id)) return err(400, 'Id inválido.');
     const t = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
     if (!t) return err(404, 'Pedido não encontrado.');
-    if (!vePedido(eu, cats, t)) return err(403, 'Esse pedido é de outro papel.');
+    if (!vePedido(papeisDaSessao(eu), t)) return err(403, 'Esse pedido é de outro papel.');
     // o caminho de um pedido de uma pessoa: tomar, decidir, e só depois o resto
     const fora = foraDeOrdem(t, eu, acao);
     if (fora) return err(fora.status, fora.erro);
@@ -1411,13 +1407,13 @@ export async function rotasEquipaApi(c) {
     if (cats.indexOf('user') < 0) return err(403, 'O teu papel não vê pessoas.');
     const id = decodeURIComponent(mPessoa[1]);
     if (badId(id)) return err(400, 'Id inválido.');
-    const f = await ficha360(env, id);
+    const f = await ficha360(env, id, eu);
     if (!f || f.desconhecido) return err(404, 'Conta não encontrada.');
     // abrir a ficha completa de alguém também: é a leitura mais sensível daqui
     await auditar(env, eu, 'pessoa.ver', id, null);
     const pedidos = (await env.DB.prepare(
       `SELECT id, subject, status, kind, created_at FROM tickets
-        WHERE user_id = ? AND category = 'user' ORDER BY created_at DESC LIMIT 20`
+        WHERE user_id = ? AND category = 'user' AND ` + sqlDosPedidos(papeisDaSessao(eu)) + ` ORDER BY created_at DESC LIMIT 20`
     ).bind(id).all()).results;
     return json({ quem: f, pedidos, master: eMaster(eu), leitura: await leituraDaFicha(env, eu, f) });
   }
@@ -1445,11 +1441,12 @@ export async function rotasEquipaApi(c) {
     const pedidoId = b && b.pedidoId != null && b.pedidoId !== '' ? String(b.pedidoId) : '';
     let aut = null;
     if (pedidoId) {
-      const daPessoa = await env.DB.prepare("SELECT id FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(pedidoId, id).first();
+      const daPessoa = await env.DB.prepare("SELECT category, kind FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(pedidoId, id).first();
       if (!daPessoa) return err(400, 'Esse pedido não é desta pessoa.');
+      if (!vePedido(papeisDaSessao(eu), daPessoa)) return err(403, 'Esse pedido é de outro papel.');
       aut = await autorizacaoAtiva(env, id, t, pedidoId);
     } else {
-      const todas = await autorizacoesAtivas(env, id, t);
+      const todas = (await autorizacoesAtivas(env, id, t)).filter((a) => vePedido(papeisDaSessao(eu), a));
       if (todas.length > 1) return err(400, 'Escolhe o pedido a que respondes: a pessoa autorizou em mais de um.');
       aut = todas[0] || null;
     }
@@ -1522,7 +1519,7 @@ export async function rotasEquipaApi(c) {
     // ficha a falhar não pode fazer o rasto dizer que a ação falhou
     await auditar(env, eu, 'conta.' + acao + '.feito', id, resultado);
     let quem = null;
-    try { quem = await ficha360(env, id); } catch (e) { /* a ficha é vitrine */ }
+    try { quem = await ficha360(env, id, eu); } catch (e) { /* a ficha é vitrine */ }
     return json({ ok: true, resultado, quem });
   }
 
@@ -1815,7 +1812,7 @@ export async function rotasEquipaApi(c) {
       const t = await env.DB.prepare('SELECT category, kind, user_id FROM tickets WHERE id = ?').bind(id).first();
       if (!t) return err(404, 'Pedido não encontrado.');
       // a mesma regra do detalhe do pedido
-      if (!vePedido(eu, cats, t)) return err(403, 'Esse pedido é de outro papel.');
+      if (!vePedido(papeisDaSessao(eu), t)) return err(403, 'Esse pedido é de outro papel.');
       const pid = t.user_id ? await rasto.pidParaEquipa(env, t.user_id) : null;
       // a quem vê o pedido mas não o rasto (quem programa), o pid não serve: não se dá
       return json({ pid: pid && (await rasto.podeVerRasto(env, eu, pid)) ? pid : null });
