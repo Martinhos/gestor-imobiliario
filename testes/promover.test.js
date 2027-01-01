@@ -295,6 +295,13 @@ describe('o promover num repositório de brincar', () => {
     assert.ok(f.movidos.every((m) => m[1] === 'concluido' && m[2] === false));
     assert.match(f.out, new RegExp('KAN-1 fica em Staging: ainda não estão em produção ' + c7(s.d4) + ' «Mistura»'), 'o d4 ficou no dev e também é do KAN-1');
     assert.match(f.out, /KAN-30 → Produção — sem commits no dev\./);
+    // o histórico da etiqueta lê-se uma vez para todos: um commit que já lá está não pede nenhum git próprio
+    const pedidos = [];
+    const contado = corre(r, ['fechar', '--seco'], q, { git: (args, cwd) => { pedidos.push(args); return spawnSync('git', args, { cwd: cwd || r.work, encoding: 'utf8' }); } });
+    assert.equal(contado.out, seco.out, 'a mesma resposta');
+    const porCommit = pedidos.filter((x) => x[0] === 'merge-base' || x.some((y) => /^--grep=cherry picked/.test(y)));
+    assert.ok(porCommit.length > 0 && porCommit.every((x) => x.some((y) => y.includes(s.d4))), 'só o d4, que ficou no dev, se procura à parte: ' + JSON.stringify(porCommit));
+    assert.equal(porCommit.length, 2, 'e uma vez só');
     // o plano a seguir já não conta os que foram por cherry-pick
     const p = corre(r, ['plano'], q);
     assert.match(p.out, /^Promove: 4 commits do origin\/dev .+; 5 já lá estão por cherry-pick, e não contam/);

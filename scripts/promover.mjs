@@ -677,6 +677,25 @@ function cmdRamo(o, d) {
   return { texto: L.join('\n'), codigo: 0 };
 }
 
+/* Diz, para cada commit, se está na etiqueta publicado, com duas leituras do
+   histórico para todos (os antepassados da etiqueta e os trailers das cópias)
+   em vez de duas por commit: com 228 cartões em Staging, uma a uma levavam
+   mais de dez minutos. Só o que não aparece em nenhuma das duas vai ao
+   naEtiqueta, que compara os patches, e cada commit vai lá uma vez só, mesmo
+   que o citem vários cartões.
+   Recebe: d — as dependências (git); etiqueta — o sha da etiqueta publicado.
+   Devolve: a função (sha de 40) → true se está em produção. */
+function emProducao(d, etiqueta) {
+  const antepassados = new Set(gitOk(d, ['rev-list', etiqueta], null, 'ler os commits da etiqueta publicado').split(/\s+/).filter(Boolean));
+  const copiados = copiadosDe(gitOk(d, ['log', '--format=%B', etiqueta], null, 'ler os cherry-picks da etiqueta publicado'));
+  const vistos = new Map();
+  return (sha) => {
+    if (antepassados.has(sha) || copiados.has(sha)) return true;
+    if (!vistos.has(sha)) vistos.set(sha, naEtiqueta((args) => d.git(args), sha, etiqueta).publicado);
+    return vistos.get(sha);
+  };
+}
+
 /* fechar: leva a Produção os cartões de Staging cujos commits estão todos na
    etiqueta publicado (por antepassado ou por cópia), e os de Staging sem
    commits. Os outros ficam, e diz-se o que lhes falta. Um subticket
@@ -692,7 +711,7 @@ function cmdFechar(o, d) {
   const staging = quadro.cartoes.filter((k) => k.coluna_id === STAGING);
   if (!staging.length) return { texto: 'Não há cartões em ' + nomeDaColuna(STAGING) + ': nada a fechar.', codigo: 0 };
   const historia = commitsDoLog(gitOk(d, ['log', '--no-merges', '-n', String(TETO_HISTORIA), '--format=%x1e%H%x1f%P%x1f%B%x1f', DEV], null, 'ler os commits do dev'));
-  const git = (args) => d.git(args);
+  const estaLa = emProducao(d, etiqueta);
   const L = ['Fechar o promove: a etiqueta publicado está em ' + curto(etiqueta) + '; ' + conta(staging.length, 'cartão', 'cartões') + ' em ' + nomeDaColuna(STAGING) + '.'];
   const vao = [], ficam = [];
   // os subtickets (KAN-N-X) primeiro, julgados pelos commits do pai: o pai é virtual, o resultado deles
@@ -702,7 +721,7 @@ function cmdFechar(o, d) {
   staging.forEach((k) => {
     const n = k.sub != null && k.pai ? numeroDaChave(k.pai.chave) : Number(k.numero);
     const deles = historia.filter((c) => chavesDaMensagem(c.mensagem).includes(n));
-    const falta = deles.filter((c) => !naEtiqueta(git, c.sha, etiqueta).publicado);
+    const falta = deles.filter((c) => !estaLa(c.sha));
     if (falta.length) ficam.push({ k, falta });
     else vao.push({ k, deles });
   });
