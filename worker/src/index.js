@@ -305,10 +305,13 @@ export default {
       } catch (e) {
         await registarOp(env, 'registo', false, String((e && e.message) || e));
       }
-      // as sessões fechadas há mais tempo do que podiam durar (auth.js, KAN-590)
+      // as sessões fechadas há mais tempo do que podiam durar (auth.js, KAN-590), e os telemóveis que ficaram de sessões que já não valem
       try {
         const { podarSessoesFechadas } = await import('./auth.js');
-        await registarOp(env, 'sessoes', true, (await podarSessoesFechadas(env, event.scheduledTime || Date.now())) + ' sessões fechadas podadas');
+        const { podarAparelhos } = await import('./lib/push.js');
+        const t = event.scheduledTime || Date.now();
+        await registarOp(env, 'sessoes', true, (await podarSessoesFechadas(env, t)) + ' sessões fechadas podadas · ' +
+          (await podarAparelhos(env, t)) + ' telemóveis sem sessão');
       } catch (e) {
         await registarOp(env, 'sessoes', false, String((e && e.message) || e));
       }

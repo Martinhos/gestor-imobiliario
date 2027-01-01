@@ -567,7 +567,8 @@ export async function rotasAuth(c) {
        No dia seguinte, a ligação nova do /test retoma a conta com os dados
        intactos — apagar é só com a opção limpar, de propósito. */
     // o Bearer e o cookie: um aparelho da versão anterior pode trazer os dois, diferentes
-    for (const t of tokensDoPedido(request)) await destroySession(env, t);
+    const falhou = (await Promise.allSettled(tokensDoPedido(request).map((t) => destroySession(env, t)))).find((f) => f.status === 'rejected');
+    if (falhou) throw falhou.reason;
     return json({ ok: true }, 200, { 'Set-Cookie': sessionCookie('', true) });
   }
 }

@@ -281,7 +281,8 @@ já ia a caminho pode por isso voltar a escrever no KV uma sessão que o sair ac
 de apagar, e o próprio KV demora até um minuto a saber noutra região. Quem diz se
 uma sessão fechada vale é a tabela `sessoes_fechadas`, que o destroySession escreve
 e o sessaoDe confere: fechar uma sessão é sempre pelo destroySession, nunca com um
-`SESSIONS.delete` à parte. E quem guardar à parte quando a sessão acaba
+`SESSIONS.delete` à parte. O cookie dura 400 dias e não vai em cada renovação: uma
+resposta atrasada punha o antigo por cima do de uma entrada acabada de fazer. E quem guardar à parte quando a sessão acaba
 (como o `push_aparelhos.sessao_ate`) tem de a acompanhar na renovação.
 
 ## O selo do estado não pode ser barato

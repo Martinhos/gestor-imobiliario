@@ -294,10 +294,12 @@
   /* ------------------- POLÍTICA DE PRIVACIDADE ------------------- */
 
   // quanto dura a sessão (worker/src/auth.js:SESSION_TTL, renovarSessao e destroySession, KAN-590)
-  var SESSAO = ' Renova-se enquanto usas a app, e acaba depois de 30 dias sem a abrires (no máximo, 31) ou quando terminas a ' +
-    'sessão. Nos nossos servidores, o registo da sessão (o identificador da tua conta, o navegador, e quando entraste e se renovou) ' +
-    'apaga-se no mesmo prazo. Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a conta, a ' +
-    'sessão deixa logo de servir.';
+  var SESSAO = ' A sessão renova-se enquanto usas a app, e acaba depois de 30 dias sem a abrires (no máximo, 31) ou quando a ' +
+    'terminas. O cookie pode ficar no teu aparelho até 400 dias, mas sem a sessão já não abre a tua conta. Nos nossos ' +
+    'servidores, o registo da sessão (o identificador da tua conta, quando entraste e quando se renovou) apaga-se no mesmo ' +
+    'prazo que ela. Quando terminas a sessão, fica durante 32 dias só um código que a distingue das outras, sem ligação à tua ' +
+    'conta, para ela não voltar a servir. Se mudares a palavra-passe, terminares as sessões nos outros aparelhos ou apagares a ' +
+    'conta, a sessão deixa logo de servir.';
 
   // os pedidos de ajuda, com a conversa e as capturas de ecrã (rotas/tickets.js, lib/anexos-pedidos.js, KAN-534 e KAN-533)
   var PEDIDOS = {

@@ -250,6 +250,20 @@ export function codigoDoErro(j) {
   return c ? ', ' + c : '';
 }
 
+/* Tira os aparelhos de sessões que já acabaram ou que a conta fechou (terminou
+   as sessões nos outros aparelhos, ou mudou a palavra-passe), de todas as
+   contas: o aparelhosDe só o faz quando há um aviso para mandar. É o cron de
+   cada dia (index.js) que a chama.
+   Recebe: env; t (opcional) — o instante em ms.
+   Devolve: promessa de quantos saíram. */
+export async function podarAparelhos(env, t = Date.now()) {
+  const r = await env.DB.prepare(
+    `DELETE FROM push_aparelhos WHERE sessao_ate < ?1 OR sess_epoch <> COALESCE(
+       (SELECT sess_epoch FROM users WHERE id = push_aparelhos.user_id AND deleted_at IS NULL AND suspended_at IS NULL), -1)`
+  ).bind(t).run();
+  return Number(r && r.meta && r.meta.changes) || 0;
+}
+
 /* Os aparelhos de uma conta que ainda contam: antes de os ler, saem os da
    sessão que já acabou e os de uma época de sessões que já não é a da conta
    (terminou as sessões nos outros aparelhos, ou mudou a palavra-passe), e os

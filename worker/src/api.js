@@ -222,23 +222,22 @@ export async function handleApi(request, env, ctx) {
     c.env = Object.create(env, { LEITURA_VISTA: { value: c.me.leitura.vistaId } });
   }
 
+  // a app em uso renova a sessão (KAN-590), só neste pedido: auth.js:renovarSessao diz porquê. Antes
+  // dos portões: quem abre a app todos os dias no ecrã de confirmar o email também a está a usar
+  const renovada = method === 'GET' && path === '/api/state' ? await renovarSessao(env, request, c.me) : null;
+  const comCookie = (r) => { if (renovada) r.headers.append('Set-Cookie', renovada); return r; };
+
   // passados os 7 dias sem confirmar o email, só o essencial passa
   const travada = await portaoDoEmail(c);
-  if (travada) return travada;
+  if (travada) return comCookie(travada);
 
   // sem os Termos em vigor aceites, só ler e o essencial (KAN-338)
   const semTermos = portaoDosTermos(c);
-  if (semTermos) return semTermos;
-
-  // a app em uso renova a sessão (KAN-590), só neste pedido: auth.js:renovarSessao diz porquê
-  const renovada = method === 'GET' && path === '/api/state' ? await renovarSessao(env, request, c.me) : null;
+  if (semTermos) return comCookie(semTermos);
 
   for (const rota of COM_SESSAO) {
     const r = await rota(c);
-    if (r) {
-      if (renovada) r.headers.append('Set-Cookie', renovada);
-      return r;
-    }
+    if (r) return comCookie(r);
   }
 
   return err(404, 'Rota desconhecida.');
