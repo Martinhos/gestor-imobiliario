@@ -6,6 +6,7 @@ name: Interface
 #
 # As partes correm a par, cada uma na sua máquina:
 #   chromium, webkit, firefox  o percurso inteiro em cada motor (testes/ui/percorrer.js)
+#   atualizacao                quem tem a versão publicada abre esta (testes/ui/atualizacao.mjs)
 #   ecras                      o que mudou no ecrã sem ninguém o dizer (testes/ui/referencia.mjs)
 # O check «percurso», que a ruleset do main pede, é o job do fim: junta-as.
 on:
@@ -68,7 +69,7 @@ jobs:
         id: caminhos
         run: |
           correr=sim
-          partes='"chromium","webkit","firefox"'
+          partes='"chromium","webkit","firefox","atualizacao"'
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             if git diff --quiet HEAD^1 HEAD -- web worker migrations migrations-equipa wrangler.toml testes/ui .github/workflows/interface.yml package.json package-lock.json; then
               correr=nao
@@ -190,7 +191,14 @@ jobs:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node testes/ui/avaliar.js
 
-      # ---- o que mudou no ecrã ----
+      # ---- de uma versão para a outra ----
+
+      # a etiqueta «publicado» é o que está em produção (deploy.yml)
+      - name: Atualizar a partir da versão publicada
+        if: matrix.parte == 'atualizacao'
+        run: |
+          git fetch --depth 1 origin +refs/tags/publicado:refs/tags/publicado
+          node testes/ui/atualizacao.mjs
 
       # Os commits com o Interface verde, do mais novo para o mais antigo. As
       # corridas dos PRs não contam: o commit delas é a junção, que não fica. Se

@@ -1,10 +1,10 @@
 // O código de um commit, ou a árvore de agora, a correr num wrangler dev local
-// à parte: é com isto que se comparam duas versões (referencia.mjs). Cada
-// versão vive numa pasta temporária e não na árvore, que pode mudar a meio; e
-// numa base só dela.
+// à parte: é com isto que se comparam duas versões (referencia.mjs) e que se
+// passa de uma para a outra (atualizacao.mjs). Cada versão vive numa pasta
+// temporária e não na árvore, que pode mudar a meio; e numa base só dela.
 
 import { spawn, spawnSync, execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { connect } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -102,4 +102,20 @@ export async function levantar({ pasta, base, porta, entrada }) {
   }
   await parar();
   throw new Error('a app não arrancou em ' + pasta + ': ' + readFileSync(registo, 'utf8').slice(-1500));
+}
+
+/* A versão que uma pasta serve.
+   Recebe: pasta. Devolve: o número do versao.json. */
+export const versaoDe = (pasta) => JSON.parse(readFileSync(path.join(pasta, 'web/versao.json'), 'utf8')).versao;
+
+/* Sobe a versão de uma pasta, para haver sempre de onde e para onde ir: entre
+   um promove e a primeira mudança, a árvore tem o número da produção.
+   Recebe: pasta; versao — o número novo.
+   Devolve: nada — muda o avisos.js e o versao.json da pasta. */
+export function subirVersao(pasta, versao) {
+  const a = path.join(pasta, 'web/avisos.js'), v = path.join(pasta, 'web/versao.json');
+  const texto = readFileSync(a, 'utf8');
+  if (!/^var VERSAO = AVISOS\[0\]\.v;$/m.test(texto)) throw new Error('o avisos.js já não tira a versão do primeiro aviso');
+  writeFileSync(a, texto.replace(/^var VERSAO = AVISOS\[0\]\.v;$/m, 'AVISOS[0].v = ' + Number(versao) + ';\nvar VERSAO = AVISOS[0].v;'));
+  writeFileSync(v, JSON.stringify({ ...JSON.parse(readFileSync(v, 'utf8')), versao: Number(versao) }, null, 2) + '\n');
 }
