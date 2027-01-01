@@ -33,9 +33,14 @@ export async function rotasTickets(c) {
     const subject = String((b && b.subject) || '').trim().slice(0, 140);
     const text = String((b && b.body) || '').trim().slice(0, MAX_TEXTO);
     if (!subject || !text) return err(400, 'Escreve um assunto e a descrição.');
+    // a app repete o envio quando a resposta se perde: o que já cá está não se grava nem se avisa outra vez
+    const doEnvio = idDoEnvio(b.id);
+    const jaEsta = async (x) => !!(await env.DB.prepare("SELECT 1 AS n FROM tickets WHERE id = ? AND user_id = ? AND category = 'user'").bind(x, me.id).first());
+    if (doEnvio && (await jaEsta(doEnvio))) return json({ ok: true, id: doEnvio }, 201);
     const caps = await capturasDoCorpo(env, me.id, b.capturas);
     if (caps.recusa) return caps.recusa;
-    const id = crypto.randomUUID(), t = now();
+    const ocupado = doEnvio && (await env.DB.prepare('SELECT 1 AS n FROM tickets WHERE id = ?').bind(doEnvio).first());
+    const id = doEnvio && !ocupado ? doEnvio : crypto.randomUUID(), t = now();
     const row = {
       id, kind, subject, body: text, status: 'criado', created_at: t,
       context: String((b && b.context) || '').slice(0, 900),
@@ -44,7 +49,13 @@ export async function rotasTickets(c) {
       `INSERT INTO tickets (id, user_id, kind, subject, body, status, category, context, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, 'criado', 'user', ?, ?, ?)`
     ).bind(id, me.id, kind, subject, text, row.context, t, t);
-    await env.DB.batch([criar, ...opsDePrender(env, me.id, caps.ids, id, null)]);
+    try {
+      await env.DB.batch([criar, ...opsDePrender(env, me.id, caps.ids, id, null)]);
+    } catch (e) {
+      // o mesmo envio chegou duas vezes ao mesmo tempo, e o outro gravou primeiro
+      if (await jaEsta(id)) return json({ ok: true, id }, 201);
+      throw e;
+    }
     const { ticketButtons } = await import('../discord.js');
     // um pedido contado por alguém é trabalho de suporte, não de quem programa;
     // ao Discord vai só o número e a ligação ao back office (KAN-458)
@@ -88,6 +99,18 @@ export async function rotasTickets(c) {
   }
 }
 
+// a forma do id que a app dá a cada envio (crypto.randomUUID)
+const ID_DO_ENVIO = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/* O id que a app deu a um envio, que fica a ser o do pedido ou o da mensagem:
+   o mesmo envio repetido reconhece-se por ele. Com outra forma é como se não
+   viesse, e uma app de antes não o manda.
+   Recebe: v — o que veio no corpo.
+   Devolve: o id, ou ''. */
+function idDoEnvio(v) {
+  return typeof v === 'string' && ID_DO_ENVIO.test(v) ? v : '';
+}
+
 /* Os pedidos de uma conta, como a app os lê: os 50 mais recentes, cada um com
    o estado que a pessoa vê, a conversa e até quando o pode reabrir. Só os que
    a pessoa contou, não os erros que a app registou por ela.
@@ -109,13 +132,25 @@ async function pedidosDaPessoa(env, uid) {
 }
 
 /* Até quando a pessoa pode dizer que um pedido concluído não ficou resolvido:
-   DIAS_PARA_REABRIR dias depois de concluído. Um concluído antes de se guardar
-   a hora (migração 0052) conta pelo updated_at.
+   o fim do dia, em Lisboa, DIAS_PARA_REABRIR dias depois do dia em que foi
+   concluído. A app escreve esse dia, e ele conta inteiro. Um concluído antes
+   de se guardar a hora (migração 0052) conta pelo updated_at.
    Recebe: t — { status, concluded_at, updated_at }.
    Devolve: o instante (ms), ou null num pedido por concluir. */
 export function reabrirAte(t) {
   if (!t || t.status !== 'concluido') return null;
-  return Number(t.concluded_at != null ? t.concluded_at : t.updated_at) + DIAS_PARA_REABRIR * 86400000;
+  return fimDoDiaEmLisboa(Number(t.concluded_at != null ? t.concluded_at : t.updated_at), DIAS_PARA_REABRIR);
+}
+
+/* O último milésimo de um dia em Lisboa. A meia-noite que o fecha é a de UTC,
+   ou uma hora antes dela com a hora de verão.
+   Recebe: ms — um instante; dias — quantos dias do calendário depois do dia dele.
+   Devolve: o instante (ms). */
+function fimDoDiaEmLisboa(ms, dias) {
+  const p = {};
+  for (const x of HORA_DE_LISBOA.formatToParts(new Date(ms))) p[x.type] = Number(x.value);
+  const utc = Date.UTC(p.year, p.month - 1, p.day + dias + 1), verao = utc - 3600000;
+  return (HORA_DE_LISBOA.formatToParts(new Date(verao)).find((x) => x.type === 'hour').value === '00' ? verao : utc) - 1;
 }
 
 /* A mensagem da pessoa num pedido dela, no fio (ticket_msgs, tipo 'pessoa').
@@ -129,7 +164,8 @@ export function reabrirAte(t) {
    pedido enquanto a pessoa escreve, nada se grava e a resposta diz o que
    mudou, para a app guardar o texto e perguntar.
    Recebe: env; uid — a conta de quem escreve; id — o pedido; b — o corpo
-   ({ texto, reabrir (opcional), capturas (opcional, os ids) }).
+   ({ texto, reabrir (opcional), capturas (opcional, os ids), id (opcional,
+   idDoEnvio) }).
    Devolve: promessa da Response: 201 com { ok, tickets, marca }; 404 num
    pedido que não é desta conta (ou que é um erro); 400 sem texto ou com texto
    a mais; 409 com { error, erro: 'concluido', 'prazo', 'mudou' ou 'capturas' }. */
@@ -143,8 +179,15 @@ async function escreverNoPedido(env, uid, id, b) {
   if (!t) return err(404, 'Pedido não encontrado.');
   if (!texto) return err(400, 'Escreve a mensagem.');
   if (texto.length > MAX_TEXTO) return err(400, 'A mensagem tem de ter até ' + MAX_TEXTO + ' caracteres.');
+  // um envio repetido, porque a resposta ao primeiro se perdeu: a mensagem já cá está
+  const doEnvio = idDoEnvio(b.id);
+  const jaEsta = async (x) => !!(await env.DB.prepare("SELECT 1 AS n FROM ticket_msgs WHERE id = ? AND ticket_id = ? AND autor = ? AND tipo = 'pessoa'").bind(x, id, uid).first());
+  const feita = async () => json({ ok: true, ...(await pedidosDaPessoa(env, uid)) }, 201);
+  if (doEnvio && (await jaEsta(doEnvio))) return feita();
   const caps = await capturasDoCorpo(env, uid, b.capturas);
   if (caps.recusa) return caps.recusa;
+  const ocupado = doEnvio && (await env.DB.prepare('SELECT 1 AS n FROM ticket_msgs WHERE id = ?').bind(doEnvio).first());
+  const msg = doEnvio && !ocupado ? doEnvio : crypto.randomUUID();
   // duas voltas: o pedido pode mudar entre a leitura e a escrita, e à segunda escreve-se no que ele passou a ser
   for (let volta = 0; volta < 2 && t; volta++) {
     const agora = now(), concluido = t.status === 'concluido';
@@ -154,9 +197,16 @@ async function escreverNoPedido(env, uid, id, b) {
     if (concluido && agora > reabrirAte(t)) {
       return recusa('prazo', 'Este pedido foi concluído há mais de ' + DIAS_PARA_REABRIR + ' dias. Abre um pedido novo.');
     }
-    const feito = await env.DB.batch(concluido ? opsDeReabrir(env, t, texto, agora, caps.ids) : opsDeResponder(env, t, texto, agora, caps.ids));
+    let feito;
+    try {
+      feito = await env.DB.batch(concluido ? opsDeReabrir(env, t, texto, agora, caps.ids, msg) : opsDeResponder(env, t, texto, agora, caps.ids, msg));
+    } catch (e) {
+      // o mesmo envio chegou duas vezes ao mesmo tempo, e o outro gravou primeiro
+      if (await jaEsta(msg)) return feita();
+      throw e;
+    }
     const ultimo = feito[feito.length - 1];
-    if (ultimo && ultimo.meta && ultimo.meta.changes >= 1) return json({ ok: true, ...(await pedidosDaPessoa(env, uid)) }, 201);
+    if (ultimo && ultimo.meta && ultimo.meta.changes >= 1) return feita();
     t = await ler();
   }
   return t ? recusa('mudou', 'O pedido mudou enquanto escrevias. Tenta de novo.') : err(404, 'Pedido não encontrado.');
@@ -200,10 +250,10 @@ function respostaAntigaNoFio(env, id) {
 }
 
 /* As escritas de uma resposta da pessoa num pedido por concluir.
-   Recebe: env; t — o pedido; texto; agora; capturas — os ids (capturasDoCorpo).
+   Recebe: env; t — o pedido; texto; agora; capturas — os ids (capturasDoCorpo);
+   msg — o id da mensagem.
    Devolve: as instruções do batch; a última é a do pedido. */
-function opsDeResponder(env, t, texto, agora, capturas) {
-  const msg = crypto.randomUUID();
+function opsDeResponder(env, t, texto, agora, capturas, msg) {
   return [
     respostaAntigaNoFio(env, t.id),
     linhaDoFio(env, t, 'pessoa', texto, t.user_id, '', agora, false, msg),
@@ -216,10 +266,9 @@ function opsDeResponder(env, t, texto, agora, capturas) {
    da pessoa e o pedido outra vez por decidir. O updated_at lido entra na
    condição: se alguém mexeu no pedido entretanto, a nota já não era verdade.
    Recebe: env; t — o pedido concluído; texto; agora; capturas — os ids
-   (capturasDoCorpo).
+   (capturasDoCorpo); msg — o id da mensagem.
    Devolve: as instruções do batch; a última é a do pedido. */
-function opsDeReabrir(env, t, texto, agora, capturas) {
-  const msg = crypto.randomUUID();
+function opsDeReabrir(env, t, texto, agora, capturas, msg) {
   return [
     respostaAntigaNoFio(env, t.id),
     linhaDoFio(env, t, 'nota', notaDeReaberto(t), 'sistema', 'Rendorium', agora, true),

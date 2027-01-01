@@ -170,11 +170,13 @@ describe('KAN-534: dizer que não ficou resolvido', () => {
     assert.equal((await agir(env, SUPORTE, id, 'aceitar')).status, 200);
   });
 
-  test('a fronteira: até 30 dias depois de concluído reabre, um milésimo depois manda abrir um novo', async () => {
+  test('a fronteira: até ao fim do 30.º dia reabre, um milésimo depois manda abrir um novo', async () => {
     const env = ambiente(), A = await conta(env, 'Ana'), id = await concluido(env, A);
     // um mês depois, a conta já confirmou o email (api.js:portaoDoEmail)
     await env.DB.prepare('UPDATE users SET email_verified_at = 1 WHERE id = ?').bind(A.id).run();
-    const C = (await linha(env, id)).concluded_at, fim = C + DIAS_PARA_REABRIR * DIA;
+    // concluído às 9h de 10/01/2027: a ficha diz «até 09/02/2027», e esse dia conta inteiro
+    const C = Date.UTC(2027, 0, 10, 9), fim = Date.UTC(2027, 1, 10) - 1;
+    await env.DB.prepare('UPDATE tickets SET concluded_at = ? WHERE id = ?').bind(C, id).run();
     assert.equal(DIAS_PARA_REABRIR, 30);
     assert.equal((await naApp(env, A, id)).reabrirAte, fim);
     const agora = Date.now;
@@ -193,9 +195,18 @@ describe('KAN-534: dizer que não ficou resolvido', () => {
   });
 
   test('um concluído de antes da hora guardada conta pelo updated_at', () => {
-    assert.equal(reabrirAte({ status: 'concluido', concluded_at: null, updated_at: 1000 }), 1000 + 30 * DIA);
-    assert.equal(reabrirAte({ status: 'concluido', concluded_at: 5, updated_at: 1000 }), 5 + 30 * DIA);
-    assert.equal(reabrirAte({ status: 'resolucao', concluded_at: 5, updated_at: 1000 }), null);
+    const c = Date.UTC(2027, 0, 10, 9), u = Date.UTC(2027, 0, 12, 9);
+    assert.equal(reabrirAte({ status: 'concluido', concluded_at: null, updated_at: u }), Date.UTC(2027, 1, 12) - 1);
+    assert.equal(reabrirAte({ status: 'concluido', concluded_at: c, updated_at: u }), Date.UTC(2027, 1, 10) - 1);
+    assert.equal(reabrirAte({ status: 'resolucao', concluded_at: c, updated_at: u }), null);
+  });
+
+  test('o prazo acaba à meia-noite de Lisboa, também quando a hora muda pelo meio', () => {
+    const fim = (...c) => new Date(reabrirAte({ status: 'concluido', concluded_at: Date.UTC(...c), updated_at: 0 })).toISOString();
+    assert.equal(fim(2027, 2, 1, 23, 30), '2027-03-31T22:59:59.999Z');   // entra a hora de verão a 28/03
+    assert.equal(fim(2027, 1, 26, 10), '2027-03-28T22:59:59.999Z');      // acaba no próprio dia da mudança
+    assert.equal(fim(2027, 9, 1, 22, 59), '2027-10-31T23:59:59.999Z');   // 01/10 às 23:59; acaba no dia em que a de inverno entra
+    assert.equal(fim(2027, 9, 1, 23), '2027-11-01T23:59:59.999Z');       // já é 02/10 em Lisboa
   });
 
   test('a hora de concluir escreve-se por qualquer caminho, só nos pedidos das pessoas, e renova-se à segunda', async () => {
@@ -296,6 +307,62 @@ async function guiao() {
   return { detalhe: (p, msgs) => f('detalhePedido')({ pedido: p, msgs, quem: { id: 'U1', nome: 'Ana <b>' } }, 'pessoas', false), linha: (p) => f('linhaPedido')(p, false) };
 }
 
+describe('KAN-534: o mesmo envio repetido fica uma vez', () => {
+  const ENVIO = '0a1b2c3d-0000-4000-8000-00000000000';
+  const enviar = (env, quem, id, o) => resp(pedir(env, quem, '/api/tickets/' + id + '/mensagens', 'POST', Object.assign({ texto: 'Aqui está.' }, o)));
+  const novo = (env, quem, o) => resp(pedir(env, quem, '/api/tickets', 'POST', Object.assign({ subject: 'O gráfico', body: 'Em branco.' }, o)));
+  const quantos = async (env, tabela) => (await env.DB.prepare(tabela === 'msgs' ? "SELECT COUNT(*) AS n FROM ticket_msgs WHERE tipo = 'pessoa'" : 'SELECT COUNT(*) AS n FROM tickets').first()).n;
+
+  test('uma mensagem: à segunda responde o mesmo e não grava, mesmo que as capturas já estejam presas e o pedido concluído', async () => {
+    const env = ambiente(), A = await conta(env, 'Ana'), id = await pedidoDe(env, A);
+    assert.equal((await enviar(env, A, id, { id: ENVIO + '1' })).status, 201);
+    await env.DB.prepare("UPDATE tickets SET status = 'concluido' WHERE id = ?").bind(id).run();
+    const r = await enviar(env, A, id, { id: ENVIO + '1', capturas: ['uma-que-ja-nao-esta-solta'] });
+    assert.equal(r.status, 201, JSON.stringify(r));
+    assert.deepEqual(r.tickets[0].mensagens.map((m) => m.texto), ['Aqui está.']);
+    assert.equal((await linha(env, id)).status, 'concluido', 'repetir não reabre');
+    await enviar(env, A, id, { id: ENVIO + '2', reabrir: true });
+    assert.equal(await quantos(env, 'msgs'), 2, 'outro envio é outra mensagem');
+  });
+
+  test('um pedido novo: um pedido e um email', async () => {
+    const env = ambiente({ RESEND_API_KEY: 'x' }), A = await conta(env, 'Ana'), idas = [], de = globalThis.fetch;
+    globalThis.fetch = async (u) => { idas.push(String(u)); return new Response('{}', { status: 200 }); };
+    try {
+      for (let i = 0; i < 2; i++) assert.deepEqual(await novo(env, A, { id: ENVIO + '1' }), { status: 201, ok: true, id: ENVIO + '1' });
+    } finally { globalThis.fetch = de; }
+    assert.equal(await quantos(env), 1);
+    assert.equal(idas.filter((u) => /resend/.test(u)).length, 1, idas.join());
+  });
+
+  test('os dois ao mesmo tempo: também', async () => {
+    const env = ambiente(), A = await conta(env, 'Ana'), id = await pedidoDe(env, A), lote = env.DB.batch.bind(env.DB);
+    for (const faz of [() => enviar(env, A, id, { id: ENVIO + '1' }), () => novo(env, A, { id: ENVIO + '2' })]) {
+      env.DB.batch = async (o) => { env.DB.batch = lote; assert.equal((await faz()).status, 201); return lote(o); };
+      assert.equal((await faz()).status, 201);
+    }
+    assert.deepEqual([await quantos(env), await quantos(env, 'msgs')], [2, 1]);
+  });
+
+  test('o id de outra conta, de outro pedido ou com outra forma não diz nada: grava-se como novo', async () => {
+    const env = ambiente(), A = await conta(env, 'Ana'), B = await conta(env, 'Bruno');
+    await novo(env, A, { id: ENVIO + '1' });
+    const b = await novo(env, B, { id: ENVIO + '1' });
+    assert.equal(b.status, 201);
+    assert.notEqual(b.id, ENVIO + '1');
+    const a2 = await pedidoDe(env, A);
+    await enviar(env, A, ENVIO + '1', { id: ENVIO + '3' });
+    for (const [q, p] of [[B, b.id], [A, a2]]) {
+      const r = await enviar(env, q, p, { id: ENVIO + '3' });
+      assert.equal(r.status, 201);
+      assert.equal(r.tickets.find((t) => t.id === p).mensagens.length, 1);
+    }
+    for (const id of ['x', "' OR 1=1", 7, {}, null]) assert.equal((await enviar(env, B, b.id, { id })).status, 201);
+    assert.equal(await quantos(env, 'msgs'), 8);
+    for (const m of (await env.DB.prepare("SELECT id FROM ticket_msgs WHERE tipo = 'pessoa'").all()).results) assert.match(m.id, /^[0-9a-f-]{36}$/);
+  });
+});
+
 describe('KAN-534: o back office e o terminal distinguem a mensagem da pessoa', () => {
   const P = { id: 'abc12345', category: 'user', kind: 'problema', subject: 'Gráfico', body: 'x', status: 'resolucao', created_at: 1, updated_at: 1, assignee: 'm1', assignee_nome: 'Mestre', accepted_at: 2 };
 
@@ -342,9 +409,11 @@ function montar(extra, respostas) {
   app.CW._ticketsAPedir = false;
   app.CW.tickets = [Object.assign({ id: 'p1', kind: 'problema', subject: 'Gráfico', body: 'x', status: 'resolucao', created_at: 1, updated_at: 1, respostas: [], mensagens: [], reabrirAte: null }, extra)];
   const de = app.document.getElementById;
-  app.document.getElementById = (id) => /^pm_/.test(id) ? (campos[id] = campos[id] || { id, value: '', textContent: '', addEventListener() {}, classList: { add() {}, remove() {} } }) : de.call(app.document, id);
+  app.document.getElementById = (id) => /^(pm|tk)_/.test(id) ? (campos[id] = campos[id] || { id, value: '', textContent: '', addEventListener() {}, classList: { add() {}, remove() {} } }) : de.call(app.document, id);
   return { janelas, pedidos, avisos, campos };
 }
+// o corpo de um envio, sem o id que a app lhe dá (pedido): o objeto
+const semId = (pedido) => { const { id, ...o } = JSON.parse(JSON.stringify(pedido[2])); assert.match(id, /^[0-9a-f-]{36}$/); return o; };
 // espera que as promessas pendentes corram: promessa de nada
 const assentar = () => new Promise((r) => setTimeout(r, 0));
 
@@ -381,7 +450,8 @@ describe('KAN-534: na app', () => {
     app.CW.pedidoEnviarMensagem();
     app.CW.pedidoEnviarMensagem();
     await assentar();
-    assert.deepEqual(JSON.parse(JSON.stringify(pedidos)), [['POST', '/api/tickets/p1/mensagens', { texto: 'É a de março.', reabrir: false }]]);
+    assert.deepEqual(pedidos.map((p) => p.slice(0, 2).join(' ')), ['POST /api/tickets/p1/mensagens']);
+    assert.deepEqual(semId(pedidos[0]), { texto: 'É a de março.', reabrir: false });
     assert.equal(app.modalStack.length, 0);
     assert.equal(app.CW._ticketsMarca, '1:9');
     assert.equal(avisos.pop(), 'Mensagem enviada.');
@@ -399,6 +469,89 @@ describe('KAN-534: na app', () => {
     assert.match(campos.pm_e.textContent, /entretanto/);
     app.CW.pedidoEnviarMensagem();
     await assentar();
-    assert.deepEqual(JSON.parse(JSON.stringify(pedidos.pop()[2])), { texto: 'Falta isto.', reabrir: true });
+    assert.deepEqual(semId(pedidos.pop()), { texto: 'Falta isto.', reabrir: true });
+  });
+
+  test('a resposta perde-se: enviar outra vez leva o mesmo id, e um texto mudado leva outro', async () => {
+    const perdida = () => new Error('Sem resposta a tempo.');
+    const { pedidos, campos } = montar({}, [perdida(), perdida(), perdida(), perdida()]);
+    app.CW.pedidoResponder('p1');
+    for (const texto of ['Um.', 'Um.', 'Dois.']) { campos.pm_b.value = texto; app.CW.pedidoEnviarMensagem(); await assentar(); }
+    const [a, b, c] = pedidos.map((p) => p[2].id);
+    assert.equal(a, b);
+    assert.notEqual(b, c);
+    app.CW.newTicket('problema');
+    campos.tk_s.value = 'Assunto'; campos.tk_b.value = 'Texto';
+    app.CW.sendTicket(); await assentar(); app.CW.sendTicket();
+    assert.equal(pedidos[3][2].id, pedidos[4][2].id);
+  });
+
+  test('«Sair sem guardar?» aberto durante o envio: com o envio feito, fecham a pergunta e a janela', async () => {
+    for (const abrir of ['responder', 'novo']) {
+      const { janelas, campos } = montar({}, []);
+      let acabar;
+      app.api = (m) => m === 'POST' ? new Promise((ok) => { acabar = ok; }) : new Promise(() => {});
+      app.openModal('Ficha', '', '');
+      if (abrir === 'novo') { app.CW.newTicket('problema'); campos.tk_s.value = campos.tk_b.value = 'x'; app.CW.sendTicket(); }
+      else { app.CW.pedidoResponder('p1'); campos.pm_b.value = 'x'; app.CW.pedidoEnviarMensagem(); }
+      app.perguntarSair(true);
+      assert.equal(janelas.length, 3);
+      acabar({ tickets: [], marca: '', id: 'p2' });
+      await assentar();
+      assert.deepEqual([...app.modalStack].map((L) => L.t), ['Ficha'], abrir);
+    }
+  });
+});
+
+describe('KAN-534: o texto que ficou por enviar', () => {
+  const caiu = () => Object.assign(new Error('Sessão inválida.'), { status: 401 });
+  // entra uma conta com esse id, com um pedido na lista (id, respostas da API): o que o montar devolve
+  const entrar = (id, respostas) => { const m = montar({}, respostas); app.CW.user = { id, email: 'a@x.pt' }; return m; };
+
+  test('a sessão acaba a meio: ao reabrir a mesma janela, o texto volta; a outra conta, não', async () => {
+    const um = entrar('U1', [caiu()]);
+    app.showAuth = () => {}; app.buildNav = () => {};
+    app.CW.pedidoResponder('p1');
+    um.campos.pm_b.value = 'Um texto <b>comprido';
+    app.CW.pedidoEnviarMensagem();
+    app.encerrarSessao({ mensagem: 'A sessão expirou.' });
+    await assentar();
+    const outra = entrar('U2');
+    app.CW.pedidoResponder('p1');
+    assert.doesNotMatch(outra.janelas[0].b, /comprido/);
+    const volta = entrar('U1', [{ tickets: [{ id: 'p1', status: 'criado' }], marca: '' }]);
+    app.CW.pedidoResponder('p1');
+    assert.match(volta.janelas[0].b, /Este é o texto que ficou por enviar\.[\s\S]*>Um texto &lt;b&gt;comprido<\/textarea>/);
+    volta.campos.pm_b.value = 'Um texto <b>comprido';
+    app.CW.pedidoEnviarMensagem(); await assentar();
+    assert.equal(volta.pedidos[0][2].id, um.pedidos[0][2].id, 'é ainda o mesmo envio');
+    app.CW.pedidoResponder('p1');
+    assert.doesNotMatch(volta.janelas[1].b, /comprido/, 'com o envio feito, sai');
+  });
+
+  test('num pedido novo voltam o tipo, o assunto e o texto, e a pergunta de um erro não os leva', async () => {
+    const { janelas, campos } = entrar('U1', [caiu()]);
+    app.CW.newTicket('sugestao');
+    campos.tk_s.value = 'Rendas "em atraso"'; campos.tk_b.value = 'Gostava de as marcar.';
+    app.CW.sendTicket(); await assentar();
+    app.CW.newTicket('problema');
+    assert.match(janelas[1].b, /aria-checked="true" data-tk="sugestao"/);
+    assert.match(janelas[1].b, /value="Rendas &quot;em atraso&quot;"[\s\S]*>Gostava de as marcar\.<\/textarea>/);
+    app.CW._ajErro = { id: 'mov-dividir', frase: 'Falhou.', tentei: 'dividir', contexto: '' };
+    app.CW.newTicket('problema', 'erro');
+    assert.doesNotMatch(janelas[2].b, /Gostava de as marcar/);
+  });
+
+  test('fechar por decisão larga o texto; sem lhe mexer, ou com mais de 30 dias, não há o que perder nem o que repor', async () => {
+    const { janelas, campos } = entrar('U1', [caiu()]), ha = (n) => /por enviar/.test(janelas[n].b);
+    app.CW.pedidoResponder('p1'); campos.pm_b.value = 'Olá';
+    app.CW.pedidoEnviarMensagem(); await assentar();
+    app.CW.pedidoResponder('p1'); assert.ok(ha(1));
+    janelas[1].aoFechar('x');
+    app.CW.pedidoResponder('p1'); assert.ok(ha(2), 'o X numa janela em que não se mexeu deixa-o');
+    const agora = Date.now;
+    try { Date.now = () => agora() + 31 * DIA; app.Date.now = Date.now; app.CW.pedidoResponder('p1'); assert.ok(!ha(3)); } finally { Date.now = agora; app.Date.now = agora; }
+    janelas[2].aoFechar('');
+    app.CW.pedidoResponder('p1'); assert.ok(!ha(4));
   });
 });

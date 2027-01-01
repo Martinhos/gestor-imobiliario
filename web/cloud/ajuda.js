@@ -64,6 +64,15 @@ function diaDoPedidoAjuda(ms) {
   return dPT(d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'));
 }
 
+/* O último dia para reabrir um pedido, em Lisboa: o prazo acaba com esse dia
+   (rotas/tickets.js:reabrirAte), e fora de Portugal a hora local já é a do
+   dia seguinte.
+   Recebe: ms — o fim do prazo.
+   Devolve: a data, em dd/mm/aaaa. */
+function ultimoDiaDoPedido(ms) {
+  return new Intl.DateTimeFormat('pt-PT', { timeZone: 'Europe/Lisbon', day: '2-digit', month: '2-digit', year: 'numeric' }).format(new Date(ms));
+}
+
 /* O selo do estado e «Problema · 12/10/2026», a cabeça de um pedido na
    linha e na janela de leitura. O estado vê-se pela cor do texto do selo
    (estilos.css:.badge), que o escuro forçado não apaga.
@@ -136,7 +145,7 @@ function corpoDoPedidoAjuda(x) {
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
     '</div>' +
     (x.status !== 'concluido' || !x.reabrirAte ? ''
-      : pedidoReabre(x) ? '<p class="hint aj-ler-sem">Se não ficou resolvido, podes dizê-lo aqui até ' + diaDoPedidoAjuda(x.reabrirAte) + '.</p>'
+      : pedidoReabre(x) ? '<p class="hint aj-ler-sem">Se não ficou resolvido, podes dizê-lo aqui até ' + ultimoDiaDoPedido(x.reabrirAte) + '.</p>'
       : '<p class="hint aj-ler-sem">Este pedido foi concluído há mais de 30 dias. Se voltou a acontecer, abre um pedido novo.</p>') +
     (azEspera ? '' : az) +
     '</div>';
@@ -507,14 +516,81 @@ function blocoDasCapturas() {
 
 /* Prepara a janela acabada de abrir para levar capturas, e larga o que tiver
    subido e não foi enviado quando ela fecha.
-   Recebe: L — a camada (componentes.js:openModal).
-   Devolve: o estado, { itens: [{ blob, url, id }], aEnviar }. */
-function capturasDaJanela(L) {
-  var c = { itens: [], aEnviar: false };
+   Recebe: L — a camada (componentes.js:openModal); qual — o rascunho desta
+   janela (rascunhoDoPedido).
+   Devolve: o estado, { itens: [{ blob, url, id }], aEnviar, qual, envio }. */
+function capturasDaJanela(L, qual) {
+  var r = rascunhoDoPedido(qual);
+  var c = { itens: [], aEnviar: false, qual: qual, envio: r ? { id: r.id, oQue: r.oQue } : null };
   if (!L) return c;
   L.capturas = c;
-  L.aoFechar = function () { if (!c.aEnviar) capturasLargar(c); };
+  L.aoFechar = function (origem) {
+    if (c.aEnviar) return;
+    // quem fecha por decisão larga o texto; uma sessão que acaba, ou uma janela em que não se mexeu, não
+    if (CW.user && (!origem || porGuardar(L))) rascunhoGuardar(qual, null);
+    capturasLargar(c);
+  };
   return c;
+}
+
+/* ---- o texto que ficou por enviar (KAN-534) ----
+   Ao tocar em «Enviar», o que está escrito fica neste aparelho até o servidor
+   o confirmar: se a sessão acabar a meio, a janela volta a abrir com ele. É
+   por conta, como as listas de tarefas por guardar (app/tarefas.js:tfRascChave):
+   'gi_aj_rascunhos:<conta>' → { 'novo' | 'erro:<id do erro>' | 'pedido:<id>':
+   { id, oQue, kind, assunto, texto, capturas, t } }. As capturas não ficam, só
+   quantas eram. Sai com o «não, apagar os dados daqui» (nucleo.js:apagarDadosDoAparelho). */
+var AJ_RASCUNHOS = 'gi_aj_rascunhos:', AJ_RASCUNHO_DIAS = 30;
+
+/* Os textos por enviar desta conta, sem os que têm mais de AJ_RASCUNHO_DIAS.
+   Devolve: o objeto (vazio sem sessão, sem nenhum ou sem armazenamento). */
+function rascunhosDosPedidos() {
+  var fora = Date.now() - AJ_RASCUNHO_DIAS * 86400000, out = {}, o = null;
+  if (!CW.user || !CW.user.id) return out;
+  try { o = JSON.parse(localStorage.getItem(AJ_RASCUNHOS + CW.user.id) || '{}'); } catch (e) {}
+  Object.keys(o || {}).forEach(function (k) { if (o[k] && o[k].t >= fora && typeof o[k].texto === 'string') out[k] = o[k]; });
+  return out;
+}
+
+/* O texto por enviar de uma janela.
+   Recebe: qual — a janela ('novo', 'erro:<id>' ou 'pedido:<id>').
+   Devolve: o rascunho, ou null. */
+function rascunhoDoPedido(qual) { return rascunhosDosPedidos()[qual] || null; }
+
+/* Guarda, ou larga, o texto por enviar de uma janela; calado quando o
+   aparelho não deixa.
+   Recebe: qual — a janela; r — o rascunho, ou null para o largar.
+   Devolve: nada. */
+function rascunhoGuardar(qual, r) {
+  var todos = rascunhosDosPedidos();
+  if (!CW.user || !CW.user.id || (!r && !todos[qual])) return;
+  if (r) todos[qual] = r; else delete todos[qual];
+  try {
+    if (Object.keys(todos).length) localStorage.setItem(AJ_RASCUNHOS + CW.user.id, JSON.stringify(todos));
+    else localStorage.removeItem(AJ_RASCUNHOS + CW.user.id);
+  } catch (e) {}
+}
+
+/* A linha que diz, no cimo da janela, que o texto é o que ficou por enviar.
+   Recebe: r — o rascunho, ou null.
+   Devolve: o HTML, ou ''. */
+function avisoDoRascunho(r) {
+  return r ? '<div class="hint" role="status">Este é o texto que ficou por enviar.' +
+    (r.capturas ? ' Falta adicionar outra vez ' + (r.capturas === 1 ? 'a captura.' : 'as capturas.') : '') + '</div>' : '';
+}
+
+/* Fecha a janela de um texto que acabou de ser enviado, também com o «Sair
+   sem guardar?» por cima: já não há nada por guardar. Com outra janela por
+   cima dela, sai só ela.
+   Recebe: L — a camada.
+   Devolve: nada. */
+function fecharEnviada(L) {
+  if (!L) return closeModal();
+  if (modalStack.indexOf(L) < 0) return;
+  if (modalTop().pergunta) closeModal();
+  if (modalTop() === L) return closeModal();
+  modalStack.splice(modalStack.indexOf(L), 1);
+  L.el.remove();
 }
 
 /* Liberta as miniaturas e pede ao servidor que apague as capturas que subiram
@@ -573,7 +649,7 @@ CW.capturasEscolhidas = function (campo) {
     if (AJ_TIPOS_CAPTURA.indexOf(f.type) < 0) erro = 'Só entram imagens PNG, JPEG ou WebP.';
     else if (f.size > AJ_MAX_CAPTURA) erro = 'Cada captura pode ter até 10 MB.';
     else if (c.itens.length >= AJ_MAX_CAPTURAS) erro = 'Cada mensagem leva até ' + AJ_MAX_CAPTURAS + ' capturas.';
-    else { c.itens.push({ blob: f, url: URL.createObjectURL(f), id: '' }); L.tocado = true; }
+    else { c.itens.push({ blob: f, url: URL.createObjectURL(f), id: '' }); c.envio = null; L.tocado = true; }
   });
   capturasPintar(L, erro);
 };
@@ -585,6 +661,7 @@ CW.capturaRemover = function (i) {
   var L = modalTop(), c = L && L.capturas;
   if (!c || c.aEnviar) return;
   c.itens.splice(i, 1).forEach(capturaLargar);
+  c.envio = null;
   capturasPintar(L);
 };
 
@@ -602,9 +679,16 @@ function capturasSubir(c) {
 /* Envia um texto com as capturas da janela: primeiro elas, depois o texto.
    Enquanto corre, a janela diz «A enviar…» e um segundo toque não faz nada.
    Recebe: L — a camada do formulário; c — o estado (capturasDaJanela); rota;
-   corpo — o que a rota leva, sem as capturas.
+   corpo — o que a rota leva, sem as capturas nem o id do envio.
    Devolve: promessa da resposta da rota; rejeita com o erro do nucleo.js:api. */
 function enviarComCapturas(L, c, rota, corpo) {
+  /* o id do envio: o mesmo enquanto se repete o mesmo envio, para o servidor
+     não o gravar duas vezes quando a resposta se perde (rotas/tickets.js:idDoEnvio);
+     outro assim que o texto ou as capturas mudam */
+  var oQue = [corpo.kind, corpo.subject, corpo.body || corpo.texto].join('\n');
+  if (!c.envio || c.envio.oQue !== oQue) c.envio = { id: uid(), oQue: oQue };
+  corpo.id = c.envio.id;
+  rascunhoGuardar(c.qual, { id: c.envio.id, oQue: oQue, kind: corpo.kind, assunto: corpo.subject, texto: corpo.body || corpo.texto, capturas: c.itens.length, t: Date.now() });
   var ocupado = function (sim) {
     c.aEnviar = sim;
     var b = L && L.el && L.el.querySelector && L.el.querySelector('.foot .btn.primary');
@@ -620,6 +704,7 @@ function enviarComCapturas(L, c, rota, corpo) {
     // já são do pedido: fechar a janela não as apaga
     c.itens.splice(0).forEach(function (x) { try { URL.revokeObjectURL(x.url); } catch (e) {} });
     c.aEnviar = false;
+    rascunhoGuardar(c.qual, null);
     return r;
   }, function (err) {
     ocupado(false);
@@ -692,17 +777,17 @@ CW.capturaVer = function (id) {
 CW.pedidoResponder = function (id) {
   var x = (CW.tickets || []).filter(function (t) { return t.id === id; })[0];
   if (!x) return;
-  var reabre = x.status === 'concluido';
-  var L = openModal(reabre ? 'Não ficou resolvido' : 'Responder', '<div class="form tk-form">' +
+  var reabre = x.status === 'concluido', qual = 'pedido:' + id, r = rascunhoDoPedido(qual), ja = r ? r.texto : '';
+  var L = openModal(reabre ? 'Não ficou resolvido' : 'Responder', '<div class="form tk-form">' + avisoDoRascunho(r) +
     '<div class="tk-campo"><label><span class="rotulo-txt">' + (reabre ? 'O que falta resolver' : 'Mensagem') + '</span> <span class="req">*</span>' +
-      '<textarea id="pm_b" class="tk-desc" maxlength="4000" placeholder="Ex: ' + (reabre ? 'Experimentei hoje e o gráfico continua em branco.' : 'É a renda de março, e no computador acontece o mesmo.') + '"></textarea></label>' +
+      '<textarea id="pm_b" class="tk-desc" maxlength="4000" placeholder="Ex: ' + (reabre ? 'Experimentei hoje e o gráfico continua em branco.' : 'É a renda de março, e no computador acontece o mesmo.') + '">' + esc(ja) + '</textarea></label>' +
       '<div class="hint u-m-n4px-0-0">' + (reabre ? 'O pedido volta a abrir com a tua mensagem. ' : '') + 'A resposta chega aqui e por email.</div>' +
-      '<span class="small num tk-conta" id="pm_b_n" aria-hidden="true">0 / 4000</span></div>' +
+      '<span class="small num tk-conta" id="pm_b_n" aria-hidden="true">' + ja.length + ' / 4000</span></div>' +
     blocoDasCapturas() +
     '<div id="pm_e" class="small u-c-v-danger" role="alert"></div></div>',
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.pedidoEnviarMensagem()">Enviar</button>');
-  CW._pmPedido = { id: id, reabrir: reabre, L: L, capturas: capturasDaJanela(L) };
+  CW._pmPedido = { id: id, reabrir: reabre, L: L, capturas: capturasDaJanela(L, qual) };
   var campo = document.getElementById('pm_b'), conta = document.getElementById('pm_b_n');
   if (campo && conta && campo.addEventListener) campo.addEventListener('input', function () { conta.textContent = String(campo.value || '').length + ' / 4000'; });
 };
@@ -720,7 +805,7 @@ CW.pedidoEnviarMensagem = function () {
   enviarComCapturas(p.L, p.capturas, '/api/tickets/' + encodeURIComponent(p.id) + '/mensagens', { texto: texto, reabrir: p.reabrir })
     .then(function (r) {
       CW.tickets = r.tickets || []; CW._ticketsMarca = r.marca || '';
-      if (CW._pmPedido === p) { CW._pmPedido = null; if (!p.L || modalTop() === p.L) closeModal(); }
+      if (CW._pmPedido === p) { CW._pmPedido = null; fecharEnviada(p.L); }
       toast(p.reabrir ? 'Mensagem enviada. O pedido voltou a abrir.' : 'Mensagem enviada.');
       render();
     })
@@ -978,6 +1063,7 @@ function textosDoPedido(kind) {
    instrução passou para a nota debaixo da caixa. A caixa da descrição
    (.tk-desc) tem a medida dela no bloco da Ajuda do estilos.css: com o
    teclado aberto encolhe para caber no que se vê da janela (KAN-228).
+   Um texto que ficou por enviar volta a aparecer (rascunhoDoPedido).
    Aberta a partir de um erro (KAN-303), traz o assunto e a descrição já
    escritos, a nota diz que o erro também vai, e, se já houver um pedido em
    aberto sobre ele, diz isso primeiro (ajDizPedidoAberto).
@@ -986,17 +1072,18 @@ function textosDoPedido(kind) {
    (CW._ajErro).
    Devolve: nada — abre o modal. */
 CW.newTicket = function (kind, de) {
-  kind = kind === 'sugestao' ? 'sugestao' : 'problema';
-  CW._tkTipo = kind;
   var erro = CW._tkErro = de === 'erro' ? CW._ajErro : null;
-  var ja = erro ? ajTextoDoErro(erro) : { assunto: '', texto: '' };
+  var qual = erro ? 'erro:' + erro.id : 'novo', r = rascunhoDoPedido(qual);
+  kind = (r ? r.kind : kind) === 'sugestao' ? 'sugestao' : 'problema';
+  CW._tkTipo = kind;
+  var ja = r ? { assunto: String(r.assunto || ''), texto: r.texto } : erro ? ajTextoDoErro(erro) : { assunto: '', texto: '' };
   var tx = textosDoPedido(kind);
   var opcao = function (k, rotulo) {
     return '<button type="button" role="radio" aria-checked="' + (k === kind) + '" data-tk="' + k + '" data-toca="rascunho" data-click="CW.ticketTipo(\'' + k + '\')">' + rotulo + '</button>';
   };
-  var body = '<div class="form tk-form">' + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
+  var body = '<div class="form tk-form">' + avisoDoRascunho(r) + (erro ? '<div id="tk_ja" class="tk-ja-caixa" role="status"></div>' : '') +
     '<div class="segm tk-tipo" role="radiogroup" aria-label="Tipo de pedido">' + opcao('problema', 'Problema') + opcao('sugestao', 'Sugestão') + '</div>' +
-    '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"' + (erro ? ' value="' + esc(ja.assunto) + '"' : '') + '></label>' +
+    '<div class="tk-campo"><label>Assunto <span class="req">*</span><input id="tk_s" maxlength="140" placeholder="Ex: ' + tx.assunto + '" autocomplete="off"' + (ja.assunto ? ' value="' + esc(ja.assunto) + '"' : '') + '></label>' +
       '<span class="small num tk-conta" id="tk_s_n" aria-hidden="true">' + ja.assunto.length + ' / 140</span></div>' +
     '<div class="tk-campo"><label><span class="rotulo-txt" id="tk_b_rot">' + tx.rotulo + '</span> <span class="req">*</span><textarea id="tk_b" class="tk-desc" maxlength="4000" ' +
       'placeholder="Ex: ' + tx.exemplo + '">' + esc(ja.texto) + '</textarea></label>' +
@@ -1010,7 +1097,7 @@ CW.newTicket = function (kind, de) {
   var L = openModal('Novo pedido', body,
     '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
     '<button class="btn primary" data-toca="dados" data-click="CW.sendTicket()">Enviar</button>');
-  CW._tkCapturas = { L: L, estado: capturasDaJanela(L) };
+  CW._tkCapturas = { L: L, estado: capturasDaJanela(L, qual) };
   ['tk_s', 'tk_b'].forEach(function (id) {
     var campo = document.getElementById(id), conta = document.getElementById(id + '_n');
     if (!campo || !conta || !campo.addEventListener) return;
@@ -1059,7 +1146,7 @@ CW.sendTicket = function (kind) {
   var ctx = 'v' + (typeof VERSAO !== 'undefined' ? VERSAO : '?') + ' · ' + (erro ? erro.contexto + ' · ' : '') + (navigator.userAgent || '').slice(0, 120);
   enviarComCapturas(caps.L, caps.estado, '/api/tickets', { kind: kind, subject: subject, body: text, context: ctx })
     .then(function (r) {
-      if (!caps.L || modalTop() === caps.L) closeModal();
+      fecharEnviada(caps.L);
       if (erro) {
         CW._tkErro = null;
         if (r && r.id) CW._ajEnviados[erro.id] = r.id;
