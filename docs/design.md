@@ -10252,6 +10252,9 @@ de «Todos». As listas dos erros não têm grupos nem filtro de dono.
 Pedidos iguais juntam-se em «O mesmo problema» (KAN-531). O principal mostra os que lhe estão juntos, e «Enviar a todos»
 confirma quem recebe antes de enviar. Juntar não mexe no que a pessoa vê.
 
+Ao lado de um pedido estão o email confirmado ou por confirmar, «Ver a pessoa» e os erros dos 7 dias antes (KAN-524).
+Quem não vê os erros lê a mensagem sem ligação.
+
 ## O servidor MCP e a página /assistentes
 
 ### O que o servidor responde

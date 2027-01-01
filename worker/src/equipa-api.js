@@ -242,7 +242,7 @@ const eMaster = (eu) => ((eu.papeis || [eu.papel]).indexOf('master') > -1);
 /* A ficha de quem escreveu. É a mesma informação que o bot mostra, e pela
    mesma razão: responder sem saber quem é a pessoa é responder às cegas.
    Recebe: env — o ambiente do worker (a base em env.DB); userId — o id da conta.
-   Devolve: promessa da ficha ({id, nome, email, desde, apagada,
+   Devolve: promessa da ficha ({id, nome, email, emailConfirmado, desde, apagada,
    suspensa, aceitouTermos, termos, entrada, e as contagens casas, registos,
    pedidos, errosApanhados}); de { id, desconhecido: true } quando a conta não
    existe; de null sem userId. */
@@ -250,7 +250,7 @@ async function ficha(env, userId) {
   if (!userId) return null;
   const u = await env.DB.prepare(
     `SELECT id, name, email, created_at, deleted_at, suspended_at,
-            terms_version, terms_at, pass_hash, google_sub
+            terms_version, terms_at, pass_hash, google_sub, email_verified_at
        FROM users WHERE id = ?`
   ).bind(userId).first();
   if (!u) return { id: userId, desconhecido: true };
@@ -259,6 +259,7 @@ async function ficha(env, userId) {
     id: u.id,
     nome: u.name || '',
     email: u.email,
+    emailConfirmado: u.email_verified_at != null,
     desde: u.created_at,
     apagada: !!u.deleted_at,
     suspensa: u.suspended_at || null,
@@ -273,6 +274,30 @@ async function ficha(env, userId) {
     ),
     pedidos: await q("SELECT COUNT(*) AS n FROM tickets WHERE user_id = ? AND category = 'user'"),
     errosApanhados: await q('SELECT COUNT(*) AS n FROM ticket_users WHERE user_id = ?'),
+  };
+}
+
+// quantos dias antes do pedido se procuram os erros da pessoa, e quantos se mostram
+const DIAS_DE_ERROS = 7;
+const TETO_DE_ERROS = 20;
+
+/* Os erros que a app apanhou à pessoa nos 7 dias antes de um pedido (KAN-524),
+   do mais recente para trás. O momento é o da primeira vez que ela apanhou
+   cada um (ticket_users.first_at): as repetições não se guardam por pessoa. Os
+   tickets de segurança não entram, porque não são erros dela.
+   Recebe: env; t — o pedido (a linha de tickets); cats — as categorias de quem
+   vê (categoriasDe).
+   Devolve: promessa de { lista: [{ id, subject, category, versao, at, abre —
+   se quem vê o pode abrir }], mais — há mais do que os que se mostram }. */
+async function errosAntesDoPedido(env, t, cats) {
+  const rows = (await env.DB.prepare(
+    `SELECT e.id, e.subject, e.category, e.versao, x.first_at AS at FROM ticket_users x
+       JOIN tickets e ON e.fingerprint = x.fingerprint AND e.category IN ('client', 'server', 'infra')
+      WHERE x.user_id = ? AND x.first_at >= ? AND x.first_at <= ? ORDER BY x.first_at DESC, e.id LIMIT ?`
+  ).bind(t.user_id, t.created_at - DIAS_DE_ERROS * 86400000, t.created_at, TETO_DE_ERROS + 1).all()).results || [];
+  return {
+    lista: rows.slice(0, TETO_DE_ERROS).map((r) => Object.assign(r, { abre: cats.indexOf(r.category) > -1 })),
+    mais: rows.length > TETO_DE_ERROS,
   };
 }
 
@@ -687,6 +712,7 @@ export async function rotasEquipaApi(c) {
       resposta.vez = vezDoPedido(Object.assign({ ultima_de: ultima.tipo || null, ultima_em: ultima.at || null }, t), now());
       // os pedidos do mesmo problema, e o principal ou o cartão a que está junto (KAN-531)
       resposta.grupo = await grupoDoPedido(env, t);
+      resposta.erros = await errosAntesDoPedido(env, t, cats);
     }
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);

@@ -569,10 +569,12 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .pd-fio{flex:999 1 400px;min-width:0;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
 .pd-lado{flex:1 1 240px;min-width:0;padding:18px 20px;border-left:1px solid var(--line);background:var(--chip);display:flex;flex-direction:column;gap:8px}
 .pd-lado .btn{align-self:flex-start;margin-top:4px}
-.pd-nome{font-weight:600}
+.pd-nome{font-weight:600;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
 .pd-lbl-sep{padding-top:10px}
 .lado-linha{display:block;width:100%;border:0;background:transparent;padding:6px 0;color:var(--ink);text-align:left;font-size:13.5px;cursor:pointer}
 @media(hover:hover) and (pointer:fine){.lado-linha:hover .lado-tit{text-decoration:underline}}
+.lado-erro{display:flex;flex-direction:column;gap:2px;margin:0;padding:6px 0;font-size:13.5px}
+button.lado-erro{min-height:44px;justify-content:center}
 /* os pedidos do mesmo problema (KAN-531), e a escolha do principal na janela */
 .junto{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;border-top:1px solid var(--line);padding-top:4px}
 .junto .lado-linha{display:flex;flex-direction:column;gap:2px;min-width:0;min-height:44px;overflow-wrap:anywhere}

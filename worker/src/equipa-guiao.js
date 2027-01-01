@@ -929,6 +929,20 @@ function blocoDosJuntos(p, g) {
   return h ? '<p class="lbl pd-lbl-sep">O mesmo problema</p>' + h : '';
 }
 
+/* Os erros que a app apanhou à pessoa nos 7 dias antes do pedido (KAN-524). Quem
+   não vê os erros lê a mensagem, sem a ligação.
+   Recebe: e — { lista, mais }, do servidor (pode faltar).
+   Devolve: o HTML, ou '' sem a informação. */
+function blocoDosErros(e) {
+  if (!e) return '';
+  return '<p class="lbl pd-lbl-sep">Erros nos 7 dias antes</p>' + (e.lista.length ? e.lista.map(function (x) {
+    var dentro = '<span class="sub">' + data(x.at) + (x.versao ? ' · versão ' + esc(x.versao) : '') + '</span><span class="lado-tit quebra">' + esc(x.subject) + '</span>';
+    return x.abre ? '<button type="button" class="lado-linha lado-erro"' + comAcao('verPedido', [x.id]) + '>' + dentro + '</button>'
+      : '<p class="lado-erro">' + dentro + '</p>';
+  }).join('') + (e.mais ? '<p class="sub">Há mais: estes são os ' + e.lista.length + ' mais recentes.</p>' : '')
+    : '<p class="sub">A app não apanhou nenhum erro novo a esta pessoa.</p>');
+}
+
 /* A janela «Juntar a…»: o número de outro pedido, ou o de um cartão. Os pedidos
    por concluir que a lista tem à vista escolhem-se com um toque.
    Recebe: id — o pedido que se junta; so — 'cartao' para pedir só um cartão.
@@ -1151,17 +1165,18 @@ function detalhePedido(d, tipo, comLista) {
   if (q && !q.desconhecido) {
     var marcas = (q.suspensa ? badge('dg', 'Conta suspensa') : '') + (q.apagada ? badge('dg', 'Conta apagada') : '') +
       (q.aceitouTermos ? '' : badge('wa', 'Não aceitou os termos'));
-    lado = '<p class="lbl">Quem escreveu</p><p class="pd-nome">' + esc(q.nome || '—') + '</p>' +
+    lado = '<p class="lbl">Quem escreveu</p><p class="pd-nome"><span class="quebra">' + esc(q.nome || '—') + '</span>' +
+      (q.apagada ? '' : q.emailConfirmado ? badge('ok', 'Email confirmado') : badge('wa', 'Email por confirmar')) + '</p>' +
       '<p class="sub quebra">' + esc(q.email) + ' · ' + esc(q.id) + '</p>' +
       '<p class="sub n">Entrou a ' + dia(q.desde) + ' · ' + esc(q.casas) + ' casas · ' + esc(q.registos) + ' registos</p>' +
       '<p class="sub n">' + esc(q.errosApanhados || 0) + ' erros apanhados · ' + (q.aceitouTermos ? 'termos aceites' : 'termos por aceitar') + '</p>' +
       (marcas ? '<p class="chips">' + marcas + '</p>' : '') +
-      (eu.cats.indexOf('user') > -1 ? '<button type="button" class="btn sm"' + comAcao('verPessoa', [q.id]) + '>Abrir a ficha</button>' : '') +
+      (eu.cats.indexOf('user') > -1 ? '<button type="button" class="btn sm"' + comAcao('verPessoa', [q.id]) + '>Ver a pessoa</button>' : '') +
       (veRastoDoPedido ? '<div id="pedidoRasto" class="rs-no-pedido"></div>' : '');
   } else if (q) {
     lado = '<p class="lbl">Quem escreveu</p><p class="sub">A conta já não existe (' + esc(q.id) + ').</p>';
   }
-  if (!tecnico) lado += blocoDosJuntos(p, d.grupo);
+  if (!tecnico) lado += blocoDosErros(d.erros) + blocoDosJuntos(p, d.grupo);
   if ((d.outros || []).length) {
     lado += '<p class="lbl pd-lbl-sep">Outros pedidos</p>' + d.outros.map(function (o) {
       return '<button type="button" class="lado-linha"' + comAcao('verPedido', [o.id]) + '><span class="sub">' +
