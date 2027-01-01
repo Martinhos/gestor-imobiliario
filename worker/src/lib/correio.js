@@ -356,7 +356,7 @@ export function cartaPedidoRecebido(env, id, assunto) {
   const app = enderecoDaApp(env);
   const titulo = 'Recebemos o teu pedido';
   const registado = 'Ficou registado com o número ' + num + '. Vamos responder-te por email.';
-  const naApp = 'Podes acompanhar na app, em Definições → Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
+  const naApp = 'Podes acompanhar o pedido e acrescentar o que faltar na app, em Definições → Ajuda e sugestões.';
   return {
     assunto: titulo + ' ' + num,
     texto: textoDoEmail([titulo, pedido && '«' + pedido + '»', registado, naApp, 'Abrir a app: ' + app, RODAPE_PEDIDO]),
@@ -723,7 +723,7 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
   const corpo = inteira.length > RESPOSTA_MAX ? inteira.slice(0, RESPOSTA_MAX).trimEnd() + '…' : inteira;
   const referencia = [num, pedido].filter(Boolean).join(' · ');
   const titulo = 'Respondemos ao teu pedido';
-  const naApp = 'Podes ver o histórico na app, em Definições → Ajuda e sugestões. Para acrescentar alguma coisa, responde a este email.';
+  const naApp = 'Podes ver a conversa e responder na app, em Definições → Ajuda e sugestões.';
   const oAssunto = titulo + (num ? ' ' + [num, pedido.slice(0, 120)].filter(Boolean).join(' · ') : pedido && ': ' + pedido.slice(0, 120));
   return {
     assunto: oAssunto,
@@ -743,7 +743,7 @@ export function cartaRespostaPedido(env, assunto, resposta, id) {
 }
 
 // A resposta da equipa a um pedido (a cartaRespostaPedido), enviada do
-// support@ para a pessoa poder responder na mesma conversa.
+// support@: a pessoa responde na app, e quem responder ao email chega ao suporte.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; assunto — o
 // assunto do pedido original; resposta — o texto da equipa; id (opcional) —
 // o id do pedido, para levar o número.
@@ -800,7 +800,7 @@ export function cartaPedidoVerConta(env, id, assunto, motivo) {
 }
 
 // O pedido da equipa para ver a conta (a cartaPedidoVerConta), enviado do
-// support@ para a pessoa poder responder na mesma conversa.
+// support@: quem responder ao email chega ao suporte.
 // Recebe: env — o ambiente do worker; para — o email da pessoa; id — o id do
 // pedido; assunto — o assunto do pedido; motivo (opcional) — o da equipa.
 // Devolve: promessa de { enviado, motivo } — o que o enviarEmail disser.
