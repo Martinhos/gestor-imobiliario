@@ -117,7 +117,7 @@ describe('as páginas públicas dos documentos', () => {
     assert.match(L.privacidade, /<h3 class="lg-h" id="assistentes">13\. As calculadoras nos assistentes/);
     assert.match(texto, /https:\/\/rendorium\.com\/mcp/);
     assert.match(texto, /Não recebemos a conversa nem quem és, e não precisas de conta/);
-    assert.match(texto, /Não guardamos esses valores\. Guardamos só contagens, sem os valores nem o endereço IP/);
+    assert.match(texto, /Não guardamos esses valores\. Podemos guardar só contagens, sem os valores nem o endereço IP/);
     assert.match(texto, /nas calculadoras usadas por assistentes, os valores que a calculadora precisa, usados só para a conta e não guardados/);
     assert.match(L.termos.replace(/<[^>]+>/g, ''), /As calculadoras dos guias, no site ou dentro de um assistente, dão estimativas pela regra geral da lei/);
     const pagina = await paginaLegal('privacidade', { raiz: true }).text();

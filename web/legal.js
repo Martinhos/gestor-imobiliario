@@ -312,6 +312,27 @@
       'as capturas saem com eles quando apagas a conta. Uma captura que adicionaste e não chegaste a enviar apaga-se até 2 dias depois.',
   };
 
+  /* O que a política não dizia, ou dizia mal, sobre o que a app já fazia antes
+     de 02/01/2027 (KAN-593): cada par tem a frase de agora e a que estava na
+     versão anterior, para ela se poder dar tal como foi publicada (VERSOES).
+     Cada frase tem de ser verdade sobre o código que está ao lado. */
+  var ACERTOS = {
+    // rotas/estado.js:handleState (o email de quem convida) e rotas/conexoes.js
+    convite: ['Um convite por aceitar não dá acesso a nenhum imóvel: quem convida vê o teu nome, e quem é convidado vê o nome e o ' +
+      'email de quem o convidou. Depois de aceite, veem os dois o email um do outro.', 'Um convite ainda não aceite não dá acesso a nada.'],
+    // worker/src/auth.js:cookieDoAparelho (KAN-456)
+    aparelho: ['<b>gi_aparelho</b> — guarda, durante 1 ano, que já entraste na tua conta neste aparelho, num código sem o teu nome nem o ' +
+      'teu email. Serve para não ficares de fora quando alguém, noutro aparelho, tenta adivinhar a tua palavra-passe. É ' +
+      'necessário para a segurança da conta.', ''],
+    // worker/src/lib/acesso.js:purgarConta
+    apagada: [' Ficam também, já sem o teu nome, as datas em que criaste a conta e confirmaste o email, e os serviços da aplicação que ' +
+      'tinhas ligados.', ''],
+    // web/cloud/rasto.js:rstAoErro
+    erro: ['<b>que a página deu um erro</b>, nunca a mensagem dele;', ''],
+    // worker/src/lib/medidas.js, desligado enquanto o wrangler.toml não tiver o MEDIDAS
+    contagens: ['Podemos guardar só contagens,', 'Guardamos só contagens,'],
+  };
+
   /* O registo das ações (a audit_log, KAN-542), ponto a ponto: o que leva, para
      quê, quem o vê, quanto tempo fica e a oposição. À parte porque são também o
      que se tira para dar a versão de 01/01/2027 (VERSOES). Cada frase tem de ser
@@ -477,7 +498,7 @@
       'imóvel teu vê os dados desse imóvel e o teu perfil. Num imóvel que outra pessoa partilhou contigo, ' +
       'ela vê o teu nome, e o teu perfil só depois de o aceitares: confirmar uma divisão das quotas, entrar ' +
       'por um pedido ou por um grupo, ou aceitar uma transferência. Colaboradores veem só o que o cargo permite. ' +
-      'Um convite ainda não aceite não dá acesso a nada. Quem partilha contigo um imóvel ou um grupo vê também, no ' +
+      ACERTOS.convite[0] + ' Quem partilha contigo um imóvel ou um grupo vê também, no ' +
       'sino, o que mudaste nele, conforme o acesso que tem.') +
     p('A tua <b>foto de perfil</b> só a vê quem tem uma partilha aceite contigo: quem tem contigo uma ligação que os ' +
       'dois aceitaram, os membros dos grupos partilhados em que estás e, nas colaborações, quem te deu o cargo ou quem ' +
@@ -522,7 +543,7 @@
       'Ao apagares a conta, os dados são eliminados de imediato, com os pedidos de ajuda que nos escreveste e as ' +
       'nossas respostas, e a tua identidade sai da conta, que fica pseudonimizada: o nome passa a «Conta apagada» e o ' +
       'email e a palavra-passe são apagados, para as referências nos dados de outros utilizadores continuarem ' +
-      'legíveis. Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
+      'legíveis.' + ACERTOS.apagada[0] + ' Os erros técnicos que a app nos comunicou ficam, já sem ligação à tua ' +
       'conta, porque podem ter acontecido também a outras pessoas.',
       'As cópias de segurança da base de dados guardam o que lá estava no dia em que foram feitas: as diárias ' +
       'ficam <b>14 dias</b> e a do dia 1 de cada mês fica <b>12 meses</b>. Depois de apagares a conta, os teus dados ' +
@@ -620,6 +641,7 @@
     ul([
       '<b>Cookie de sessão</b> — estritamente necessário para te manter com sessão iniciada. Não precisa ' +
       'de consentimento.' + SESSAO,
+      ACERTOS.aparelho[0],
       '<b>Armazenamento local do navegador</b> — guarda os teus dados para a app funcionar offline, mais ' +
       'preferências como o tema e a página onde estavas. Fica no teu aparelho.',
       '<b>Na app para Android</b>, só se quiseres as notificações no telemóvel: o identificador dos avisos (ponto 3) ' +
@@ -647,6 +669,7 @@
       '<b>o que abres:</b> os ecrãs, as janelas e as páginas que abres e fechas, e as partes de ' +
       'rendorium.com que chegas a ver;',
       '<b>quando guardas</b>, e quando um campo dá erro ao guardar (qual o campo, nunca o valor);',
+      ACERTOS.erro[0],
       '<b>quantos registos adicionas, editas ou removes</b>, e de que tipo (um imóvel, três movimentos), ' +
       'nunca o conteúdo deles;',
       '<b>o tamanho da janela</b> do aparelho.',
@@ -676,7 +699,7 @@
       'Quando um assistente usa uma calculadora, o pedido chega-nos dos servidores de quem gere o assistente ' +
       '(por exemplo a OpenAI ou a Anthropic), com os valores que a calculadora precisa (por exemplo, a renda ' +
       'atual) e o nome do assistente. Não recebemos a conversa nem quem és, e não precisas de conta.') +
-    p('Não guardamos esses valores. Guardamos só contagens, sem os valores nem o endereço IP: quantas vezes cada ' +
+    p('Não guardamos esses valores. ' + ACERTOS.contagens[0] + ' sem os valores nem o endereço IP: quantas vezes cada ' +
       'calculadora foi usada, por que assistente e se a conta deu certo. O endereço IP serve, no momento, para ' +
       'travar abusos (ponto 4) e não fica guardado por nós.') +
     p('O que escreves no assistente é tratado por quem o gere, segundo a política de privacidade dele.') +
@@ -733,6 +756,9 @@
         [PEDIDOS.quem, 'escreveste e os erros que a app nos comunicou;'],
         [li(PEDIDOS.prazo), ''],
         ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
+        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens,
+        [li(ACERTOS.aparelho[0]), ''],
+        [li(ACERTOS.erro[0]), ''],
       ] },
   ];
   var trocar = function (texto, pares) {
