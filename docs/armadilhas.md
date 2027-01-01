@@ -1309,3 +1309,21 @@ acentos. Copiar ficheiro a ficheiro (`readdirSync` e `copyFileSync`).
 ## Um console.* no worker leva texto fixo, ou é o registarErro
 
 Os registos do servidor ficam 7 dias na Cloudflare: um erro inteiro levava o que a pessoa escreveu. O `testes/registos-servidor.test.js` recusa o resto.
+
+## O deploy em duas versões: o que não se vê
+
+- `wrangler versions upload` e `versions deploy` não mudam as rotinas (cron) nem os domínios: é o `wrangler triggers deploy`, que o deploy corre depois da vigia. Num recuo não há nada a repor.
+- O cabeçalho `Cloudflare-Workers-Version-Overrides` é ignorado em silêncio quando a versão ainda não chegou ao sítio. Confirma-se sempre pelo campo `publicacao` do `/versao.json`, que o deploy lá põe.
+- As migrações correm antes de a versão nova entrar: durante alguns minutos é a versão anterior que serve com a base nova, e num recuo fica assim. Por isso só acrescentam (`testes/deploy-gradual.test.js`).
+
+O que fica se o runner morrer a meio:
+
+| Onde | O que fica |
+|---|---|
+| Antes de «Publicar», com as migrações feitas | A versão anterior, com a base nova. Como hoje. |
+| Em «Publicar», «Provar» ou «Ler» | A versão anterior a 100 %. A nova pode ficar a 0 %: ninguém a recebe, e o deploy seguinte tira-a. |
+| Em «Passar a 100 %» | Uma das duas a 100 %, nunca uma mistura por decidir. |
+| Em «Confirmar» ou «Vigiar» | A nova a 100 %, sem ninguém a vigiar. Como qualquer deploy até hoje. |
+| Em «Recuar» | Uma das duas a 100 %. O painel mostra qual. |
+| Em «Aplicar as rotinas» | A nova a 100 %, com as rotinas de antes ou de agora. Repetir o deploy acerta-as. |
+| Em «Marcar» | A nova a servir e a etiqueta na anterior. Repetir o deploy move-a. |

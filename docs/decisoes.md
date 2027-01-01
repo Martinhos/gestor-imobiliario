@@ -318,6 +318,8 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · Os feriados contam como dias úteis na caixa dos pedidos (KAN-532)
 - 2027-01-01 · O CI corre-se em casa pelo próprio testes.yml (KAN-481)
 - 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
+- 2027-01-01 · Os registos do servidor voltaram (KAN-484)
+- 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7772,3 +7774,15 @@ UTC corre no job `verificacoes`, com a cobertura; Lisboa e Açores na matriz `fu
 ## 2027-01-01 · Os registos do servidor voltaram (KAN-484)
 
 A Cloudflare pôs 0,5 GB por dia e 7 dias de histórico no plano gratuito, e ao chegar ao limite pára em vez de cobrar: a razão para os recusar («Os registos da Cloudflare», acima) deixou de valer. Ligados no dev e na produção com o `invocation_logs = false`, porque a linha por pedido guarda todos os cabeçalhos, com o IP de quem pediu, e com o `redact_query_string = true`, porque o que vem depois do «?» leva tokens. O preço: um pedido morto por tempo de CPU ou por memória pode não deixar linha, e vê-se só nas métricas do painel. Entre apanhar isso e não guardar o IP de toda a gente durante 7 dias, ganhou o segundo. O que o código escreve passa pelo `worker/src/lib/relatos.js:registarErro`, que tira emails, IP, tokens, números compridos e ids; o relato do browser deixa só a categoria, porque o texto vem de fora.
+
+## 2027-01-01 · Porque não se dão 10 % das pessoas à versão nova (KAN-475)
+
+O cartão pedia 10 % dos pedidos para a versão nova. Não se fez. Sem uma chave de afinidade, a Cloudflare escolhe a versão a cada pedido, e isso inclui os ficheiros da app. Os ficheiros têm o mesmo nome nas duas versões, e o telemóvel guarda a app pedindo cada um à parte (`web/sw.js:encherSeVazia`): a 10 %, guardava uns de uma versão e outros da outra, e essa mistura não se desfaz sozinha. Foi a avaria da v31, com outra causa. A afinidade resolvia-o em rendorium.com com uma regra na zona, mas o endereço antigo `workers.dev`, onde ainda há instalações, não a pode ter. E se o deploy morresse a meio, ficavam 10 % das pessoas na versão nova até alguém reparar. Com o tráfego de hoje, 10 % durante três minutos é quase nenhum pedido: não dava para decidir nada.
+
+Em vez disso a versão nova entra a 0 %. Só o deploy lhe chega, faz-lhe os pedidos que importam, e se algum falhar ela sai sem ninguém a ter visto. Se passar, vai a 100 % de uma vez e é vigiada durante três minutos, contra a taxa de erro da anterior. O que se perde: um erro que só aparece com os dados de uma pessoa já apanha toda a gente, durante esses minutos.
+
+**As provas não entram em contas.** Os pedidos à versão a 0 % não levam sessão. O `/api/state` e o `/api/sync` respondem o 401 de quem não entrou: prova-se que o encaminhador, a leitura da sessão e a base respondem, e não que os dados de uma conta se leem. Uma conta de prova em produção era uma porta a mais para guardar, e as contas de teste nunca existem lá.
+
+**A taxa vem de dois sítios.** Os pedidos por versão vêm do GraphQL e os erros por versão dos registos do servidor: um 500 que o worker apanha e responde não conta como erro no GraphQL. Não contam os relatos do browser nem os limites atingidos, senão alguém de fora fazia recuar um deploy.
+
+**Sem leitura.** Antes dos 100 %, não se publica (o `sem_taxa` passa à frente, à mão). Depois dos 100 %, a versão fica, porque passou nas provas, e a corrida acaba vermelha: recuar sem saber punha toda a gente numa versão antiga por causa de uma falha da Cloudflare.

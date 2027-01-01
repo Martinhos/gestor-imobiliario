@@ -147,13 +147,18 @@ R2 e não no repositório (ver **Deploy (uma vez)**, ponto 3).
 
 ## Se uma publicação correu mal
 
-Depois do `wrangler deploy`, o deploy confirma que o endereço do ambiente responde o `/versao.json`
-acabado de gerar e a raiz — com 200 em produção e com o 404 da porta no dev (passo «Confirmar
-que a publicação responde»). No dev, uma raiz com 200 é a porta aberta (`porta-aberta`): o deploy
-falha e avisa, sem recuar — confirma o `ENV_NAME` e a `PORTA_DEV` no `[env.dev.vars]` do wrangler.toml.
+O deploy carrega a versão nova a 0 %, prova-a com pedidos que só ela recebe, passa-a a toda a gente e
+confirma que o endereço do ambiente responde o `/versao.json` acabado de gerar e a raiz — com 200 em
+produção e com o 404 da porta no dev. Em produção vigia depois a taxa de erro durante três minutos. No dev,
+uma raiz com 200 é a porta aberta (`porta-aberta`): o deploy falha e avisa, sem recuar — confirma o
+`ENV_NAME` e a `PORTA_DEV` no `[env.dev.vars]` do wrangler.toml.
 
-- **O worker novo responde com erro (5xx):** o próprio deploy volta à versão anterior
-  (`wrangler rollback`) e avisa no canal de quem programa. Resta corrigir.
+- **A versão nova não passou nas provas:** sai sem ninguém a ter recebido, e o deploy falha e avisa.
+- **Responde com erro (5xx), ou a taxa de erro subiu na vigia:** o próprio deploy volta à versão anterior
+  (`wrangler rollback`) e avisa. Resta corrigir.
+- **Não se conseguiu ler a taxa de erro:** antes de a versão chegar a alguém, o deploy pára (para publicar
+  na mesma, corre-o à mão com «sem_taxa»); depois, a versão fica e a corrida acaba vermelha. Falta quase
+  sempre a permissão Workers Observability · Read no `CF_ANALYTICS_TOKEN`.
 - **Não se confirmou por outra razão** (continua a responder a versão antiga, ou não responde):
   o deploy falha e avisa, mas não recua sozinho — decide uma pessoa.
 - **Recuar à mão:** no painel da Cloudflare, Workers & Pages → `gestor-imobiliario` (ou
@@ -177,8 +182,9 @@ O que o recuo não desfaz:
   nova em `web/avisos.js` (sobe a versão) e a promoção de sempre.
 - Um `git revert` da promoção faz a versão descer, e o guarda da chegada recusa-o («a versão
   DESCEU»): reverte-se o código, mas a versão sobe na mesma.
-- A etiqueta `publicado` fica na publicação que se recuou; a seguinte tem de subir a versão acima
-  dela, que é o que faz a correção chegar a quem a apanhou.
+- A etiqueta `publicado` só se move depois da vigia: num recuo continua na versão anterior, e o guarda da
+  chegada **não** dá pela versão que se recuou. A correção tem de subir a versão da app acima dessa, à mão,
+  para chegar a quem a apanhou.
 
 ## Entrada com Google
 

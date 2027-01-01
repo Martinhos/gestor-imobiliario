@@ -18,9 +18,19 @@ on:
         description: "Continuar mesmo que o estado do terraform não esteja no R2. Só na primeira corrida depois de o estado ser posto lá, ou para o recriar de propósito — sem ele, o plano propõe criar de novo a base e os baldes."
         type: boolean
         default: false
+      sem_taxa:
+        description: "Publicar mesmo sem conseguir ler a taxa de erro (a Cloudflare em baixo, ou o token sem permissão). As provas antes de alguém receber a versão correm na mesma; a vigia depois não."
+        type: boolean
+        default: false
+      ensaio:
+        description: "Só no dev: vigia a taxa de erro a sério durante 5 minutos, com pedidos à rota do ensaio. Serve para ver o recuo a acontecer."
+        type: boolean
+        default: false
 
+# Um de cada vez por ambiente, e não por ramo: um deploy tem duas versões no ar
+# durante alguns minutos, e outro a meio punha a servir a que este retirou.
 concurrency:
-  group: deploy-${{ github.ref_name }}
+  group: deploy-${{ github.ref_name == 'main' && inputs.ambiente != 'dev' && 'producao' || 'dev' }}
   cancel-in-progress: false
 
 permissions:
@@ -77,12 +87,14 @@ jobs:
             echo "ENV_LABEL=produção" >> $GITHUB_ENV
             echo "IS_PROD=1" >> $GITHUB_ENV
             echo "APP_URL=https://app.rendorium.com" >> $GITHUB_ENV
+            echo "WORKER=gestor-imobiliario" >> $GITHUB_ENV
           else
             echo "ENV_FLAG=--env dev" >> $GITHUB_ENV
             echo "DB_NAME=gestor-imobiliario-dev" >> $GITHUB_ENV
             echo "ENV_LABEL=dev" >> $GITHUB_ENV
             echo "IS_PROD=" >> $GITHUB_ENV
             echo "APP_URL=https://dev.rendorium.com" >> $GITHUB_ENV
+            echo "WORKER=gestor-imobiliario-dev" >> $GITHUB_ENV
           fi
 
       - name: Onde vai isto
@@ -489,6 +501,11 @@ jobs:
       - name: Gerar a versao
         run: node scripts/versao.js
 
+      # A marca deste deploy no /versao.json: dois deploys podem ter a mesma
+      # versão da app, e as provas têm de saber a qual dos dois chegaram.
+      - name: Marcar a versão deste deploy
+        run: node scripts/taxa-de-erro.mjs marcar
+
       # Os avisos de cada ambiente têm de ir para o servidor de Discord desse
       # ambiente. Os nomes enganam: DISCORD_DEV_* é o canal de quem programa,
       # e o sufixo _DEV é o ambiente de dev — um webhook ou canal trocado punha
@@ -700,18 +717,68 @@ jobs:
             put PASS_PEPPER ""
           fi
 
+      # O deploy por versões (KAN-475, scripts/taxa-de-erro.mjs). A versão nova
+      # entra a 0 %: ninguém a recebe, e só o próprio deploy lhe chega. Prova-se,
+      # passa a 100 %, vigia-se três minutos, e recua sozinha se a taxa de erro
+      # subir. Não se dá a uma parte das pessoas: sem afinidade, a Cloudflare
+      # escolhe a versão a cada pedido, e um telemóvel guardava ficheiros das
+      # duas (docs/decisoes.md). Se o runner morrer, fica tudo a 0 % ou a 100 %.
+      #
       # Uma versão só, com o código e os segredos juntos: o worker novo nunca
       # corre sem um segredo que já lê, e a lista de versões fica com uma por
-      # deploy — antes eram até 21, um `secret put` por segredo e cada um uma
-      # versão, e o recuo lê essa lista. O --secrets-file junta-os aos que o
-      # worker já tem; não apaga os que ficaram de fora.
+      # deploy. O --secrets-file junta-os aos que o worker já tem; não apaga os
+      # que ficaram de fora. As migrações já correram: a versão anterior
+      # continua a servir com a base nova, porque só acrescentam.
       - name: Publicar o worker e os segredos
+        id: publicar
+        timeout-minutes: 5
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
+          set -e
           trap 'rm -f "$SEGREDOS"' EXIT
-          npx wrangler deploy $ENV_FLAG --secrets-file "$SEGREDOS"
+          npx wrangler deployments status --json $ENV_FLAG > "$RUNNER_TEMP/antes.json"
+          anterior=$(node scripts/taxa-de-erro.mjs anterior "$RUNNER_TEMP/antes.json")
+          export WRANGLER_OUTPUT_FILE_PATH="$RUNNER_TEMP/carregada.ndjson"
+          npx wrangler versions upload $ENV_FLAG --secrets-file "$SEGREDOS" --message "${GITHUB_SHA::7}, deploy $GITHUB_RUN_ID"
+          nova=$(node scripts/taxa-de-erro.mjs carregada "$WRANGLER_OUTPUT_FILE_PATH")
+          echo "anterior=$anterior" >> "$GITHUB_OUTPUT"
+          echo "nova=$nova" >> "$GITHUB_OUTPUT"
+          npx wrangler versions deploy "$anterior@100%" "$nova@0%" --yes --message "${GITHUB_SHA::7} a 0 %, em provas" $ENV_FLAG
+
+      # Dezenas de pedidos só à versão nova, sem sessão: nenhum toca na conta
+      # de uma pessoa. Sem token: fala com a app e não com a Cloudflare.
+      - name: Provar a versão nova antes de alguém a receber
+        id: provar
+        timeout-minutes: 4
+        env:
+          NOVA: ${{ steps.publicar.outputs.nova }}
+        run: node scripts/taxa-de-erro.mjs provar
+
+      # A taxa da versão anterior, com que a vigia compara. Lê-se aqui, e não
+      # depois, para se saber que há leitura antes de mudar alguma coisa: sem
+      # ela não se publica (sem_taxa passa à frente, à mão).
+      - name: Ler a taxa de erro da versão anterior
+        id: ler
+        if: env.IS_PROD || inputs.ensaio
+        timeout-minutes: 2
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTERIOR: ${{ steps.publicar.outputs.anterior }}
+          NOVA: ${{ steps.publicar.outputs.nova }}
+          SEM_TAXA: ${{ inputs.sem_taxa }}
+        run: node scripts/taxa-de-erro.mjs ler
+
+      - name: Passar a versão nova a 100 %
+        id: passar
+        timeout-minutes: 3
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOVA: ${{ steps.publicar.outputs.nova }}
+        run: npx wrangler versions deploy "$NOVA@100%" --yes --message "${GITHUB_SHA::7} a 100 %" $ENV_FLAG
 
       # O que se acabou de publicar tem de estar a responder: o /versao.json
       # do ambiente igual ao que o versao.js gerou neste deploy, e a raiz (que
@@ -722,28 +789,67 @@ jobs:
         id: confirmar
         run: node scripts/entrega.js publicacao "$APP_URL"
 
-      # O caminho de recuo, escrito aqui e no README («Se uma publicação
-      # correu mal»). Automático só quando o worker novo responde com erro
-      # (5xx) do princípio ao fim: volta a versão anterior, que tem o código
-      # de antes e os segredos de agora. Uma resposta com a versão antiga, ou
-      # nenhuma resposta, não prova avaria — o deploy falha, o aviso vai para
-      # o Discord, e decide uma pessoa. As migrações da D1 não recuam: o
-      # código anterior vive com o esquema novo (as migrações só acrescentam).
+      # Três minutos a comparar a taxa de erro da versão nova com a da anterior.
+      # Com menos de 20 pedidos não decide, e di-lo no resumo. Uma leitura que
+      # falha não recua às cegas: a versão fica, e a corrida acaba vermelha no
+      # último passo, para alguém ver.
+      - name: Vigiar a taxa de erro da versão nova
+        id: vigiar
+        if: steps.ler.outputs.leitura == 'ok'
+        timeout-minutes: 8
+        env:
+          CF_ANALYTICS_TOKEN: ${{ secrets.CF_ANALYTICS_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          NOVA: ${{ steps.publicar.outputs.nova }}
+          PEDIDOS: ${{ steps.ler.outputs.pedidos }}
+          ERROS: ${{ steps.ler.outputs.erros }}
+          ENSAIO: ${{ inputs.ensaio }}
+        run: node scripts/taxa-de-erro.mjs vigiar
+
+      # O caminho de recuo, escrito aqui e no README («Se uma publicação correu
+      # mal»). Recua sozinho quando a versão nova não passou nas provas ou não
+      # houve leitura (ninguém a recebeu), quando a passagem a 100 % falhou a
+      # meio, quando responde com erro (5xx) do princípio ao fim e quando a
+      # taxa de erro subiu. Uma resposta com a versão antiga, ou nenhuma, não
+      # prova avaria: o deploy falha e decide uma pessoa. Volta o código de
+      # antes, e um segredo mudado neste deploy pode voltar com ele. As
+      # migrações da D1 não recuam: o código anterior vive com o esquema novo
+      # (as migrações só acrescentam).
       - name: Recuar para a versão anterior
-        if: failure() && steps.confirmar.outputs.veredicto == 'avaria'
+        if: failure() && (steps.provar.outcome == 'failure' || steps.ler.outcome == 'failure' || steps.passar.outcome == 'failure' || steps.confirmar.outputs.veredicto == 'avaria' || steps.vigiar.outputs.veredicto == 'recuar')
+        timeout-minutes: 3
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          ANTERIOR: ${{ steps.publicar.outputs.anterior }}
+          PASSOU: ${{ steps.passar.outcome }}
         run: |
-          npx wrangler rollback --yes --message "recuo automático: ${GITHUB_SHA::7} respondia com erro" $ENV_FLAG
+          npx wrangler rollback --yes --message "recuo automático de ${GITHUB_SHA::7}" $ENV_FLAG "$ANTERIOR"
           {
             echo "### Recuou-se para a versão anterior do worker"
             echo ""
-            echo "O worker de ${GITHUB_SHA::7} respondia com erro em $APP_URL. Voltou a versão anterior — o código de antes, com os segredos de agora. As migrações da D1 não recuam."
+            if [ "$PASSOU" = skipped ]; then
+              echo "A versão de ${GITHUB_SHA::7} saiu sem ninguém a ter recebido."
+            else
+              echo "A versão de ${GITHUB_SHA::7} esteve a servir toda a gente durante alguns minutos. Quem abriu a app nesse tempo pode ter ficado com a versão nova dela: a correção tem de subir a versão da app outra vez, acima desta."
+            fi
+            echo ""
+            echo "As migrações da D1 não recuam."
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # As rotinas (cron) e os domínios não vão numa versão: mudam aqui, só
+      # depois de a versão nova ficar, e por isso um recuo nunca os apanha
+      # mudados. O wrangler deploy fazia-o por dentro.
+      - name: Aplicar as rotinas e os domínios
+        timeout-minutes: 3
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx wrangler triggers deploy $ENV_FLAG
+
       # A etiqueta «publicado» é o que o guarda da chegada compara no próximo
-      # deploy de produção. Move-se só aqui, depois de a publicação responder.
+      # deploy de produção. Move-se só aqui, depois da vigia: se a versão
+      # recuar, a etiqueta continua na anterior.
       - name: Marcar o que está em produção
         if: env.IS_PROD
         run: |
@@ -766,8 +872,18 @@ jobs:
             echo "Bot do Discord não configurado — comandos não registados."
           fi
 
-      # Um deploy que falha não pode ficar só no separador do GitHub. Vai para
-      # o canal de quem programa, que é onde os erros do serviço já aparecem.
+      # A versão nova ficou a servir sem se saber a taxa de erro: a corrida
+      # acaba vermelha, e o aviso sai, para alguém a confirmar. Fica depois da
+      # etiqueta, porque é esta versão que está em produção.
+      - name: Dizer que a vigia não conseguiu ler
+        if: steps.vigiar.outputs.veredicto == 'sem-leitura'
+        run: |
+          echo "::error::A versão nova está a servir, mas não se conseguiu ler a taxa de erro. Vê os registos: node scripts/registos.mjs --prod --horas 1"
+          exit 1
+
+      # Um deploy que falha não pode ficar só no separador do GitHub. O aviso é
+      # este passo e só este: quando houver outro canal, é aqui que se troca.
+      # Vai para o canal de quem programa, que é onde os erros do serviço já aparecem.
       - name: Avisar quem programa se isto falhou
         if: failure()
         continue-on-error: true
