@@ -209,7 +209,9 @@ export async function tirarNomeDoRegisto(env, uid) {
    Devolve: promessa de { ok, linhas } — quantas mudaram. */
 export async function limparRegistoDasApagadas(env) {
   try {
-    const r = await env.DB.batch(await tirarNomeDoRegisto(env));
+    const r = await env.DB.batch([...await tirarNomeDoRegisto(env),
+      // e o nome que outra pessoa lhe deu num convite que ela aceitou, como na purgarConta
+      env.DB.prepare("UPDATE collab_invites SET label = '', used_by = NULL WHERE used_by IN (SELECT id FROM users WHERE deleted_at IS NOT NULL)")]);
     return { ok: true, linhas: r.reduce((n, x) => n + (Number(x && x.meta && x.meta.changes) || 0), 0) };
   } catch (e) {
     return { ok: false, linhas: 0 };

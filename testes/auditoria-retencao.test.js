@@ -263,8 +263,11 @@ describe('KAN-542: apagar a conta tira logo o nome e os textos dela do registo',
     const dela = await linha(env, { quem: A.id, nome: 'Joana Prata', acao: 'grupo.criar', alvo: 'G', detalhe: 'Família Prata' });
     const viva = await linha(env, { quem: B.id, nome: 'Joana Prata', acao: 'grupo.criar', alvo: 'G2', detalhe: 'Família Prata' });
     const semPedido = await linha(env, { acao: 'pedido.nota', alvo: 'T-QUE-JA-SAIU', detalhe: 'Ligar à Joana' });
+    await env.DB.prepare(`INSERT INTO collab_invites (token_hash, owner_id, role_id, house_ids, label, created_at, expires_at, used_at, used_by)
+      VALUES ('h1', ?, 'R', '[]', 'Joana Prata', 1, 2, 1, ?)`).bind(B.id, A.id).run();
     const r = await limparRegistoDasApagadas(env);
     assert.equal(r.ok, true);
+    assert.equal((await env.DB.prepare('SELECT label FROM collab_invites').first()).label, '', 'o convite que aceitou também');
     assert.ok(r.linhas > 0);
     assert.deepEqual([(await ler(env, criar)).alvo, (await ler(env, dela)).nome, (await ler(env, dela)).detalhe, (await ler(env, semPedido)).detalhe],
       [A.id, 'Conta apagada', null, null]);
