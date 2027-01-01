@@ -7745,3 +7745,10 @@ aceite.») e fecha-se com «Fechar», não com «Cancelar».
 
 Com `--commit`, o `kanban.mjs resolver` exige um ficheiro com as respostas aos 12 pontos cegos (`--pontos-cegos`). No cartão fica
 só o que não se conseguiu testar. A lista vive só em `scripts/pontos-cegos.mjs`.
+
+## 2027-01-01 · Um pedido de ajuda reabre com «Não ficou resolvido» (KAN-534)
+
+- Reabrir volta a pedir a decisão da equipa: a aceitação de antes sai das colunas e fica escrita numa nota interna, com quem e quando, e nada do histórico se perde.
+- O dono mantém-se, porque é quem conhece o pedido.
+- Uma mensagem num pedido aberto não muda o estado nem avisa a equipa por outro caminho: marca a linha da caixa. O Discord está a acabar e nada novo lá passa.
+- As mensagens da pessoa vão à app em `mensagens`, e `respostas` continua a levar só as da equipa: uma app antiga mostraria as da pessoa como se fossem da equipa.

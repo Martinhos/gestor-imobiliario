@@ -74,7 +74,7 @@ const COM_SESSAO = [
    fazer (rotas/auth.js:GRACA_EMAIL_MS): ler quem é (GET /api/me, que diz à
    app para mostrar o ecrã «Confirma o teu email»), reenviar o email, os
    termos (aceitar, ou recusar e apagar), apagar a conta, pedir ajuda (criar
-   um pedido e ler os seus, rotas/tickets.js: o «Pedir ajuda» do ecrã —
+   um pedido, ler os seus e continuá-los, rotas/tickets.js: o «Pedir ajuda» do ecrã —
    decisão do Martinho, 2026-10-29), proteger a conta (terminar a sessão
    nos outros aparelhos e mudar a palavra-passe, KAN-373: não depende de a
    confirmar), e, no ambiente de dev, trocar de conta
@@ -101,7 +101,7 @@ const PASSA_SEM_EMAIL = new Set([
    Recebe: c — o contexto do pedido, já com c.me.
    Devolve: promessa da Response 403, ou de null quando o pedido segue. */
 async function portaoDoEmail(c) {
-  if (PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/')) return null;
+  if (PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/') || c.path.startsWith('/api/tickets/')) return null;
   const em = await estadoDoEmail(c.env, c.me);
   if (!em.travada) return null;
   return json({
@@ -124,8 +124,8 @@ async function portaoDoEmail(c) {
    a app mostrar o ecrã dos termos e guardar a cópia dos dados antes de
    decidir (ajuda.js:copiaNosTermos lê o estado, nucleo.js:pullNow), e o
    acesso e a portabilidade dos próprios dados não dependem de aceitar nada
-   (RGPD, artigos 15.º e 20.º). Chaves 'MÉTODO caminho'; /api/teste/ e a
-   autorização de cada pedido vão por prefixo. */
+   (RGPD, artigos 15.º e 20.º). Chaves 'MÉTODO caminho'; /api/teste/, a
+   autorização de cada pedido e a conversa dos pedidos vão por prefixo. */
 const PASSA_SEM_TERMOS = new Set([
   'POST /api/me/terms',
   'DELETE /api/me',
@@ -138,7 +138,7 @@ const PASSA_SEM_TERMOS = new Set([
   'DELETE /api/push/aparelho',
   'DELETE /api/me/foto',
 ]);
-const PASSA_SEM_TERMOS_PREFIXO = ['/api/teste/', '/api/conta/autorizacao-equipa/'];
+const PASSA_SEM_TERMOS_PREFIXO = ['/api/teste/', '/api/conta/autorizacao-equipa/', '/api/tickets/'];
 
 /* O portão dos Termos no servidor (KAN-338): o ecrã da app (ajuda.js:
    showTermsGate) não chega, porque sem isto quem chamasse a API sem a app

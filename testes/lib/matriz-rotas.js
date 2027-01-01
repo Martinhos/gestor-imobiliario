@@ -152,7 +152,7 @@ export const ROTAS_SO_DO_BACK_OFFICE = {
 export const GUARDAS = {
   "rotas/novidades.js › rotaSemNovidades › request.method !== 'GET' && request.method !== 'POST'": 'a página pública de saída dos emails de novidades: quem manda é a chave do email, e não há sessão (testes/avisos-novidades.test.js)',
   "rotas/novidades.js › rotaSemNovidades › request.method === 'GET' && Number(u.novidades_email) !== 0": 'na mesma página: o GET só mostra o botão, e é o POST que desliga',
-  "api.js › portaoDoEmail › PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/')":
+  "api.js › portaoDoEmail › PASSA_SEM_EMAIL.has(c.method + ' ' + c.path) || c.path.startsWith('/api/teste/') || c.path.startsWith('/api/tickets/')":
     'o portão do email por confirmar: diz o que passa, não é rota',
   "api.js › portaoDosTermos › c.method === 'GET' || c.method === 'HEAD'":
     'o portão dos Termos (KAN-338): as leituras passam sempre, não é rota',
@@ -1011,6 +1011,15 @@ MATRIZ.push(
     onde: ["rotas/tickets.js › rotasTickets › path === '/api/tickets' && method === 'GET'"],
     tipo: 'conta', objeto: 'nenhum: lista os pedidos de quem pede (os de A não vêm)',
     pedido: () => ['GET', '/api/tickets'], estranho: 200,
+  },
+  {
+    rota: 'POST /api/tickets/:pedido/mensagens',
+    onde: ["rotas/tickets.js › rotasTickets › seg[1] === 'tickets' && seg.length === 4 && seg[3] === 'mensagens' && method === 'POST'"],
+    tipo: 'objeto', objeto: 'um pedido de ajuda de A, e a conversa dele',
+    criar: async (m) => ({ pedido: await m.pedidoDeConta(m.A, false) }),
+    pedido: (o) => ['POST', '/api/tickets/' + o.pedido + '/mensagens', { texto: 'Ainda acontece.' }],
+    dono: 201, estranho: 404,
+    porque: 'só quem escreveu o pedido o continua: o pedido de outra conta não se encontra',
   },
   {
     rota: 'GET /api/conta/autorizacao-equipa',

@@ -183,6 +183,20 @@ function sqlGuardaDaOrdem(t, acao) {
   return " AND status <> 'concluido' AND assignee IS NOT NULL AND assignee <> ''" + (acao === 'fechar' ? ' AND accepted_at IS NOT NULL' : '');
 }
 
+/* A condição SQL de que a pessoa não escreveu no pedido depois da última
+   mensagem dela que quem age viu (KAN-534): sem ela, responder ou concluir
+   passava por cima do que a pessoa acabou de acrescentar. Leva um ? com o id
+   dessa mensagem ('' quando não havia nenhuma). É SQL fixo, como o
+   sqlGuardaDaOrdem.
+   Recebe: ver — se quem age disse o que viu (o back office aberto antes desta
+   versão não diz, e passa sem a condição).
+   Devolve: ' AND <condição>' sobre a linha de tickets, ou ''. */
+function sqlSemMensagemNova(ver) {
+  if (!ver) return '';
+  return " AND NOT EXISTS (SELECT 1 FROM ticket_msgs nova WHERE nova.ticket_id = tickets.id AND nova.tipo = 'pessoa'"
+    + ' AND nova.rowid > COALESCE((SELECT vista.rowid FROM ticket_msgs vista WHERE vista.id = ?), 0))';
+}
+
 // Corta a `n` caracteres com reticências — para os resumos que vão para o rasto.
 // Recebe: s — o texto (qualquer valor; null e undefined contam como vazio); n — o máximo de caracteres.
 // Devolve: string com n caracteres no máximo, a acabar em '…' quando houve corte.
@@ -569,6 +583,8 @@ export async function rotasEquipaApi(c) {
               t.created_at, t.updated_at, t.reply, t.assignee, t.assignee_nome,
               t.accepted_at, t.accepted_by_nome, t.refused_at, t.refused_by_nome,
               (t.draft_reply IS NOT NULL) AS proposta,
+              (SELECT m.tipo FROM ticket_msgs m WHERE m.ticket_id = t.id AND m.tipo IN ('resposta', 'pessoa')
+                ORDER BY m.at DESC, m.rowid DESC LIMIT 1) AS ultima_de,
               u.name AS nome, u.email AS email,
               (SELECT COUNT(*) FROM ticket_users x WHERE x.fingerprint = t.fingerprint) AS pessoas
          FROM tickets t LEFT JOIN users u ON u.id = t.user_id
@@ -587,7 +603,7 @@ export async function rotasEquipaApi(c) {
     if (!t) return err(404, 'Pedido não encontrado.');
     if (cats.indexOf(t.category) < 0) return err(403, 'Esse pedido é de outro papel.');
     const msgs = (await env.DB.prepare(
-      'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at'
+      'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at, rowid'
     ).bind(id).all()).results;
     const outros = (await env.DB.prepare(
       `SELECT id, subject, status, created_at FROM tickets
@@ -666,12 +682,23 @@ export async function rotasEquipaApi(c) {
     const mudouEntretanto = async (outra) => {
       const t2 = await env.DB.prepare('SELECT * FROM tickets WHERE id = ?').bind(id).first();
       const f2 = foraDeOrdem(t2, eu, acao);
+      if (!f2 && await escreveuEntretanto()) return json({ error: MENSAGEM_NOVA, erro: 'mensagem-nova' }, 409);
       return err(409, f2 ? f2.erro : outra);
     };
 
     const b = await body(request);
     const texto = String((b && b.texto) || '').trim().slice(0, 2000);
     const agora = now();
+    /* responder, concluir e recusar só com a conversa toda lida: o back office
+       diz em ultima o id da última mensagem da pessoa que mostrou, e uma mais
+       recente trava a ação, sem gravar nada (KAN-534): a condição vai em cada
+       escrita, e o mudouEntretanto diz porquê */
+    const ver = t.category === 'user' && !!b && typeof b.ultima === 'string' && ['responder', 'fechar', 'recusar'].indexOf(acao) > -1;
+    const vista = ver ? [b.ultima] : [];
+    const escreveuEntretanto = async () => ver && !(await env.DB.prepare(
+      `SELECT 1 AS n FROM tickets WHERE id = ?${sqlSemMensagemNova(ver)}`
+    ).bind(id, ...vista).first());
+    const MENSAGEM_NOVA = 'A pessoa escreveu entretanto. Lê a mensagem nova antes de continuar: o teu texto fica na caixa.';
 
     // uma mensagem no fio, com o texto da caixa (ou outro, quando se dá)
     const msg = (tipo, outro) => env.DB.prepare(
@@ -778,14 +805,14 @@ export async function rotasEquipaApi(c) {
         // só quem o tomou recusa, e a mensagem e o UPDATE voltam a exigi-lo (a guarda da corrida)
         env.DB.prepare(
           `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
-            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND status <> 'concluido' AND assignee = ?)`
-        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id, euId),
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ? AND status <> 'concluido' AND assignee = ?${sqlSemMensagemNova(ver)})`
+        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id, euId, ...vista),
         env.DB.prepare(
           `UPDATE tickets SET status = 'concluido', reply = ?, refused_at = ?, refused_by = ?, refused_by_nome = ?,
                   accepted_at = NULL, accepted_by = NULL, accepted_by_nome = NULL, accepted_changes = NULL,
                   draft_reply = NULL, draft_at = NULL, updated_at = ?
-            WHERE id = ? AND status <> 'concluido' AND assignee = ?`
-        ).bind(texto, agora, euId, eu.nome || '', agora, id, euId),
+            WHERE id = ? AND status <> 'concluido' AND assignee = ?${sqlSemMensagemNova(ver)}`
+        ).bind(texto, agora, euId, eu.nome || '', agora, id, euId, ...vista),
       ]);
       // < 1 e não !== 1: na D1 o changes conta também as linhas do gatilho da 0043 (autorizacao_fim_do_pedido)
       if (!up || !up.meta || !(up.meta.changes >= 1)) return mudouEntretanto('Este pedido já está concluído.');
@@ -834,18 +861,18 @@ export async function rotasEquipaApi(c) {
       if (texto) {
         ops.push(env.DB.prepare(
           `INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) SELECT ?, ?, ?, ?, ?, ?, ?, ?
-            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?${sqlGuardaDaOrdem(t, acao)})`
-        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id));
+            WHERE EXISTS (SELECT 1 FROM tickets WHERE id = ?${sqlGuardaDaOrdem(t, acao)}${sqlSemMensagemNova(ver)})`
+        ).bind(crypto.randomUUID(), id, 'resposta', texto, euId, eu.nome || '', eu.papel || '', agora, id, ...vista));
       }
       const up = env.DB.prepare(
         `UPDATE tickets SET status = ${novoEstado}, reply = COALESCE(?, reply), updated_at = ?,
                 draft_reply = CASE WHEN ? IS NULL THEN draft_reply END,
                 draft_at = CASE WHEN ? IS NULL THEN draft_at END
                 ${acao === 'reabrir' ? ', refused_at = NULL, refused_by = NULL, refused_by_nome = NULL' : ''}
-          WHERE id = ?${sqlGuardaDaOrdem(t, acao)}`
+          WHERE id = ?${sqlGuardaDaOrdem(t, acao)}${sqlSemMensagemNova(ver)}`
       );
-      ops.push(novoEstado === '?' ? up.bind(estado, texto || null, agora, texto || null, texto || null, id)
-        : up.bind(texto || null, agora, texto || null, texto || null, id));
+      ops.push(novoEstado === '?' ? up.bind(estado, texto || null, agora, texto || null, texto || null, id, ...vista)
+        : up.bind(texto || null, agora, texto || null, texto || null, id, ...vista));
       const rs = await env.DB.batch(ops);
       const feito = rs[rs.length - 1];
       /* o UPDATE guardado não mudou o pedido: mudou entre a leitura e a
@@ -872,7 +899,7 @@ export async function rotasEquipaApi(c) {
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)
     await kanbanDoPedido(env, eu, acao, novo);
     const msgs = (await env.DB.prepare(
-      'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at'
+      'SELECT id, tipo, texto, autor, nome, papel, at FROM ticket_msgs WHERE ticket_id = ? ORDER BY at, rowid'
     ).bind(id).all()).results;
     return json({ pedido: novo, msgs });
   }

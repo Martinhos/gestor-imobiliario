@@ -215,7 +215,8 @@ var chip = function (html, ligado, acao) {
    HTML, que não manda cabeçalhos
    Recebe: rota — o caminho da API (string, ex.: /api/equipa/pedidos);
    opcoes (opcional) — opções do fetch (método, cabeçalhos, corpo).
-   Devolve: Promise com o JSON da resposta; rejeita com Error quando o pedido falha. */
+   Devolve: Promise com o JSON da resposta; rejeita com Error quando o pedido
+   falha, com o nome do erro em e.codigo quando o servidor o dá (erro). */
 function pedir(rota, opcoes) {
   var o = Object.assign({ credentials: 'same-origin' }, opcoes || {});
   o.headers = Object.assign({}, o.headers || {}, { 'X-Rendorium-Equipa': '1' });
@@ -223,7 +224,7 @@ function pedir(rota, opcoes) {
     .then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (r.status === 401) { location.reload(); throw new Error('sessão terminada'); }
-        if (!r.ok) { var e = new Error(j.error || ('Erro ' + r.status)); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error(j.error || ('Erro ' + r.status)); e.status = r.status; e.codigo = j.erro || ''; throw e; }
         return j;
       });
     });
@@ -732,6 +733,12 @@ function verLista(tipo, e, q) {
   }).catch(falha);
 }
 
+/* A pessoa escreveu num pedido por concluir depois da última resposta da
+   equipa (KAN-534): é a novidade que a linha da lista mostra.
+   Recebe: p — o pedido, como vem da lista (ultima_de: 'pessoa' ou 'resposta').
+   Devolve: true ou false. */
+function mensagemPorLer(p) { return p.ultima_de === 'pessoa' && p.status !== 'concluido'; }
+
 /* Uma linha da lista: o estado, o tipo, quando, o assunto e quem escreveu.
    Recebe: p — o pedido (como vem da lista do servidor); ativo — true quando é o que está aberto ao lado.
    Devolve: string HTML com a linha (um botão que abre o pedido). */
@@ -748,6 +755,7 @@ function linhaPedido(p, ativo) {
     (p.category === 'seguranca' ? (p.refused_at ? ' · recusado' : p.status === 'concluido' ? '' : p.accepted_at ? ' · aceite' : ' · por decidir')
       : tecnico || p.status === 'concluido' && !p.refused_at ? ''
       : p.refused_at ? ' · recusado' : p.proposta ? ' · resposta por enviar' : p.accepted_at ? ' · aceite' : ' · por decidir') +
+    (mensagemPorLer(p) ? ' · <b class="rq-nova">mensagem nova da pessoa</b>' : '') +
     (p.assignee_nome ? ' · tomado por ' + esc(p.assignee_nome) : ' · #' + esc(curto(p.id))) + '</span></button>';
 }
 
@@ -787,9 +795,10 @@ function pintarPedidos(detalhe, ativo) {
    e a caixa de responder com as respostas-tipo. Pinta-se ao lado da lista
    quando ela é do mesmo tipo; senão sozinho, com o Voltar. Os modelos
    carregam-se à primeira vez e ficam em cache na variável modelos.
-   Recebe: id — o id do pedido (string, como vem das linhas da lista).
+   Recebe: id — o id do pedido (string, como vem das linhas da lista); texto
+   (opcional) — o que se estava a escrever, para voltar à caixa.
    Devolve: nada — redesenha a vista com o detalhe. */
-function verPedido(id) {
+function verPedido(id, texto) {
   // no telemóvel o pedido toma o lugar da lista: começa-se a lê-lo do cimo
   if (typeof matchMedia === 'function' && matchMedia('(max-width: 1199px)').matches && typeof scrollTo === 'function') scrollTo(0, 0);
   if (listaAtual) pintarPedidos('<section class="card pd-det">' + esperaHtml() + '</section>', id);
@@ -799,6 +808,7 @@ function verPedido(id) {
   Promise.all([pedir('/api/equipa/pedidos/' + encodeURIComponent(id)), m]).then(function (rs) {
     var d = rs[0], p = d.pedido;
     var tipo = p.category === 'user' ? 'pessoas' : 'erros';
+    ultimaLida = ultimaDaPessoa(d.msgs);
     nav(tipo === 'pessoas' ? 'pedidos' : 'erros');
     // o endereço diz o pedido aberto: recarregar ou partilhar a ligação volta a ele
     marcarEndereco(seccao, p.id);
@@ -808,6 +818,7 @@ function verPedido(id) {
         if (x.id === p.id) {
           x.status = p.status; x.assignee_nome = p.assignee_nome; x.updated_at = p.updated_at;
           x.accepted_at = p.accepted_at; x.refused_at = p.refused_at; x.proposta = p.draft_reply != null;
+          x.ultima_de = ((d.msgs || []).filter(function (m) { return m.tipo !== 'nota'; }).pop() || {}).tipo;
         }
       });
       pintarPedidos(detalhePedido(d, tipo, true), p.id);
@@ -815,9 +826,21 @@ function verPedido(id) {
       document.title = (tipo === 'pessoas' ? 'Pedido' : 'Erro') + ' · Rendorium Equipa';
       el('conteudo').innerHTML = '<div class="pd com-det">' + detalhePedido(d, tipo, false) + '</div>';
     }
+    if (texto && el('resposta')) { el('resposta').value = texto; contarCaracteres(el('resposta')); }
     // o «Ver o rasto» de quem escreveu chega à parte: o pedido já está no ecrã
     if (d.quem && !d.quem.desconhecido) rastoDoPedido(p.id);
   }).catch(falha);
+}
+
+/* A última mensagem da pessoa que o pedido aberto mostra: vai com o responder,
+   o concluir e o recusar, e o servidor trava-os se ela tiver escrito depois
+   (equipa-api.js:sqlSemMensagemNova). */
+var ultimaLida = '';
+/* O id da última mensagem da pessoa num fio.
+   Recebe: msgs — o fio, pela ordem do tempo.
+   Devolve: o id, ou '' sem nenhuma. */
+function ultimaDaPessoa(msgs) {
+  return ((msgs || []).filter(function (x) { return x.tipo === 'pessoa'; }).pop() || {}).id || '';
 }
 
 /* O HTML do pedido aberto: o cabeçalho (estado, assunto, de onde veio e o
@@ -856,8 +879,11 @@ function detalhePedido(d, tipo, comLista) {
   if (!(d.msgs || []).some(function (x) { return x.tipo === 'resposta'; }) && p.reply) {
     fio += '<div class="ms equipa"><p class="ms-quem">Resposta enviada (registo antigo)</p><p class="ms-texto">' + esc(p.reply) + '</p></div>';
   }
-  // o fio: respostas que a pessoa vê, notas que só a equipa vê
+  // o fio: o que a pessoa acrescentou, as respostas que ela vê e as notas que só a equipa vê
   fio += (d.msgs || []).map(function (x) {
+    if (x.tipo === 'pessoa') {
+      return '<div class="ms pessoa"><p class="ms-quem">Mensagem da pessoa · ' + autor + ' · ' + data(x.at) + '</p><p class="ms-texto">' + esc(x.texto) + '</p></div>';
+    }
     var nota = x.tipo === 'nota';
     return '<div class="ms ' + (nota ? 'nota' : 'equipa') + '"><p class="ms-quem">' + (nota ? 'Nota interna · ' : 'Resposta · ') +
       esc(x.nome || x.autor) + ' · ' + data(x.at) + '</p><p class="ms-texto">' + esc(x.texto) + '</p></div>';
@@ -929,7 +955,8 @@ function detalhePedido(d, tipo, comLista) {
     '<label class="chip"><input type="radio" name="modo" id="modoNota" class="so-leitor">Nota interna</label>' +
     '<div id="modelosSitio" class="menu">' + menuModelos() + '</div></div>' +
     (proposta ? '<p class="sub pd-proposta">Resposta proposta pelo Claude a ' + data(p.draft_at) +
-      ', depois de implementar. Lê-a, muda o que for preciso e envia: a pessoa só a recebe quando a enviares.</p>' : '') +
+      ', depois de implementar. Lê-a, muda o que for preciso e envia: a pessoa só a recebe quando a enviares.' +
+      ((d.msgs || []).some(function (x) { return x.tipo === 'pessoa' && x.at > p.draft_at; }) ? ' <b>A pessoa escreveu depois desta proposta: confirma que ainda responde ao que ela diz.</b>' : '') + '</p>' : '') +
     '<textarea id="resposta" class="campo" aria-label="Texto" maxlength="2000" data-contar="contaResposta" aria-describedby="respostaErro">' +
     esc(proposta) + '</textarea>' +
     '<p class="erro-txt" id="respostaErro"></p>' +
@@ -999,9 +1026,10 @@ function agir(id, acao) {
     if (caixa && caixa.focus) caixa.focus();
     return;
   }
-  enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/' + acao, { texto: t })
+  enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/' + acao, { texto: t, ultima: ultimaLida })
     .then(function () { if (FEITO[acao]) avisar(FEITO[acao]); verPedido(id); })
-    .catch(function (e) { avisar(e.message, 'erro'); });
+    // a pessoa escreveu entretanto: a conversa volta a ler-se, com o texto na caixa
+    .catch(function (e) { avisar(e.message, 'erro'); if (e.codigo === 'mensagem-nova') verPedido(id, t); });
 }
 /* Aceita um pedido de uma pessoa para implementar: a janela deixa escrever
    alterações ao pedido (opcional; só a equipa as vê, e são o que se
@@ -1022,13 +1050,18 @@ function aceitarPedido(id) {
    Recebe: id — o id do pedido (string).
    Devolve: nada — abre a janela; ao confirmar, executa e reabre o detalhe. */
 function recusarPedido(id) {
+  var lida = ultimaLida;
   formulario('Recusar o pedido', [{
     nome: 'justificacao', rotulo: 'Porque é recusado', tipo: 'area', max: 2000,
     ajuda: 'A pessoa recebe esta justificação na app e por email.',
     exemplo: 'Ex: Por agora não vamos mudar isto, porque…',
   }], function (v) {
-    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/recusar', { texto: v.justificacao })
-      .then(function () { avisar('Pedido recusado e concluído.'); verPedido(id); });
+    return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/recusar', { texto: v.justificacao, ultima: lida })
+      .then(function () { avisar('Pedido recusado e concluído.'); verPedido(id); }, function (e) {
+        // a pessoa escreveu entretanto: por trás da janela fica a conversa nova, com a justificação na caixa
+        if (e.codigo === 'mensagem-nova') verPedido(id, v.justificacao);
+        throw e;
+      });
   }, { texto: 'O pedido fica concluído, e não segue para implementar.', botao: 'Recusar', perigo: true });
 }
 /* Aceita um ticket de segurança (um limite atingido): a janela pede a
@@ -2911,6 +2944,7 @@ var ACOES_RASTO = {
   'CW.novFechar': 'Continuar', 'CW.atualizarAgora': 'Atualizar agora', fecharFaixaAtualizar: 'Depois',
   'CW.newTicket': 'Novo pedido', 'CW.ticketTipo': 'Escolher o tipo de pedido', 'CW.sendTicket': 'Enviar',
   'CW.ticketsDeNovo': 'Tentar de novo', 'CW.perguntaAbrir': 'Abrir uma pergunta frequente', 'CW.pedidoAbrir': 'Abrir um pedido',
+  'CW.pedidoResponder': 'Responder, ou Não ficou resolvido', 'CW.pedidoEnviarMensagem': 'Enviar (mensagem num pedido)',
   'CW.autorizacaoAceitar': 'Autorizar a equipa a ver a conta', 'CW.autorizacaoRecusar': 'Recusar que a equipa veja a conta',
   'CW.autorizacaoRemover': 'Remover a autorização',
   'CW.autorizacaoDeNovo': 'Tentar de novo',

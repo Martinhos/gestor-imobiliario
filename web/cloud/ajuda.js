@@ -96,8 +96,10 @@ function linhaDoPedidoAjuda(x) {
 /* O corpo da janela de leitura de um pedido: a cabeça (estado, tipo e data),
    o assunto, o que a pessoa escreveu, e as respostas da equipa pela ordem em
    que foram dadas, cada uma com o dia e a hora (o fio do GET /api/tickets,
-   rotas/tickets.js:comAsRespostas; sem ele, a reply). Sem resposta, diz que
-   ainda não há e onde ela vai chegar. Com um pedido da equipa para ver a
+   rotas/tickets.js:comAsRespostas; sem ele, a reply). Se a pessoa acrescentou
+   alguma coisa (KAN-534), é uma conversa, e cada mensagem diz de quem é. Sem
+   resposta, diz que ainda não há e onde ela vai chegar. Um concluído diz até
+   quando se pode reabrir, ou que já se abre um pedido novo. Com um pedido da equipa para ver a
    conta, o bloco dele (blocoDaAutorizacao).
    Recebe: x — o pedido, como vem da API.
    Devolve: o HTML do corpo (texto). */
@@ -108,6 +110,7 @@ function corpoDoPedidoAjuda(x) {
     var d = new Date(ms);
     return diaDoPedidoAjuda(ms) + ', ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
   };
+  var ms = x.mensagens || [], conversa = ms.some(function (m) { return m.de === 'pessoa'; });
   /* o pedido da equipa para ver a conta neste pedido (KAN-528): à espera de
      resposta vai logo a seguir ao assunto, que é o que a pessoa veio ver; o
      estado (autorizada, recusada, acabou) vai no fim; sem nenhum, nada */
@@ -118,17 +121,32 @@ function corpoDoPedidoAjuda(x) {
     (azEspera ? az : '') +
     '<div class="aj-ler-bloco"><div class="flabel">' + textosDoPedido(x.kind).rotulo + '</div>' +
       '<p class="aj-ler-texto">' + esc(x.body || '') + '</p></div>' +
-    '<div class="aj-ler-bloco"><div class="flabel">' + (rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
-      (rs.length
+    '<div class="aj-ler-bloco"><div class="flabel">' + (conversa ? 'Conversa' : rs.length === 1 ? 'Resposta da equipa' : 'Respostas da equipa') + '</div>' +
+      (conversa
+        ? ms.map(function (m) {
+          var minha = m.de === 'pessoa';
+          return '<div class="' + (minha ? 'aj-minha' : 'aj-resposta') + ' aj-ler-resp"><span class="small"><b>' + (minha ? 'Tu' : 'Equipa') + '</b> · <span class="num">' + hora(m.at) + '</span></span>' +
+            '<p class="aj-ler-texto">' + esc(m.texto) + '</p></div>';
+        }).join('')
+        : rs.length
         ? rs.map(function (r) {
           return '<div class="aj-resposta aj-ler-resp"><span class="small num">' + (r.at ? hora(r.at) : '') + '</span>' +
             '<p class="aj-ler-texto">' + esc(r.texto) + '</p></div>';
         }).join('')
         : '<p class="hint aj-ler-sem">Ainda sem resposta. Quando a equipa responder, a resposta aparece aqui e chega-te por email.</p>') +
     '</div>' +
+    (x.status !== 'concluido' || !x.reabrirAte ? ''
+      : pedidoReabre(x) ? '<p class="hint aj-ler-sem">Se não ficou resolvido, podes dizê-lo aqui até ' + diaDoPedidoAjuda(x.reabrirAte) + '.</p>'
+      : '<p class="hint aj-ler-sem">Este pedido foi concluído há mais de 30 dias. Se voltou a acontecer, abre um pedido novo.</p>') +
     (azEspera ? '' : az) +
     '</div>';
 }
+
+/* Um pedido concluído que a pessoa ainda pode reabrir: até à hora que o
+   servidor mandou (rotas/tickets.js:reabrirAte), que volta a conferir.
+   Recebe: x — o pedido, como vem da API.
+   Devolve: true ou false. */
+function pedidoReabre(x) { return x.status === 'concluido' && Date.now() <= Number(x.reabrirAte || 0); }
 
 /* ---------------- a equipa vê a conta, com autorização num pedido (KAN-528) ---------------- */
 
@@ -441,8 +459,10 @@ CW.autorizacaoRemover = function (id) {
 };
 
 /* Abre um pedido de «Os teus pedidos» numa janela de leitura (a ficha da
-   casa, componentes.js:abrirFicha, sem «Editar»: um pedido enviado não se
-   muda). O corpo é uma função, para a janela se refrescar quando os pedidos
+   casa, componentes.js:abrirFicha). Um pedido enviado não se muda: no lugar
+   do «Editar» está o passo seguinte (KAN-534), «Responder» num por concluir,
+   «Não ficou resolvido» num concluído que ainda se pode reabrir, e «Novo
+   pedido» depois disso. O corpo é uma função, para a janela se refrescar quando os pedidos
    ou a autorização voltarem do servidor (componentes.js:refrescarFichas).
    Recebe: id — o id do pedido.
    Devolve: nada — abre a janela (ou não faz nada, se o pedido já não está na lista). */
@@ -453,7 +473,64 @@ CW.pedidoAbrir = function (id) {
   abrirFicha({
     titulo: 'Pedido ' + '#' + String(id).replace(/-/g, '').slice(0, 8).toUpperCase(),
     corpo: function () { var x = achar(); return x ? corpoDoPedidoAjuda(x) : ''; },
+    // um getter: o botão acompanha o estado quando a ficha se refresca
+    get editar() {
+      var x = achar();
+      if (!x) return null;
+      if (x.status === 'concluido' && !pedidoReabre(x)) return { rotulo: 'Novo pedido', act: 'CW.newTicket(\'' + (x.kind === 'sugestao' ? 'sugestao' : 'problema') + '\')' };
+      return { rotulo: x.status === 'concluido' ? 'Não ficou resolvido' : 'Responder', act: 'CW.pedidoResponder(\'' + jsq(x.id) + '\')' };
+    },
   });
+};
+
+/* A janela para a pessoa continuar um pedido dela (KAN-534): responder num
+   por concluir, ou dizer que não ficou resolvido num concluído, que volta a
+   abrir. Abre por cima da ficha, que se refresca sozinha e não pode levar a
+   caixa dentro: o refrescar apagava o que se estava a escrever. A caixa é a
+   do pedido novo (.tk-desc), com a medida dela para o teclado (KAN-228).
+   Recebe: id — o id do pedido.
+   Devolve: nada — abre a janela. */
+CW.pedidoResponder = function (id) {
+  var x = (CW.tickets || []).filter(function (t) { return t.id === id; })[0];
+  if (!x) return;
+  var reabre = x.status === 'concluido';
+  CW._pmPedido = { id: id, reabrir: reabre, aEnviar: false };
+  openModal(reabre ? 'Não ficou resolvido' : 'Responder', '<div class="form tk-form">' +
+    '<div class="tk-campo"><label><span class="rotulo-txt">' + (reabre ? 'O que falta resolver' : 'Mensagem') + '</span> <span class="req">*</span>' +
+      '<textarea id="pm_b" class="tk-desc" maxlength="4000" placeholder="Ex: ' + (reabre ? 'Experimentei hoje e o gráfico continua em branco.' : 'É a renda de março, e no computador acontece o mesmo.') + '"></textarea></label>' +
+      '<div class="hint u-m-n4px-0-0">' + (reabre ? 'O pedido volta a abrir com a tua mensagem. ' : '') + 'A resposta chega aqui e por email.</div>' +
+      '<span class="small num tk-conta" id="pm_b_n" aria-hidden="true">0 / 4000</span></div>' +
+    '<div id="pm_e" class="small u-c-v-danger" role="alert"></div></div>',
+    '<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>' +
+    '<button class="btn primary" data-toca="dados" data-click="CW.pedidoEnviarMensagem()">Enviar</button>');
+  var campo = document.getElementById('pm_b'), conta = document.getElementById('pm_b_n');
+  if (campo && conta && campo.addEventListener) campo.addEventListener('input', function () { conta.textContent = String(campo.value || '').length + ' / 4000'; });
+};
+
+/* Envia a mensagem escrita na janela do CW.pedidoResponder. Com sucesso a
+   janela fecha, e a lista e a ficha por baixo ficam com a conversa nova. Se a
+   equipa concluiu o pedido entretanto, o texto fica na caixa, a frase di-lo, e
+   enviar outra vez reabre o pedido.
+   Devolve: nada. */
+CW.pedidoEnviarMensagem = function () {
+  var p = CW._pmPedido, e = document.getElementById('pm_e'), texto = val('pm_b').trim();
+  if (!p || p.aEnviar) return;
+  e.textContent = '';
+  if (!texto) return falhaCampo('pm_b', p.reabrir ? 'Conta o que falta resolver.' : 'Escreve a mensagem.');
+  p.aEnviar = true;
+  api('POST', '/api/tickets/' + encodeURIComponent(p.id) + '/mensagens', { texto: texto, reabrir: p.reabrir })
+    .then(function (r) {
+      CW.tickets = r.tickets || []; CW._ticketsMarca = r.marca || '';
+      if (CW._pmPedido === p) { CW._pmPedido = null; closeModal(); }
+      toast(p.reabrir ? 'Mensagem enviada. O pedido voltou a abrir.' : 'Mensagem enviada.');
+      render();
+    })
+    .catch(function (err) {
+      p.aEnviar = false;
+      if (err.erro === 'concluido') p.reabrir = true;
+      if (err.status === 409) loadTickets();
+      e.textContent = err.message || 'Não foi possível enviar.';
+    });
 };
 
 /* ---------------- o pedido que vem pelo endereço (o email, KAN-528) ----------------

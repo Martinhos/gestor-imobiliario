@@ -1,5 +1,5 @@
 // Os pedidos de «Ajuda e sugestões» leem-se (KAN-229): na lista «Os teus
-// pedidos» cada pedido é um botão que abre uma janela só de leitura
+// pedidos» cada pedido é um botão que abre uma janela de leitura
 // (ajuda.js:CW.pedidoAbrir), com o tipo, a data, o estado, o assunto, o que a
 // pessoa escreveu e as respostas da equipa todas, pela ordem. O servidor
 // (rotas/tickets.js:comAsRespostas) junta a cada pedido as respostas do fio,
@@ -106,7 +106,7 @@ describe('tocar num pedido abre-o para ler (KAN-229)', () => {
     for (const d of dentro) assert.doesNotMatch(d, /<(div|p)\b/);
   });
 
-  test('a janela tem o tipo, a data, o estado, o assunto, o texto e as respostas todas, e só «Fechar»', () => {
+  test('a janela tem o tipo, a data, o estado, o assunto, o texto e as respostas todas, e «Responder» em vez de editar', () => {
     const { a, janelas } = montar();
     a.CW.pedidoAbrir('04d8b036-80ed-49f6-b5c7-8310686ee973');
     assert.equal(janelas.length, 1);
@@ -122,7 +122,8 @@ describe('tocar num pedido abre-o para ler (KAN-229)', () => {
     assert.match(respostas[0], /05\/12\/2026, \d\d:05[\s\S]*Estamos a ver\./);
     assert.match(respostas[1], /Já está corrigido\./);
     assert.doesNotMatch(f, /Editar/, 'um pedido enviado não se edita');
-    assert.match(f, /class="btn primary"[^>]*data-click="closeModal\(\)">Fechar</);
+    assert.match(f, /class="btn"[^>]*data-click="closeModal\(\)">Fechar</);
+    assert.match(f, /class="btn primary"[^>]*data-click="CW\.pedidoResponder\('04d8b036-80ed-49f6-b5c7-8310686ee973'\)">Responder</);
   });
 
   test('sem resposta diz que ainda não há e onde vai chegar; uma sugestão leva o rótulo dela', () => {

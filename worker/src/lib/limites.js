@@ -53,6 +53,7 @@ export const LIMITES = {
   'up:': { o: 'anexos carregados', quem: 'conta' },
   'tn:': { o: 'miniaturas geradas', quem: 'conta' },
   'tk:': { o: 'pedidos de ajuda', quem: 'conta' },
+  'tkm:': { o: 'mensagens nos pedidos de ajuda', quem: 'conta' },
   'qa:': { o: 'tickets de QA', quem: 'conta' },
   'rasto:': { o: 'lotes do rasto', quem: 'visitante' },
   'fine:': { o: 'leituras de documentos do crédito', quem: 'conta' },

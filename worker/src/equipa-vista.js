@@ -553,6 +553,7 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 .rq-topo{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .rq-quando{margin-left:auto}
 .rq-tit{font-weight:600}
+.rq-nova{color:var(--accent-text);font-weight:650}
 .pd-det{flex:1 1 0;min-width:0;overflow:hidden;container-type:inline-size}
 /* no computador o pedido aberto fica à vista enquanto se corre a lista */
 @media(min-width:1200px){.pd-det{position:sticky;top:24px;max-height:calc(100vh - 48px);max-height:calc(100dvh - 48px);overflow:auto}}
@@ -589,6 +590,9 @@ html.eq-trava body{position:fixed;left:0;right:0;width:100%}
 /* o fio: o que a pessoa escreveu, as respostas e as notas internas */
 .ms{display:flex;flex-direction:column;gap:6px;padding:14px;border-radius:12px;background:var(--chip)}
 .ms.equipa{background:var(--accent-soft)}
+/* o que a pessoa acrescentou ao pedido: o fundo do que ela escreveu, com um filete que o escuro forçado não apaga */
+.ms.pessoa{border-left:3px solid var(--accent-text)}
+.ms.pessoa .ms-quem{color:var(--ink)}
 .ms.nota{background:var(--warn-soft);color:var(--warn)}
 .ms-quem{font-size:13px;font-weight:600;color:var(--muted)}
 .ms.nota .ms-quem{color:var(--warn)}

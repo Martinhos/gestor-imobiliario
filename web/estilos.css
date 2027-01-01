@@ -4651,6 +4651,9 @@ button.aj-pedido>.aj-resposta{display:-webkit-box;-webkit-box-orient:vertical;-w
 .aj-ler-resp{display:grid;gap:4px}
 .aj-ler-resp+.aj-ler-resp{margin-top:8px}
 .aj-ler-resp .small{color:var(--accent-text)}
+/* o que a pessoa acrescentou ao pedido (ajuda.js:corpoDoPedidoAjuda): só com contorno, para a resposta da equipa continuar a ser a que se destaca */
+.aj-minha{padding:10px 12px;border:1px solid var(--line2);border-radius:12px;font-size:14px}
+.aj-minha.aj-ler-resp .small{color:var(--muted)}
 .aj-ler-sem{margin:0}
 .aj-rodape{margin:10px 0 0;text-align:center}
 .aj-rodape a{color:var(--accent-text)}

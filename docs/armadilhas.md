@@ -1280,3 +1280,8 @@ existem.
 
 Com uma linha em branco antes: sem ela entra no último passo
 (worker/src/lib/kanban.js:passosDoTexto).
+
+## O meta.changes da D1 conta as linhas dos gatilhos
+
+Um UPDATE que dispara um gatilho devolve mais do que 1 em `meta.changes` (a tabela
+`tickets` tem um, migração 0052). Mede-se com `>= 1`, nunca com `=== 1`.

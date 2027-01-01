@@ -365,7 +365,7 @@ export function sqlTicketsLista(todos, com0024 = true) {
 export function sqlFioLista(todos, com0024 = true) {
   return 'SELECT m.ticket_id, m.id, m.tipo, m.texto, m.autor, m.nome, m.papel, m.at FROM ticket_msgs m'
     + ' WHERE m.ticket_id IN (SELECT id FROM (' + sqlTicketsLista(todos, com0024) + '))'
-    + ' ORDER BY m.ticket_id, m.at, m.id';
+    + ' ORDER BY m.ticket_id, m.at, m.rowid';
 }
 
 /* O listar numa só chamada ao wrangler: os tickets e o fio.
@@ -739,7 +739,7 @@ export function textoDoTicket(l) {
   const fio = Array.isArray(l.msgs) ? l.msgs : [];
   linhas.push('Fio:' + (fio.length ? ' (' + fio.length + ')' : ' nenhum'));
   fio.forEach((m) => {
-    linhas.push('  ' + (quando(m.at) || '?') + ' · ' + (m.tipo === 'resposta' ? 'resposta' : m.tipo === 'nota' ? 'nota' : String(m.tipo)) + ' · ' + (m.nome || m.autor || '?') + ':');
+    linhas.push('  ' + (quando(m.at) || '?') + ' · ' + (m.tipo === 'pessoa' ? 'mensagem da pessoa' : (m.tipo === 'resposta' ? 'resposta' : m.tipo === 'nota' ? 'nota' : String(m.tipo)) + ' · ' + (m.nome || m.autor || '?')) + ':');
     linhas.push(indenta(m.texto == null ? '' : m.texto, '    '));
   });
   return linhas.join('\n');

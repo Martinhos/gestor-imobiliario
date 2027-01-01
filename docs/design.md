@@ -9533,10 +9533,18 @@ dd/mm/aaaa» (correio.js:cartaAtrasos), e nunca «tens … em atraso»: numa ren
 quem se atrasou é o inquilino.
 
 Os emails de um pedido de ajuda dizem só o que a app faz: o pedido
-acompanha-se na app (Definições › Ajuda e sugestões), numa janela só de
-leitura, e acrescenta-se alguma coisa respondendo ao próprio email, que vai
-ao suporte (o reply_to e o rodapé correio.js:RODAPE_PEDIDO). Nenhum promete
-responder na app.
+acompanha-se na app (Definições › Ajuda e sugestões), e acrescenta-se alguma
+coisa respondendo ao próprio email, que vai ao suporte (o reply_to e o rodapé
+correio.js:RODAPE_PEDIDO). Também se responde na app, e os emails ainda não o
+dizem: o texto deles é o do KAN-238.
+
+Um pedido de ajuda é uma conversa. A ficha (cloud/ajuda.js) mostra o pedido, as
+mensagens da pessoa com «Tu» e as da equipa com «Equipa», por ordem. Enquanto
+está aberto, o botão é «Responder». Concluído, é «Não ficou resolvido» durante
+30 dias, com o dia escrito: a mensagem reabre o pedido, que volta a «Recebido» e
+a «por decidir», com o mesmo dono. Passado o prazo, a ficha diz para abrir um
+pedido novo. Se a equipa conclui enquanto a pessoa escreve, a janela di-lo, o
+texto fica, e o segundo «Enviar» reabre.
 
 A autorização da equipa para ver a conta (KAN-528, migrações 0040 e 0043) é
 por pedido. Só o suporte e o master pedem (no dev, só o master), num pedido de
