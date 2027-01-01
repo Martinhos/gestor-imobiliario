@@ -95,9 +95,13 @@ const CENAS = [
   { nome: 'modal-pessoa', fazer: () => { personModal('tenant'); } },
   {
     nome: 'menu-no-fundo-do-modal',
-    fazer: () => {
+    /* com a janela parada, como quem lhe toca: o menu mede-se ao abrir, e no
+       WebKit o corpo ainda rolava 21px a meio da entrada, com o menu já posto */
+    fazer: async () => {
       txModal({ kind: 'expense' });
       [...document.querySelectorAll('.modal.open .fold-head')].forEach((h) => h.click());
+      await Promise.all(document.querySelector('.modal.open').getAnimations({ subtree: true })
+        .filter((x) => Number.isFinite(x.effect.getComputedTiming().endTime)).map((x) => x.finished.catch(() => {})));
       const b = document.querySelector('.modal.open .body');
       const s = [...document.querySelectorAll('.modal.open .selbtn')].filter((x) => x.offsetParent).pop();
       if (s) { const r = b.getBoundingClientRect(); b.scrollTop += s.getBoundingClientRect().top - (r.bottom - 55); s.click(); }

@@ -46,7 +46,7 @@ export const AVARIAS = {
   ],
   // a sessão de quem já estava dentro deixa de valer: o servidor novo procura-a noutro cookie
   'sessao-perdida': [
-    ["(request.headers.get('Cookie') || '').match(/(?:^|;\\s*)gi_session=", "(request.headers.get('Cookie') || '').match(/(?:^|;\\s*)gi_sessao=", 'worker/src/auth.js'],
+    ["const m = (request.headers.get('Cookie') || '').match(/(?:^|;\\s*)gi_session=", "const m = (request.headers.get('Cookie') || '').match(/(?:^|;\\s*)gi_sessao=", 'worker/src/auth.js'],
   ],
 };
 
