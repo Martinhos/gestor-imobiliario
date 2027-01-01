@@ -9,6 +9,7 @@
 
 import { json, err, badId, now } from './http.js';
 import { lerAte, tipoDaImagem } from './imagens.js';
+import { registarErro } from './relatos.js';
 
 // quantas capturas leva um pedido, e cada mensagem dele
 export const MAX_CAPTURAS = 3;
@@ -181,7 +182,7 @@ export async function podarCapturas(env, agora) {
     await env.DB.prepare('DELETE FROM pedido_capturas WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(rows.map((r) => r.id))).run();
     return { ok: true, apagadas: rows.length };
   } catch (e) {
-    console.error('capturas: a poda falhou', e);
+    registarErro('capturas: a poda falhou', e);
     return { ok: false, apagadas: 0 };
   }
 }

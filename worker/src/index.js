@@ -2,7 +2,7 @@
 // tudo o resto é servido pelos assets estáticos (a PWA em web/).
 
 import { handleApi, recordReport } from './api.js';
-import { mascararTokens } from './lib/relatos.js';
+import { mascararTokens, registarErro } from './lib/relatos.js';
 import { medirPedido, pulsar } from './lib/medidas.js';
 import { CSP_ANEXO, CSP_ESTRITA } from './lib/http.js';
 import { CRON_DIARIO } from './lib/auditoria.js';
@@ -131,7 +131,7 @@ async function contaDaPagina(env, request) {
     const { getSessionUser } = await import('./auth.js');
     return (await getSessionUser(env, request)) || null;
   } catch (e) {
-    console.error('conta da página', e && e.message);
+    registarErro('conta da página', e);
     return null;
   }
 }
@@ -546,7 +546,7 @@ export default {
         const { rotaMcp } = await import('./mcp.js');
         return harden(await rotaMcp(request, env));
       } catch (e) {
-        console.error('mcp', e && e.message);
+        registarErro('mcp', e);
         ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
           request.method + ' /mcp\n' + String((e && e.stack) || '').slice(0, 800)));
         return harden(new Response(JSON.stringify({ jsonrpc: '2.0', id: null, error: { code: -32603, message: 'Erro interno do servidor.' } }), {
@@ -618,7 +618,7 @@ export default {
         const { handleInteraction } = await import('./discord.js');
         return await handleInteraction(request, env, ctx);
       } catch (e) {
-        console.error('discord', e);
+        registarErro('discord', e);
         ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
           'POST /api/discord\n' + String((e && e.stack) || '').slice(0, 800)));
         return new Response(JSON.stringify({ error: 'Erro interno do servidor.' }), {
@@ -702,7 +702,7 @@ export default {
         const r2 = await rotasEquipaApi(Object.assign({}, c, { eu }));
         if (r2) { r2.headers.set('Cache-Control', 'no-store'); return harden(r2); }
       } catch (e) {
-        console.error('equipa', e);
+        registarErro('equipa', e);
         ctx.waitUntil(recordReport(env, ctx, 'server', e && e.message,
           'equipa ' + url.pathname + '\n' + String((e && e.stack) || '').slice(0, 800)));
         return new Response(JSON.stringify({ error: 'Erro interno do servidor.' }), {
@@ -730,7 +730,7 @@ export default {
         return harden(res);
       } catch (e) {
         medirPedido(env, request.method, url.pathname, 500, Date.now() - t0);
-        console.error('API error', e);
+        registarErro('API', e);
         // quem programa fica a saber, sem o utilizador ter de reportar — mas
         // o caminho de um convite ou da ligação de partilha leva o token, e
         // esse não pode ficar nos relatos

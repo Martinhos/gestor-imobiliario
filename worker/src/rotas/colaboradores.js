@@ -24,7 +24,7 @@ import { auditar } from '../lib/auditoria.js';
 import { normalizarPerms } from '../lib/permissoes.js';
 import { canAccessHouse, avisoDeSaida, limparSaida, anexosAoDono } from '../lib/acesso.js';
 import { donosAntes, fecharQuotasDeQuemEntrou } from './conexoes.js';
-import { recordReport } from '../lib/relatos.js';
+import { recordReport, registarErro } from '../lib/relatos.js';
 import { json, err, body, now, badId, clientIp, idsDeCasas } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { servicosDesligados, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
@@ -286,7 +286,7 @@ export async function rotasPreVisualizacao(c) {
     if (!l) return err(404, ERRO_LIGACAO);
     return json({ ownerName: l.ownerName }, 200, { 'Referrer-Policy': 'no-referrer' });
   } catch (e) {
-    console.error('pré-visualização', e && e.message);
+    registarErro('pré-visualização', e);
     const relato = recordReport(env, ctx, 'server', e && e.message,
       'GET /api/' + seg[1] + '/…\n' + String((e && e.stack) || '').slice(0, 800));
     if (ctx && ctx.waitUntil) ctx.waitUntil(relato);

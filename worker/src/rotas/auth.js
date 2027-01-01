@@ -5,6 +5,7 @@ import { verifyIdToken } from '../oauth.js';
 import { json, err, body, now, clientIp, weakPassword, TERMS_VERSION } from '../lib/http.js';
 import { rateLimit, devolverAoLimite } from '../lib/limites.js';
 import { ligarAoEntrar } from '../lib/rasto.js';
+import { registarErro } from '../lib/relatos.js';
 import { fotoDaGoogle, enderecoDaGoogle } from '../lib/foto.js';
 import { apagarFotosDaConta, purgeAccount } from '../lib/acesso.js';
 
@@ -113,7 +114,7 @@ export async function pedirConfirmacao(env, conta, origem) {
    feito, sem ele). */
 export async function confirmacaoEmFundo(c, conta) {
   const envio = pedirConfirmacao(c.env, conta, new URL(c.request.url).origin).then((r) => {
-    if (!r.enviado) console.error('confirmar: email não enviado —', r.motivo);
+    if (!r.enviado) registarErro('confirmar: email não enviado', r.motivo);
   });
   if (c.ctx && typeof c.ctx.waitUntil === 'function') c.ctx.waitUntil(envio);
   else await envio;
@@ -190,7 +191,7 @@ async function apagarPorNaoFuiEu(env, h, agora) {
   try {
     await purgeAccount(env, l.user_id);
   } catch (e) {
-    console.error('não fui eu: a conta não se apagou —', String((e && e.message) || e));
+    registarErro('não fui eu: a conta não se apagou', e);
     await env.DB.prepare('UPDATE email_verifications SET used_at = NULL WHERE token_hash = ?').bind(h).run();
     return err(500, 'Não foi possível apagar a conta agora. Tenta outra vez daqui a pouco.');
   }
@@ -226,7 +227,7 @@ async function reporEmFundo(env, email, origem) {
   ]);
   const { emailReporPassword } = await import('../lib/correio.js');
   const r = await emailReporPassword(env, u.email, origem + '/?repor=' + t);
-  if (!r.enviado) console.error('repor: email não enviado —', r.motivo);
+  if (!r.enviado) registarErro('repor: email não enviado', r.motivo);
 }
 
 /* Trata as rotas /api/auth/*: registo, entrada (email e Google), reposição de
@@ -324,7 +325,7 @@ export async function rotasAuth(c) {
        ctx.waitUntil (reporEmFundo). Com conta, sem conta ou com um limite
        atingido, quem pediu espera o mesmo e lê o mesmo. */
     const fundo = reporEmFundo(env, email, new URL(request.url).origin).catch((e) => {
-      console.error('repor: falhou em fundo —', String((e && e.message) || e));
+      registarErro('repor: falhou em fundo', e);
     });
     if (c.ctx && typeof c.ctx.waitUntil === 'function') c.ctx.waitUntil(fundo);
     else await fundo;

@@ -13,6 +13,7 @@ import { normalizarPerms } from '../lib/permissoes.js';
 import { servicosDesligados, casaDesligada, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
 import { prepararEscritas, aplicarOp } from '../lib/escritas.js';
 import { auditar } from '../lib/auditoria.js';
+import { registarErro } from '../lib/relatos.js';
 
 // A frase do travão das escritas — a mesma do /api/sync, que gasta o mesmo contador.
 const FRASE_RITMO = 'Demasiadas gravações seguidas. Espera um pouco — os dados não se perdem.';
@@ -1090,7 +1091,7 @@ async function aceitarCasa(env, me, row) {
   catch (e) {
     if (casaMudou(e)) return { error: FRASE_CASA_MUDOU };
     if (transfDecidida(e)) return { error: FRASE_NAO_PENDENTE };
-    console.error('transferência: aceitar ' + row.house_id + ': ' + (e && e.stack || e));
+    registarErro('transferência: aceitar', e);
     return { error: FRASE_FALHOU };
   }
 }

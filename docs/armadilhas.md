@@ -1305,3 +1305,7 @@ acentos. Copiar ficheiro a ficheiro (`readdirSync` e `copyFileSync`).
 `TZ=Atlantic/Azores node …` no Git Bash corre no fuso da máquina, calado (só
 `TZ=UTC` passa). Para provar um fuso, lançar o node de dentro de um node, com
 `env: { TZ }`, e conferir `Intl.DateTimeFormat().resolvedOptions().timeZone`.
+
+## Um console.* no worker leva texto fixo, ou é o registarErro
+
+Os registos do servidor ficam 7 dias na Cloudflare: um erro inteiro levava o que a pessoa escreveu. O `testes/registos-servidor.test.js` recusa o resto.

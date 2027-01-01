@@ -58,6 +58,7 @@
 
 import { json, err, body, clientIp } from './lib/http.js';
 import { auditar } from './lib/auditoria.js';
+import { registarErro } from './lib/relatos.js';
 import { rateLimit } from './lib/limites.js';
 import { papeisDoAmbiente, recusaDoAmbiente, nomeDoPapel } from './lib/papeis.js';
 import { hostDaEquipa } from './lib/endereco-unico.js';
@@ -439,11 +440,11 @@ async function pedirRecuperacao(c) {
     await auditar(env, { discordId: '?', nome: '' }, 'equipa.recuperar.pedido', alvo, o);
   })().catch(async (e) => {
     const motivo = String((e && e.message) || e).slice(0, 200);
-    console.error('equipa.recuperar: ' + motivo);
+    registarErro('equipa.recuperar', e);
     try {
       await auditar(env, { discordId: '?', nome: '' }, 'equipa.recuperar.falhou', null, motivo);
     } catch (e2) {
-      console.error('equipa.recuperar: sem rasto (' + String((e2 && e2.message) || e2).slice(0, 200) + ')');
+      registarErro('equipa.recuperar: sem rasto', e2);
     }
   });
   if (ctx && ctx.waitUntil) ctx.waitUntil(trabalho); else await trabalho;

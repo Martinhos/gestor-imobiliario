@@ -43,6 +43,7 @@
 
 import { now, clientIp } from './http.js';
 import { rateLimit } from './limites.js';
+import { registarErro } from './relatos.js';
 import { catsDe, comoLista } from './papeis.js';
 
 // Quantos dias vive um evento (a poda) e quantos se aceitam num lote.
@@ -248,7 +249,7 @@ export async function ligarAoEntrar(env, request, uid) {
     if (escolha !== 'sim' || !vid || !uid) return null;
     return await ligarVisitante(env, uid, vid);
   } catch (e) {
-    console.error('rasto: ligar ao entrar', e && e.message);
+    registarErro('rasto: ligar ao entrar', e);
     return null;
   }
 }
@@ -585,7 +586,7 @@ export async function registarDados(env, userId, contagens, sessao) {
     ).bind(pid, s, agora, alvo).run();
     return true;
   } catch (e) {
-    console.error('rasto: dados', e && e.message);
+    registarErro('rasto: dados', e);
     return false;
   }
 }
@@ -641,7 +642,7 @@ export async function rotaConsentimento(env, request, url) {
       cookies.push(...(await aplicarEscolha(env, request, url.hostname, escolha, me && me.id)));
     }
   } catch (e) {
-    console.error('rasto: consentimento', e && e.message);
+    registarErro('rasto: consentimento', e);
   }
   const r = new Response(null, { status: 303, headers: { Location: volta, 'Cache-Control': 'no-store' } });
   cookies.forEach((c) => r.headers.append('Set-Cookie', c));
@@ -665,7 +666,7 @@ export async function rotaRastoDaMontra(env, request, url) {
     if (!pid && (await travao(env, clientIp(request)))) pid = await pidDoVisitante(env, vid, true);
     await recolher(env, lote, pid, 'montra');
   } catch (e) {
-    console.error('rasto: montra', e && e.message);
+    registarErro('rasto: montra', e);
   }
   return semConteudo();
 }
@@ -692,7 +693,7 @@ export async function podarRasto(env, agora) {
     const n = (r) => (r && r.meta && r.meta.changes) || 0;
     return { ok: true, eventos: n(e), pids: n(i) };
   } catch (err) {
-    console.error('rasto: poda', err && err.message);
+    registarErro('rasto: poda', err);
     return { ok: false, eventos: 0, pids: 0, erro: String((err && err.message) || err).slice(0, 200) };
   }
 }

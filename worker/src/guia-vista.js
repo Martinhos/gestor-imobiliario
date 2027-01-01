@@ -1519,7 +1519,7 @@ export function lerCalculadora(calc, consulta) {
   try {
     saida = calc.calcular(Object.fromEntries(campos.map((x) => [x.campo.nome, x.valor])));
   } catch (e) {
-    console.error('calculadora do guia', e && e.message);
+    console.error('calculadora do guia (' + String((e && e.name) || 'Error').slice(0, 40) + ')');
     saida = { erro: 'Não foi possível fazer a conta. Confirma os valores e tenta outra vez.' };
   }
   if (saida && saida.erro) {

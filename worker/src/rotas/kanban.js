@@ -31,6 +31,7 @@
 
 import { json, err, body, badId, now, CSP_ANEXO } from '../lib/http.js';
 import { auditar } from '../lib/auditoria.js';
+import { registarErro } from '../lib/relatos.js';
 import { PAPEIS, comoLista, catsDe } from '../lib/papeis.js';
 import { PREFIXO, TIPOS, PRIORIDADES, AUTOMATICO, chaveDe, numeroDaChave, passosDaSincronizacao, passosDoComentarioQa, colunaDoComentarioQa, passosDoComentario, colunaDepoisDoComentario, passosDoComentarioNoPai, ticketSaiComOCartao, ticketVoltaComOCartao, passosDoPaiSegue, sqlEPaiVirtual, PAI_VIRTUAL, MAX_ANEXO, MAX_NOME_ANEXO, limpaNomeDoAnexo } from '../lib/kanban.js';
 import { lerAte, tipoDoFicheiro, TIPOS_DOS_ANEXOS, FRASE_DOS_TIPOS, nomePorOmissao, comExtensao, disposicaoDeDescarga } from '../lib/imagens.js';
@@ -170,7 +171,7 @@ export async function sincronizarKanban(env, ev) {
     await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
     return true;
   } catch (e) {
-    console.error('kanban: a sincronização de ' + (ev && ev.tipo) + ' ' + (ev && ev.id) + ' falhou', e);
+    registarErro('kanban: a sincronização de um cartão falhou', e);
     return false;
   }
 }

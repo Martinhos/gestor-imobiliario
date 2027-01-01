@@ -1,6 +1,7 @@
 // Sincronização em lote das alterações pendentes do cliente.
 import { json, err, body } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
+import { registarErro } from '../lib/relatos.js';
 import { prepararEscritas, aplicarOps } from '../lib/escritas.js';
 import { registarDados, sessaoDoPedido } from '../lib/rasto.js';
 
@@ -45,7 +46,7 @@ export async function rotasSync(c) {
       results = await aplicarOps(await prepararEscritas(env, me), ops);
     } catch (e) {
       // a leitura do pedido falhou (a D1 em baixo): cada operação é o seu 500
-      console.error('sync failed', e);
+      registarErro('sync: o pedido falhou', e);
       results = ops.map(() => ({ ok: false, status: 500 }));
     }
     // o que o pedido mudou, por tipo, vai para o rasto de quem o consentiu
@@ -68,7 +69,7 @@ export async function rotasSync(c) {
    Devolve: um objeto novo, sem os campos de dentro. */
 function paraOCliente(r) {
   if (!r || typeof r !== 'object') return r;
-  if (r._erro) console.error('sync op failed', r._erro);
+  if (r._erro) registarErro('sync: uma operação falhou', r._erro);
   const resto = Object.assign({}, r);
   ['_erro', 'acao', 'scope', 'kind', 'igual'].forEach((k) => { delete resto[k]; });
   return resto;

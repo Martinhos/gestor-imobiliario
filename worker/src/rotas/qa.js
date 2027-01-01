@@ -31,6 +31,7 @@
 // comentário (comentario_id, migrations/0034_anexos_dos_comentarios.sql).
 import { json, err, body, badId, now, CSP_ANEXO } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
+import { registarErro } from '../lib/relatos.js';
 import { lerAte, tipoDaImagem, TIPOS_DOS_ANEXOS } from '../lib/imagens.js';
 
 // as duas vivem em lib/imagens.js (o kanban também as usa); ficam exportadas daqui para quem já as lia cá
@@ -317,7 +318,7 @@ async function kanbanDoTicket(env, ev) {
     const { sincronizarKanban } = await import('./kanban.js');
     await sincronizarKanban(env, ev);
   } catch (e) {
-    console.error('kanban: o cartão do ticket de QA ' + ev.id + ' não acompanhou', e);
+    registarErro('kanban: o cartão do ticket de QA não acompanhou', e);
   }
 }
 
@@ -333,7 +334,7 @@ async function passosNoKanban(env, passos, falha) {
     await env.DB.batch(passos.map((p) => env.DB.prepare(p.sql).bind(...p.params)));
     return true;
   } catch (e) {
-    console.error('kanban: ' + falha, e);
+    registarErro('kanban: ' + falha, e);
     return false;
   }
 }

@@ -17,6 +17,7 @@
 import { json, err, body, badId, now, cleanData, tooBig } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { preserveOwnership } from '../lib/acesso.js';
+import { registarErro } from '../lib/relatos.js';
 import { eContaDeTeste, emailPorConfirmar } from '../teste.js';
 
 // Os modelos de uma pessoa, no máximo (os de base contam).
@@ -200,7 +201,7 @@ async function limparRemovidos(env, dono) {
       if (v.dados_r2 && env.FILES) { try { await env.FILES.delete(v.dados_r2); } catch (e) { /* fica órfão no R2, sem dano */ } }
     }
     await env.DB.prepare('DELETE FROM qa_modelos WHERE dono = ? AND removido_em IS NOT NULL AND removido_em < ?').bind(dono, limite).run();
-  } catch (e) { console.error('modelos: limpar removidos', e && e.message); }
+  } catch (e) { registarErro('modelos: limpar removidos', e); }
 }
 
 /* Semeia os modelos de base que esta pessoa ainda não tem: um por cenário

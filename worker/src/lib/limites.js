@@ -200,7 +200,8 @@ async function relatarLimite(env, key, limit, windowSec, t, fim) {
   const msg = r.mensagem.slice(0, 2000);
   const fp = 'seguranca:' + msg.slice(0, 120);
   const detalhe = detalheDoLimite(key, limit, windowSec, t, fim);
-  console.error({ relato: 'seguranca', msg: msg.slice(0, 300), quem: r.userId });
+  // nos registos do servidor, só que limite foi (KAN-484): a conta e o IP ficam no ticket
+  console.error({ relato: 'seguranca', limite: rotuloDoLimite(key) || 'um limite sem nome' });
   medirRelato(env, 'seguranca', fp);
   let aviso = null;
   try {

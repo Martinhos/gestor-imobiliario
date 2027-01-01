@@ -72,7 +72,7 @@
 
 import { randomToken, sha256hex } from '../auth.js';
 import { auditar } from '../lib/auditoria.js';
-import { recordReport } from '../lib/relatos.js';
+import { recordReport, registarErro } from '../lib/relatos.js';
 import { json, err, body, now, badId, clientIp, idsDeCasas } from '../lib/http.js';
 import { rateLimit } from '../lib/limites.js';
 import { servicosDesligados, colabDesligado, FRASE_DESLIGADO } from '../lib/servicos.js';
@@ -345,7 +345,7 @@ export async function rotasPreVisualizacaoGrupo(c) {
       members,
     }, 200, { 'Referrer-Policy': 'no-referrer' });
   } catch (e) {
-    console.error('pré-visualização do grupo', e && e.message);
+    registarErro('pré-visualização do grupo', e);
     const relato = recordReport(env, ctx, 'server', e && e.message,
       'GET /api/grupo/…\n' + String((e && e.stack) || '').slice(0, 800));
     if (ctx && ctx.waitUntil) ctx.waitUntil(relato);

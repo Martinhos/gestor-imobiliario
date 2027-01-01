@@ -2,6 +2,7 @@
 // app e a escolha do consentimento. A lógica partilhada com a montra e com o
 // back office vive em lib/rasto.js.
 import { json, err, body } from '../lib/http.js';
+import { registarErro } from '../lib/relatos.js';
 import {
   escolhaDaConta, aplicarEscolha, sincronizarEscolha, lerLote, pidDaConta, recolher, semConteudo,
 } from '../lib/rasto.js';
@@ -27,7 +28,7 @@ export async function rotasRasto(c) {
         await recolher(env, lote, await pidDaConta(env, me.id, true), 'app');
       }
     } catch (e) {
-      console.error('rasto: app', e && e.message);
+      registarErro('rasto: app', e);
     }
     return semConteudo();
   }

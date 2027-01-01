@@ -7768,3 +7768,7 @@ O código não tem uma lista de feriados, e uma lista à mão envelhece calada. 
 ## 2027-01-01 · A bateria em três fusos, e o check «testes» a juntar (KAN-487)
 
 UTC corre no job `verificacoes`, com a cobertura; Lisboa e Açores na matriz `fusos`, sem repetir o resto. O check obrigatório chama-se pelo nome do job, por isso `testes` é um job sem matriz que precisa dos outros, corre com `always()` (um job saltado conta como verde) e só passa com todos a `success`. O deploy não muda: continua a esperar pela corrida do workflow Testes.
+
+## 2027-01-01 · Os registos do servidor voltaram (KAN-484)
+
+A Cloudflare pôs 0,5 GB por dia e 7 dias de histórico no plano gratuito, e ao chegar ao limite pára em vez de cobrar: a razão para os recusar («Os registos da Cloudflare», acima) deixou de valer. Ligados no dev e na produção com o `invocation_logs = false`, porque a linha por pedido guarda todos os cabeçalhos, com o IP de quem pediu, e com o `redact_query_string = true`, porque o que vem depois do «?» leva tokens. O preço: um pedido morto por tempo de CPU ou por memória pode não deixar linha, e vê-se só nas métricas do painel. Entre apanhar isso e não guardar o IP de toda a gente durante 7 dias, ganhou o segundo. O que o código escreve passa pelo `worker/src/lib/relatos.js:registarErro`, que tira emails, IP, tokens, números compridos e ids; o relato do browser deixa só a categoria, porque o texto vem de fora.

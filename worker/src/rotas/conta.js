@@ -4,6 +4,7 @@ import { json, err, body, now, weakPassword, TERMS_VERSION } from '../lib/http.j
 import { termosDaPessoa, guardarNosTermos, temDeAceitar } from '../lib/termos.js';
 import { rateLimit } from '../lib/limites.js';
 import { purgeAccount } from '../lib/acesso.js';
+import { registarErro } from '../lib/relatos.js';
 import { estadoDoEmail, pedirConfirmacao } from './auth.js';
 
 /* O pass_hash ao acaso das contas de teste de antes de 2026-09-04 (dd4d893):
@@ -85,7 +86,7 @@ export async function rotasConta(c) {
     }
     const r = await pedirConfirmacao(env, me, new URL(request.url).origin);
     if (!r.enviado) {
-      console.error('confirmar: email não enviado —', r.motivo);
+      registarErro('confirmar: email não enviado', r.motivo);
       if (env.RESEND_API_KEY) return err(502, 'Não deu para enviar o email agora. Tenta daqui a pouco.');
     }
     return json({ ok: true, emailConfirmado: false, msg: 'Ligação nova enviada para ' + me.email + '.' });

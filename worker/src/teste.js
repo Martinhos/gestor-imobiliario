@@ -28,6 +28,7 @@ import { purgeAccount } from './lib/acesso.js';
 import { newUserId, createSession, destroySession, sessionCookie, tokensDoPedido, getSessionUser, sha256hex, b64url, deB64url, palavraNova } from './auth.js';
 import { auditar } from './lib/auditoria.js';
 import { ligarAoEntrar } from './lib/rasto.js';
+import { registarErro } from './lib/relatos.js';
 import { navegador } from './rotas/relatos.js';
 import { nomeNoDiscord } from './lib/bot.js';
 import { CAMINHO_RE as CAMINHO_DO_CALENDARIO } from './rotas/calendario.js';
@@ -328,7 +329,7 @@ export async function discordDaSessaoDeTeste(env, request) {
     if (!d.id || !/^\d{1,20}$/.test(d.id)) return null;
     return { conta: u.id, id: d.id, nome: d.nome };
   } catch (e) {
-    console.error('dono da sessão de teste', e && e.message);
+    registarErro('dono da sessão de teste', e);
     return null;
   }
 }
@@ -356,7 +357,7 @@ async function criarContaDeTeste(env, quem, origem) {
   if (origem) {
     const { pedirConfirmacao } = await import('./rotas/auth.js');
     const r = await pedirConfirmacao(env, { id, email }, origem);
-    if (!r.enviado) console.error('confirmar (conta de teste): email não enviado —', r.motivo);
+    if (!r.enviado) registarErro('confirmar (conta de teste): email não enviado', r.motivo);
   }
   return { id, email };
 }
@@ -1000,7 +1001,7 @@ export async function temSessaoDeTeste(env, request) {
     const u = await getSessionUser(env, request);
     teste = !!u && eContaDeTeste(u.email);
   } catch (e) {
-    console.error('porta do dev', e && e.message);
+    registarErro('porta do dev', e);
     return false;   // sem lembrar: a próxima volta a tentar
   }
   if (memoria.size >= LEMBRAR_MAX) memoria.clear();
@@ -1110,7 +1111,7 @@ export async function assetLinksDoDev(env, request, url) {
     // um pedido novo, sem os cabeçalhos condicionais: um 304 dos assets não serve ao Android
     r = await env.ASSETS.fetch(new Request(new URL(ASSETLINKS_DEV, url), { method: request.method }));
   } catch (e) {
-    console.error('assetlinks do dev', e && e.message);
+    registarErro('assetlinks do dev', e);
   }
   if (!r || r.status !== 200) return naoEncontrado();
   return new Response(request.method === 'HEAD' ? null : r.body, {

@@ -88,6 +88,34 @@ binding = "AI"
 [triggers]
 crons = ["0 9 * * *", "0 * * * *"]
 
+# Os registos do servidor (Workers Logs, KAN-484): 7 dias na Cloudflare, no
+# plano gratuito (0,5 GB por dia; ao chegar ao limite pára e não cobra).
+# Apanham o que o worker escreve num console.* e as exceções que ninguém
+# apanhou. As escolhas são de privacidade, e o testes/registos-servidor.test.js
+# guarda-as nos dois ambientes:
+#   · invocation_logs = false: o registo por pedido grava todos os cabeçalhos,
+#     com o IP de quem pediu, e a Cloudflare só apaga sozinha os que parecem
+#     segredos. Sem ele, um pedido morto por tempo de CPU ou por memória pode
+#     não deixar linha (conta-se nas métricas do painel).
+#   · redact_query_string = true: o que vem depois do «?» leva tokens (convites,
+#     repor a palavra-passe, o /test) e sai antes de ser guardado.
+#   · traces e issues desligados, à vista, para não se ligarem por omissão.
+# Leem-se com scripts/registos.mjs. O que o código escreve passa pelo
+# worker/src/lib/relatos.js:registarErro, que o limpa.
+[observability]
+redact_query_string = true
+
+[observability.logs]
+enabled = true
+invocation_logs = false
+head_sampling_rate = 1
+
+[observability.traces]
+enabled = false
+
+[observability.issues]
+enabled = false
+
 # Entrada com Google (id público; vazio = botão escondido).
 # Cria um OAuth Client ID (Web) em console.cloud.google.com e autoriza
 # as origens https://app.rendorium.com e (a antiga)
@@ -196,6 +224,21 @@ binding = "AI"
 # [[env.dev.analytics_engine_datasets]]
 # binding = "MEDIDAS"
 # dataset = "rendorium_dev"
+
+# os registos do servidor do dev, iguais aos da produção e ditos aqui, para não depender do que o wrangler herda
+[env.dev.observability]
+redact_query_string = true
+
+[env.dev.observability.logs]
+enabled = true
+invocation_logs = false
+head_sampling_rate = 1
+
+[env.dev.observability.traces]
+enabled = false
+
+[env.dev.observability.issues]
+enabled = false
 
 [env.dev.vars]
 # O mesmo cliente OAuth da produção: a consola da Google aceita várias origens

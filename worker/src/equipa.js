@@ -35,6 +35,7 @@
 
 import { json, err } from './lib/http.js';
 import { auditar } from './lib/auditoria.js';
+import { registarErro } from './lib/relatos.js';
 import { papeisDe, papeisDoAmbiente, entraNoAmbiente, recusaDoAmbiente, nomeDoPapel } from './lib/papeis.js';
 import { cargosDoMembro } from './lib/bot.js';
 import { caminhoDaEquipa, hostDaEquipa, origemDaApp, origemDaEquipa } from './lib/endereco-unico.js';
@@ -595,7 +596,7 @@ export async function entrarPelaSessaoDeTeste(env, request, url) {
     apagarMarcaVelha(request, cabecalhos);
     return new Response(null, { status: 303, headers: cabecalhos });
   } catch (e) {
-    console.error('equipa pela sessão de teste', e && e.message);
+    registarErro('equipa pela sessão de teste', e);
     return null;
   }
 }

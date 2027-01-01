@@ -19,6 +19,7 @@
 import { json, err, body, now, badId, CATEGORIAS } from './lib/http.js';
 import { catsDe } from './lib/papeis.js';
 import { auditar, registarOp } from './lib/auditoria.js';
+import { registarErro } from './lib/relatos.js';
 import { SERVICOS, servicoDe, servicosDesligados, guardarServico } from './lib/servicos.js';
 import { chaveDe, estadoDoPedido, cartaoDoPedido } from './lib/kanban.js';
 import { origemDaApp } from './lib/endereco-unico.js';
@@ -489,7 +490,7 @@ async function kanbanDoPedido(env, eu, acao, t) {
     const { sincronizarKanban } = await import('./rotas/kanban.js');
     await sincronizarKanban(env, Object.assign({ tipo: 'pedido', id: t.id, agora: now(), autor }, ev));
   } catch (e) {
-    console.error('kanban: o cartão do pedido ' + (t && t.id) + ' não acompanhou', e);
+    registarErro('kanban: o cartão do pedido não acompanhou', e);
   }
 }
 
@@ -505,7 +506,7 @@ async function cartaoDoPedidoNoKanban(env, id) {
     ).bind(id).first();
     return r ? chaveDe(r.numero) : null;
   } catch (e) {
-    console.error('kanban: o cartão do pedido ' + id + ' não se leu', e);
+    registarErro('kanban: o cartão do pedido não se leu', e);
     return null;
   }
 }
@@ -933,7 +934,7 @@ export async function rotasEquipaApi(c) {
       try {
         await auditarSaidas(env, await fecharVistasDoPedido(env, id, novo.updated_at), 'o pedido foi concluído', novo.updated_at);
       } catch (e) {
-        console.error('vista: as vistas do pedido ' + id + ' não fecharam', e);
+        registarErro('vista: as vistas do pedido não fecharam', e);
       }
     }
     // o cartão do pedido no kanban acompanha (só no dev; nunca muda esta resposta)

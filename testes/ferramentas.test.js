@@ -182,19 +182,6 @@ describe('as peças estão ligadas', () => {
     assert.match(h, /versao: typeof VERSAO/, 'a armadilha do arranque também');
   });
 
-  /* Os registos da Cloudflare passam a ser pagos, e o Martinho não os quer
-     (ticket de QA 1fddf7b8): nenhum ambiente os declara. Sem o bloco, o
-     wrangler deploy desliga-os no painel (manda enabled:false quando a
-     configuração não diz nada) — por isso basta não haver o bloco, em
-     produção nem no dev, nem nada que o volte a pôr (logs, traces, logpush,
-     tail consumers). */
-  test('nenhum ambiente liga os registos pagos da Cloudflare', () => {
-    const w = ler('wrangler.toml').split('\n').filter((l) => !/^\s*#/.test(l)).join('\n');
-    assert.doesNotMatch(w, /observability/i, 'nem o bloco, nem o do dev');
-    assert.doesNotMatch(w, /^\s*(logpush|tail_consumers)\b/m);
-    assert.doesNotMatch(w, /invocation_logs|head_sampling_rate/);
-  });
-
   /* O worker tem poucos console.*, todos em ramos de erro. Cada relato
      escreve um registo estruturado, já mascarado: é o que o wrangler tail
      mostra a quem estiver a ver, e o relato fica na D1 e no Discord. */
