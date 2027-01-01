@@ -379,19 +379,54 @@ telemóvel, a página dela abre-se nas DevTools do Chrome (o `chrome://inspect`)
 ou por CDP, para medir no próprio aparelho (traços, camadas, fotogramas). A de
 produção nunca se deixa inspecionar.
 
+Uma vez por telemóvel (Samsung, com o Android 11 ou mais recente):
+
 1. No telemóvel: Definições › Acerca do telemóvel › Informações do software,
    sete toques em «Número de compilação» (ficam as Opções de programador);
    depois Opções de programador › Depuração sem fios, ligada, com o telemóvel
    e o computador na mesma rede.
 2. Em «Emparelhar dispositivo com código», o telemóvel mostra o endereço, a
-   porta e o código: `adb pair <endereço>:<porta> <código>`. Depois
-   `adb connect <endereço>:<porta>`, com a porta do ecrã principal da Depuração
-   sem fios (é outra).
-3. Com a app de dev aberta: `adb shell cat /proc/net/unix | grep devtools` dá o
-   `webview_devtools_remote_<pid>`, e `adb forward tcp:9222
-   localabstract:webview_devtools_remote_<pid>` abre-o em
-   `http://127.0.0.1:9222/json` (o Chrome do computador vê-o sozinho no
-   `chrome://inspect`).
+   porta e o código: `node testes/ui/telemovel.mjs --emparelhar
+   <endereço>:<porta> <código>`.
+
+### O percurso no telemóvel
+
+Com a app de dev aberta numa conta do `/test`, e o ecrã aceso:
+
+```
+node testes/ui/telemovel.mjs
+```
+
+Acha o adb (`~/Android/platform-tools`, o Android SDK, o PATH ou a variável
+`ADB`), o telemóvel e a página da app, corre nela as vistas e as cenas do
+percurso, e deixa as capturas e o `resumo.json` em
+`testes/ui/relatorio/telemovel/`, com o tamanho, a densidade e o tema do
+aparelho. No fim desfaz o `adb forward` e pára o servidor do adb, se foi ele que
+o arrancou. Sai com 0 se está tudo bem, 1 se achou defeitos e 2 se não chegou a
+correr (e diz o que falta fazer).
+
+- `--ligar <endereço>:<porta>`, com os do ecrã principal da Depuração sem fios,
+  quando o adb não acha o telemóvel sozinho.
+- `--samsung`: a mesma página no Samsung Internet, com esse separador e mais
+  nenhum aberto.
+- `--sem-fotos`: só as medidas.
+
+Só toca no `dev.rendorium.com` com uma conta do `/test` aberta, e é o servidor
+que o confirma; a produção e a conta de uma pessoa recusam-se antes de qualquer
+toque. A página corre em ensaio (`testes/ui/aparelho.js`): os dados de exemplo
+ficam em memória, nada se grava no telemóvel nem chega ao servidor, e no fim a
+app recarrega-se como estava. Se o computador se desligar a meio, recarrega-se
+sozinha ao fim de um minuto.
+
+### À mão, nas DevTools
+
+O emparelhamento é o mesmo (`adb pair <endereço>:<porta> <código>`, e `adb
+connect <endereço>:<porta>` com a porta do ecrã principal, que é outra). Com a
+app de dev aberta: `adb shell cat /proc/net/unix | grep devtools` dá o
+`webview_devtools_remote_<pid>`, e `adb forward tcp:9222
+localabstract:webview_devtools_remote_<pid>` abre-o em
+`http://127.0.0.1:9222/json` (o Chrome do computador vê-o sozinho no
+`chrome://inspect`).
 
 ## Assinatura
 

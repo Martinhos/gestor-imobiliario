@@ -289,7 +289,7 @@ const NA_PAGINA = {
      (era texto, que o Playwright avalia com eval — e a CSP não tem
      'unsafe-eval'). Os nomes que essas cenas chamam entram todos aqui. */
   'testes/ui/*.js': {
-    app: ['selIds', 'AVISOS', 'CW', 'calNav', 'closeAllModals', 'closePops', 'ctModal', 'ctView',
+    app: ['selIds', '_idb', 'AVISOS', 'CW', 'calNav', 'closeAllModals', 'closePops', 'ctModal', 'ctView',
       'db', 'go', 'personModal', 'personView', 'pickModal', 'propModal', 'propView', 'qaNovoTicket', 'qaVerTickets', 'recView',
       'refrescarMovimentos', 'render', 'seed', 'setSyncBadge', 'tab', 'toast', 'txDir', 'txModal',
       'txSearch', 'txView'],

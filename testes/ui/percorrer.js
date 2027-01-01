@@ -6,6 +6,10 @@
      … --referencia --saida <pasta>           só os ecrãs e os estados que se
                                               comparam (quem o chama é o
                                               referencia.mjs)
+     … --cdp <endereço>                       no telemóvel: a página que lá está
+                                              aberta (quem o chama é o
+                                              telemovel.mjs; as regras estão no
+                                              aparelho.js)
 
    Faz duas coisas de cada vez:
 
@@ -47,15 +51,17 @@ const fs = require('fs');
 const path = require('path');
 const invariantes = require('./invariantes.js');
 const { DIA, trocarRelogio, trocarAcaso, acertarServidor } = require('./relogio.js');
+const { HOST, Recusa, noAparelho } = require('./aparelho.js');
 const { lerCatalogo } = require('../lib/catalogo.cjs');
 
-const URL_BASE = process.argv.find((a) => a.startsWith('http')) || 'http://127.0.0.1:8788';
+const URL_BASE = process.argv.find((a, i) => a.startsWith('http') && process.argv[i - 1] !== '--cdp') || 'http://127.0.0.1:8788';
 const SEM_FOTOS = process.argv.includes('--sem-fotos');
 const MOTORES = ['chromium', 'webkit', 'firefox'];
 const REFERENCIA = process.argv.includes('--referencia');
 // Recebe: nome — uma opção da linha de comandos. Devolve: o valor que a segue, ou undefined.
 const opcao = (nome) => { const i = process.argv.indexOf(nome); return i > 0 ? process.argv[i + 1] : undefined; };
 const BROWSER = opcao('--browser') || 'chromium';
+const CDP = opcao('--cdp');
 const SAIDA = path.resolve(opcao('--saida') || path.join(__dirname, 'relatorio'));
 
 /* Os ecrãs. O toque (hasTouch) é o que faz o Chromium responder a
@@ -892,23 +898,100 @@ async function verificar(pagina, estado, ecra, esperas) {
   return { estado, ecra, ...r };
 }
 
-/* O percurso inteiro: entra em cada ecrã, visita as vistas e as cenas, mede
-   cada estado, e decide pelo veredicto — que junta os invariantes, as cenas
-   que não se montaram e os erros da página e da consola. Escreve o resumo em
-   testes/ui/relatorio/.
-   Devolve: nada — sai com 1 quando o veredicto tem falhas. */
-async function correr() {
+/* Junta à lista os erros da página e da consola, com o estado em que apareceram.
+   Recebe: pagina; ecra — o nome do ecrã; erros — a lista; onde() — o estado em curso.
+   Devolve: nada. */
+function ouvirErros(pagina, ecra, erros, onde) {
+  pagina.on('pageerror', (e) => erros.push({ ecra, onde: onde(), erro: String(e.message).split('\n')[0].slice(0, 300) }));
+  pagina.on('console', (m) => {
+    if (m.type() !== 'error') return;
+    // inteira até 1000: a recusa de um atributo só se distingue da de uma folha no fim (RUIDO_DE_FORA)
+    erros.push({ ecra, onde: onde(), consola: m.text().slice(0, 1000), url: (m.location() || {}).url || '' });
+  });
+}
+
+/* O percurso no aparelho (--cdp): um ecrã só, o que lá está, com o tamanho, o
+   tema e a hora dele. Os dados são sempre os de exemplo, postos na página já em
+   ensaio (aparelho.js): os da conta não aparecem nas capturas, e nada se grava.
+   A pergunta do rasto não se responde por ninguém: dá-se por respondida, só
+   nesta página.
+   Recebe: recolha — {resultados, erros, provocados, esperas}, as listas a encher.
+   Devolve: {ecras, cabeca} — os ecrãs corridos, e o que identifica a corrida no resumo. */
+async function noTelemovel({ resultados, erros, esperas }) {
+  const ecra = { nome: 'aparelho', toque: true };
+  let onde = 'chegada';
+  process.exitCode = 2;   // até haver relatório: um fim calado não é um percurso verde
+  const r = await noAparelho(CDP, async (pagina, aparelho) => {
+    console.log('no aparelho: ' + aparelho.largura + 'x' + aparelho.altura + ' a ' + aparelho.densidade + ', v' + aparelho.versao + (aparelho.apk ? ', APK ' + aparelho.apk : '') + '.');
+    ouvirErros(pagina, ecra.nome, erros, () => onde);
+    await pagina.evaluate(() => {
+      if (window.rstEscolha !== 'sim') { window.rstEscolha = 'nao'; window.rstEscolhaDe = CW.user.id; }
+      seed();
+    });
+    await preparar(pagina);
+    await percorrerEcra(pagina, ecra, CENAS, { resultados, erros, esperas }, (o) => { onde = o; });
+  });
+  process.exitCode = 0;
+  return { ecras: [ecra], cabeca: { url: 'https://' + HOST, browser: r.browser, aparelho: r.aparelho, travados: r.travados, diaFixo: false } };
+}
+
+/* Um ecrã, já com sessão e dados: as vistas, a apresentação de um separador e
+   as cenas, cada estado medido e fotografado.
+   Recebe: pagina; ecra — {nome, toque}; cenas — as que se correm;
+   recolha — {resultados, erros, esperas}, as listas a que se acrescenta;
+   estar(onde) — quem o chama fica a saber o estado em curso.
+   Devolve: nada. */
+async function percorrerEcra(pagina, ecra, cenas, { resultados, erros, esperas }, estar) {
+  /* a regra dos alvos de toque só falha onde a página responde ao dedo
+     (invariantes.js); um motor que não o saiba fingir mede-os sem falhar */
+  if (ecra.toque && !(await pagina.evaluate(() => matchMedia('(pointer:coarse)').matches))) {
+    console.log(ecra.nome + ': o ' + BROWSER + ' não responde a (pointer:coarse), e os alvos de toque medem-se sem falhar.');
+  }
+
+  for (const v of VISTAS) {
+    const onde = 'vista-' + v;
+    estar(onde);
+    await pagina.evaluate((vista) => { go(vista); render(); }, v);
+    resultados.push(await verificar(pagina, onde, ecra.nome, esperas));
+  }
+
+  // a apresentação de um separador: abre na primeira visita, anda até ao fim, fecha, e não volta
+  estar('apresentacao');
+  try { resultados.push(await provarApresentacao(pagina, ecra.nome, esperas)); } catch (e) {
+    erros.push({ ecra: ecra.nome, onde: 'apresentacao', cena: 'apresentacao',
+      erro: String(e.message).replace(/^page\.\w+: /, '').split('\n')[0].slice(0, 300) });
+  }
+
+  for (const c of cenas) {
+    estar(c.nome);
+    await limpar(pagina);
+    await pagina.evaluate(() => { go('dashboard'); render(); });
+    esperas.push(await repouso(pagina));   // a cena parte de uma página parada
+    try { await pagina.evaluate(c.fazer); } catch (e) {
+      /* Uma cena que não se monta não tem estado para medir, e era esse o
+         estado que se queria ver: a falha é essa (veredicto). Segue-se para
+         a próxima, para uma corrida as dizer todas de uma vez. */
+      erros.push({ ecra: ecra.nome, onde: c.nome, cena: c.nome,
+        erro: String(e.message).replace(/^page\.evaluate: /, '').split('\n')[0].slice(0, 300) });
+      continue;
+    }
+    resultados.push(await verificar(pagina, c.nome, ecra.nome, esperas));
+  }
+
+  estar('saída');
+  await limpar(pagina);
+}
+
+/* O percurso no computador: levanta o motor, e em cada ecrã entra na conta e
+   corre as vistas e as cenas.
+   Recebe: recolha — {resultados, erros, provocados, esperas}, as listas a encher.
+   Devolve: {ecras, cabeca} — os ecrãs corridos, e o que identifica a corrida no resumo. */
+async function noComputador({ resultados, erros, provocados, esperas }) {
   // aqui e não no topo: quem só lê as regras (os testes) não precisa do browser
   const playwright = require('playwright');
   if (!MOTORES.includes(BROWSER)) throw new Error('o --browser é ' + MOTORES.join(', ') + ', e não «' + BROWSER + '»');
-  fs.rmSync(SAIDA, { recursive: true, force: true });
-  fs.mkdirSync(SAIDA, { recursive: true });
 
   const navegador = await playwright[BROWSER].launch();
-  const resultados = [];
-  const erros = [];
-  const provocados = [];
-  const esperas = [];
   const ecras = REFERENCIA ? ECRAS.filter((e) => DA_REFERENCIA.ecras.includes(e.nome)) : ECRAS;
   const cenas = REFERENCIA ? DA_REFERENCIA.cenas.map((nome) => CENAS.find((c) => c.nome === nome)) : CENAS;
 
@@ -939,65 +1022,35 @@ async function correr() {
     if (REFERENCIA) await ctx.addInitScript(() => { localStorage.setItem('gi_ajuda_brilho', '1'); });
     const pagina = await ctx.newPage();
     let onde = 'entrada';   // o estado em curso: um erro diz onde apareceu
-    pagina.on('pageerror', (e) => erros.push({ ecra: ecra.nome, onde, erro: String(e.message).split('\n')[0].slice(0, 300) }));
-    pagina.on('console', (m) => {
-      if (m.type() !== 'error') return;
-      // inteira até 1000: a recusa de um atributo só se distingue da de uma folha no fim (RUIDO_DE_FORA)
-      erros.push({ ecra: ecra.nome, onde, consola: m.text().slice(0, 1000), url: (m.location() || {}).url || '' });
-    });
+    ouvirErros(pagina, ecra.nome, erros, () => onde);
 
     await entrar(pagina, (p) => provocados.push({ ecra: ecra.nome, ...p }),
       (r) => resultados.push({ ecra: ecra.nome, ...r }));
 
-    /* a regra dos alvos de toque só falha onde a página responde ao dedo
-       (invariantes.js); um motor que não o saiba fingir mede-os sem falhar */
-    if (ecra.toque && !(await pagina.evaluate(() => matchMedia('(pointer:coarse)').matches))) {
-      console.log(ecra.nome + ': o ' + BROWSER + ' não responde a (pointer:coarse), e os alvos de toque medem-se sem falhar.');
-    }
-
-    for (const v of VISTAS) {
-      onde = 'vista-' + v;
-      await pagina.evaluate((vista) => { go(vista); render(); }, v);
-      resultados.push(await verificar(pagina, onde, ecra.nome, esperas));
-    }
-
-    // a apresentação de um separador: abre na primeira visita, anda até ao fim, fecha, e não volta
-    onde = 'apresentacao';
-    try { resultados.push(await provarApresentacao(pagina, ecra.nome, esperas)); } catch (e) {
-      erros.push({ ecra: ecra.nome, onde, cena: 'apresentacao',
-        erro: String(e.message).replace(/^page\.\w+: /, '').split('\n')[0].slice(0, 300) });
-    }
-
-    for (const c of cenas) {
-      onde = c.nome;
-      await limpar(pagina);
-      await pagina.evaluate(() => { go('dashboard'); render(); });
-      esperas.push(await repouso(pagina));   // a cena parte de uma página parada
-      try { await pagina.evaluate(c.fazer); } catch (e) {
-        /* Uma cena que não se monta não tem estado para medir, e era esse o
-           estado que se queria ver: a falha é essa (veredicto). Segue-se para
-           a próxima, para uma corrida as dizer todas de uma vez. */
-        erros.push({ ecra: ecra.nome, onde, cena: c.nome,
-          erro: String(e.message).replace(/^page\.evaluate: /, '').split('\n')[0].slice(0, 300) });
-        continue;
-      }
-      resultados.push(await verificar(pagina, c.nome, ecra.nome, esperas));
-    }
-
-    onde = 'saída';
-    await limpar(pagina);
+    await percorrerEcra(pagina, ecra, cenas, { resultados, erros, esperas }, (o) => { onde = o; });
     await ctx.close();
   }
   await navegador.close();
 
+  return { ecras, cabeca: { url: URL_BASE, browser: BROWSER, diaFixo: fixo } };
+}
+
+/* O percurso inteiro: no computador, ou no telemóvel com o --cdp; mede cada
+   estado, e decide pelo veredicto — que junta os invariantes, as cenas que não
+   se montaram e os erros da página e da consola. Escreve o resumo em SAIDA.
+   Devolve: nada — sai com 1 quando o veredicto tem falhas. */
+async function correr() {
+  fs.rmSync(SAIDA, { recursive: true, force: true });
+  fs.mkdirSync(SAIDA, { recursive: true });
+  const resultados = [], erros = [], provocados = [], esperas = [];
+  const { ecras, cabeca } = await (CDP ? noTelemovel : noComputador)({ resultados, erros, provocados, esperas });
+
   const { falhas, ruido } = veredicto(resultados, erros, provocados);
   const t = esperas.slice().sort((a, b) => a - b);
   const resumo = {
-    url: URL_BASE,
-    browser: BROWSER,
+    ...cabeca,
     estados: resultados.length,
     ecras: ecras.map((e) => e.nome),
-    diaFixo: fixo,
     errosDeConsola: erros,
     ruidoIgnorado: ruido,
     falhas,
@@ -1006,7 +1059,7 @@ async function correr() {
   };
   fs.writeFileSync(path.join(SAIDA, 'resumo.json'), JSON.stringify(resumo, null, 2));
 
-  console.log(BROWSER + ': ' + resultados.length + ' estados verificados em ' + ecras.length + ' ecrãs (repouso: mediana ' +
+  console.log(cabeca.browser + ': ' + resultados.length + ' estados verificados em ' + ecras.length + ' ecrãs (repouso: mediana ' +
     resumo.repouso.medianaMs + ' ms, máximo ' + resumo.repouso.maximoMs + ' ms, ' + resumo.repouso.noTeto + ' no teto).');
   if (ruido.length) {
     const conta = {};
@@ -1030,6 +1083,9 @@ async function correr() {
   if (!SEM_FOTOS) console.log('capturas e resumo em ' + SAIDA);
 }
 
-if (require.main === module) correr().catch((e) => { console.error(e); process.exit(1); });
+if (require.main === module) {
+  // uma recusa do telemóvel diz-se pela frase, e sai com 2: não é uma falha da app
+  correr().catch((e) => { console.error(e instanceof Recusa ? e.message : e); process.exit(e instanceof Recusa ? 2 : 1); });
+}
 
 module.exports = { ECRAS, VISTAS, CENAS, DA_REFERENCIA, MOTORES, RUIDO_DE_FORA, RUIDO_DO_MOTOR, ruidoConhecido, veredicto, botaoGoogle };
