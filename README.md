@@ -99,6 +99,9 @@ git checkout main && git merge dev && git push
 
 O deploy de produção espera pelo «Testes» desse commit e só publica se ele ficar verde.
 
+Antes de um push, `npm run ci` corre em casa o que o «Testes» corre, lido do próprio
+`testes.yml`. O que a máquina não consegue correr aparece no fim, e o veredicto é então «PARCIAL».
+
 Os dados de exemplo criam-se dentro da própria app: entra no dev com uma
 ligação do `/test` e usa **Visão geral → Carregar exemplo** (ou pede a
 ligação já com os dados de exemplo). Quem corre o dev local com `--env dev`

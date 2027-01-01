@@ -11,6 +11,7 @@
     "db:local": "wrangler d1 migrations apply gestor-imobiliario --local",
     "icons": "node scripts/make-icons.js",
     "test": "node --test \"testes/*.test.js\"",
+    "ci": "node scripts/ci-local.mjs",
     "test:watch": "node --test --watch \"testes/*.test.js\"",
     "test:ui": "node testes/ui/percorrer.js",
     "test:ui:avaliar": "node testes/ui/avaliar.js",

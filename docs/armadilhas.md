@@ -1292,3 +1292,8 @@ Na D1 o batch é atómico, mas uma instrução que não muda nada não o faz fal
 capturas só se prendem com a condição de a mensagem ter entrado
 (lib/anexos-pedidos.js:opsDePrender): sem ela, um pedido concluído a meio ficava
 com capturas sem mensagem.
+
+## O fs.cpSync recursivo do Node 22 rebenta no Windows com acentos no caminho
+
+O processo morre sem mensagem (código 127 no bash) quando o caminho de origem tem
+acentos. Copiar ficheiro a ficheiro (`readdirSync` e `copyFileSync`).

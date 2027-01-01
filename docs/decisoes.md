@@ -7756,3 +7756,7 @@ só o que não se conseguiu testar. A lista vive só em `scripts/pontos-cegos.mj
 ## 2027-01-01 · Os feriados contam como dias úteis na caixa dos pedidos (KAN-532)
 
 O código não tem uma lista de feriados, e uma lista à mão envelhece calada. O prazo só muda a cor e a frase de uma linha: num feriado, a equipa vê um atraso um dia mais cedo.
+
+## 2027-01-01 · O CI corre-se em casa pelo próprio testes.yml (KAN-481)
+
+`npm run ci` (scripts/ci-local.mjs) lê o `.github/workflows/testes.yml` e corre passo a passo, numa cópia com o que o runner veria (ficheiros que o git conhece, LF, só dependências de produção). Não há segunda lista de comandos: versões e limiares saem do YAML, um passo desconhecido chumba, e o que não corre na máquina dá «PARCIAL», nunca «VERDE». Sai com 0 em PARCIAL, para um gate o poder exigir (`/CI LOCAL (VERDE|PARCIAL)/`); o Semgrep só fica coberto com o Docker a correr e a imagem já puxada, porque o script não descarrega nada além do eslint.

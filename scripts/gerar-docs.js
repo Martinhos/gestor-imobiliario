@@ -122,7 +122,7 @@ const MAPA = [
       'worker/src/salvaguarda.js', 'worker/src/lib/consumo-serie.js', 'worker/src/lib/http.js', 'worker/src/lib/auditoria.js',
       'worker/src/lib/identidade.js',
       'web/sw.js', 'scripts/gerar-docs.js', 'scripts/make-icons.js', 'scripts/restaurar.js', 'scripts/versao.js',
-      'scripts/capturas.js', 'scripts/chegada.js', 'scripts/entrega.js'] },
+      'scripts/capturas.js', 'scripts/chegada.js', 'scripts/entrega.js', 'scripts/ci-local.mjs'] },
 ];
 
 /* ------------------------- extração ------------------------------------- */
