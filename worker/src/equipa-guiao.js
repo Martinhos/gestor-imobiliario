@@ -34,6 +34,7 @@
    (mostrarAvisoDesligar). */
 
 import { CLIENTE_CHAVES } from './lib/equipa-webauthn-cliente.js';
+import { CLIENTE_RESPOSTAS } from './lib/respostas-tipo.js';
 
 /* O guião leva no fim o cliente das chaves de acesso (lib/equipa-webauthn-cliente.js),
    o mesmo texto que a página de entrada usa: as conversões não divergem. */
@@ -849,6 +850,7 @@ function verPedido(id, texto) {
     var tipo = p.category === 'user' ? 'pessoas' : 'erros';
     ultimaLida = ultimaDaPessoa(d.msgs);
     grupoAberto = d.grupo || null;
+    camposAbertos = p.category === 'user' ? d.campos || {} : {};
     nav(tipo === 'pessoas' ? 'pedidos' : 'erros');
     // o endereço diz o pedido aberto: recarregar ou partilhar a ligação volta a ele
     marcarEndereco(seccao, p.id);
@@ -869,7 +871,7 @@ function verPedido(id, texto) {
       document.title = (tipo === 'pessoas' ? 'Pedido' : 'Erro') + ' · Rendorium Equipa';
       el('conteudo').innerHTML = '<div class="pd com-det">' + detalhePedido(d, tipo, false) + '</div>';
     }
-    if (texto && el('resposta')) { el('resposta').value = texto; contarCaracteres(el('resposta')); }
+    if (texto && el('resposta')) { el('resposta').value = texto; contarCaracteres(el('resposta')); verCampos(); }
     // o «Ver o rasto» de quem escreveu chega à parte: o pedido já está no ecrã
     if (d.quem && !d.quem.desconhecido) rastoDoPedido(p.id);
   }).catch(falha);
@@ -884,6 +886,42 @@ var ultimaLida = '';
    Devolve: o id, ou '' sem nenhuma. */
 function ultimaDaPessoa(msgs) {
   return ((msgs || []).filter(function (x) { return x.tipo === 'pessoa'; }).pop() || {}).id || '';
+}
+
+// os valores dos campos das respostas-tipo para o pedido aberto, como vieram do servidor (equipa-api.js:camposDoPedido)
+var camposAbertos = {};
+/* Os valores que se trocam já na caixa. Com pedidos juntos por concluir, o
+   [nome] e o [pedido] ficam por trocar: quem os troca é o «Enviar a todos»,
+   cada um com os da pessoa, ou o «Responder», com os deste pedido.
+   Recebe: g — o grupo do pedido (pode faltar).
+   Devolve: { nome, pedido, versao, eu }, só com os que se trocam já. */
+function camposParaACaixa(g) {
+  return porConcluirDoGrupo(g).length ? { versao: camposAbertos.versao, eu: camposAbertos.eu } : camposAbertos;
+}
+/* Diz, debaixo da caixa de responder, os campos que ainda estão por trocar.
+   Recebe: texto — o que está na caixa.
+   Devolve: o HTML da linha, '' sem nenhum. */
+function avisoDosCampos(texto) {
+  if (!camposAbertos.pedido) return '';
+  var faltam = camposPorTrocar(texto), juntos = porConcluirDoGrupo(grupoAberto).length;
+  var sozinhos = faltam.filter(function (c) { return juntos && trocarCampos(c, camposAbertos) !== c; });
+  var mao = faltam.filter(function (c) { return sozinhos.indexOf(c) < 0; });
+  return (mao.length ? '<b class="rq-atraso">' + 'Por trocar: ' + esc(mao.join(', ')) + '</b>. Escreve o valor no lugar antes de enviares.' : '') +
+    (sozinhos.length ? (mao.length ? ' ' : '') + esc(sozinhos.join(' e ')) + (sozinhos.length === 1 ? ' troca-se' : ' trocam-se') + ' ao enviar, com os dados de cada pessoa.' : '');
+}
+// Atualiza a linha dos campos por trocar com o que está na caixa. Devolve: nada.
+function verCampos() {
+  var a = el('respostaCampos');
+  if (a) a.innerHTML = avisoDosCampos(textoDaCaixa());
+}
+/* Põe o cursor no primeiro campo por trocar da caixa, já escolhido: escrever
+   troca-o.
+   Recebe: caixa — a textarea; campo — o campo, como está escrito.
+   Devolve: nada. */
+function irAoCampo(caixa, campo) {
+  var i = caixa.value.indexOf(campo);
+  caixa.focus();
+  if (i > -1 && caixa.setSelectionRange) caixa.setSelectionRange(i, i + campo.length);
 }
 
 // os pedidos juntos ao que está aberto, como vieram do servidor (lib/pedidos-juntos.js:grupoDoPedido)
@@ -993,6 +1031,10 @@ function separarPedido(id, de, volta) {
 function enviarATodos(id) {
   var t = textoDaCaixa().trim(), lida = ultimaLida, juntos = porConcluirDoGrupo(grupoAberto);
   if (!t) { marcarErro('resposta', 'Escreve a resposta primeiro.'); el('resposta').focus(); return; }
+  var faltam = camposPorTrocar(trocarCampos(t, camposAbertos));
+  if (faltam.length) { marcarErro('resposta', fraseDosCampos(faltam)); irAoCampo(el('resposta'), faltam[0]); return; }
+  // o nome ou o número deste pedido escritos à mão chegavam às outras pessoas
+  var deste = [camposAbertos.nome, camposAbertos.pedido].filter(function (v) { return v && t.indexOf(v) > -1; });
   formulario('Enviar a todos', [], function () {
     return enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/enviar-a-todos', {
       texto: t, ultima: lida, vistos: juntos.map(function (j) { return { id: j.id, ultima: j.ultima }; }),
@@ -1006,8 +1048,10 @@ function enviarATodos(id) {
       throw e;
     });
   }, {
-    texto: 'Cada pessoa recebe esta resposta no pedido dela e por email, e os ' + (juntos.length + 1) + ' pedidos ficam concluídos. O texto é o mesmo para todos: confirma que não fala de ninguém em particular.',
-    extra: '<ul class="junto-lista"><li>Este pedido</li>' + juntos.map(function (j) {
+    texto: 'Cada pessoa recebe esta resposta no pedido dela e por email, e os ' + (juntos.length + 1) + ' pedidos ficam concluídos. O texto é o mesmo para todos' +
+      (camposPorTrocar(t).length ? ', e cada pessoa recebe os dados dela em ' + esc(camposPorTrocar(t).join(' e ')) : '') + ': confirma que não fala de ninguém em particular.',
+    extra: (deste.length ? '<p class="erro-txt">O texto tem «' + esc(deste.join('» e «')) + '», que é só deste pedido. As outras pessoas também o vão ler.</p>' : '') +
+      '<ul class="junto-lista"><li>Este pedido</li>' + juntos.map(function (j) {
         return '<li>' + esc(j.nome || 'Conta que já não existe') + ' · ' + esc(j.subject) + (j.nova ? ' · <b class="rq-nova">mensagem nova da pessoa</b>' : '') + '</li>';
       }).join('') + '</ul><p class="ms-texto junto-resposta">' + esc(t) + '</p>',
     botao: 'Enviar a ' + (juntos.length + 1),
@@ -1131,7 +1175,7 @@ function detalhePedido(d, tipo, comLista) {
   }
   /* a resposta proposta pelo Claude depois de implementar: vem já na caixa,
      para quem lê a enviar como está ou a mudar antes; só a envia uma pessoa */
-  var proposta = !tecnico && p.draft_reply != null && p.status !== 'concluido' ? String(p.draft_reply) : '';
+  var proposta = !tecnico && p.draft_reply != null && p.status !== 'concluido' ? trocarCampos(String(p.draft_reply), camposParaACaixa(d.grupo)) : '';
 
   var resposta = '<div class="pd-resp">' +
     '<div class="pd-resp-modos" role="radiogroup" aria-label="O que escrever">' +
@@ -1144,6 +1188,7 @@ function detalhePedido(d, tipo, comLista) {
     '<textarea id="resposta" class="campo" aria-label="Texto" maxlength="2000" data-contar="contaResposta" aria-describedby="respostaErro">' +
     esc(proposta) + '</textarea>' +
     '<p class="erro-txt" id="respostaErro"></p>' +
+    '<p class="sub so-resposta pd-campos" id="respostaCampos" role="status">' + avisoDosCampos(proposta) + '</p>' +
     '<div class="pd-resp-pe"><span class="sub n"><span id="contaResposta">' + proposta.length + '</span> / 2000 · ' +
     '<span class="so-resposta">' + (tecnico ? 'fica no pedido: não vai para ninguém' : 'a pessoa vê na app e recebe por email') + '</span>' +
     '<span class="so-nota">só a equipa vê</span></span>' +
@@ -1214,6 +1259,12 @@ function agir(id, acao) {
     marcarErro('resposta', acao === 'nota' ? 'Escreve a nota primeiro.' : 'Escreve a resposta primeiro.');
     if (caixa && caixa.focus) caixa.focus();
     return;
+  }
+  if (camposAbertos.pedido && (acao === 'responder' || acao === 'fechar')) {
+    // o que ficou à espera do «Enviar a todos» troca-se aqui pelos dados deste pedido; o resto não sai
+    t = trocarCampos(t, camposAbertos);
+    var faltam = camposPorTrocar(t);
+    if (faltam.length) { marcarErro('resposta', fraseDosCampos(faltam)); irAoCampo(caixa, faltam[0]); return; }
   }
   enviar('/api/equipa/pedidos/' + encodeURIComponent(id) + '/' + acao, { texto: t, ultima: ultimaLida })
     .then(function () { if (FEITO[acao]) avisar(FEITO[acao]); verPedido(id); })
@@ -1302,18 +1353,54 @@ function usarModelo(i) {
   var caixa = el('resposta'), modo = el('modoResposta'), menu = el('modelosMenu');
   if (modo) modo.checked = true;
   if (menu) menu.open = false;
-  if (caixa) { caixa.value = m.texto || ''; marcarErro('resposta', ''); contarCaracteres(caixa); }
+  if (!caixa) return;
+  // os campos trocam-se pelos valores deste pedido; o primeiro que ficar por trocar fica escolhido
+  caixa.value = trocarCampos(m.texto || '', camposParaACaixa(grupoAberto));
+  marcarErro('resposta', ''); contarCaracteres(caixa); verCampos();
+  var falta = camposPorTrocar(trocarCampos(caixa.value, camposAbertos))[0];
+  if (falta) irAoCampo(caixa, falta);
+}
+/* O texto de uma resposta vira modelo: o nome da pessoa e o número do pedido
+   voltam a ser campos, para não ficarem numa resposta que serve a todos.
+   Recebe: t — o texto da caixa.
+   Devolve: o texto com os campos. */
+function textoParaModelo(t) {
+  [['pedido', camposAbertos.pedido], ['nome', camposAbertos.nome]].forEach(function (c) {
+    if (!c[1]) return;
+    var letra = /[A-Za-zÀ-ÿ0-9]/;
+    t = t.split(c[1]).reduce(function (feito, resto) {
+      // só a palavra inteira: a «Ana» de «Anabela» fica
+      var solta = !letra.test(feito.slice(-1)) && !letra.test(resto.charAt(0));
+      return feito + (solta ? '[' + c[0] + ']' : c[1]) + resto;
+    });
+  });
+  return t;
+}
+/* Escreve um campo no texto do modelo, onde está o cursor.
+   Recebe: campo — o nome do campo, sem os parênteses.
+   Devolve: nada. */
+function inserirCampo(campo) {
+  var c = el('campo-texto');
+  if (!c) return;
+  var i = c.selectionStart == null ? c.value.length : c.selectionStart, f = c.selectionEnd == null ? i : c.selectionEnd, v = '[' + campo + ']';
+  c.value = (c.value.slice(0, i) + v + c.value.slice(f)).slice(0, 2000);
+  c.focus(); if (c.setSelectionRange) c.setSelectionRange(i + v.length, i + v.length);
+  contarCaracteres(c); marcarErro('campo-texto', '');
 }
 /* Guarda o texto da caixa como resposta-tipo nova: o nome pede-se na janela,
-   e a lista dos modelos vem fresca do servidor para o menu.
+   onde o texto se acerta com os campos ao lado (KAN-520), e a lista dos modelos vem fresca do servidor para o menu.
    Devolve: nada — abre a janela; ao confirmar, grava no servidor. */
 function guardarModelo() {
   var t = el('resposta') ? String(el('resposta').value || '').trim() : '';
   if (!t) { marcarErro('resposta', 'Escreve primeiro o texto do modelo.'); return; }
   formulario('Guardar como modelo', [
     { nome: 'titulo', rotulo: 'Nome do modelo', exemplo: 'Ex: Renda duplicada', max: 80 },
+    { nome: 'texto', rotulo: 'Texto', tipo: 'area', max: 2000, valor: textoParaModelo(t),
+      depois: '<div class="campos-tipo"><p class="sub">Estes campos trocam-se sozinhos quando se escolhe o modelo. Toca num para o escrever no texto.</p>' + CAMPOS_TIPO.map(function (c) {
+        return '<button type="button" class="chip"' + comAcao('inserirCampo', [c[0]]) + '>[' + c[0] + '] <span class="sub">' + c[1] + '</span></button>';
+      }).join('') + '</div>' },
   ], function (v) {
-    return enviar('/api/equipa/modelos', { titulo: v.titulo, texto: t }).then(function () {
+    return enviar('/api/equipa/modelos', { titulo: v.titulo, texto: v.texto }).then(function () {
       avisar('Modelo guardado: ' + v.titulo + '.');
       return pedir('/api/equipa/modelos').then(function (d) {
         modelos = d.modelos || [];
@@ -1378,7 +1465,8 @@ function linhaPessoa(u) {
    janela esvazia-se: a palavra-passe não fica no DOM depois de usada.
    Recebe: titulo — o título da janela (texto); campos — lista de { nome,
    rotulo, tipo ('text', 'email', 'password' ou 'area'), obrigatorio (falso
-   para opcional), exemplo (o placeholder «Ex: …»), ajuda, min, max, nota };
+   para opcional), exemplo (o placeholder «Ex: …»), ajuda, min, max, nota,
+   valor (o texto que uma 'area' já traz), depois (HTML seguro por baixo) };
    aoConfirmar — função que recebe { nome: valor } e pode devolver uma
    promessa: enquanto corre, o botão espera; se rejeitar, o erro fica na
    janela, aberta; opcoes (opcional) — { texto (HTML seguro), extra (os blocos de HTML seguro
@@ -1451,13 +1539,13 @@ function campoHtml(c) {
   var comum = ' id="' + id + '" name="' + esc(c.nome) + '" class="campo" aria-describedby="' + id + 'Erro"' +
     (c.max ? ' maxlength="' + c.max + '"' : '');
   var entrada = c.tipo === 'area'
-    ? '<textarea' + comum + ph + ' data-contar="' + id + 'Conta"></textarea>'
+    ? '<textarea' + comum + ph + ' data-contar="' + id + 'Conta">' + esc(c.valor || '') + '</textarea>'
     : '<input' + comum + ' type="' + esc(c.tipo || 'text') + '"' + ph +
       (c.tipo === 'password' ? ' autocomplete="new-password"' : ' autocomplete="off"') + ligarA('enter', 'confirmarFormulario') + '>';
   return '<div class="campo-bloco"><label class="rot" for="' + id + '">' + esc(c.rotulo) + (obrigatorio ? ' <span class="req">*</span>' : '') + '</label>' +
     (c.ajuda ? '<p class="sub">' + esc(c.ajuda) + '</p>' : '') + entrada +
-    (c.tipo === 'area' && c.max ? '<p class="sub n dir"><span id="' + id + 'Conta">0</span> / ' + c.max + (c.nota ? ' · ' + esc(c.nota) : '') + '</p>' : '') +
-    '<p class="erro-txt" id="' + id + 'Erro"></p></div>';
+    (c.tipo === 'area' && c.max ? '<p class="sub n dir"><span id="' + id + 'Conta">' + String(c.valor || '').length + '</span> / ' + c.max + (c.nota ? ' · ' + esc(c.nota) : '') + '</p>' : '') +
+    '<p class="erro-txt" id="' + id + 'Erro"></p>' + (c.depois || '') + '</div>';
 }
 
 /* Confirma a janela aberta: confere os campos (o obrigatório preenchido, o
@@ -4112,6 +4200,7 @@ var ACOES = {
   aceitarSeguranca: function (d) { aceitarSeguranca(d.arg); },
   recusarSeguranca: function (d) { recusarSeguranca(d.arg); },
   usarModelo: function (d) { usarModelo(d.arg); },
+  inserirCampo: function (d) { inserirCampo(d.arg); },
   juntarPedido: function (d) { juntarPedido(d.arg, d.arg2); },
   escolherPrincipal: function (d) { escolherPrincipal(d.arg); },
   separarPedido: function (d) { separarPedido(d.arg, d.arg2, d.arg3); },
@@ -4212,6 +4301,7 @@ document.addEventListener('input', function (e) {
   var t = e.target;
   if (!t || !t.getAttribute) return;
   if (t.getAttribute('data-contar')) contarCaracteres(t);
+  if (t.id === 'resposta') verCampos();
   if (t.getAttribute('aria-invalid') === 'true') marcarErro(t.id, '');
 });
 
@@ -4447,4 +4537,4 @@ function arrancar() {
    corre o documento ainda está a ler-se (readyState 'loading') e o evento
    ainda não disparou; noutro caso (o guião injetado depois) arranca logo. */
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', arrancar);
-else arrancar();` + CLIENTE_CHAVES;
+else arrancar();` + CLIENTE_CHAVES + CLIENTE_RESPOSTAS;

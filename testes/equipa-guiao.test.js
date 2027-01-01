@@ -48,6 +48,9 @@ describe('o guião servido pelo /equipa compila', () => {
     const { GUIAO } = await import('../worker/src/equipa-guiao.js');
     // o cliente das chaves de acesso (KAN-514) junta-se no fim, também um String.raw, e o mesmo da página de entrada
     const { CLIENTE_CHAVES } = await import('../worker/src/lib/equipa-webauthn-cliente.js');
+    // e as respostas-tipo (KAN-520), as mesmas funções que o servidor corre
+    const { CLIENTE_RESPOSTAS } = await import('../worker/src/lib/respostas-tipo.js');
+    assert.doesNotMatch(CLIENTE_RESPOSTAS, /\$\{|`/, 'também sem interpolações nem crases');
     const { GUIAO_ENTRADA } = await import('../worker/src/equipa-vista.js');
     assert.ok(GUIAO_ENTRADA.includes(CLIENTE_CHAVES), 'a página de entrada leva o mesmo cliente');
     assert.doesNotMatch(CLIENTE_CHAVES, /\$\{|`/, 'o cliente também sem interpolações nem crases');
@@ -55,7 +58,7 @@ describe('o guião servido pelo /equipa compila', () => {
     const inicio = fonte.indexOf('String.raw`');
     assert.ok(inicio > -1, 'o guião é um String.raw');
     const texto = fonte.slice(inicio + 'String.raw`'.length, fonte.lastIndexOf('`'));
-    assert.equal(GUIAO, texto + CLIENTE_CHAVES, 'o que está escrito no ficheiro é o que sai, mais o cliente das chaves');
+    assert.equal(GUIAO, texto + CLIENTE_CHAVES + CLIENTE_RESPOSTAS, 'o que está escrito no ficheiro é o que sai, mais o cliente das chaves e o das respostas-tipo');
     assert.doesNotMatch(texto, /\$\{|`/, 'sem interpolações nem crases lá dentro');
     assert.doesNotMatch(texto, /\\\\[n']/, 'e nada escrito a dobrar');
     assert.match(texto, /\\n/, 'as quebras nas mensagens escrevem-se \\n, como em qualquer JavaScript');

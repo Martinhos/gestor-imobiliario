@@ -33,6 +33,7 @@ import { rateLimit } from './lib/limites.js';
 import { notificar } from './lib/push.js';
 import { capturasDosPedidos, capturaParaAbrir } from './lib/anexos-pedidos.js';
 import { respostaDoAnexo } from './rotas/kanban.js';
+import { trocarCampos, camposPorTrocar, fraseDosCampos, primeiroNome, versaoDaApp } from './lib/respostas-tipo.js';
 import { vezDoPedido, ordenarCaixa } from './lib/caixa-pedidos.js';
 import { MAX_JUNTOS, numeroDoCartao, grupoDoPedido, pedidoPeloComeco, juntarAoPedido, juntarAoCartao, separar, enviarATodos } from './lib/pedidos-juntos.js';
 
@@ -513,6 +514,14 @@ async function avisarDonos(env, ctx, envios) {
   if (ctx && ctx.waitUntil) ctx.waitUntil(todos); else await todos;
 }
 
+/* Os valores dos campos das respostas-tipo para um pedido (KAN-520).
+   Recebe: eu — a sessão de equipa; t — o pedido (usa o id); nome — o da
+   pessoa; versao — a da app, em texto.
+   Devolve: { nome, pedido, versao, eu } ('' no que não se sabe). */
+function camposDoPedido(eu, t, nome, versao) {
+  return { nome: primeiroNome(nome), pedido: '#' + String(t.id).replace(/-/g, '').slice(0, 8).toUpperCase(), versao, eu: (eu && eu.nome) || '' };
+}
+
 /* O cartão de um pedido no kanban da equipa acompanha o pedido: nasce quando
    alguém aceita um pedido de uma pessoa (em A fazer, com quem aceitou como
    relator) e move-se quando a equipa responde, fecha ou reabre — o estado
@@ -713,6 +722,7 @@ export async function rotasEquipaApi(c) {
       // os pedidos do mesmo problema, e o principal ou o cartão a que está junto (KAN-531)
       resposta.grupo = await grupoDoPedido(env, t);
       resposta.erros = await errosAntesDoPedido(env, t, cats);
+      resposta.campos = camposDoPedido(eu, t, (resposta.quem && resposta.quem.nome) || '', await versaoDaApp(env, url));
     }
     // fora de produção, a chave do cartão do pedido no kanban (o «Cartão KAN-N»)
     if (env.ENV_NAME) resposta.cartao = await cartaoDoPedidoNoKanban(env, id);
@@ -847,9 +857,15 @@ export async function rotasEquipaApi(c) {
     const abertos = (await grupoDoPedido(env, t)).juntos.filter((p) => p.status !== 'concluido');
     if (!abertos.length) return err(409, 'Não há outros pedidos por concluir juntos a este.');
     if (abertos.length + 1 > MAX_JUNTOS) return err(409, 'São ' + (abertos.length + 1) + ' pedidos, e de uma vez vão até ' + MAX_JUNTOS + '. Separa alguns primeiro.');
-    const envios = [{ id, ultima: String((b && b.ultima) || ''), texto }]
-      .concat(abertos.filter((p) => vistos.has(p.id)).map((p) => ({ id: p.id, ultima: vistos.get(p.id), texto })));
+    /* cada pessoa com os valores dela: os campos trocam-se aqui, e não no ecrã,
+       para o nome e o número de um pedido não chegarem aos outros (KAN-520) */
+    const versao = await versaoDaApp(env, url), donoDeste = await env.DB.prepare('SELECT name FROM users WHERE id = ?').bind(t.user_id).first();
+    const para = (p, nome, ultima) => ({ id: p.id, ultima, texto: trocarCampos(texto, camposDoPedido(eu, p, nome, versao)).slice(0, 2000) });
+    const envios = [para(t, (donoDeste && donoDeste.name) || '', String((b && b.ultima) || ''))]
+      .concat(abertos.filter((p) => vistos.has(p.id)).map((p) => para(p, p.nomeDaConta, vistos.get(p.id))));
     if (envios.length < 2) return err(409, 'Os pedidos juntos mudaram entretanto: abre o pedido de novo.');
+    const faltam = [...new Set(envios.flatMap((e) => camposPorTrocar(e.texto)))];
+    if (faltam.length) return json({ error: fraseDosCampos(faltam), erro: 'campos-por-trocar', campos: faltam }, 400);
     if (!(await auditar(env, eu, 'pedido.enviar-a-todos', id, envios.length + ' pedidos · ' + cortar(texto, 120)))) {
       return err(500, 'A auditoria não está a escrever: sem rasto não se envia nada.');
     }
@@ -894,6 +910,11 @@ export async function rotasEquipaApi(c) {
     const b = await body(request);
     const texto = String((b && b.texto) || '').trim().slice(0, 2000);
     const agora = now();
+    // o que vai para uma pessoa não sai com um campo de resposta-tipo por trocar (KAN-520)
+    if (t.category === 'user' && ['responder', 'fechar', 'recusar'].indexOf(acao) > -1) {
+      const faltam = camposPorTrocar(texto);
+      if (faltam.length) return json({ error: fraseDosCampos(faltam), erro: 'campos-por-trocar', campos: faltam }, 400);
+    }
     /* responder, concluir e recusar só com a conversa toda lida: o back office
        diz em ultima o id da última mensagem da pessoa que mostrou, e uma mais
        recente trava a ação, sem gravar nada (KAN-534): a condição vai em cada

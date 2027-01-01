@@ -78,7 +78,7 @@ const MAPA = [
     ficheiros: ['worker/src/lib/kanban.js', 'worker/src/rotas/kanban.js', 'worker/src/equipa-kanban.js', 'worker/src/equipa-kanban-filtros.js',
       'worker/src/equipa-kanban-arrasto.js', 'worker/src/equipa-kanban-janela.js', 'scripts/kanban.mjs', 'scripts/pontos-cegos.mjs',
       'worker/src/lib/imagens.js', 'worker/src/lib/anexos-pedidos.js', 'worker/src/lib/caixa-pedidos.js',
-      'worker/src/lib/pedidos-juntos.js'] },
+      'worker/src/lib/pedidos-juntos.js', 'worker/src/lib/respostas-tipo.js'] },
   { id: 'objetivos', titulo: 'Os objetivos e os roadmaps da equipa',
     ficheiros: ['worker/src/lib/objetivos.js', 'worker/src/rotas/objetivos.js', 'worker/src/equipa-objetivos.js',
       'worker/src/equipa-objetivos-grafo.js', 'scripts/objetivos.mjs'] },

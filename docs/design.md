@@ -10255,6 +10255,9 @@ confirma quem recebe antes de enviar. Juntar não mexe no que a pessoa vê.
 Ao lado de um pedido estão o email confirmado ou por confirmar, «Ver a pessoa» e os erros dos 7 dias antes (KAN-524).
 Quem não vê os erros lê a mensagem sem ligação.
 
+Uma resposta-tipo leva campos entre parênteses retos (KAN-520): [nome], [pedido], [versao] e [eu]. Um campo por trocar
+fica à vista, lê-se por baixo da caixa, e o servidor não deixa enviar.
+
 ## O servidor MCP e a página /assistentes
 
 ### O que o servidor responde

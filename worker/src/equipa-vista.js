@@ -616,6 +616,9 @@ button.lado-erro{min-height:44px;justify-content:center}
 .ms-texto.mono{font-family:var(--letra-mono);font-size:12.5px;line-height:1.5;max-height:340px;overflow:auto}
 /* a caixa de responder; o modo (Responder ou Nota interna) é um par de rádios */
 .pd-resp{margin-top:4px;display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:14px;border:1px solid var(--line2)}
+.pd-campos:empty{display:none}
+.campos-tipo{display:flex;flex-wrap:wrap;gap:8px}
+.campos-tipo>p{flex:1 0 100%}
 .pd-resp-modos{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .pd-resp-modos .menu{margin-left:auto}
 .pd-resp-pe{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}

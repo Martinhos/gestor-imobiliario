@@ -37,8 +37,8 @@ function sqlNoGrupo() {
    Recebe: env; t — o pedido (a linha de tickets).
    Devolve: promessa de { principal — { id, subject, status } quando este está
    junto a outro, ou null; cartao — o número, ou null; juntos — os outros do
-   grupo, do mais antigo ao mais novo: { id, subject, status, nome, direto (se
-   está junto a este mesmo), trecho — o último que a pessoa escreveu —,
+   grupo, do mais antigo ao mais novo: { id, subject, status, nome (o email,
+   numa conta sem nome), nomeDaConta, direto (se está junto a este mesmo), trecho — o último que a pessoa escreveu —,
    ultima — o id dessa mensagem ('' quando é o próprio pedido) —, nova — a
    pessoa escreveu depois da equipa } }. */
 export async function grupoDoPedido(env, t) {
@@ -59,7 +59,7 @@ export async function grupoDoPedido(env, t) {
     juntos: rows.map((r) => {
       const texto = String(r.escreveu || r.body || '').trim();
       return {
-        id: r.id, subject: r.subject, status: r.status, nome: r.nome || r.email || '', direto: r.junto_a === t.id,
+        id: r.id, subject: r.subject, status: r.status, nome: r.nome || r.email || '', nomeDaConta: r.nome || '', direto: r.junto_a === t.id,
         trecho: texto.length > TRECHO ? texto.slice(0, TRECHO - 1).trimEnd() + '…' : texto,
         ultima: r.ultima || '', nova: r.ultima_de === 'pessoa' && r.status !== 'concluido',
       };
