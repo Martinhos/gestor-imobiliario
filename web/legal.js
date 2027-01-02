@@ -126,6 +126,8 @@
       'Ajuda. Respondemos no prazo de um mês. A cópia que te enviarmos fica no pedido até ao fim do 7.º dia, só para ti.',
       'O que apagas na app, como um imóvel, um contrato ou um movimento, sai da nossa base de dados ao fim de 30 dias. Antes ficava ' +
       'lá, sem se ver, enquanto tivesses conta. As cópias de segurança podem guardá-lo até 12 meses.',
+      'A cópia dos teus dados, nas Definições, pode levar também as fotografias e os documentos. A que nos pedires traz ainda os teus ' +
+      'pedidos de ajuda e o registo do que fizeste na app.',
       'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
       'As que se seguem valem para ti a partir do dia que o aviso disser.',
       'A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.',

@@ -1433,3 +1433,15 @@ O alcance dele é `/equipa/`, e a página é `/equipa`, sem barra. O `navigator.
 ## O endereço de uma subscrição de push vem do browser
 
 É um endereço para onde o servidor escreve. Aceita-se só dos serviços conhecidos (`worker/src/lib/web-push.js:enderecoDePush`), por https e sem seguir redirecionamentos.
+
+## O `openFile` da ponte Android estraga um ficheiro binário
+
+Lê tudo como texto UTF-8, e um .zip chega estragado. Para ficheiros binários usa-se o `<input type=file>`, que funciona em todas as APK.
+
+## O `saveAs` da ponte Android leva o ficheiro inteiro na memória
+
+Recebe-o em base64 e volta a passá-lo a bytes. Acima de uns 25 MB pode faltar memória, e até à APK 38.0 isso fechava a app: só se apanhava `Exception`, e a falta de memória é um `OutOfMemoryError`. Um ficheiro grande vai aos pedaços, pelo `copiaAbrir`.
+
+## Um array criado dentro do `vm` não é igual a um de fora
+
+Nos testes que correm a app no `vm`, o `deepEqual` estrito diz que dois arrays com o mesmo dentro são diferentes: os protótipos não são os mesmos. Copia-se primeiro cá fora, com `Array.from`.

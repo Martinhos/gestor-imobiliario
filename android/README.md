@@ -17,6 +17,7 @@ O que a concha nativa acrescenta ao site:
 |---|---|
 | Ponte `Android.saveAs()` / `Android.openFile()` | Guardar/abrir cópias e o PDF do Anexo F pelo seletor do sistema (o Google Drive aparece como destino). |
 | Ponte `Android.abrirPdf(nome, base64)` | Abre um PDF na app de PDF do telemóvel, sem o guardar primeiro (APK 38.0). O ficheiro fica na cache da app e dá-se a ler pelo `FicheirosProvider`, só esse e só para leitura; sem app de PDF, cai no «guardar em». Apaga-se ao abrir o seguinte e no arranque. |
+| Ponte `Android.copiaAbrir(nome)`, `copiaEscrever(base64)` e `copiaFechar(inteira)` + `window.__copiaDestino(aberto)` | Guarda a cópia com as fotografias e os documentos, escrita aos pedaços de 768 KB no ficheiro que a pessoa escolheu (`CopiaEmPedacos.java`, APK 39.0). Parar ou falhar a meio apaga o ficheiro incompleto. |
 | Ponte `Android.shareText()` | O botão Partilhar da Avaliação abre o menu de partilha do sistema. |
 | `Android.scheduleReminders()` | Notificações locais dos movimentos por confirmar/em atraso (AlarmManager), mesmo com a app fechada. |
 | Ponte `Android.entrarComGoogleNativo(clientId)` + `window.__googleNativo(estado, token, detalhe)` | Entrar com o Google pela escolha de conta do Android, sem browser (APK 25.0; o fluxo do botão e o detalhe das falhas na 27.0, ver [Entrar com o Google](#entrar-com-o-google-a-escolha-de-conta-do-android)). |

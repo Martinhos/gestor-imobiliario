@@ -27,6 +27,22 @@ var FUNCIONALIDADES = {
 
 var AVISOS = [
   {
+    v: 162,
+    data: '2027-01-02',
+    titulo: 'A cópia dos teus dados leva as fotografias e os documentos',
+    seccoes: [
+      {
+        titulo: 'Os teus dados',
+        afeta: ['anexos', 'conta'],
+        itens: [
+          'Ao guardares uma cópia, nas Definições, podes levar também as fotografias e os documentos, num .zip com uma pasta por imóvel.',
+          'Ao repores uma cópia dessas, voltam os ficheiros que faltarem.',
+          'Na app para Android, as cópias com mais de 25 MB de ficheiros precisam da versão 39.0, que se descarrega nas Definições.',
+        ],
+      },
+    ],
+  },
+  {
     v: 161,
     data: '2027-01-01',
     titulo: 'Quando já se sabe de um problema, a app diz-to',

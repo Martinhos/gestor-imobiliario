@@ -335,6 +335,7 @@ confere que cada uma aponta para código que existe.
 - 2027-01-01 · Os avisos da equipa saem do worker, sem serviço pelo meio (KAN-513)
 - 2027-01-01 · O que se apaga esvazia-se, e a linha fica (KAN-595)
 - 2027-01-01 · Só a pessoa ganha prazo ao reabrir um pedido sobre os dados (KAN-525)
+- 2027-01-02 · O .zip da cópia monta-se no aparelho (KAN-603)
 
 ## 2026-09-08 · As formas dos gráficos deixam de ser paragens do Tab
 A lista das dívidas tinha como «média» uma coisa que se via a usar o teclado:
@@ -7881,3 +7882,11 @@ Aos 30 dias sai o conteúdo, e não a linha. Sem o id e o `deleted = 1`, o servi
 ## 2027-01-01 · Só a pessoa ganha prazo ao reabrir um pedido sobre os dados (KAN-525)
 
 Quando é a equipa a reabrir, o prazo antigo fica: senão bastava fechar e reabrir um pedido para ter mais um mês.
+
+## 2027-01-02 · O .zip da cópia monta-se no aparelho (KAN-603)
+
+No servidor custava memória e tempo do worker, e ficava lá mais uma cópia de tudo. No aparelho, nada novo fica guardado, e o que a pessoa já lá tem nem desce. A decisão é do Martinho.
+
+- O .zip não comprime. As fotografias e os PDF já vêm comprimidos, e assim cada anexo entra como está, sem passar pela memória da página.
+- Um registo mais recente do que a cópia fica como está, também nos anexos. Trazer uma fotografia que a pessoa apagou de propósito desfazia o que ela fez.
+- O pormenor das ações não vai na cópia que a equipa envia, porque leva nomes e quotas de outras pessoas. A linha diz `temPormenor`.

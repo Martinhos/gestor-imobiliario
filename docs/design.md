@@ -73,6 +73,7 @@ com o caminho inteiro (worker/src/lib/servicos.js:SERVICOS).
 - O service worker e a versão
 - A app não afirma nem decide antes de saber
 - A sincronização: o que é daqui e o que é do servidor
+- A cópia dos dados pode levar os anexos
 - Repor uma cópia com sessão não apaga o que é dos outros
 - As Definições
 - Grupos partilhados
@@ -7443,6 +7444,32 @@ token, passa para o cookie no arranque (nucleo.js:largarTokenAntigo). Sair é
 um ritual só (nucleo.js:encerrarSessao): num simples sair a base e o retrato
 ficam, apagar a conta leva-os. E um 401 de uma palavra-passe errada não põe
 ninguém fora (nucleo.js:sessaoCaiu).
+
+## A cópia dos dados pode levar os anexos
+«Guardar cópia» (web/app/copias-anexos.js:guardarCopia) abre uma janela com duas
+escolhas, «Com as fotografias e os documentos» (.zip) e «Só os dados» (.json),
+cada uma com o tamanho. Sem anexos não pergunta: sai o .json. Na vista da equipa
+não abre nem guarda nada.
+
+- O .zip tem o .json de sempre, `Anexos/<imóvel>/<nome>`, `Anexos/Sem imóvel/<nome>`
+  e, na cópia que a equipa envia, `Pedidos de ajuda/Pedido N, captura K`. Um nome
+  novo para um caminho do .zip passa sempre por copias-anexos.js:nomeDeFicheiro e
+  copias-anexos.js:nomeLivre: os nomes vêm de outras pessoas.
+- O que liga cada ficheiro ao registo é a lista `copia.anexos` do .json
+  (`[{id, ficheiro}]`), e não o nome.
+- Um anexo que não se lê diz-se antes de haver ficheiro. Sem rede, ou com o
+  servidor a falhar, há «Tentar de novo»; o que já não existe fica na lista
+  `Ficheiros em falta.txt`, dentro do .zip.
+- Repor aceita .zip e .json: copias-anexos.js:reporFicheiro decide pelos primeiros
+  bytes, e não pelo nome. Voltam só os anexos que um registo da base final refere e
+  que a app já não tem. Os de um registo que mudou depois da cópia não voltam,
+  porque o registo fica como está, e a pergunta diz quantos são.
+- A cópia que a equipa envia leva no cabeçalho, em `copia.daConta`, os pedidos de
+  ajuda e o registo (worker/src/lib/copia-dos-dados.js:pedidosDaCopia e
+  worker/src/lib/copia-dos-dados.js:registoDaCopia). Uma tabela nova com dados de
+  uma pessoa obriga a decidir se entra aqui.
+- Uma ponte nova da APK que leve dados para fora entra na lista `PONTE` do
+  web/app/leitura.js.
 
 ## Repor uma cópia com sessão não apaga o que é dos outros
 Sem sessão, repor uma cópia de segurança substitui a base do aparelho. Com
