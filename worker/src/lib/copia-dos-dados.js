@@ -6,6 +6,10 @@
    (web/cloud/nucleo.js:rebuildDb), e aqui faz-se o mesmo caminho, sem a
    normalização, que a reposição volta a fazer. testes/exportar-da-equipa.test.js
    compara as duas a partir da mesma conta: um campo que só uma leve falha lá.
+   A da equipa leva ainda, no cabeçalho, o que a app não tem: os pedidos de
+   ajuda da pessoa e o registo do que ela fez (daConta, KAN-603). As fotografias
+   e os documentos junta-os a app ao descarregá-la (web/app/copias-anexos.js):
+   aqui só há o texto.
 
    O ficheiro vive no R2, em copias-da-conta/<conta>/<pedido>: fora da base e das
    cópias de segurança dela, e longe dos anexos (o '/' não cabe no id de um,
@@ -20,6 +24,8 @@ const VERSAO_DA_BASE = 13;
 // quanto tempo a pessoa a pode descarregar
 export const DIAS_DA_COPIA = 7;
 const PODA_DE_CADA_VEZ = 500;
+// os passos do rasto que a cópia leva: os mais recentes, e diz quando cortou
+export const PASSOS_DA_COPIA = 20000;
 
 /* O princípio das chaves de R2 das cópias de uma conta.
    Recebe: uid — a conta.
@@ -89,8 +95,77 @@ export function baseDoEstado(st) {
   return d;
 }
 
+/* Um instante como vai no ficheiro.
+   Recebe: ms — o instante, ou vazio.
+   Devolve: o texto em ISO 8601, ou undefined (o JSON deixa-o de fora). */
+const iso = (ms) => (ms ? new Date(Number(ms)).toISOString() : undefined);
+/* Uma linha da base sem as colunas vazias, para o ficheiro ler-se bem.
+   Recebe: o — o objeto.
+   Devolve: outro, só com o que tem valor. */
+const semVazios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== null && v !== undefined && v !== ''));
+
+/* Os pedidos de ajuda de uma conta, com a conversa: o que ela escreveu e o que
+   a equipa lhe respondeu. As notas internas, as propostas de resposta e quem da
+   equipa tratou o pedido não vão, como não vão na app
+   (rotas/tickets.js:comAsRespostas). Os erros que a app comunicou sozinha
+   também não: não os escreveu ela.
+   Recebe: env; uid — a conta.
+   Devolve: promessa dos pedidos, do mais antigo para o mais recente. */
+async function pedidosDaCopia(env, uid) {
+  // em diferido: o tickets.js importa, por outros, este ficheiro
+  const { estadoParaAPessoa } = await import('../rotas/tickets.js');
+  const ler = async (sql) => (await env.DB.prepare(sql).bind(uid).all()).results || [];
+  const [pedidos, msgs, caps] = await Promise.all([
+    ler(`SELECT t.id, t.kind, t.subject, t.body, t.context, t.status, t.accepted_at, t.refused_at, t.reply, t.created_at, t.updated_at, t.concluded_at, p.direito, p.prazo_at
+           FROM tickets t LEFT JOIN pedidos_de_dados p ON p.ticket_id = t.id
+          WHERE t.user_id = ? AND t.category = 'user' ORDER BY t.created_at`),
+    ler(`SELECT m.id, m.ticket_id, m.tipo, m.texto, m.at FROM ticket_msgs m JOIN tickets t ON t.id = m.ticket_id
+          WHERE t.user_id = ? AND t.category = 'user' AND m.tipo IN ('resposta', 'pessoa') ORDER BY m.at, m.rowid`),
+    ler('SELECT id, ticket_id, msg_id, tipo, tamanho FROM pedido_capturas WHERE user_id = ? AND ticket_id IS NOT NULL ORDER BY created_at, rowid'),
+  ]);
+  const capturas = (pedido, msg) => {
+    const delas = caps.filter((c) => c.ticket_id === pedido && (c.msg_id || null) === msg).map(({ id, tipo, tamanho }) => ({ id, tipo, tamanho }));
+    return delas.length ? delas : undefined;
+  };
+  return pedidos.map((t) => {
+    const mensagens = msgs.filter((m) => m.ticket_id === t.id)
+      .map((m) => semVazios({ de: m.tipo === 'pessoa' ? 'pessoa' : 'equipa', texto: m.texto, quando: iso(m.at), capturas: capturas(t.id, m.id) }));
+    // um pedido de antes do fio só tem a última resposta na linha dele
+    if (t.reply && !mensagens.some((m) => m.de === 'equipa')) mensagens.unshift({ de: 'equipa', texto: t.reply, quando: iso(t.updated_at) });
+    return semVazios({
+      id: t.id, tipo: t.kind, assunto: t.subject, texto: t.body, contexto: t.context, estado: estadoParaAPessoa(t), criado: iso(t.created_at),
+      atualizado: iso(t.updated_at), concluido: iso(t.concluded_at), direito: t.direito, prazo: iso(t.prazo_at), capturas: capturas(t.id, null), mensagens,
+    });
+  });
+}
+
+/* O registo do que uma conta fez: as ações da auditoria (quotas, partilhas,
+   cargos…) e, se ela aceitou o rasto, os passos na app e na montra. Uma ação
+   diz sobre o quê só quando é uma coisa da própria pessoa (a conta, um imóvel
+   ou um grupo que já estão nesta cópia, um pedido dela): os outros
+   identificadores são contas de outras pessoas. O pormenor da ação também não
+   vai, porque leva nomes e quotas de outros, e por isso diz-se quando o há.
+   O que a equipa fez na conta não é dela e fica de fora.
+   Recebe: env; uid — a conta; seus — o Set dos ids que são dela.
+   Devolve: promessa de { acoes, passos, passosCortados? }. */
+async function registoDaCopia(env, uid, seus) {
+  const [acoes, passos] = await Promise.all([
+    env.DB.prepare('SELECT at, acao, alvo, detalhe FROM audit_log WHERE quem = ? ORDER BY at, id').bind(uid).all(),
+    env.DB.prepare(
+      `SELECT e.at, e.origem, e.tipo, e.ecra, e.janela, e.alvo, e.x, e.y, e.vw, e.vh, e.sinal
+         FROM rasto_eventos e JOIN rasto_ids i ON i.pid = e.pid WHERE i.user_id = ? ORDER BY e.at DESC, e.id DESC LIMIT ?`
+    ).bind(uid, PASSOS_DA_COPIA + 1).all(),
+  ]);
+  const ps = passos.results || [], cortou = ps.length > PASSOS_DA_COPIA;
+  return Object.assign({
+    acoes: (acoes.results || []).map((a) => semVazios({ quando: iso(a.at), acao: a.acao, sobre: seus.has(a.alvo) ? a.alvo : undefined, temPormenor: a.detalhe ? true : undefined })),
+    passos: ps.slice(0, PASSOS_DA_COPIA).reverse().map(({ at, ...e }) => semVazios({ quando: iso(at), ...e })),
+  }, cortou && { passosCortados: true });
+}
+
 /* O texto da cópia de uma conta, com o cabeçalho que a reposição lê
-   (web/cloud/nucleo.js:cabecalhoDaCopia).
+   (web/cloud/nucleo.js:cabecalhoDaCopia). O que a app não tem (daConta) vai no
+   cabeçalho, que a reposição deita fora: nenhuma versão da app o leva para a base.
    Recebe: env; conta — { id, email, name }; agora; lerEstado —
    rotas/estado.js:rotasEstado, que vem de quem chama: o estado.js importa o
    acesso.js, e o acesso.js este ficheiro.
@@ -102,7 +177,10 @@ export async function copiaDaConta(env, conta, agora, lerEstado) {
   if (!r || r.status !== 200) throw new Error('O estado da conta não se leu.');
   const st = await r.json();
   const servidorAte = [].concat(st.houses, st.records, st.userRecords).reduce((m, x) => Math.max(m, Number(x.updatedAt) || 0), 0);
-  const copia = Object.assign({ feitaEm: new Date(agora).toISOString() }, servidorAte && { servidorAte });
+  const pedidos = await pedidosDaCopia(env, conta.id);
+  const seus = new Set([conta.id].concat(st.houses.map((h) => h.id), st.sharedGroups.map((g) => g.id), pedidos.map((p) => p.id)));
+  const daConta = { pedidos, registo: await registoDaCopia(env, conta.id, seus) };
+  const copia = Object.assign({ feitaEm: new Date(agora).toISOString() }, servidorAte && { servidorAte }, { daConta });
   return JSON.stringify(Object.assign({ copia }, baseDoEstado(st)), null, 2);
 }
 

@@ -61,17 +61,17 @@ describe('o «Guardar uma cópia» no ecrã dos termos (KAN-434)', () => {
   test('guarda a cópia das Definições; num aparelho por ler, lê a conta primeiro', async () => {
     const { a } = comTermos();
     const feitas = [];
-    a.exportarSoMeu = (fn) => feitas.push(fn === a.driveSave ? 'driveSave' : 'outra');
+    a.exportarSoMeu = (fn) => feitas.push(fn === a.guardarCopia ? 'guardarCopia' : 'outra');
     a.CW._pulled = 1;
     a.CW.copiaNosTermos();
-    assert.deepEqual(feitas, ['driveSave'], 'com a conta lida, guarda logo');
+    assert.deepEqual(feitas, ['guardarCopia'], 'com a conta lida, guarda logo');
     a.CW._pulled = 0;
     let leu = 0;
     a.pullNow = (forcar) => { leu++; assert.equal(forcar, true); a.CW._pulled = 1; return Promise.resolve(); };
     a.CW.copiaNosTermos();
     await depois();
     assert.equal(leu, 1, 'leu a conta');
-    assert.deepEqual(feitas, ['driveSave', 'driveSave'], 'e só depois guardou');
+    assert.deepEqual(feitas, ['guardarCopia', 'guardarCopia'], 'e só depois guardou');
   });
 
   test('sem rede não guarda uma cópia vazia, e di-lo', async () => {
@@ -92,15 +92,16 @@ describe('o «Guardar uma cópia» no ecrã dos termos (KAN-434)', () => {
 
 describe('a Política diz o que a cópia leva (KAN-363)', () => {
   const P = globalThis.LEGAL.privacidade;
-  test('não promete «exportar tudo»: diz o que vai no ficheiro e como se levam os anexos', () => {
+  test('não promete «exportar tudo»: diz o que vai no ficheiro, com os anexos se a pessoa quiser, e o que a da equipa traz a mais (KAN-603)', () => {
     assert.doesNotMatch(P, /exportar tudo/);
-    assert.match(P, /guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições/);
-    assert.match(P, /as fotos e os documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um/);
+    assert.match(P, /guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos, as definições e, se quiseres, as fotografias e os documentos/);
+    assert.match(P, /a cópia que nos pedires traz também os teus pedidos de ajuda e o registo do que fizeste na aplicação/);
+    assert.doesNotMatch(P, /descarregam-se um a um/);
   });
 
   test('o que a Política diz bate com o que a cópia e os anexos fazem', () => {
     const def = readFileSync(new URL('../web/app/definicoes.js', import.meta.url), 'utf8');
-    assert.match(def, /imóveis, contratos, pessoas, movimentos e definições\. Fotos e documentos não vão na cópia/);
+    assert.match(def, /imóveis, contratos, pessoas, movimentos e definições\. Podes levar também as fotografias e os documentos: a app diz o tamanho antes\./);
     const anexos = readFileSync(new URL('../web/app/anexos.js', import.meta.url), 'utf8');
     assert.match(anexos, /data-click="downloadMeta\([^"]*\)">Descarregar</, 'cada documento tem o «Descarregar»');
     assert.match(anexos, /data-click="fotoDescarregar\(\)">Descarregar</, 'e cada foto');
@@ -111,7 +112,7 @@ describe('a Política diz o que a cópia leva (KAN-363)', () => {
     const abertas = janelasFalsas(a);
     a.CW.refuseTerms();
     await depois();
-    assert.match(abertas[0].b, /As fotos e os documentos não vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta\./);
+    assert.match(abertas[0].b, /guarda primeiro uma cópia: pode levar também as fotografias e os documentos\. Se os preferires soltos, toca em «Descarregar as fotos e os documentos», antes de apagares a conta\./);
     assert.match(abertas[0].b, /data-click="CW\.anexosNosTermos\(\)"[^>]*>[\s\S]*?Descarregar as fotos e os documentos<\/button>/);
     assert.doesNotMatch(abertas[0].b, /para os guardares, aceita/, 'não obriga a aceitar para levar os ficheiros');
   });

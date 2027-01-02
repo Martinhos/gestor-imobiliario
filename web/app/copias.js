@@ -18,6 +18,7 @@ function b64(s){
    Devolve: {feitaEm: o instante em ISO 8601}. */
 function cabecalhoDaCopia(){return {feitaEm:new Date().toISOString()}}
 // Cópia de segurança: serializa a base inteira em JSON, com o cabeçalho (cabecalhoDaCopia) à frente, e entrega ao seletor de ficheiros do Android ou, no browser, descarrega o .json.
+// É a cópia só com os dados: a das Definições também leva os anexos (copias-anexos.js:guardarCopia).
 // Devolve: nada — entrega o ficheiro ao Android ou dispara a descarga.
 function driveSave(){
   if(soLeituraSemFicheiro())return;
@@ -25,8 +26,9 @@ function driveSave(){
   entregarCopia(Object.assign({copia:cabecalhoDaCopia()},base));
 }
 /* Entrega uma cópia a quem a pediu, no seletor de ficheiros do Android ou, no
-   browser, descarregada: a deste aparelho (driveSave) e a que a equipa enviou
-   num pedido (cloud/ajuda.js:CW.copiaDescarregar).
+   browser, descarregada: a deste aparelho (driveSave, e o «Só os dados» do
+   copias-anexos.js:copiaGuardar) e a que a equipa enviou num pedido, quando
+   não há anexos.
    Recebe: copia — o objeto, com o cabeçalho.
    Devolve: nada. */
 function entregarCopia(copia){
@@ -210,12 +212,15 @@ function perguntaDaReposicao(d,quando,plano,comSessao){
    enquanto se lia a pergunta. No fim grava, refaz a navegação e
    re-renderiza tudo.
    Recebe: text — o conteúdo da cópia (string com o JSON exportado); nome
-   (opcional) — o nome do ficheiro (o dia de uma cópia sem cabeçalho).
+   (opcional) — o nome do ficheiro (o dia de uma cópia sem cabeçalho); zip
+   (opcional) — {n, frase(base), depois()} de uma cópia com anexos
+   (copias-anexos.js:abrirZipDaCopia): quantos traz, o que a pergunta diz
+   deles, e o que os repõe a seguir.
    Devolve: nada sem sessão; com sessão, a promessa da leitura da conta (que
    acaba com a pergunta aberta). */
-function bkLoad(text,nome){
-  let d;try{d=JSON.parse(text)}catch(e){return avisoComAjuda('Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.','copia-ler')}
-  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return avisoComAjuda('Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.','copia-ler');
+function bkLoad(text,nome,zip){
+  let d;try{d=JSON.parse(text)}catch(e){return avisoComAjuda('Isto não é uma cópia do Rendorium. Usa o ficheiro que guardaste nas Definições, inteiro.','copia-ler')}
+  if(!d||!Array.isArray(d.properties)||!Array.isArray(d.transactions))return avisoComAjuda('Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro que guardaste nas Definições, inteiro.','copia-ler');
   const quando=instanteDaCopia(d,nome);delete d.copia;
   const regras=regrasDaReposicao(quando);
   const planear=()=>planoDaReposicao(db,normalizarBase(JSON.parse(JSON.stringify(d))),regras);
@@ -223,11 +228,14 @@ function bkLoad(text,nome){
     const falta=regras?regras.antes():'';
     if(falta)return avisoComAjuda(falta,'copia-repor');
     const plano=planear();
-    confirmModal('Repor cópia',perguntaDaReposicao(d,quando,plano,!!regras),()=>{
+    const comAnexos=zip&&zip.n?'<br>'+zip.frase(plano.db):'';
+    confirmModal('Repor cópia',perguntaDaReposicao(d,quando,plano,!!regras)+comAnexos,()=>{
       db=(regras?planear():plano).db;
       if(regras)regras.depois();
       if(servicoLigado('recurring')){syncAllContractRecs();syncAllLoanRecs();syncAllPropRecs()}   // os planeados automáticos são dos Planeados
-      save();migrateInline();closeAllModals();applyTheme();buildNav();render();toast('Cópia reposta.');
+      save();migrateInline();closeAllModals();applyTheme();buildNav();render();
+      if(zip&&zip.n)return void zip.depois();
+      toast('Cópia reposta.');
     });
   };
   if(regras)return regras.ler().then(perguntar);
@@ -396,12 +404,13 @@ function xlsxFicheiros(folhas){
   ];
 }
 /* O CRC-32 de uma sequência de bytes (o do zip, polinómio 0xEDB88320).
-   Recebe: b — os bytes (Uint8Array).
+   Recebe: b — os bytes (Uint8Array); antes (opcional) — o CRC do que vem para
+   trás, quando os bytes chegam aos pedaços (copias-anexos.js:crcDoBlob).
    Devolve: o CRC (número sem sinal, 32 bits). */
-function zipCrc32(b){
+function zipCrc32(b,antes){
   let t=zipCrc32.t;
   if(!t){t=zipCrc32.t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}}
-  let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);
+  let c=((antes||0)^0xFFFFFFFF)>>>0;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);
   return (c^0xFFFFFFFF)>>>0;
 }
 /* Um zip sem compressão (o método 0, STORE), com o CRC de cada ficheiro: o

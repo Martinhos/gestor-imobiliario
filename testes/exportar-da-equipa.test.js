@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { carregarTudo } from './arnes.js';
 import { ambiente, conta, pedir, resp, estado, auditoria, casa, registo, desligar, dadoGlobal, comproprietario, cargo, darCargo } from './lib/api.js';
 import { MASTER, SUPORTE, ADMIN, DEV, chamar, corpoDe } from './lib/equipa.js';
-import { copiaDaConta, podarCopias, prefixoDasCopias, DIAS_DA_COPIA } from '../worker/src/lib/copia-dos-dados.js';
+import { copiaDaConta, podarCopias, prefixoDasCopias, DIAS_DA_COPIA, PASSOS_DA_COPIA } from '../worker/src/lib/copia-dos-dados.js';
 import { rotasEstado } from '../worker/src/rotas/estado.js';
 import { purgeAccount } from '../worker/src/lib/acesso.js';
 
@@ -97,6 +97,101 @@ describe('KAN-523: a cópia do servidor é a da app', () => {
     await desligar(env, A, 'visits');
     assert.ok(!(await estado(env, A)).records.some((r) => r.kind === 'visit'), 'o serviço está mesmo desligado');
     assert.deepEqual(JSON.parse(await copiaDaConta(env, A, 1, rotasEstado)), antes);
+  });
+});
+
+describe('KAN-603: a cópia leva os pedidos de ajuda e o registo do que a pessoa fez', () => {
+  /* A Ana com um pedido respondido e com uma nota interna, um erro que a app
+     comunicou, ações na auditoria e passos no rasto; e o mesmo de outra conta.
+     Devolve: promessa de { env, A, id, copia (o cabeçalho lido), texto (a cópia inteira) }. */
+  async function comPassado() {
+    const { env, A, id } = await comPedido(), B = await conta(env, 'Bia');
+    const q = (sql, ...v) => env.DB.prepare(sql).bind(...v).run();
+    await casa(env, A, 'h1', { id: 'h1', name: 'Rua da Prata' });
+    const msg = (i, de, tipo, texto, at) => q("INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES (?, ?, ?, ?, 'DISCORD-9', 'Nome da Equipa', 'admin', ?)", i, de, tipo, texto, at);
+    await msg('m1', id, 'resposta', 'Já vemos isso.', 1000); await msg('m2', id, 'nota', 'NOTA INTERNA', 2000); await msg('m3', id, 'pessoa', 'Obrigada.', 3000);
+    await q("UPDATE tickets SET draft_reply = 'PROPOSTA', assignee = 'DISCORD-9', assignee_nome = 'Nome da Equipa', reply = 'Já vemos isso.' WHERE id = ?", id);
+    await q("INSERT INTO pedido_capturas (id, ticket_id, msg_id, user_id, chave, tipo, tamanho, created_at) VALUES ('cap1', ?, 'm3', ?, 'CHAVE-R2', 'image/jpeg', 5, 1)", id, A.id);
+    const pedido = (i, de, cat, texto) => q("INSERT INTO tickets (id, user_id, kind, subject, body, status, category, created_at, updated_at) VALUES (?, ?, 'problema', 'a', ?, 'criado', ?, 1, 1)", i, de, texto, cat);
+    await pedido('err1', A.id, 'client_error', 'ERRO TECNICO'); await pedido('outro', B.id, 'user', 'PEDIDO DA BIA');
+    const acao = (quem, a, alvo, detalhe) => q("INSERT INTO audit_log (at, quem, nome, papel, acao, alvo, detalhe) VALUES (5000, ?, 'N', 'utilizador', ?, ?, ?)", quem, a, alvo, detalhe);
+    await acao(A.id, 'quotas.propor', 'h1', '{"' + B.id + '":40}'); await acao(A.id, 'ligacao.aceitar', B.id, null);
+    await acao(B.id, 'grupo.criar', 'gB', 'GRUPO DA BIA'); await acao('DISCORD-9', 'conta.ver', A.id, 'MOTIVO DA EQUIPA');
+    await q("INSERT INTO rasto_ids (pid, user_id, criado) VALUES ('PID-A', ?, 1), ('PID-B', ?, 1)", A.id, B.id);
+    const passo = (pid, at, alvo) => q("INSERT INTO rasto_eventos (pid, sessao, at, origem, tipo, ecra, alvo) VALUES (?, 'SESSAO', ?, 'app', 'toque', 'contracts', ?)", pid, at, alvo);
+    await passo('PID-A', 7000, 'Segundo'); await passo('PID-A', 6000, 'Primeiro'); await passo('PID-B', 6500, 'DA BIA');
+    const texto = await copiaDaConta(env, A, 9000, rotasEstado);
+    return { env, A, B, id, texto, copia: JSON.parse(texto).copia };
+  }
+
+  test('dois pedidos não trocam mensagens nem capturas, e o que está vazio não se escreve', async () => {
+    const { env, A, id } = await comPassado();
+    const q = (sql, ...v) => env.DB.prepare(sql).bind(...v).run();
+    await q("INSERT INTO tickets (id, user_id, kind, subject, body, context, status, category, created_at, updated_at) VALUES ('p2', ?, 'problema', '', 'Outro', NULL, 'criado', 'user', 99999999999999, 99999999999999)", A.id);
+    await q("INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES ('m9', 'p2', 'pessoa', 'Do segundo', '', '', '', 4000)");
+    await q("INSERT INTO pedido_capturas (id, ticket_id, msg_id, user_id, chave, tipo, tamanho, created_at) VALUES ('cap2', 'p2', NULL, ?, 'K2', 'image/png', 7, 2)", A.id);
+    await q("INSERT INTO audit_log (at, quem, nome, papel, acao, alvo) VALUES (6000, ?, 'N', 'utilizador', 'pedido.criar', 'p2'), (6000, ?, 'N', 'utilizador', 'conta.nome', ?), (6000, ?, 'N', 'utilizador', 'grupo.criar', 'gA')", A.id, A.id, A.id, A.id);
+    await q("INSERT INTO shared_groups (id, owner_id, name, created_at, updated_at) VALUES ('gA', ?, 'O meu grupo', 1, 1)", A.id);
+    await q("INSERT INTO shared_group_members (group_id, user_id, joined_at) VALUES ('gA', ?, 1)", A.id);
+    const { daConta, feitaEm } = JSON.parse(await copiaDaConta(env, A, 9000, rotasEstado)).copia;
+    assert.equal(feitaEm, '1970-01-01T00:00:09.000Z');
+    const [p1, p2] = [id, 'p2'].map((i) => daConta.pedidos.find((p) => p.id === i));
+    assert.deepEqual(p1.mensagens.map((m) => m.texto), ['Já vemos isso.', 'Obrigada.'], 'a resposta que também está na linha do pedido não se repete');
+    assert.ok(!p1.capturas && p1.mensagens[1].capturas.length === 1);
+    assert.deepEqual(p2, { id: 'p2', tipo: 'problema', texto: 'Outro', estado: p2.estado, criado: p2.criado, atualizado: p2.atualizado,
+      capturas: [{ id: 'cap2', tipo: 'image/png', tamanho: 7 }], mensagens: [{ de: 'pessoa', texto: 'Do segundo', quando: '1970-01-01T00:00:04.000Z' }] });
+    assert.deepEqual(daConta.registo.acoes.filter((a) => a.quando.endsWith('06.000Z')).map((a) => a.sobre).sort(), ['gA', 'p2', A.id].sort());
+  });
+
+  test('os pedidos vão com a conversa e as capturas; o registo, com o que ela fez', async () => {
+    const { A, id, copia } = await comPassado(), { pedidos, registo } = copia.daConta;
+    assert.deepEqual(pedidos.map((p) => [p.id, p.tipo, p.texto, p.direito, p.estado]), [[id, 'dados', 'x', 'copia', 'criado']]);
+    assert.deepEqual(pedidos[0].mensagens, [
+      { de: 'equipa', texto: 'Já vemos isso.', quando: '1970-01-01T00:00:01.000Z' },
+      { de: 'pessoa', texto: 'Obrigada.', quando: '1970-01-01T00:00:03.000Z', capturas: [{ id: 'cap1', tipo: 'image/jpeg', tamanho: 5 }] }]);
+    const dela = registo.acoes.filter((a) => a.quando === '1970-01-01T00:00:05.000Z');
+    assert.deepEqual(dela.sort((a, b) => b.acao.localeCompare(a.acao)), [
+      { quando: '1970-01-01T00:00:05.000Z', acao: 'quotas.propor', sobre: 'h1', temPormenor: true },
+      { quando: '1970-01-01T00:00:05.000Z', acao: 'ligacao.aceitar' }]);
+    assert.deepEqual(registo.passos.map((p) => [p.quando, p.ecra, p.alvo]), [['1970-01-01T00:00:06.000Z', 'contracts', 'Primeiro'], ['1970-01-01T00:00:07.000Z', 'contracts', 'Segundo']]);
+    assert.ok(!('passosCortados' in registo) && A.id);
+  });
+
+  test('nem notas internas, nem quem da equipa tratou, nem o que é de outras pessoas', async () => {
+    const { B, texto } = await comPassado();
+    for (const t of ['NOTA INTERNA', 'PROPOSTA', 'DISCORD-9', 'Nome da Equipa', 'CHAVE-R2', 'ERRO TECNICO', 'PEDIDO DA BIA', 'GRUPO DA BIA', 'MOTIVO DA EQUIPA', 'DA BIA', 'PID-', 'SESSAO', B.id]) {
+      assert.ok(!texto.includes(t), t);
+    }
+  });
+
+  test('um pedido de antes do fio leva a única resposta que tem', async () => {
+    const env = producao(), A = await conta(env, 'Ana');
+    await env.DB.prepare("INSERT INTO tickets (id, user_id, kind, subject, body, status, category, reply, created_at, updated_at) VALUES ('v', ?, 'problema', 'a', 'b', 'concluido', 'user', 'A resposta', 1000, 2000)").bind(A.id).run();
+    await env.DB.prepare("INSERT INTO ticket_msgs (id, ticket_id, tipo, texto, autor, nome, papel, at) VALUES ('mv', 'v', 'pessoa', 'E depois?', '', '', '', 3000)").run();
+    assert.deepEqual(JSON.parse(await copiaDaConta(env, A, 1, rotasEstado)).copia.daConta.pedidos[0].mensagens, [
+      { de: 'equipa', texto: 'A resposta', quando: '1970-01-01T00:00:02.000Z' }, { de: 'pessoa', texto: 'E depois?', quando: '1970-01-01T00:00:03.000Z' }]);
+  });
+
+  test('com passos a mais, leva os mais recentes e di-lo', async () => {
+    const env = producao(), A = await conta(env, 'Ana');
+    await env.DB.prepare("INSERT INTO rasto_ids (pid, user_id, criado) VALUES ('P', ?, 1)").bind(A.id).run();
+    const mete = (de, ate) => env.DB.prepare(`WITH RECURSIVE n(i) AS (SELECT ?1 UNION ALL SELECT i + 1 FROM n WHERE i < ?2)
+      INSERT INTO rasto_eventos (pid, sessao, at, origem, tipo, ecra) SELECT 'P', 's', i * 1000, 'app', 'toque', 'e' FROM n`).bind(de, ate).run();
+    const ler = async () => JSON.parse(await copiaDaConta(env, A, 1, rotasEstado)).copia.daConta.registo;
+    await mete(1, PASSOS_DA_COPIA);
+    assert.ok(!('passosCortados' in await ler()), 'no limite certo vão todos');
+    await mete(PASSOS_DA_COPIA + 1, PASSOS_DA_COPIA + 5);
+    const r = await ler();
+    assert.deepEqual([r.passos.length, r.passos[0].quando, r.passosCortados], [PASSOS_DA_COPIA, '1970-01-01T00:00:06.000Z', true]);
+  });
+
+  test('a app repõe-a sem levar os pedidos nem o registo para a base', async () => {
+    const { texto } = await comPassado(), app = carregarTudo();
+    let cb = null; app.confirmModal = (_t, _h, f) => { cb = f; };
+    for (const n of ['save', 'migrateInline', 'closeAllModals', 'applyTheme', 'buildNav', 'render', 'toast']) app[n] = () => {};
+    app.bkLoad(texto, 'c.json'); cb();
+    assert.equal(app.db.properties[0].name, 'Rua da Prata');
+    assert.ok(!('copia' in app.db) && !JSON.stringify(app.db).includes('Já vemos isso'));
   });
 });
 

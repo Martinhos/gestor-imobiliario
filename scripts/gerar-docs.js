@@ -37,7 +37,7 @@ const MAPA = [
       'worker/src/rotas/conta.js', 'web/cloud/entrada.js', 'web/entrar/google.js'] },
   { id: 'sync', titulo: 'Sincronização e estado',
     ficheiros: ['worker/src/rotas/sync.js', 'worker/src/rotas/estado.js', 'worker/src/lib/escritas.js', 'worker/src/lib/esvaziar-apagados.js', 'worker/src/lib/tipos-dos-campos.js', 'web/cloud/nucleo.js', 'web/cloud/puxar.js',
-      'web/app/dados.js', 'web/app/espera.js', 'web/app/arranque.js', 'web/app/copias.js'] },
+      'web/app/dados.js', 'web/app/espera.js', 'web/app/arranque.js', 'web/app/copias.js', 'web/app/copias-anexos.js'] },
   { id: 'partilha', titulo: 'Casas, partilha e ligações',
     ficheiros: ['worker/src/rotas/casas.js', 'worker/src/rotas/conexoes.js', 'worker/src/lib/acesso.js',
       'worker/src/lib/permissoes.js', 'worker/src/rotas/colaboradores.js', 'worker/src/rotas/grupos.js', 'web/app/acessos.js',

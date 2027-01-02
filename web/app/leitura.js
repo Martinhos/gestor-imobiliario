@@ -83,7 +83,7 @@ function armazemEmMemoria() {
   var FRASE_SO_SERVIDOR = 'Na vista, isto não se faz: mudava a conta da pessoa.';
   var FRASE_SEM_FICHEIRO = 'Na vista, isto não se faz: levava os dados da pessoa para este aparelho.';
   // os métodos da ponte da APK (MainActivity, @JavascriptInterface): calam-se todos, se a ponte não sair
-  var PONTE = ['saveAs', 'abrirPdf', 'openFile', 'shareText', 'scheduleReminders', 'descarregarApk', 'entrarComGoogle', 'entrarComGoogleNativo', 'toast', 'versaoApk'];
+  var PONTE = ['saveAs', 'copiaAbrir', 'copiaEscrever', 'copiaFechar', 'abrirPdf', 'openFile', 'shareText', 'scheduleReminders', 'descarregarApk', 'entrarComGoogle', 'entrarComGoogleNativo', 'toast', 'versaoApk'];
   var fetchDeAntes = window.fetch ? window.fetch.bind(window) : null;
   var beaconDeAntes = navigator.sendBeacon ? navigator.sendBeacon.bind(navigator) : null;
 

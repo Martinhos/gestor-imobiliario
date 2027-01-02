@@ -3425,6 +3425,8 @@ var ACOES_RASTO = {
   groupModal: 'Novo grupo', delGroup: 'Apagar o grupo', grupoTipoEscolher: 'Escolher o tipo de grupo',
   fcModal: 'Novo filtro comum', fcGuardar: 'Guardar', delFiltroComum: 'Apagar o filtro comum',
   temaEscolher: 'Escolher o tema', setTheme: 'Escolher o tema', exportarSoMeu: 'Guardar cópia', driveOpen: 'Repor uma cópia',
+  copiaEscolher: 'Escolher o que a cópia leva', copiaGuardar: 'Guardar (cópia)', copiaDeNovo: 'Tentar de novo (cópia)',
+  copiaSemEles: 'Guardar a cópia sem os ficheiros em falta', copiaGuardarOutraVez: 'Guardar (cópia, outra vez)',
   bkPasteBox: 'Colar cópia', bkReporColado: 'Repor', undoImport: 'Desfazer a importação', swEscolherFicheiro: 'Escolher ficheiro',
   swPasteBox: 'Colar o texto do CSV', swParseColado: 'Continuar', swDo: 'Importar', swEscreverQuotas: 'Escrever as quotas', wipe: 'Apagar todos os dados',
   aveMudarNasDefinicoes: 'Mudar os avisos por email', nveMudarNasDefinicoes: 'Mudar as novidades por email', rstMudarNasDefinicoes: 'Mudar nas Definições',

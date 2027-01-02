@@ -133,10 +133,12 @@ public class MainActivity extends Activity {
     private static final int REQ_PICK_FORM = 11;   // <input type="file"> da pagina
     private static final int REQ_CREATE_DOC = 12;  // guardar copia (Drive, Ficheiros, ...)
     private static final int REQ_OPEN_DOC = 13;    // abrir copia
+    private static final int REQ_COPIA = 14;       // guardar a copia grande, escrita aos pedacos
 
     private WebView web;
     private ValueCallback<Uri[]> formCallback;
     private byte[] pendingBytes;
+    private final CopiaEmPedacos copia = new CopiaEmPedacos();
     private String insetsJs;
     private boolean ligacaoAberta;    // esta activity ja abriu a ligacao do intent com que nasceu
     private boolean limparHistorico;  // a pagina a seguir a ligacao apaga o historico de antes
@@ -1193,6 +1195,11 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Diz a pagina se ha onde escrever a copia (Bridge.copiaAbrir). */
+    private void destinoDaCopia(boolean aberto) {
+        if (web != null) web.evaluateJavascript("window.__copiaDestino&&window.__copiaDestino(" + aberto + ")", null);
+    }
+
     private final class Bridge {
 
         /** shareReport() na pagina: window.Android.shareText(titulo, texto). */
@@ -1216,13 +1223,51 @@ public class MainActivity extends Activity {
         public void saveAs(final String name, final String mime, final String base64) {
             try {
                 pendingBytes = Base64.decode(base64, Base64.DEFAULT);
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {  // um ficheiro grande de mais nao fecha a app
                 toast("Não foi possível preparar o ficheiro. Tenta outra vez.");
                 return;
             }
             final String type = (mime == null || mime.isEmpty()) ? "application/octet-stream"
                     : mime.split(";")[0].trim();
             runOnUiThread(() -> pedirOndeGuardar(name, type));
+        }
+
+        /**
+         * A copia com as fotografias e os documentos (KAN-603, web/app/copias-anexos.js):
+         * abre o seletor "guardar em" e responde window.__copiaDestino(true)
+         * com o ficheiro aberto, ou false. A pagina escreve depois com o
+         * copiaEscrever e acaba com o copiaFechar.
+         */
+        @JavascriptInterface
+        public void copiaAbrir(final String name) {
+            runOnUiThread(() -> {
+                Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/zip");
+                i.putExtra(Intent.EXTRA_TITLE, name == null || name.isEmpty() ? "copia.zip" : name);
+                try {
+                    startActivityForResult(i, REQ_COPIA);
+                } catch (ActivityNotFoundException e) {
+                    toast("Não há nenhuma app neste aparelho para guardar ficheiros.");
+                    destinoDaCopia(false);
+                }
+            });
+        }
+
+        /** Acrescenta um pedaco da copia, em base64; false se nao o escreveu. */
+        @JavascriptInterface
+        public boolean copiaEscrever(final String base64) {
+            try {
+                return copia.escrever(Base64.decode(base64, Base64.DEFAULT));
+            } catch (Exception | OutOfMemoryError e) {
+                return false;
+            }
+        }
+
+        /** Acaba a copia; com inteira a false, apaga o que se escreveu. Diz se ficou inteira. */
+        @JavascriptInterface
+        public boolean copiaFechar(final boolean inteira) {
+            return copia.fechar(getContentResolver(), inteira);
         }
 
         /**
@@ -1454,6 +1499,12 @@ public class MainActivity extends Activity {
             return;
         }
 
+        if (req == REQ_COPIA) {
+            destinoDaCopia(res == RESULT_OK && data != null && data.getData() != null
+                    && copia.abrir(getContentResolver(), data.getData()));
+            return;
+        }
+
         if (req == REQ_OPEN_DOC) {
             if (res != RESULT_OK || data == null || data.getData() == null) return;
             Uri uri = data.getData();
@@ -1500,6 +1551,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         principal.removeCallbacks(tarefaPush);
         Push.deixarDeOuvir(avisarPagina);
+        copia.fechar(getContentResolver(), false);  // a app fecha com a copia a meio
         if (web != null) web.destroy();
         super.onDestroy();
     }

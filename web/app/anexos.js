@@ -90,15 +90,16 @@ function descarregarBlob(blob,nome){
 // subirPendentes não gastar os vinte de cada vez no mesmo ficheiro).
 // É a lista do que deve existir em disco: o que não está nela, o cleanFiles
 // deita fora no arranque.
+// Recebe: base (opcional) — outra base que não a da app (a que fica depois de repor uma cópia).
 // Devolve: lista de metadados ({id,name,type,size,added}), um por anexo referido.
-function allFileMetas(){
-  const out=[];
-  db.contracts.forEach(c=>(c.files||[]).forEach(f=>out.push(f)));
-  db.properties.forEach(p=>{(p.photos||[]).forEach(f=>out.push(f));
+function allFileMetas(base){
+  const out=[],d=base||db;
+  d.contracts.forEach(c=>(c.files||[]).forEach(f=>out.push(f)));
+  d.properties.forEach(p=>{(p.photos||[]).forEach(f=>out.push(f));
     (p.loans||[]).forEach(l=>(l.files||[]).forEach(f=>out.push(f)))});
-  db.owners.concat(db.tenants).forEach(p=>(p.files||[]).forEach(f=>out.push(f)));
+  d.owners.concat(d.tenants).forEach(p=>(p.files||[]).forEach(f=>out.push(f)));
   const dosMovimentos=new Set();
-  (db.transactions||[]).forEach(t=>(t.files||[]).forEach(f=>{if(f&&!dosMovimentos.has(f.id)){dosMovimentos.add(f.id);out.push(f)}}));
+  (d.transactions||[]).forEach(t=>(t.files||[]).forEach(f=>{if(f&&!dosMovimentos.has(f.id)){dosMovimentos.add(f.id);out.push(f)}}));
   return out;
 }
 /* Os anexos de um registo que saiu (um movimento, um lote, os da seleção),

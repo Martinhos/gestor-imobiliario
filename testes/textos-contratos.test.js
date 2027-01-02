@@ -99,13 +99,13 @@ describe('KAN-380: os anexos do contrato dizem onde ficam e quem os vê', () => 
 
   test('com sessão, na conta e nos outros aparelhos', () => {
     const t = form({ id: 'O1', token: 't' });
-    assert.match(t, /Ficam guardados na tua conta e aparecem nos teus outros aparelhos\. Quem tem acesso aos documentos deste imóvel também os vê\. Não vão na cópia de segurança\./);
+    assert.match(t, /Ficam guardados na tua conta e aparecem nos teus outros aparelhos\. Quem tem acesso aos documentos deste imóvel também os vê\. Podes levá-los na cópia de segurança\./);
     assert.doesNotMatch(t, /dispositivo|JSON|só neste aparelho/);
   });
 
   test('sem sessão, só no aparelho', () => {
     const t = form(null);
-    assert.match(t, /Ficam só neste aparelho\. Não vão na cópia de segurança\./);
+    assert.match(t, /Ficam só neste aparelho\. Podes levá-los na cópia de segurança\./);
     assert.doesNotMatch(t, /na tua conta/);
   });
 });

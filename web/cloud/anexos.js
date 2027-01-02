@@ -352,24 +352,75 @@ function subirPendentes() {
 // Os embrulhos de save, render, go e goSet — os que ligam a base à
 // sincronização — vivem em cloud/nucleo.js, com ela.
 
-// Na web "Abrir cópia" deve abrir o seletor de ficheiros (o original só
-// tinha o picker nativo do Android e caía para "colar texto" no browser).
+/* ---- a cópia dos dados com os anexos (copias-anexos.js) ---- */
+
+/* Lê um anexo para a cópia: o deste aparelho ou, se faltar, o do servidor. O
+   que vem de lá não se guarda aqui: uma cópia grande não enche o aparelho com
+   fotografias que a pessoa nunca lá abriu. Uma captura de um pedido de ajuda só
+   está no servidor.
+   Recebe: a — o anexo (copias-anexos.js:anexosDaCopia); sinal — o AbortSignal do «Parar».
+   Devolve: promessa de {blob}, ou de {falta: uma chave de COPIA_RAZOES}. */
+lerAnexoDaCopia = function (a, sinal) {
+  return (a.captura ? Promise.resolve(null) : _idbGet(a.id)).then(function (b) {
+    if (b) return { blob: b };
+    if (!CW.user) return { falta: 'aparelho' };
+    return fetch((a.captura ? '/api/tickets/capturas/' : '/api/files/') + encodeURIComponent(a.id), {
+      headers: cabecalhosDaSessao(), credentials: 'same-origin', signal: sinal,
+    }).then(function (r) {
+      if (!r.ok) return { falta: r.status === 404 ? 'apagado' : 'servidor' };
+      return r.blob().then(function (x) { return { blob: x }; });
+    }).catch(function () { return { falta: 'rede' }; });
+  });
+};
+
+/* A app ainda tem este anexo, neste aparelho ou na conta? Ao servidor
+   pergunta-se pelo ficheiro e larga-se a resposta antes de ele descer. Sem
+   resposta, conta como não tendo: o anexo volta a este aparelho.
+   Recebe: id — o anexo.
+   Devolve: promessa de true ou false. */
+anexoAindaExiste = function (id) {
+  return _idbGet(id).then(function (b) {
+    if (b || !CW.user) return !!b;
+    var ctl = new AbortController();
+    return fetch('/api/files/' + encodeURIComponent(id), { headers: cabecalhosDaSessao(), credentials: 'same-origin', signal: ctl.signal })
+      .then(function (r) { ctl.abort(); return r.ok; }, function () { return false; });
+  });
+};
+
+/* Guarda no aparelho um anexo que voltou da cópia, sem o enviar já: o registo
+   dele pode ainda não ter chegado à conta. Fica por tratar, e o subirPendentes
+   envia-o depois da sincronização.
+   Recebe: id — o anexo; blob.
+   Devolve: promessa; rejeita se não ficou guardado. */
+guardarAnexoReposto = function (id, blob) {
+  return _idbPut(id, blob).then(function () {
+    if (memFiles[id]) { delete memFiles[id]; throw new Error('sem espaço'); }
+    delete anexosTratados[id];
+    if (!CW.user) return;
+    try { localStorage.setItem(LS_NO_SERVIDOR + CW.user.id, JSON.stringify(anexosNoServidor().filter(function (x) { return x !== id; }))); } catch (e) {}
+  });
+};
+
+/* Os anexos voltaram todos: envia os registos e, a seguir, os anexos (o
+   pushNow acaba no subirPendentes, vinte de cada vez).
+   Devolve: nada. */
+anexosRepostos = function () { if (CW.user) pushNow(); };
+
+// O «Repor uma cópia» escolhe o ficheiro com um <input>, também na app para
+// Android: o seletor da ponte (MainActivity.java:openFile) só mostra texto e lê
+// tudo como texto, e um .zip chegava estragado. Sem a nuvem fica o de copias.js.
+// Devolve: nada — o ficheiro escolhido vai para o copias-anexos.js:reporFicheiro.
 var _driveOpen = driveOpen;
 driveOpen = function () {
-  if (window.Android && window.Android.openFile) return _driveOpen();
   var inp = document.createElement('input');
   inp.type = 'file';
-  inp.accept = '.json,.csv,application/json,text/csv';
+  inp.accept = '.zip,.json,.csv,application/zip,application/json,text/csv';
   inp.style.display = 'none';
   document.body.appendChild(inp);
   inp.onchange = function () {
     var f = inp.files && inp.files[0];
     inp.remove();
-    if (!f) return;
-    var r = new FileReader();
-    r.onload = function () { window.__fileLoaded(f.name, String(r.result)); };
-    r.onerror = function () { avisoComAjuda('Não foi possível ler o ficheiro.', 'copia-ler'); };
-    r.readAsText(f, 'utf-8');
+    if (f) reporFicheiro(f);
   };
   inp.click();
 };

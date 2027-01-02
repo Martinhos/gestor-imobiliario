@@ -3616,13 +3616,13 @@ function doInvBulk(){
    Com sessão sobem para a conta (cloud/anexos.js:subirAnexo), presos ao imóvel
    do contrato, e por isso vê-os também quem tem acesso aos documentos dele
    (cloud/anexos.js:casaDoAnexo); sem sessão ficam só no aparelho. A cópia de
-   segurança não leva ficheiros.
+   segurança leva-os se a pessoa quiser (copias-anexos.js).
    Devolve: o texto (sem HTML). */
 function ctAnexosDica(){
   const conta=!!(typeof window!=='undefined'&&window.CW&&CW.user);
   return 'Por exemplo, o contrato assinado, recibos ou cartas. '+(conta
     ?'Ficam guardados na tua conta e aparecem nos teus outros aparelhos. Quem tem acesso aos documentos deste imóvel também os vê.'
-    :'Ficam só neste aparelho.')+' Não vão na cópia de segurança.';
+    :'Ficam só neste aparelho.')+' Podes levá-los na cópia de segurança.';
 }
 // Recebe os ficheiros do input de anexos: o conteúdo vai para o IndexedDB
 // (takeFiles) e os metadados juntam-se a cForm.files. Assíncrono — repinta no fim.

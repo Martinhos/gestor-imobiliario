@@ -123,8 +123,8 @@ describe('KAN-305: um ficheiro errado na cópia ou no Splitwise diz qual é o ce
     const a = avisos();
     app.bkLoad('Date,Description,Cost');
     app.bkLoad('{"properties":[]}');
-    assert.deepEqual(a, ['Isto não é uma cópia do Rendorium. Usa o ficheiro .json que guardaste nas Definições, inteiro.',
-      'Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro .json que guardaste nas Definições, inteiro.']);
+    assert.deepEqual(a, ['Isto não é uma cópia do Rendorium. Usa o ficheiro que guardaste nas Definições, inteiro.',
+      'Faltam os imóveis ou os movimentos nesta cópia. Usa o ficheiro que guardaste nas Definições, inteiro.']);
     assert.equal(app.db.properties.length, 2, 'e nada muda');
   });
 

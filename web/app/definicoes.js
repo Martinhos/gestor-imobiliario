@@ -57,13 +57,13 @@ function vImport(){
   const ano=servicoLigado('fisco')?' '+fiscoAnoAtual():'';
   const sessao=!!(typeof window!=='undefined'&&window.CW&&CW.user);
   const copia=`<section class="card def-bloco"><h3>Cópia de segurança</h3>
-    <p class="small">Um ficheiro com toda a base: imóveis, contratos, pessoas, movimentos e definições. Fotos e documentos não vão na cópia.</p>
-    <div class="def-botoes"><button class="btn primary" data-toca="nada" data-click="exportarSoMeu(driveSave)">${ic('down',18)} Guardar cópia</button>
+    <p class="small">Um ficheiro com imóveis, contratos, pessoas, movimentos e definições. Podes levar também as fotografias e os documentos: a app diz o tamanho antes.</p>
+    <div class="def-botoes"><button class="btn primary" data-toca="nada" data-click="exportarSoMeu(guardarCopia)">${ic('down',18)} Guardar cópia</button>
       <button class="btn" data-toca="camada" data-click="driveOpen()">Repor uma cópia</button>
       ${typeof window!=='undefined'&&window.Android?`<button class="btn ghost" data-toca="camada" data-click="bkPasteBox()">Colar cópia</button>`:''}</div>
     <p class="small">${sessao
-      ?'Repor traz de volta o que a cópia tem e mostra antes o que muda; o que outros registaram e o que é mais recente do que a cópia fica.'
-      :'Repor substitui os dados deste aparelho pelos da cópia e mostra antes o que sai.'}</p></section>`;
+      ?'Repor traz de volta o que a cópia tem e mostra antes o que muda; o que outros registaram e o que é mais recente do que a cópia fica. Com um .zip, voltam também os ficheiros que faltarem.'
+      :'Repor substitui os dados deste aparelho pelos da cópia e mostra antes o que sai. Com um .zip, voltam também os ficheiros que faltarem.'}</p></section>`;
   const exportar=`<section class="card def-bloco"><h3>Exportar</h3>
     <p class="small">${anexo?'Os movimentos e o Anexo F, cada um numa folha de cálculo (.xlsx)':'Os movimentos numa folha de cálculo (.xlsx)'}, que abre certa no Excel, no Numbers e no Google Sheets do telemóvel.</p>
     <div class="def-botoes"><button class="btn" data-toca="nada" data-click="exportarSoMeu(movimentosXlsx)">Movimentos (folha de cálculo)</button>
@@ -110,7 +110,7 @@ function notaDoCsvDoAnexo(){
    de copias.js leem a db global no momento da chamada, por isso troca-se a
    base durante a chamada e repõe-se logo a seguir — sem imóveis de
    colaboração, corre tal e qual.
-   Recebe: fn — a função de exportar (sem argumentos), ex.: driveSave ou movimentosXlsx.
+   Recebe: fn — a função de exportar (sem argumentos), ex.: guardarCopia ou movimentosXlsx.
    Devolve: nada — o que fn devolver é ignorado. */
 function exportarSoMeu(fn){
   if(!casasDeColaboracao().length)return void fn();

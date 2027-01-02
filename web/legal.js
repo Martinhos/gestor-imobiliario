@@ -363,6 +363,11 @@
     // worker/src/lib/kanban.js:cartaoDoPedido (KAN-594)
     quadro: [' Se aceitámos um pedido teu, o texto dele fica no quadro de tarefas da equipa, sem o teu nome nem o teu email, mesmo ' +
       'depois de apagares a conta.', ''],
+    // web/app/copias-anexos.js e worker/src/lib/copia-dos-dados.js (KAN-603)
+    copia: ['guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos, as definições e, se quiseres, as fotografias e ' +
+      'os documentos (a cópia que nos pedires traz também os teus pedidos de ajuda e o registo do que fizeste na aplicação);',
+    'guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições, e as fotos e os ' +
+      'documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um;'],
     // worker/src/lib/medidas.js, desligado enquanto o wrangler.toml não tiver o MEDIDAS
     contagens: ['Podemos guardar só contagens,', 'Guardamos só contagens,'],
   };
@@ -621,8 +626,7 @@
     p('Podes pedir <b>acesso</b> aos teus dados, <b>retificação</b>, <b>apagamento</b>, <b>limitação</b> ' +
       'do tratamento, <b>portabilidade</b> e <b>oposição</b>, e retirar consentimentos a qualquer momento. ' +
       'Na prática, a aplicação já te dá dois destes diretamente: em <b>Definições → Importar e cópias</b> ' +
-      'guardas num ficheiro os imóveis, os contratos, as pessoas, os movimentos e as definições, e as fotos e os ' +
-      'documentos que adicionaste descarregam-se um a um, no «Descarregar» de cada um; e apagas a conta em ' +
+      ACERTOS.copia[0] + ' e apagas a conta em ' +
       '<b>Definições → Segurança</b>. A foto de perfil não vai nesse ficheiro: está em <b>O meu perfil</b>, onde a ' +
       'trocas ou removes. A autorização ' +
       'à equipa para ver a tua conta está no pedido em que a deste, em <b>Definições → Ajuda e sugestões</b>, onde a removes ' +
@@ -795,7 +799,7 @@
         [li(PEDIDOS.prazo), ''],
         [p(PEDIDOS.direitos), ''],
         ['quando ela acaba (depois de 30 dias sem abrires a app)', 'quando ela acaba (ao fim de 30 dias)'],
-        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens, ACERTOS.visitas, ACERTOS.quadro,
+        ACERTOS.convite, ACERTOS.apagada, ACERTOS.contagens, ACERTOS.visitas, ACERTOS.quadro, ACERTOS.copia,
         [p(ACERTOS.claude[0]), ''],
         [li(ACERTOS.aparelho[0]), ''],
         [li(ACERTOS.erro[0]), ''],

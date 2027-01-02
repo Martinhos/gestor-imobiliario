@@ -159,17 +159,20 @@ function corpoDoPedidoAjuda(x) {
 function blocoDaCopia(x) {
   var c = x.dados && x.dados.copia;
   return c ? '<div class="aj-copia"><div class="flabel">A cópia dos teus dados</div>' +
-    '<p class="aj-ler-texto">Tem os imóveis, os contratos, as pessoas, os movimentos e as definições. Podes descarregá-la até ' + dPT(c.ate) + '; depois apaga-se.</p>' +
+    '<p class="aj-ler-texto">Tem os imóveis, os contratos, as pessoas, os movimentos e as definições, os teus pedidos de ajuda e o registo do que fizeste na app. ' +
+      'Ao descarregares, podes levar também as fotografias e os documentos. Podes descarregá-la até ' + dPT(c.ate) + '; depois apaga-se.</p>' +
     '<button type="button" class="btn primary" data-toca="dados" data-click="CW.copiaDescarregar(\'' + jsq(c.id) + '\')">' + ic('down', 16) + 'Descarregar</button></div>' : '';
 }
 
 /* Descarrega a cópia dos dados de um pedido, com a sessão de quem a pediu.
+   O ficheiro do servidor só tem os dados: os anexos junta-os a app, no
+   aparelho, como na cópia das Definições (copias-anexos.js:abrirCopia).
    Recebe: id — a cópia.
-   Devolve: nada — entrega o ficheiro (copias.js:entregarCopia), ou avisa. */
+   Devolve: nada — abre a janela da cópia, ou avisa. */
 CW.copiaDescarregar = function (id) {
   if (soLeituraSemFicheiro()) return;
   api('GET', '/api/tickets/copias/' + encodeURIComponent(id))
-    .then(entregarCopia)
+    .then(abrirCopia)
     .catch(function (e) { toast((e && e.message) || 'Não foi possível descarregar a cópia.'); loadTickets(); });
 };
 
@@ -1124,7 +1127,8 @@ function textosDoPedido(kind) {
    Definições onde está; '' não tem uma só), e a caixa do texto. */
 var AJ_DADOS = {
   copia: { nome: 'Uma cópia', sub: 'do que a app tem sobre ti',
-    ja: 'Podes guardar já uma cópia dos imóveis, dos contratos, das pessoas e dos movimentos, sem esperar por nós, em ', onde: 'Definições → Importar e cópias', fim: '.',
+    ja: 'Podes guardar já uma cópia dos imóveis, dos contratos, das pessoas, dos movimentos, das fotografias e dos documentos, sem esperar por nós, em ', onde: 'Definições → Importar e cópias',
+    fim: '. A que te enviarmos traz também os teus pedidos de ajuda e o registo do que fizeste na app.',
     pagina: 'dados', ir: 'Ir para Importar e cópias', rotulo: 'Queres acrescentar alguma coisa?' },
   corrigir: { nome: 'Corrigir', sub: 'dados errados',
     ja: 'O nome, o NIF e os contactos mudam-se já em ', onde: 'Definições → O meu perfil', fim: ', e cada registo na ficha dele. O email da conta só o muda a equipa: pede-o aqui.',
@@ -1933,7 +1937,7 @@ function recusaPedePalavra() {
 }
 
 /* O «Guardar uma cópia» do ecrã dos termos e da janela da recusa (KAN-434):
-   a mesma cópia das Definições → Importar e cópias (copias.js:driveSave, só
+   a mesma cópia das Definições → Importar e cópias (copias-anexos.js:guardarCopia, só
    com o que é meu, definicoes.js:exportarSoMeu), que o ecrã tapa. Quem não
    aceita os termos novos pode levar os dados antes de apagar a conta, como
    os Termos prometem (ponto 11). Num aparelho que ainda não leu a conta, lê-a
@@ -1941,10 +1945,10 @@ function recusaPedePalavra() {
    não aceitou (worker/src/api.js:PASSA_SEM_TERMOS), e só depois guarda; sem
    rede, diz-se no ecrã em vez de guardar uma cópia vazia.
    Recebe: nada.
-   Devolve: nada — entrega o ficheiro (ou diz porque não deu). */
+   Devolve: nada — abre a janela da cópia (ou diz porque não deu). */
 CW.copiaNosTermos = function () {
   var guardar = function () {
-    if (typeof exportarSoMeu === 'function') exportarSoMeu(driveSave); else driveSave();
+    if (typeof exportarSoMeu === 'function') exportarSoMeu(guardarCopia); else guardarCopia();
   };
   if (CW._pulled || typeof pullNow !== 'function') return guardar();
   pullNow(true).then(function () {
@@ -1955,7 +1959,7 @@ CW.copiaNosTermos = function () {
 };
 
 /* O «Descarregar as fotos e os documentos» da janela da recusa dos termos
-   (KAN-363): as fotos e os documentos não vão na cópia, e o ecrã dos termos
+   (KAN-363), para quem os quer soltos, e não dentro da cópia: o ecrã dos termos
    tapa o «Descarregar» de cada um. Descarrega-os aqui, um a um, só os que são
    meus (definicoes.js:exportarSoMeu, o mesmo filtro da cópia), com o nome
    original. Os que não estão neste aparelho vêm do servidor
@@ -2031,8 +2035,8 @@ CW.refuseTerms = function () {
       '<div class="hint u-c-v-danger"><b>A conta e os teus dados serão apagados.</b> ' +
       'Imóveis, contratos, movimentos, pessoas, contas ligadas à tua e os pedidos de ajuda que enviaste. ' +
       'Não há volta atrás.</div>' +
-      '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia. As fotos e os documentos não ' +
-      'vão na cópia: descarrega-os aqui, em «Descarregar as fotos e os documentos», antes de apagares a conta.</div>' +
+      '<div class="hint">Se quiseres ficar com os teus registos, guarda primeiro uma cópia: pode levar também as fotografias e os ' +
+      'documentos. Se os preferires soltos, toca em «Descarregar as fotos e os documentos», antes de apagares a conta.</div>' +
       '<div class="def-botoes"><button type="button" class="btn" data-toca="nada" data-click="CW.copiaNosTermos()">' + ic('down', 18) + ' Guardar uma cópia</button>' +
       '<button type="button" class="btn" data-toca="nada" data-click="CW.anexosNosTermos()">' + ic('down', 18) + ' Descarregar as fotos e os documentos</button></div>' +
       '<label><span class="rotulo-txt">Escreve <b>APAGAR</b> para confirmar</span> <span class="req">*</span><input id="cw_ref_c" placeholder="APAGAR" autocomplete="off" class="u-tt-uppercase"></label>' +
