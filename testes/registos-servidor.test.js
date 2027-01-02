@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { limparRegisto, registarErro, recordReport } from '../worker/src/lib/relatos.js';
 import { rateLimit } from '../worker/src/lib/limites.js';
 import { ambiente } from './lib/api.js';
-import { correr, lerArgumentos, linhaDe } from '../scripts/registos.mjs';
+import { correr, lerArgumentos, linhaDe, tokenDosRegistos } from '../scripts/registos.mjs';
 
 const RAIZ = new URL('../', import.meta.url);
 const ler = (f) => readFileSync(new URL(f, RAIZ), 'utf8').replace(/\r\n/g, '\n');
@@ -259,9 +259,17 @@ describe('KAN-484: o scripts/registos.mjs', () => {
 
   test('sem permissão diz a que falta e onde ver no painel; uma resposta que não se percebe não passa por «sem registos»', async () => {
     const sem = { estado: 403, corpo: { success: false, errors: [{ code: 10000, message: 'Authentication error' }] } };
-    await assert.rejects(correrCom(['--prod'], () => sem), /Workers Observability · Read[\s\S]*Workers & Pages › gestor-imobiliario › Observability/);
+    await assert.rejects(correrCom(['--prod'], () => sem), /Workers Observability · Read[\s\S]*CF_REGISTOS_TOKEN[\s\S]*Workers & Pages › gestor-imobiliario › Observability/);
     await assert.rejects(correrCom(['--prod'], () => ({ estado: 200, corpo: { success: true, result: {} } })), /não traz a lista/);
     await assert.rejects(correrCom(['--prod'], () => ({ estado: 429, corpo: null })), /5 minutos/);
+  });
+
+  test('o token é o da variável própria, depois o guardado no Windows, e só no fim a sessão do wrangler', () => {
+    const nunca = () => assert.fail('não se devia ter ido buscar');
+    assert.equal(tokenDosRegistos({ CF_REGISTOS_TOKEN: ' so-leitura\r\n' }, nunca, nunca), 'so-leitura');
+    assert.equal(tokenDosRegistos({}, () => 'do-windows', nunca), 'do-windows');
+    assert.equal(tokenDosRegistos({ CF_REGISTOS_TOKEN: '', CLOUDFLARE_API_TOKEN: 'outro' }, () => '', () => 'da-sessao'), 'da-sessao');
+    assert.throws(() => tokenDosRegistos({}, () => '', () => { throw new Error('sem sessão'); }), /sem sessão/);
   });
 
   test('--privacidade: acha o IP, o browser, os cabeçalhos e o parâmetro, diz o campo e nunca o valor', async () => {

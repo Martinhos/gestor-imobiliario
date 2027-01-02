@@ -10,10 +10,13 @@
 // um email, um browser, cabeçalhos ou um parâmetro de endereço, sem nunca
 // escrever o valor. É a conferência da wrangler.toml ([observability]).
 //
-// A sessão é a do wrangler (`wrangler auth token`), que também usa a variável
-// CLOUDFLARE_API_TOKEN quando existe. O login normal do wrangler pode não ter
-// a permissão de ler registos: nesse caso o script diz qual falta e onde os
-// mesmos registos se veem no painel. O token nunca é escrito.
+// O token é o da variável CF_REGISTOS_TOKEN, só de leitura, que no Windows
+// também se lê das variáveis do utilizador (um programa aberto antes de ela
+// existir não a vê no ambiente). Não é a CLOUDFLARE_API_TOKEN de propósito:
+// essa passava à frente da sessão do wrangler em todos os comandos. Sem
+// variável usa-se a sessão do wrangler (`wrangler auth token`), que pode não
+// ter a permissão: nesse caso o script diz qual falta e onde os mesmos
+// registos se veem no painel. O token nunca é escrito.
 
 import { spawnSync } from 'node:child_process';
 import path from 'node:path';
@@ -95,7 +98,7 @@ export function explicarRecusa(estado, corpo, worker) {
   if (estado === 401 || estado === 403) {
     return 'A Cloudflare recusou a leitura dos registos (HTTP ' + estado + (erros ? ', ' + erros : '') + ').\n' +
       'Falta a permissão «Workers Observability · Read» (conta). O login do wrangler pode não a ter: cria um token só com ela em ' +
-      'dash.cloudflare.com/profile/api-tokens e corre isto com ele na variável CLOUDFLARE_API_TOKEN.\n' + painel;
+      'dash.cloudflare.com/profile/api-tokens e guarda-o na variável CF_REGISTOS_TOKEN.\n' + painel;
   }
   if (estado === 429) return 'A Cloudflare pediu para esperar (HTTP 429, mais de 1200 pedidos em 5 minutos). Tenta daqui a 5 minutos.\n' + painel;
   return 'A Cloudflare não respondeu aos registos (HTTP ' + estado + (erros ? ', ' + erros : '') + ').\n' + painel;
@@ -199,6 +202,23 @@ function tokenDoWrangler() {
   return j.token;
 }
 
+/* A CF_REGISTOS_TOKEN guardada nas variáveis do utilizador do Windows.
+   Devolve: o valor, ou '' se não existir (ou fora do Windows). */
+function variavelDoWindows() {
+  if (process.platform !== 'win32') return '';
+  const r = spawnSync('reg', ['query', 'HKCU\\Environment', '/v', 'CF_REGISTOS_TOKEN'], { encoding: 'utf8', windowsHide: true });
+  const m = r.status === 0 && String(r.stdout || '').match(/CF_REGISTOS_TOKEN\s+REG_\w+\s+(\S+)/);
+  return m ? m[1] : '';
+}
+
+/* O token com que se leem os registos: a variável própria, e só sem ela a sessão do wrangler.
+   Recebe: ambiente — process.env; doWindows, daSessao — funções que devolvem o token
+   guardado no Windows ('' sem ele) e o da sessão do wrangler.
+   Devolve: o token; lança o erro do daSessao se não houver nenhum. */
+export function tokenDosRegistos(ambiente, doWindows, daSessao) {
+  return String(ambiente.CF_REGISTOS_TOKEN || '').trim() || doWindows() || daSessao();
+}
+
 /* A conta a ler: a variável CLOUDFLARE_ACCOUNT_ID, ou a única que o token vê.
    Recebe: token; pedir — pedirApi ou uma de faz-de-conta; ambiente — process.env.
    Devolve: promessa do id; lança ErroRegistos se não der para escolher. */
@@ -242,7 +262,7 @@ export async function correr(o, { token, pedir, agora, ambiente, escrever }) {
 if (process.argv[1] && fileURLToPath(import.meta.url) === path.resolve(process.argv[1])) {
   try {
     const o = lerArgumentos(process.argv.slice(2));
-    process.exitCode = await correr(o, { token: tokenDoWrangler(), pedir: pedirApi, agora: Date.now(), ambiente: process.env, escrever: console.log });
+    process.exitCode = await correr(o, { token: tokenDosRegistos(process.env, variavelDoWindows, tokenDoWrangler), pedir: pedirApi, agora: Date.now(), ambiente: process.env, escrever: console.log });
   } catch (e) {
     console.error(e instanceof ErroRegistos ? e.message : 'A leitura falhou: ' + limparRegisto(e));
     process.exitCode = e instanceof ErroRegistos ? e.codigo : 1;

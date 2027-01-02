@@ -151,6 +151,8 @@ EQUIPA_HOST = "equipa.rendorium.com"
 #   DISCORD_DEVS     · constrói: erros da app e do servidor, infra, segurança
 #   DISCORD_SUPORTE  · fala com quem usa: só os pedidos contados por pessoas
 #   CF_ANALYTICS_TOKEN     · token com Account Analytics · Read
+#                              (o deploy também o usa para a taxa de erro, que
+#                              pede Workers Observability · Read)
 #   CF_ACCOUNT_ID          · id da conta Cloudflare
 #   EQUIPA_RECUPERACAO_EMAIL · o endereço fixo para onde vai a ligação de
 #                              recuperação do master do back office
