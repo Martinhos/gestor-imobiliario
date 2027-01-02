@@ -1334,6 +1334,25 @@ diga no corpo: `Ecras: vista-dashboard, modal-*`, ou `Ecras: todos`. `node teste
 Uma captura que muda sozinha costuma ser um temporizador, e não o acaso. O anel do «?» parecia o foco do teclado e era
 o brilho da primeira visita (`web/app/navegacao.js:ajudaBrilhoTentar`).
 
+## As medidas do Interface: um limite sai do runner, nunca de um PC
+
+Ao lado do `percurso`, e sem entrarem nele, correm três medidas: `acessibilidade`, `desempenho` e `lighthouse`. Uma
+passa a obrigatória depois de uma semana verde: o nome do job entra no `needs` do `percurso`, e o resultado dele no
+passo «Juntar as partes».
+
+- `gh workflow run interface.yml --ref <ramo> -f medir=true` faz cinco voltas, não chumba e acaba com a proposta de
+  limites. Um limite a `null` só avisa; uma medida sem limite, ou um limite sem medida, chumba.
+- Uma exceção de acessibilidade (`testes/ui/acessibilidade-excecoes.js`) leva a razão e o cartão. O registo avisa das que
+  já não apanham nada.
+- Uma versão nova do axe-core ou do Lighthouse traz regras e pesos novos: mede-se antes de entrar.
+- Numa máquina local a raiz é a app, e fora de produção as páginas públicas levam a pílula do QA e o `noindex`. Para as
+  medir como o Google as vê, o servidor levanta-se por `testes/ui/servidor-da-montra.mjs`.
+- O `target-size` do axe acusa um botão meio tapado por outra camada como se fosse pequeno. A medida salta esses: os
+  alvos tapados têm a regra deles no `testes/ui/invariantes.js`.
+- O campo da pesquisa guarda o texto quando a vista se pinta outra vez (`web/app/vistas.js:barraDaPesquisaViva`), mesmo
+  com o `txSearch` vazio. Um script que escreve lá duas vezes soma os textos.
+- O Dependabot só lê os workflows com `directory: "/"`: uma action da casa em `.github/actions/` entra nas `directories`.
+
 ## O job que junta os outros corre sempre
 
 Um check obrigatório que salta conta como cumprido. O `percurso` do `interface.yml` e o `testes` do `testes.yml`
