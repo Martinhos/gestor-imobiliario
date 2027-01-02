@@ -290,9 +290,9 @@ const NA_PAGINA = {
      'unsafe-eval'). Os nomes que essas cenas chamam entram todos aqui. */
   'testes/ui/*.js': {
     app: ['selIds', '_idb', 'AVISOS', 'CW', 'calNav', 'closeAllModals', 'closePops', 'ctModal', 'ctView',
-      'db', 'go', 'incAcertar', 'incLidoEm', 'LS_INC', 'personModal', 'personView', 'pickModal', 'propModal', 'propView', 'qaNovoTicket', 'qaVerTickets', 'recView',
-      'refrescarMovimentos', 'render', 'seed', 'setSyncBadge', 'tab', 'toast', 'txDir', 'txModal',
-      'txSearch', 'txView'],
+      'db', 'go', 'incAcertar', 'incLidoEm', 'LS_INC', 'normContract', 'normPerson', 'normProp', 'normTx', 'personModal', 'personView', 'pickModal', 'propModal', 'propView', 'qaNovoTicket', 'qaVerTickets', 'recView',
+      'refrescarMovimentos', 'render', 'seed', 'setSyncBadge', 'syncAllContractRecs', 'syncAllLoanRecs', 'syncAllPropRecs', 'tab',
+      'toast', 'today', 'txDir', 'txModal', 'txSearch', 'txView'],
     browser: ['document', 'window', 'getComputedStyle', 'innerHeight', 'innerWidth', 'matchMedia',
       'MutationObserver', 'requestAnimationFrame', 'fetch', 'localStorage', 'PointerEvent'],
   },

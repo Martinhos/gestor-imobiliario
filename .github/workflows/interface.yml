@@ -15,6 +15,7 @@ name: Interface
 # semana verde. Para tornar uma obrigatória, o nome do job entra no needs do
 # «percurso», e o resultado dele no passo «Juntar as partes».
 #   acessibilidade             o axe-core em cada estado (testes/ui/acessibilidade.js)
+#   desempenho                 uma conta grande num aparelho lento (testes/ui/desempenho.mjs)
 on:
   # Sem filtro de caminhos: a ruleset do main pede o check «percurso» a todos os
   # PRs, e um workflow que não dispara deixa-o à espera para sempre. Quem decide
@@ -273,6 +274,39 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: acessibilidade-${{ github.run_id }}-${{ github.run_attempt }}
+          path: testes/ui/relatorio/
+          retention-days: 3
+          if-no-files-found: warn
+
+  desempenho:
+    needs: caminhos
+    if: needs.caminhos.outputs.correr == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.18.0
+
+      - uses: ./.github/actions/levantar-a-app
+        with:
+          entrada: testes/ui/servidor-medido.mjs
+
+      # Com o medir=true faz cinco voltas, para se escreverem os limites.
+      - name: Medir uma conta grande num aparelho lento
+        env:
+          OPCOES: ${{ inputs.medir && '--medir --voltas 5' || '' }}
+        run: |
+          # shellcheck disable=SC2086 # são opções separadas, ou nenhuma
+          node testes/ui/desempenho.mjs $OPCOES
+
+      - name: Guardar as medidas
+        if: failure() || inputs.medir
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desempenho-${{ github.run_id }}-${{ github.run_attempt }}
           path: testes/ui/relatorio/
           retention-days: 3
           if-no-files-found: warn

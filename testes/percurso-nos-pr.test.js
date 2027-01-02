@@ -102,7 +102,7 @@ describe('o «percurso» em todos os PRs', () => {
     assert.equal(PASSOS[1], DECIDE, 'decide-se logo a seguir');
     assert.equal(PASSOS.length, 2, 'o job que decide não faz mais nada');
     // as medidas correm ao lado e não entram no percurso, mas esperam pela mesma decisão
-    const medidas = ['acessibilidade'];
+    const medidas = ['acessibilidade', 'desempenho'];
     for (const j of ['partes', ...medidas]) assert.match(JOBS[j], /^ {4}needs: caminhos\n {4}if: needs\.caminhos\.outputs\.correr == 'sim'$/m, j);
     assert.deepEqual(Object.keys(JOBS).toSorted(), ['caminhos', 'partes', 'percurso', ...medidas].toSorted(), 'um job novo tem de esperar pela decisão, e entrar no percurso ou nas medidas');
   });
