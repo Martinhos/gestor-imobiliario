@@ -20,6 +20,7 @@ module.exports = {
     'separador: fisco': 5000,
     'separador: transactions': 25200, // desenha as linhas todas: desce com o KAN-604
     ficha: 200,
+    'ficha: despesa': 1500, // a que conta no Anexo F calcula o resumo do ano: sai com o KAN-615
     pesquisa: 5600,
     'gravar uma mudança': 1700,
     servidor: 450,

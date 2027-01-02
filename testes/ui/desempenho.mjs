@@ -209,7 +209,10 @@ async function medir(url, voltas) {
       'ficha: imóvel': () => atePintar(() => propView(db.properties[0].id)),
       'ficha: contrato': () => atePintar(() => ctView(db.contracts[3].id)),
       'ficha: inquilino': () => atePintar(() => personView('tenant', db.tenants[3].id)),
-      'ficha: movimento': () => atePintar(() => txView(db.transactions[0].id)),
+      // escolhidos, e não o primeiro: o servidor devolve-os por um id ao acaso, e só a
+      // despesa que entra numa coluna do Anexo F (o condomínio) faz a conta da Declaração
+      'ficha: renda': () => atePintar(() => txView(db.transactions.find((t) => t.kind === 'income').id)),
+      'ficha: despesa': () => atePintar(() => txView(db.transactions.find((t) => t.category === 'Condomínio').id)),
     })) {
       junta('tempos', nome, await p.evaluate(abrir));
       await p.waitForTimeout(400);
