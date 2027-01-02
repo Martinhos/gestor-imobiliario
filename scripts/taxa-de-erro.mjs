@@ -40,6 +40,11 @@ export const REGRAS = {
   pontos: 0.02,    // …e nunca por menos de dois pontos percentuais a mais
 };
 
+/* Os erros chegam à Cloudflare antes dos pedidos: no ensaio de 2027-01-02 a
+   vigia leu 32 erros em 16 pedidos. Contam-se os erros só até este tempo antes
+   da leitura, senão uma dúzia de pedidos por contar fazia recuar sem razão. */
+export const ATRASO_DOS_PEDIDOS = 30000;
+
 /* A taxa de erro, de 0 a 1.
    Recebe: m — {pedidos, erros}. Devolve: o número (0 sem pedidos). */
 export const taxa = (m) => (m && m.pedidos > 0 ? m.erros / m.pedidos : 0);
@@ -196,7 +201,8 @@ export function errosPorVersao(eventos) {
 
 /* Lê as duas coisas de uma versão numa janela e junta-as.
    Recebe: o — {conta, worker, token, pedirJson: (url, token, corpo) → Promise
-   de {estado, corpo}}; de, ate — ms; versoes — os ids conhecidos neste deploy.
+   de {estado, corpo}}; de, ate — ms (os erros param ATRASO_DOS_PEDIDOS antes do
+   ate); versoes — os ids conhecidos neste deploy.
    Devolve: promessa de Map de id → {pedidos, erros}; lança se uma das duas
    leituras falhar, ou se houver pedidos e nenhum for de uma versão conhecida
    (a API podia estar a chamar outra coisa às versões, e dava «sem tráfego»). */
@@ -211,7 +217,7 @@ export async function lerTaxas(o, de, ate, versoes) {
   const pedidos = pedidosPorVersao(g.corpo);
   const total = [...pedidos.values()].reduce((n, x) => n + x.pedidos, 0);
   if (total && !versoes.some((v) => pedidos.has(v)) && ate - de > 3600000) throw new Error('há pedidos, mas nenhum com o id de uma versão conhecida: a API pode ter mudado');
-  const corpo = corpoDaConsulta(o.worker, de, ate, 2000);
+  const corpo = corpoDaConsulta(o.worker, de, Math.max(de + 1000, ate - ATRASO_DOS_PEDIDOS), 2000);
   corpo.parameters.filters.push({ key: '$metadata.level', operation: 'eq', type: 'string', value: 'error' });
   const l = await o.pedirJson(API + '/accounts/' + o.conta + '/workers/observability/telemetry/query', o.token, corpo);
   if (l.estado !== 200) throw new Error('os erros por versão deram HTTP ' + l.estado + ' (permissão Workers Observability · Read no CF_ANALYTICS_TOKEN)');
@@ -325,7 +331,7 @@ const COMANDOS = {
       antiga: { pedidos: Number(process.env.PEDIDOS) || 0, erros: Number(process.env.ERROS) || 0 },
       // no ensaio o tráfego é nosso: pedidos à rota que a versão de ensaio parte
       antes: ensaio ? async () => { for (let i = 0; i < 15; i++) await pedirHttp(base + '/api/ensaio-500', { metodo: 'GET', cabecalhos: {} }); } : null,
-      agora: Date.now, dormir, duracao: (ensaio ? 300 : 180) * 1000, intervalo: 20000, escrever: (t) => console.log(t),
+      agora: Date.now, dormir, duracao: (ensaio ? 300 : 180) * 1000 + ATRASO_DOS_PEDIDOS, intervalo: 20000, escrever: (t) => console.log(t),
     });
     paraOActions('GITHUB_OUTPUT', 'veredicto=' + r.acao);
     paraOActions('GITHUB_STEP_SUMMARY', '- Depois de toda a gente a receber: ' + r.porque + '.');

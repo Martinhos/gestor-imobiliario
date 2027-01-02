@@ -5,7 +5,7 @@
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { decidir, REGRAS, versaoAnterior, versaoCarregada, sondas, cabecalhoDaVersao, provar, pedidosPorVersao, errosPorVersao, lerTaxas, vigiar } from '../scripts/taxa-de-erro.mjs';
+import { decidir, REGRAS, versaoAnterior, versaoCarregada, sondas, cabecalhoDaVersao, provar, pedidosPorVersao, errosPorVersao, lerTaxas, vigiar, ATRASO_DOS_PEDIDOS } from '../scripts/taxa-de-erro.mjs';
 
 const RAIZ = new URL('../', import.meta.url);
 const ler = (f) => readFileSync(new URL(f, RAIZ), 'utf8').replace(/\r\n/g, '\n');
@@ -147,6 +147,18 @@ describe('KAN-475: as leituras', () => {
       { estado: 200, corpo: registos([erro(NOVA, 'r1'), erro(NOVA, 'r1', { relato: 'server' }), erro(NOVA, 'r2')]) }), 0, DIA, [ANTIGA, NOVA]);
     assert.deepEqual(t.get(ANTIGA), m(100, 1), 'o que ninguém apanhou conta, mesmo sem registo');
     assert.deepEqual(t.get(NOVA), m(30, 2), 'duas linhas do mesmo pedido são um erro');
+  });
+
+  test('os erros contam-se até uns segundos antes: os pedidos deles ainda não chegaram à contagem', async () => {
+    const janelas = [];
+    const ver = { conta: 'c', worker: 'w', token: 't', pedirJson: async (url, _t, corpo) => {
+      if (url.endsWith('/graphql')) { janelas.push(Date.parse(corpo.variables.ate)); return { estado: 200, corpo: graphql([]) }; }
+      janelas.push(corpo.timeframe); return { estado: 200, corpo: registos([]) };
+    } };
+    await lerTaxas(ver, 0, 90000, [NOVA]);
+    assert.deepEqual(janelas, [90000, { from: 0, to: 90000 - ATRASO_DOS_PEDIDOS }]);
+    await lerTaxas(ver, 0, 5000, [NOVA]);
+    assert.ok(janelas[3].to > janelas[3].from, 'logo a seguir ao deploy a janela não fica ao contrário');
   });
 
   test('o que a app, as pessoas e os limites relatam não conta: de fora não se faz recuar um deploy', () => {
