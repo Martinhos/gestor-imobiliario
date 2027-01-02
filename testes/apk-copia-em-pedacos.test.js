@@ -35,7 +35,12 @@ describe('KAN-603: a ponte da cópia em pedaços', () => {
   test('o seletor responde sempre à página, também quando a pessoa desiste ou não há app de ficheiros', () => {
     assert.match(metodo(MAIN, 'public void copiaAbrir('), /ActivityNotFoundException e\) \{[\s\S]*destinoDaCopia\(false\)/);
     assert.match(metodo(MAIN, 'if (req == REQ_COPIA)'), /destinoDaCopia\(res == RESULT_OK[\s\S]*&& copia\.abrir\(/);
-    assert.match(MAIN, /window\.__copiaDestino&&window\.__copiaDestino\(/);
+  });
+
+  test('com a app recriada, ninguém espera pelo ficheiro: fecha-se e apaga-se', () => {
+    const m = metodo(MAIN, 'private void destinoDaCopia(');
+    assert.match(m, /window\.__copiaDestino\?\(window\.__copiaDestino\(" \+ aberto \+ "\),1\):0/);
+    assert.match(m, /if \(aberto && !"1"\.equals\(r\)\) copia\.fechar\(getContentResolver\(\), false\)/);
   });
 
   test('uma cópia que não acabou apaga-se, também se a app fechar a meio', () => {

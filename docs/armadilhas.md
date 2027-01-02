@@ -1445,3 +1445,15 @@ Recebe-o em base64 e volta a passá-lo a bytes. Acima de uns 25 MB pode faltar m
 ## Um array criado dentro do `vm` não é igual a um de fora
 
 Nos testes que correm a app no `vm`, o `deepEqual` estrito diz que dois arrays com o mesmo dentro são diferentes: os protótipos não são os mesmos. Copia-se primeiro cá fora, com `Array.from`.
+
+## O disco cheio aborta a transação do IndexedDB sem dar erro
+
+No Chromium, o `put` dá `success` e a transação dá só `abort`, com o `QuotaExceededError` lá dentro. Quem ouvia só o `complete` e o `error` ficava à espera para sempre. Uma promessa sobre uma transação ouve também o `onabort`.
+
+## Um anexo apagado continua na cache do browser
+
+O `GET /api/files/:id` leva `max-age=86400`. Durante um dia, perguntar ao servidor se um anexo existe pode ser respondido pela cache, sem o pedido sair do aparelho. Uma pergunta dessas leva `cache: 'no-store'`.
+
+## Um servidor de faz-de-conta esconde o que não chega lá
+
+Os testes da reposição tinham o `pushNow`, o `fetch` e o IndexedDB a fingir, e passavam todos com a app a enviar vinte ficheiros de cinquenta. O que promete chegar à conta prova-se com o `handleApi` e a D1 de teste (`testes/copia-repor-conta.test.js`).

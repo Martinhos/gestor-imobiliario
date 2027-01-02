@@ -52,6 +52,103 @@ function anexoNoServidor(id) {
   try { localStorage.setItem(LS_NO_SERVIDOR + CW.user.id, JSON.stringify(lista)); } catch (e) {}
 }
 
+/* Os anexos que voltaram de uma cópia (copias-anexos.js:reporAnexos) e ainda
+   não chegaram à conta. A lista guarda-se no aparelho, uma por conta (a chave
+   acaba no id dela, e sai com os dados da conta, nucleo.js:apagarDadosDoAparelho):
+   uma reposição grande leva mais do que uma sessão a subir, e o «Terminar
+   sessão» tem de saber o que ainda só existe aqui (nucleo.js:porEnviarAoSair). */
+var LS_POR_ENVIAR = 'gi_anexos_por_enviar:';
+/* quantos sobem por hora: o servidor aceita 60 anexos novos (worker/src/files.js),
+   e os outros dez ficam para o que a pessoa juntar entretanto */
+var REPOSTOS_POR_HORA = 50;
+var AVISO_DOS_REPOSTOS = 6000;   // quanto tempo (ms) fica à vista o aviso de que voltaram (copias-anexos.js:reporAnexos)
+var repostos = {
+  aEnviar: false,   // uma volta do enviarRepostos em curso
+  subiram: [],      // quando subiu cada um da última hora (ms)
+  esperaAte: 0,     // antes disto não se tenta outra vez
+  recusados: {},    // id -> 1: o servidor não o aceita nesta sessão; continua na lista
+  avisoAte: 0,      // até quando o aviso de que voltaram está à vista: o de que chegaram espera
+};
+
+// A lista guardada dos anexos repostos por enviar (LS_POR_ENVIAR).
+// Devolve: array de ids ([] sem sessão, sem lista, ou com uma ilegível).
+function listaDosRepostos() {
+  if (!CW.user) return [];
+  try {
+    var l = JSON.parse(localStorage.getItem(LS_POR_ENVIAR + CW.user.id) || '[]');
+    return Array.isArray(l) ? l : [];
+  } catch (e) { return []; }
+}
+
+// Guarda a lista dos anexos repostos por enviar.
+// Recebe: lista — os ids.
+// Devolve: nada — sem espaço no aparelho, fica a lista que lá estava.
+function guardarListaDosRepostos(lista) {
+  try {
+    if (lista.length) localStorage.setItem(LS_POR_ENVIAR + CW.user.id, JSON.stringify(lista));
+    else localStorage.removeItem(LS_POR_ENVIAR + CW.user.id);
+  } catch (e) {}
+}
+
+/* Os repostos que ainda faltam na conta e que algum registo refere: os de um
+   registo que entretanto se apagou já não fazem falta a ninguém.
+   Devolve: array de ids. */
+function repostosPorEnviar() {
+  var lista = listaDosRepostos();
+  if (!lista.length) return lista;
+  var vivos = {};
+  allFileMetas().forEach(function (f) { if (f) vivos[f.id] = 1; });
+  return lista.filter(function (id) { return vivos[id]; });
+}
+
+// O anexo chegou à conta: sai da lista dos repostos, se lá estava.
+// Recebe: id — o id do anexo.
+// Devolve: nada.
+function repostoChegou(id) {
+  var lista = listaDosRepostos();
+  if (lista.indexOf(id) > -1) guardarListaDosRepostos(lista.filter(function (x) { return x !== id; }));
+}
+
+/* Envia para a conta os anexos que voltaram de uma cópia, um a um, até
+   acabarem ou até o servidor pedir para esperar. Só parte depois de os
+   registos lá estarem: um anexo de um imóvel que a conta ainda não tem é
+   recusado. Chama-se no fim da reposição, em cada ciclo (nucleo.js:syncCycle)
+   e antes de sair (nucleo.js:enviarAntesDeSair); o que não for agora vai
+   depois, também noutra sessão. O que o servidor recusa fica na lista, sem se
+   tentar outra vez nesta sessão (o subirAnexo diz porquê).
+   Devolve: promessa que resolve no fim desta volta. */
+function enviarRepostos() {
+  if (!CW.user || CW.trancado || window.CW_LEITURA || repostos.aEnviar || pushing || Date.now() < repostos.esperaAte) return Promise.resolve();
+  var falta = repostosPorEnviar().filter(function (id) { return !repostos.recusados[id]; });
+  if (!falta.length || porEnviarAoSair().alteracoes) return Promise.resolve();
+  var quem = CW.user.id, foram = 0;
+  repostos.aEnviar = true;
+  var seguinte = function () {
+    var id = falta.shift();
+    if (!id || !CW.user || CW.user.id !== quem) return null;
+    var agora = Date.now();
+    repostos.subiram = repostos.subiram.filter(function (t) { return t > agora - 3600000; });
+    if (repostos.subiram.length >= REPOSTOS_POR_HORA) { repostos.esperaAte = repostos.subiram[0] + 3600000; return null; }
+    return _idbGet(id).then(function (b) {
+      if (!b) { repostoChegou(id); return seguinte(); }   // já não está neste aparelho: não há o que enviar
+      return subirAnexo(id, b).then(function (estado) {
+        if (estado === 409 || (estado >= 200 && estado < 300)) { repostos.subiram.push(Date.now()); foram++; return seguinte(); }
+        if (estado === 400 || estado === 403 || estado === 413) { repostos.recusados[id] = 1; return seguinte(); }
+        // sem rede tenta-se no ciclo seguinte; o resto pede que se espere
+        if (estado) repostos.esperaAte = Date.now() + (estado === 429 ? 600000 : 60000);
+        return null;
+      });
+    });
+  };
+  return Promise.resolve().then(seguinte).catch(function () {}).then(function () {
+    repostos.aEnviar = false;
+    if (!foram) return;
+    setTimeout(function () {
+      if (CW.user && CW.user.id === quem && !repostosPorEnviar().length) toast('Os ficheiros da cópia já estão todos na tua conta.');
+    }, Math.max(0, repostos.avisoAte - Date.now()));
+  });
+}
+
 /* As miniaturas na nuvem (files.js:handleMiniatura). A de 220px que este
    aparelho faz (componentes.js:miniaturaDoBlob, guardada como tn_<id>) sobe
    para /api/files/<id>/miniatura, e noutro aparelho o thumbSrc recebe-a de
@@ -148,9 +245,10 @@ function casaDoMovimento(tem) {
    mandar outra vez. Depois do original sobe a miniatura (subirMiniatura).
    Recebe: id — o id do anexo; blob — o conteúdo, como Blob (o tipo MIME segue
    no cabeçalho).
-   Devolve: nada — o PUT segue em fundo. */
+   Devolve: promessa do estado da resposta (200, 409, 429…); 0 quando não
+   chegou a haver uma (sem rede, sem sessão, ou já a subir). Nunca rejeita. */
 function subirAnexo(id, blob) {
-  if (!CW.user || subindo[id] || String(id).indexOf('tn_') === 0) return;
+  if (!CW.user || subindo[id] || String(id).indexOf('tn_') === 0) return Promise.resolve(0);
   subindo[id] = 1;
   var meta = (typeof allFileMetas === 'function' ? allFileMetas() : [])
     .find(function (f) { return f.id === id; }) || {};
@@ -159,17 +257,20 @@ function subirAnexo(id, blob) {
   h['X-Ficheiro-Tipo'] = blob.type || 'application/octet-stream';
   // acabada de escolher ainda não há meta: o nome do ficheiro (o File traz-o)
   h['X-Ficheiro-Nome'] = encodeURIComponent(meta.name || blob.name || '');
-  fetch('/api/files/' + encodeURIComponent(id) + (casa ? '?casa=' + encodeURIComponent(casa) : ''), {
+  return fetch('/api/files/' + encodeURIComponent(id) + (casa ? '?casa=' + encodeURIComponent(casa) : ''), {
     method: 'PUT', headers: h, body: blob, credentials: 'same-origin',
   }).then(function (r) {
     delete subindo[id];
-    if (r && r.status === 409) { anexoNoServidor(id); return; }
+    var estado = (r && r.status) || 0;
+    if (estado === 409) { anexoNoServidor(id); repostoChegou(id); return estado; }
     if (r && !r.ok) avisarAnexoRecusado(r, id, meta.name || blob.name || '');
-    if (!r || !r.ok) return;
+    if (!r || !r.ok) return estado;
     anexosTratados[id] = 1;
+    repostoChegou(id);
     if (!casa) { var agora = casaDoAnexo(id); if (agora) prenderAnexo(id, agora); }
     subirMiniatura(id);
-  }).catch(function () { delete subindo[id]; });   // sem rede: fica local; sobe na próxima
+    return estado || 200;
+  }).catch(function () { delete subindo[id]; return 0; });   // sem rede: fica local; sobe na próxima
 }
 
 /* O servidor recusou um anexo: sem o dizer, ele parecia guardado e nunca
@@ -337,13 +438,15 @@ idbDel = function (id) {
 // que esta sessão ainda não tratou (anexosTratados) e que não se sabe já no
 // servidor (anexosNoServidor), vinte de cada vez — a sincronização seguinte
 // trata dos vinte seguintes —, e as miniaturas que tentaram subir e não
-// chegaram (miniaturasNaNuvem.porSubir).
+// chegaram (miniaturasNaNuvem.porSubir). Os que voltaram de uma cópia têm a
+// fila deles (enviarRepostos), que conta os que o servidor aceita por hora.
 // Devolve: nada — dispara os uploads (até 20 de cada vez) em fundo.
 function subirPendentes() {
   if (!CW.user) return;
   anexosNoServidor().forEach(function (id) { anexosTratados[id] = 1; });
-  var metas = (typeof allFileMetas === 'function' ? allFileMetas() : []);
-  metas.filter(function (m) { return !anexosTratados[m.id] && !subindo[m.id]; }).slice(0, 20).forEach(function (m) {
+  var metas = (typeof allFileMetas === 'function' ? allFileMetas() : []), naFila = {};
+  listaDosRepostos().forEach(function (id) { naFila[id] = 1; });
+  metas.filter(function (m) { return !anexosTratados[m.id] && !subindo[m.id] && !naFila[m.id]; }).slice(0, 20).forEach(function (m) {
     _idbGet(m.id).then(function (b) { if (b) subirAnexo(m.id, b); else anexosTratados[m.id] = 1; });
   });
   Object.keys(miniaturasNaNuvem.porSubir).slice(0, 20).forEach(function (id) { subirMiniatura(id); });
@@ -356,8 +459,8 @@ function subirPendentes() {
 
 /* Lê um anexo para a cópia: o deste aparelho ou, se faltar, o do servidor. O
    que vem de lá não se guarda aqui: uma cópia grande não enche o aparelho com
-   fotografias que a pessoa nunca lá abriu. Uma captura de um pedido de ajuda só
-   está no servidor.
+   fotografias que a pessoa nunca lá abriu, nem a cache do browser (no-store).
+   Uma captura de um pedido de ajuda só está no servidor.
    Recebe: a — o anexo (copias-anexos.js:anexosDaCopia); sinal — o AbortSignal do «Parar».
    Devolve: promessa de {blob}, ou de {falta: uma chave de COPIA_RAZOES}. */
 lerAnexoDaCopia = function (a, sinal) {
@@ -365,7 +468,7 @@ lerAnexoDaCopia = function (a, sinal) {
     if (b) return { blob: b };
     if (!CW.user) return { falta: 'aparelho' };
     return fetch((a.captura ? '/api/tickets/capturas/' : '/api/files/') + encodeURIComponent(a.id), {
-      headers: cabecalhosDaSessao(), credentials: 'same-origin', signal: sinal,
+      headers: cabecalhosDaSessao(), credentials: 'same-origin', cache: 'no-store', signal: sinal,
     }).then(function (r) {
       if (!r.ok) return { falta: r.status === 404 ? 'apagado' : 'servidor' };
       return r.blob().then(function (x) { return { blob: x }; });
@@ -374,37 +477,47 @@ lerAnexoDaCopia = function (a, sinal) {
 };
 
 /* A app ainda tem este anexo, neste aparelho ou na conta? Ao servidor
-   pergunta-se pelo ficheiro e larga-se a resposta antes de ele descer. Sem
-   resposta, conta como não tendo: o anexo volta a este aparelho.
+   pergunta-se pelo ficheiro e larga-se a resposta antes de ele descer. Sem a
+   cache do browser (no-store): os anexos ficam lá um dia, e um que se apagou
+   noutro aparelho parecia ainda existir, e não voltava. Sem resposta, conta como não tendo: o anexo volta a este aparelho.
    Recebe: id — o anexo.
    Devolve: promessa de true ou false. */
 anexoAindaExiste = function (id) {
   return _idbGet(id).then(function (b) {
     if (b || !CW.user) return !!b;
     var ctl = new AbortController();
-    return fetch('/api/files/' + encodeURIComponent(id), { headers: cabecalhosDaSessao(), credentials: 'same-origin', signal: ctl.signal })
+    return fetch('/api/files/' + encodeURIComponent(id), { headers: cabecalhosDaSessao(), credentials: 'same-origin', cache: 'no-store', signal: ctl.signal })
       .then(function (r) { ctl.abort(); return r.ok; }, function () { return false; });
   });
 };
 
 /* Guarda no aparelho um anexo que voltou da cópia, sem o enviar já: o registo
-   dele pode ainda não ter chegado à conta. Fica por tratar, e o subirPendentes
-   envia-o depois da sincronização.
+   dele pode ainda não ter chegado à conta. Fica na lista dos que faltam lá
+   (LS_POR_ENVIAR), e o enviarRepostos envia-o.
    Recebe: id — o anexo; blob.
    Devolve: promessa; rejeita se não ficou guardado. */
 guardarAnexoReposto = function (id, blob) {
   return _idbPut(id, blob).then(function () {
-    if (memFiles[id]) { delete memFiles[id]; throw new Error('sem espaço'); }
+    if (memFiles[id]) { delete memFiles[id]; throw new Error(COPIA_SEM_ESPACO); }
     delete anexosTratados[id];
     if (!CW.user) return;
+    delete repostos.recusados[id];
+    guardarListaDosRepostos(listaDosRepostos().filter(function (x) { return x !== id; }).concat(id));
     try { localStorage.setItem(LS_NO_SERVIDOR + CW.user.id, JSON.stringify(anexosNoServidor().filter(function (x) { return x !== id; }))); } catch (e) {}
   });
 };
 
-/* Os anexos voltaram todos: envia os registos e, a seguir, os anexos (o
-   pushNow acaba no subirPendentes, vinte de cada vez).
-   Devolve: nada. */
-anexosRepostos = function () { if (CW.user) pushNow(); };
+/* Os anexos voltaram todos: envia os registos e, a seguir, os anexos
+   (enviarRepostos). Com um envio a meio, o ciclo seguinte trata deles.
+   Recebe: n — quantos voltaram.
+   Devolve: o que se junta ao aviso de que voltaram: com sessão, o aparelho
+   tem-nos antes de a conta os ter. */
+anexosRepostos = function (n) {
+  if (!CW.user) return '';
+  repostos.avisoAte = Date.now() + AVISO_DOS_REPOSTOS;
+  pushNow().then(enviarRepostos);
+  return (n === 1 ? ' Segue' : ' Seguem') + ' para a tua conta enquanto a app estiver aberta e com internet.';
+};
 
 // O «Repor uma cópia» escolhe o ficheiro com um <input>, também na app para
 // Android: o seletor da ponte (MainActivity.java:openFile) só mostra texto e lê

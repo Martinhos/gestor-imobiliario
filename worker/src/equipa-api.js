@@ -1253,7 +1253,7 @@ export async function rotasEquipaApi(c) {
          que se leu: dois a carregar ao mesmo tempo não ficam ambos
          registados, e um pedido recusado ou concluído, ou que entretanto
          deixou de ser de quem aceita, não se aceita. Aceite, a pessoa vê-o
-         «Em resolução» (rotas/tickets.js:estadoParaAPessoa). */
+         «Em resolução» (lib/caixa-pedidos.js:estadoParaAPessoa). */
       if (t.category !== 'user') return err(400, 'Só os pedidos das pessoas se aceitam: os erros não passam por aqui.');
       const r = await env.DB.prepare(
         `UPDATE tickets SET accepted_at = ?, accepted_by = ?, accepted_by_nome = ?, accepted_changes = ?, updated_at = ?

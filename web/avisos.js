@@ -36,7 +36,7 @@ var AVISOS = [
         afeta: ['anexos', 'conta'],
         itens: [
           'Ao guardares uma cópia, nas Definições, podes levar também as fotografias e os documentos, num .zip com uma pasta por imóvel.',
-          'Ao repores uma cópia dessas, voltam os ficheiros que faltarem.',
+          'Ao repores uma cópia dessas, cada imóvel, contrato ou movimento que voltar traz os ficheiros que tinha.',
           'Na app para Android, as cópias com mais de 25 MB de ficheiros precisam da versão 39.0, que se descarrega nas Definições.',
         ],
       },

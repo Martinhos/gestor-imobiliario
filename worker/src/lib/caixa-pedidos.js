@@ -103,3 +103,17 @@ export function ordenarCaixa(pedidos) {
   const g = (p) => (p.vez in grupo ? grupo[p.vez] : 2);
   return [...pedidos].sort((a, b) => g(a) - g(b) || (a.vez && b.vez ? a.desde - b.desde : b.updated_at - a.updated_at));
 }
+
+/* O estado de um pedido como a pessoa o lê na Ajuda: o da base, menos um
+   caso. Um pedido aceite e por concluir já está «Em resolução» para ela
+   (decisão do Martinho de 2026-12-17: tomar, aceitar ou recusar, e só depois
+   o resto), mesmo que na base continue 'criado' até alguém lhe responder: o
+   'resolucao' da base é também o «em resolução» do scripts/ticket.mjs e do
+   kanban (lib/kanban.js:estadoDoPedido), e aceitar não o pode mexer.
+   Recebe: t — { status, accepted_at, refused_at }.
+   Devolve: 'criado', 'resolucao' ou 'concluido'. */
+export function estadoParaAPessoa(t) {
+  const s = t && t.status;
+  if (s === 'criado' && t.accepted_at != null && t.refused_at == null) return 'resolucao';
+  return s;
+}

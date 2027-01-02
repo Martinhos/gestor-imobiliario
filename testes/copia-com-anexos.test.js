@@ -318,7 +318,7 @@ describe('KAN-603: o que a janela mostra e faz', () => {
     const f = app.db.properties[0].photos[0], outros = app.anexosDaCopia(app.db).reduce((s, a) => s + a.tamanho, 0) - f.size;
     f.size = 25 * 1048576 - outros; abre();
     assert.ok(!/disabled/.test(botoes()[0]), 'com 25 MB certos ainda dá');
-    f.size++; abre();
+    f.size++; app.closeModal(); abre();
     const [tudo, dados] = botoes();
     assert.match(tudo, /class="opt" .*aria-checked="false" disabled/); assert.match(dados, /class="opt on".*aria-checked="true"/); assert.ok(!/disabled/.test(dados));
   });
@@ -386,7 +386,7 @@ describe('KAN-603: o que a janela mostra e faz', () => {
 
   test('a lista do que falta mostra oito e conta os outros, e «Tentar de novo» aparece se pode dar', async () => {
     const faltam = async (n, falta) => { app.db.properties[0].photos = Array.from({ length: n }, (_, i) => foto('z' + i, 'z' + i + '.jpg')); app.db.properties[0].loans = []; app.db.contracts = []; app.db.transactions = []; app.db.tenants = []; app.db.owners = [];
-      app.lerAnexoDaCopia = async (a) => ({ falta: falta(a) }); await guardar(); return ultima(); };
+      app.lerAnexoDaCopia = async (a) => ({ falta: falta(a) }); while (app.modalStack.length) app.closeModal(); await guardar(); return ultima(); };
     let j = await faltam(8, () => 'apagado');
     assert.equal((j.b.match(/<li>/g) || []).length, 8); assert.doesNotMatch(j.b, /e mais|Liga-te/); assert.match(j.f, /Guardar sem eles/); assert.doesNotMatch(j.f, /copiaDeNovo/);
     j = await faltam(10, (a) => (a.id === 'z0' ? 'servidor' : 'apagado'));
@@ -496,7 +496,7 @@ describe('KAN-603: repor um .zip', () => {
     assert.equal(aparelho.get('f2'), f2);
     assert.deepEqual(pedidos.sort(), ['GET /api/files/f1', 'GET /api/files/f3', 'pushNow'], 'nenhum PUT daqui: sobem depois dos registos');
     assert.equal(app.anexosTratados.f1, undefined, 'o que voltou fica por enviar');
-    assert.deepEqual(avisos, ['Cópia reposta. Voltou 1 ficheiro.']);
+    assert.deepEqual(avisos, ['Cópia reposta. Voltou 1 ficheiro. Segue para a tua conta enquanto a app estiver aberta e com internet.']);
   });
 
   test('a pergunta diz quantos não voltam, quando o registo deles mudou depois da cópia', () => {
@@ -644,6 +644,12 @@ describe('KAN-603: ler um .zip que outra pessoa pode ter mexido', () => {
     assert.equal(janelas.length, 0);
   });
 
+  test('um .json com listas que não o são diz-se, em vez de não acontecer nada', async () => {
+    avisos = [];
+    await app.reporFicheiro(ficheiro(new Blob([JSON.stringify({ properties: [{ id: 'h', name: 'x', loans: 5 }], transactions: [] })]), 'a.json'));
+    assert.deepEqual(avisos, [app.COPIA_ILEGIVEL]);
+  });
+
   test('um anexo do tamanho máximo volta, e um id com «tn_» no meio também', () => {
     const dentro = new Map([['a', { tam: 25 * 1048576 }]]);
     assert.equal(app.anexosDoZip({ copia: { anexos: [{ id: 'foto_tn_1', ficheiro: 'a' }] } }, dentro).length, 1);
@@ -664,7 +670,7 @@ describe('KAN-603: repor os anexos, e a quem se pede', () => {
   test('diz quantos voltaram, um ou vários, e só então os envia', async () => {
     aparelho.delete('f1'); aparelho.delete('f2');
     await app.reporAnexos({}, lista(['f1', 'f2', 'f3', 'solto']));
-    assert.deepEqual([avisos, pedidos.filter((p) => p === 'pushNow').length, app.modalStack.length], [['Cópia reposta. Voltaram 2 ficheiros.'], 1, 0]);
+    assert.deepEqual([avisos, pedidos.filter((p) => p === 'pushNow').length, app.modalStack.length], [['Cópia reposta. Voltaram 2 ficheiros. Seguem para a tua conta enquanto a app estiver aberta e com internet.'], 1, 0]);
     assert.ok(!aparelho.has('solto'), 'um que nenhum registo refere não volta');
     assert.deepEqual([nos['.copia-barra'].value, nos['.copia-conta'].textContent], [3, '3 de 3 ficheiros']);
     avisos = []; pedidos = [];
@@ -682,6 +688,14 @@ describe('KAN-603: repor os anexos, e a quem se pede', () => {
     assert.match(avisos[0], /^Cópia reposta, mas 2 ficheiros da cópia não voltaram\./); assert.deepEqual(codigos, ['copia-repor']);
   });
 
+  test('com o aparelho cheio não tenta guardar mais nenhum, e conta só os que faltam', async () => {
+    const tentou = []; ['f1', 'f2'].forEach((id) => aparelho.delete(id));
+    app._idbPut = async (id, b) => { tentou.push(id); app.memFiles[id] = b; };   // o que o idbPut faz quando o disco recusa
+    await app.reporAnexos({}, lista(['f1', 'f2', 'f3']));
+    assert.deepEqual([tentou, Object.keys(app.memFiles)], [['f1'], []]);
+    assert.match(avisos[0], /^Cópia reposta, mas 2 ficheiros da cópia não voltaram\. Confirma se há espaço/);
+  });
+
   test('«Parar» a meio deixa o que já voltou e não lê mais nenhum', async () => {
     ['f1', 'f2', 'f3'].forEach((id) => aparelho.delete(id));
     const por = app._idbPut; app._idbPut = async (id, b) => { await por(id, b); app.closeModal(); };
@@ -694,13 +708,13 @@ describe('KAN-603: repor os anexos, e a quem se pede', () => {
     const vistos = []; const f = app.fetch; app.fetch = (u, o) => { vistos.push(o); return f(u, o); };
     const ctl = new AbortController();
     await app.lerAnexoDaCopia({ id: 'longe' }, ctl.signal); await app.anexoAindaExiste('longe');
-    for (const o of vistos) { assert.equal(o.credentials, 'same-origin'); assert.equal(o.headers.Authorization, 'Bearer t'); }
+    for (const o of vistos) { assert.equal(o.credentials, 'same-origin'); assert.equal(o.headers.Authorization, 'Bearer t'); assert.equal(o.cache, 'no-store', 'a cache do browser guarda um dia o que a conta já apagou'); }
     assert.equal(vistos[0].signal, ctl.signal); assert.equal(vistos[1].signal.aborted, true, 'larga-se a resposta antes de ela descer');
     rede = false; assert.equal(await app.anexoAindaExiste('longe'), false, 'sem resposta, volta a este aparelho');
     vistos.length = 0; app.CW.user = null;
     assert.deepEqual([await app.anexoAindaExiste('f1'), await app.anexoAindaExiste('longe'), vistos.length], [true, false, 0]);
     await app.guardarAnexoReposto('n', new Blob(['x'])); app.anexosRepostos();
-    assert.ok(aparelho.has('n') && !pedidos.includes('pushNow'));
+    assert.ok(aparelho.has('n') && !pedidos.includes('pushNow')); assert.equal(app.anexosRepostos(2), '', 'sem conta não há para onde seguirem');
   });
 
   test('o que volta deixa de contar como já enviado', async () => {
@@ -732,6 +746,13 @@ describe('KAN-603: o fim da cópia', () => {
     const t = Buffer.from((await abrirFora(entregues[0].b)).get('Ficheiros em falta.txt')).toString('utf8').split('\r\n');
     assert.match(t[0], /^Estes ficheiros não entraram na cópia de \d\d\/\d\d\/\d{4}:$/);
     assert.deepEqual([t[1], t.length, t[4]], ['', 5, '']); assert.match(t[2], /escritura\.pdf: já não/); assert.match(t[3], /contrato\.pdf: já não/);
+  });
+
+  test('dois toques seguidos abrem uma janela só', async () => {
+    contaComAnexos(); app.exportarSoMeu(app.guardarCopia); app.exportarSoMeu(app.guardarCopia);
+    assert.equal(janelas.length, 1);
+    await app.copiaGuardar(); app.exportarSoMeu(app.guardarCopia);
+    assert.deepEqual([entregues.length, janelas.filter((j) => /radiogroup/.test(j.b)).length], [1, 2], 'acabada a primeira, abre outra');
   });
 
   test('os botões de outra fase não fazem nada', async () => {

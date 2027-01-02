@@ -807,8 +807,9 @@ function apagarDadosDoAparelho(id) {
    alterações que o servidor ainda não tem (pendentesLocais, o critério da
    faixa sem ligação: cloud/entrada.js:alteracoesPorEnviar), as listas de
    tarefas com alterações por guardar deste aparelho (app/tarefas.js:tfRascChave:
-   só sobem quando se guardam na janela delas) e os anexos a meio de subir
-   (cloud/anexos.js:subirAnexo). É a conta da pergunta do «Terminar sessão»
+   só sobem quando se guardam na janela delas), os anexos a meio de subir
+   (cloud/anexos.js:subirAnexo) e os que voltaram de uma cópia e ainda não
+   chegaram à conta (cloud/anexos.js:repostosPorEnviar). É a conta da pergunta do «Terminar sessão»
    (cloud/partilha.js:CW.logout), feita na hora.
    Recebe: nada (lê a sessão, a base e o aparelho).
    Devolve: {alteracoes, tarefas, anexos, total} — números; tudo a 0 sem sessão. */
@@ -820,7 +821,8 @@ function porEnviarAoSair() {
     var t = JSON.parse(localStorage.getItem('gi_tf_rascunhos:' + CW.user.id) || '{}');
     if (t && typeof t === 'object' && !Array.isArray(t)) r.tarefas = Object.keys(t).length;
   } catch (e) {}
-  try { if (typeof subindo === 'object' && subindo) r.anexos = Object.keys(subindo).length; } catch (e) {}
+  // um anexo de uma cópia pode estar na lista dos repostos e já a subir: conta uma vez
+  try { r.anexos = new Set(Object.keys(subindo).concat(repostosPorEnviar())).size; } catch (e) {}
   r.total = r.alteracoes + r.tarefas + r.anexos;
   return r;
 }
@@ -832,7 +834,8 @@ var ESPERA_ENVIO_AO_SAIR = 15000;
    ESPERA_ENVIO_AO_SAIR): quem vai apagar os dados deste aparelho perde o que
    a conta ainda não tem, por isso tenta-se primeiro. Um envio a meio acaba
    antes; o envio agendado parte já; e os anexos que o envio pôs a subir
-   (subirPendentes) também se esperam. Sem rede, o envio falha depressa e a
+   (subirPendentes), ou que voltaram de uma cópia (enviarRepostos), também se
+   esperam. Sem rede, o envio falha depressa e a
    conta diz o que ficou.
    Recebe: nada.
    Devolve: Promise com o que ainda fica por enviar (porEnviarAoSair); nunca rejeita. */
@@ -853,7 +856,7 @@ function enviarAntesDeSair() {
   return espera(aEnviar)
     .then(function () { return porEnviarAoSair().alteracoes ? pushNow() : null; })
     .then(function () { return espera(aEnviar); })
-    .then(function () { return espera(aSubir); })
+    .then(function () { enviarRepostos(); return espera(aSubir); })
     .then(function () { return porEnviarAoSair(); }, function () { return porEnviarAoSair(); });
 }
 
@@ -2663,6 +2666,7 @@ function syncCycle() {
   virarDia();
   var desde = Date.now();
   pushNow().then(function () {
+    enviarRepostos();   // os anexos de uma cópia que ainda não chegaram à conta
     if (document.hidden || modalStack.length || aEscreverNumCampo()) return;
     var ler = semLigacao ? ultimaTentativa < desde : Date.now() - lastPull > intervaloDeLeitura();
     if (ler || migracoesPorLer) {

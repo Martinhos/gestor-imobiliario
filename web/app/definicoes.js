@@ -62,7 +62,7 @@ function vImport(){
       <button class="btn" data-toca="camada" data-click="driveOpen()">Repor uma cópia</button>
       ${typeof window!=='undefined'&&window.Android?`<button class="btn ghost" data-toca="camada" data-click="bkPasteBox()">Colar cópia</button>`:''}</div>
     <p class="small">${sessao
-      ?'Repor traz de volta o que a cópia tem e mostra antes o que muda; o que outros registaram e o que é mais recente do que a cópia fica. Com um .zip, voltam também os ficheiros que faltarem.'
+      ?'Repor traz de volta o que a cópia tem e mostra antes o que muda; o que outros registaram e o que é mais recente do que a cópia fica. Com um .zip, o que voltar traz também os ficheiros que tinha.'
       :'Repor substitui os dados deste aparelho pelos da cópia e mostra antes o que sai. Com um .zip, voltam também os ficheiros que faltarem.'}</p></section>`;
   const exportar=`<section class="card def-bloco"><h3>Exportar</h3>
     <p class="small">${anexo?'Os movimentos e o Anexo F, cada um numa folha de cálculo (.xlsx)':'Os movimentos numa folha de cálculo (.xlsx)'}, que abre certa no Excel, no Numbers e no Google Sheets do telemóvel.</p>

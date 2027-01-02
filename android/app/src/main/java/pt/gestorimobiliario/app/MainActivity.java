@@ -1195,9 +1195,16 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Diz a pagina se ha onde escrever a copia (Bridge.copiaAbrir). */
+    /**
+     * Diz a pagina se ha onde escrever a copia (Bridge.copiaAbrir). Se o
+     * Android recriou a app com o seletor aberto, a pagina nova ja nao espera
+     * por ela: fecha-se e apaga-se o ficheiro, que ficava vazio.
+     */
     private void destinoDaCopia(boolean aberto) {
-        if (web != null) web.evaluateJavascript("window.__copiaDestino&&window.__copiaDestino(" + aberto + ")", null);
+        if (web == null) return;
+        web.evaluateJavascript("window.__copiaDestino?(window.__copiaDestino(" + aberto + "),1):0", r -> {
+            if (aberto && !"1".equals(r)) copia.fechar(getContentResolver(), false);
+        });
     }
 
     private final class Bridge {

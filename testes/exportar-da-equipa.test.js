@@ -55,6 +55,9 @@ async function contaCheia() {
   await registo(env, 'h2', 'tx', 'x2', { id: 'x2', propertyId: 'h2', kind: 'expense', amount: 33.33, date: '2026-03-01', paidBy: B.id }, B);
   await registo(env, 'h2', 'tenant', 't2', { id: 't2', name: 'Zé' }, B);
   await registo(env, 'h2', 'tenant', 't3', { id: 't3', name: 'Criada pela Ana' }, A);
+  // a casa em que a Ana só colabora: a inquilina e a renda são do Caio
+  await registo(env, 'h3', 'tenant', 't4', { id: 't4', name: 'Inquilina do Caio', nif: '222222220' }, C);
+  await registo(env, 'h3', 'tx', 'x4', { id: 'x4', propertyId: 'h3', kind: 'income', amount: 900, date: '2026-02-01', paidBy: C.id }, C);
   await registo(env, 'h1', 'visit', 'v1', { id: 'v1', propertyId: 'h1', date: '2026-04-01' }, A);
   await registo(env, 'h1', 'rec', 'r1', { id: 'r1', propertyId: 'h1', kind: 'income', amount: 750, day: 1 }, A);
   await dadoGlobal(env, A, 'settings', 'settings', { theme: 'dark', tags: ['obra'] });
@@ -75,7 +78,7 @@ describe('KAN-523: a cópia do servidor é a da app', () => {
     app.applyState(st);
     let daApp = '';
     app.download = (_nome, _tipo, texto) => { daApp = texto; };
-    app.driveSave();
+    app.exportarSoMeu(app.driveSave);   // como nas Definições: sem as casas em que só colabora
     const doServidor = await copiaDaConta(env, { id: A.id, name: A.name, email: A.email }, Date.now(), rotasEstado);
     // as duas pelo caminho da reposição, sem o cabeçalho e por ordem de id
     const repor = (texto) => {
@@ -87,10 +90,17 @@ describe('KAN-523: a cópia do servidor é a da app', () => {
       return n;
     };
     const a = repor(daApp), b = repor(doServidor);
-    assert.deepEqual([a.properties.length, a.transactions.length, a.tenants.length, a.owners.length >= 2], [3, 3, 4, true], 'a conta tem de facto um pouco de tudo');
+    assert.deepEqual([a.properties.length, a.transactions.length, a.tenants.length, a.owners.length >= 2], [2, 3, 4, true], 'a conta tem de facto um pouco de tudo');
     assert.deepEqual([a.groups.length, a.owners.some((o) => o.id === D.id)], [2, false], 'com um grupo partilhado, e sem quem só colabora entre os proprietários');
     assert.deepEqual(b, a);
     assert.equal(JSON.parse(doServidor).copia.servidorAte, JSON.parse(daApp).copia.servidorAte);
+  });
+  test('uma casa em que só se colabora não vai, nem quem lá vive', async () => {
+    const { env, A } = await contaCheia(), st = await estado(env, A);
+    assert.ok(st.houses.some((h) => h.id === 'h3') && st.records.some((r) => r.houseId === 'h3'), 'na app, a Ana vê a casa e o que lá está');
+    const texto = await copiaDaConta(env, A, 1, rotasEstado);
+    for (const dele of ['Casa do Caio', 'Inquilina do Caio', '222222220', '"x4"']) assert.ok(!texto.includes(dele), dele);
+    assert.ok(texto.includes('Casa da Bia'), 'a de que é comproprietária vai');
   });
   test('leva também o que é de um serviço desligado, que a app não mostra', async () => {
     const { env, A } = await contaCheia(), antes = JSON.parse(await copiaDaConta(env, A, 1, rotasEstado));

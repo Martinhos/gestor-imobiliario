@@ -106,16 +106,18 @@ describe('fugas', () => {
       assert.ok(!(r.records || []).some((x) => x.kind === 'visit'), p);
     }
   });
-  test('um colaborador com cargo curto recebe na cópia o mesmo que a app lhe dá', async () => {
+  test('a casa em que só se colabora não vai na cópia, tenha o cargo o que tiver', async () => {
     const env = producao(), A = await conta(env, 'Ana'), C = await conta(env, 'Caio');
     await casa(env, C, 'h3', { name: 'X', ownerShares: { [C.id]: 100 }, matriz: 'SEGREDO-MATRIZ', price: 123456 });
     await registo(env, 'h3', 'contract', 'c1', { propertyId: 'h3', rent: 999, tenantIds: ['t1'], notes: 'SEGREDO-CT' }, C);
     await registo(env, 'h3', 'tenant', 't1', { name: 'Rui', nif: 'SEGREDO-NIF' }, C);
     await registo(env, 'h3', 'tx', 'x1', { propertyId: 'h3', amount: 5, notes: 'SEGREDO-TX' }, C);
     await darCargo(env, C, A, await cargo(env, C, 'Visitas', ['visit.view'], 'vis'), ['h3']);
-    const st = JSON.stringify(await estado(env, A)), cp = await copiaDaConta(env, A, 1, rotasEstado);
-    for (const s of ['SEGREDO-MATRIZ', 'SEGREDO-CT', 'SEGREDO-NIF', 'SEGREDO-TX', C.email]) assert.equal(cp.includes(s), st.includes(s), s);
-    assert.ok(!cp.includes('SEGREDO-TX'));
+    const st = JSON.stringify(await estado(env, A));
+    assert.ok(st.includes('"h3"') && !st.includes('SEGREDO-TX'), 'na app vê a casa, com o que o cargo deixa');
+    const cp = await copiaDaConta(env, A, 1, rotasEstado);
+    for (const s of ['SEGREDO-MATRIZ', 'SEGREDO-CT', 'SEGREDO-NIF', 'SEGREDO-TX', C.email]) assert.ok(!cp.includes(s), s);
+    assert.ok(!cp.includes('h3'));
   });
 });
 

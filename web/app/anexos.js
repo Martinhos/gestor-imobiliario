@@ -19,7 +19,8 @@ const memFiles={};
    para o armazenamento remoto e voltarem noutro aparelho */
 let idbPut=(id,blob)=>idb().then(d=>new Promise((res,rej)=>{
   const t=d.transaction('files','readwrite');t.objectStore('files').put(blob,id);
-  t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})).catch(()=>{memFiles[id]=blob});
+  // o disco cheio só dá «abort»: sem o ouvir, quem guardava ficava à espera para sempre
+  t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error)})).catch(()=>{memFiles[id]=blob});
 let idbGet=id=>idb().then(d=>new Promise((res,rej)=>{
   const r=d.transaction('files','readonly').objectStore('files').get(id);
   r.onsuccess=()=>res(r.result||memFiles[id]);r.onerror=()=>rej(r.error)})).catch(()=>memFiles[id]);
@@ -32,7 +33,7 @@ let idbGet=id=>idb().then(d=>new Promise((res,rej)=>{
    Devolve: promessa que resolve quando o blob sai deste aparelho. */
 const idbDelLocal=id=>{delete memFiles[id];return idb().then(d=>new Promise((res,rej)=>{
   const t=d.transaction('files','readwrite');t.objectStore('files').delete(id);
-  t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}))};
+  t.oncomplete=()=>res();t.onerror=t.onabort=()=>rej(t.error)}))};
 let idbDel=id=>idbDelLocal(id);
 const pendingFiles={},thumbCache={};
 /* Os anexos pendentes são os dos formulários abertos (o cleanFiles poupa-os

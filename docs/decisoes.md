@@ -6934,7 +6934,7 @@ continuou a dizer «Recebido».
   não contam. Os erros e os tickets de segurança seguem as regras deles, e
   os pedidos antigos não se migram.
 - **Aceite, a pessoa vê «Em resolução», mas o estado da base não muda ao
-  aceitar.** O rotas/tickets.js:estadoParaAPessoa dá `resolucao` a um
+  aceitar.** O lib/caixa-pedidos.js:estadoParaAPessoa dá `resolucao` a um
   pedido aceite que na base está `criado`, e o selo do back office
   (equipa-guiao.js:estadoVisto) diz o mesmo. Escrever `resolucao` ao aceitar
   movia o cartão do kanban para Auto Tests (lib/kanban.js:estadoDoPedido) e
@@ -7246,6 +7246,7 @@ mesmas funções que a apresentação do Dinheiro.
   (ajuda.js:copiaNosTermos, legal.js:MUDA; KAN-434, KAN-338).
 - A cópia não leva fotos nem documentos: descarregam-se um a um, e a
   Política di-lo (KAN-363). Um «Descarregar tudo» em zip fica por decidir.
+  (Desde 2027-01-02, o KAN-603, a cópia pode levá-los.)
 - Os Termos deixam de prometer um email das alterações (KAN-364) e de
   apontar para a plataforma europeia de litígios, revogada pelo
   Reg. (UE) 2024/3228 a 20/07/2025 (KAN-435).
@@ -7890,3 +7891,5 @@ No servidor custava memória e tempo do worker, e ficava lá mais uma cópia de 
 - O .zip não comprime. As fotografias e os PDF já vêm comprimidos, e assim cada anexo entra como está, sem passar pela memória da página.
 - Um registo mais recente do que a cópia fica como está, também nos anexos. Trazer uma fotografia que a pessoa apagou de propósito desfazia o que ela fez.
 - O pormenor das ações não vai na cópia que a equipa envia, porque leva nomes e quotas de outras pessoas. A linha diz `temPormenor`.
+- As casas em que a pessoa só colabora também não vão nessa cópia: levavam o nome e o NIF dos inquilinos de outro dono. A cópia que a app faz já as deixava de fora.
+- Os passos do rasto são escritos em JSON pela base, e não pelo worker. Com 20 000, montá-los no worker gastava mais de 100 ms de processador, e o plano gratuito dá 10 por pedido.

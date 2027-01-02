@@ -7,6 +7,7 @@ import { respostaDoAnexo } from './kanban.js';
 import { auditar } from '../lib/auditoria.js';
 import { direitoDe, criarPedidoDeDados, diaDoPrazo, dadosDoPedido, reabrirPrazo } from '../lib/pedidos-de-dados.js';
 import { copiaParaDescarregar } from '../lib/copia-dos-dados.js';
+import { estadoParaAPessoa } from '../lib/caixa-pedidos.js';
 import { avisarEquipa } from '../lib/avisos-equipa.js';
 
 // até quantos dias depois de concluído a pessoa pode dizer que um pedido não ficou resolvido
@@ -394,20 +395,6 @@ function notaDeReaberto(t, dados) {
   }
   if (t.draft_reply) linhas.push('Resposta proposta que não chegou a ser enviada: ' + t.draft_reply);
   return linhas.join('\n');
-}
-
-/* O estado de um pedido como a pessoa o lê na Ajuda: o da base, menos um
-   caso. Um pedido aceite e por concluir já está «Em resolução» para ela
-   (decisão do Martinho de 2026-12-17: tomar, aceitar ou recusar, e só depois
-   o resto), mesmo que na base continue 'criado' até alguém lhe responder: o
-   'resolucao' da base é também o «em resolução» do scripts/ticket.mjs e do
-   kanban (lib/kanban.js:estadoDoPedido), e aceitar não o pode mexer.
-   Recebe: t — { status, accepted_at, refused_at }.
-   Devolve: 'criado', 'resolucao' ou 'concluido'. */
-export function estadoParaAPessoa(t) {
-  const s = t && t.status;
-  if (s === 'criado' && t.accepted_at != null && t.refused_at == null) return 'resolucao';
-  return s;
 }
 
 /* A marca dos pedidos de uma conta: muda sempre que um deles muda (um novo,

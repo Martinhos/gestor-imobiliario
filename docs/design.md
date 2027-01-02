@@ -7464,7 +7464,16 @@ não abre nem guarda nada.
   bytes, e não pelo nome. Voltam só os anexos que um registo da base final refere e
   que a app já não tem. Os de um registo que mudou depois da cópia não voltam,
   porque o registo fica como está, e a pergunta diz quantos são.
-- A cópia que a equipa envia leva no cabeçalho, em `copia.daConta`, os pedidos de
+- Os que voltam ficam numa lista guardada no aparelho (cloud/anexos.js:LS_POR_ENVIAR)
+  até a conta os ter. O cloud/anexos.js:enviarRepostos esvazia-a um a um, em cada
+  ciclo e também na sessão seguinte, até cinquenta por hora: o servidor aceita
+  sessenta anexos novos. O aviso diz que seguem para a conta, outro diz quando já lá
+  estão todos, e o «Terminar sessão» conta os que faltam (nucleo.js:porEnviarAoSair).
+- Saber se a conta ainda tem um anexo pergunta-se sem a cache do browser
+  (cloud/anexos.js:anexoAindaExiste).
+- A cópia que a equipa envia só leva o que é da pessoa: uma casa em que ela
+  colabora é de outro dono e fica de fora, como na cópia da app
+  (worker/src/lib/copia-dos-dados.js:soDaConta, acessos.js:dbSoMeu). Leva no cabeçalho, em `copia.daConta`, os pedidos de
   ajuda e o registo (worker/src/lib/copia-dos-dados.js:pedidosDaCopia e
   worker/src/lib/copia-dos-dados.js:registoDaCopia). Uma tabela nova com dados de
   uma pessoa obriga a decidir se entra aqui.

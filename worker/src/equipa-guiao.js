@@ -323,7 +323,7 @@ function selo(p) {
   return badge(c, esc(ESTADOS[s] || s));
 }
 
-/* O estado de um pedido como a pessoa o vê (rotas/tickets.js:estadoParaAPessoa):
+/* O estado de um pedido como a pessoa o vê (lib/caixa-pedidos.js:estadoParaAPessoa):
    um pedido de uma pessoa aceite e por concluir já está em resolução, mesmo
    que a base diga 'criado' até alguém lhe responder.
    Recebe: p — o pedido ({ status, category, accepted_at, refused_at }).

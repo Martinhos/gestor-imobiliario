@@ -172,6 +172,7 @@ function guardarCopia(){
    Devolve: nada. */
 function abrirCopia(copia){
   if(soLeituraSemFicheiro())return;
+  if(_copia&&modalStack.indexOf(_copia.L)>-1)return;   // dois toques seguidos: a janela já está aberta
   const json=JSON.stringify(copia,null,2),anexos=anexosDaCopia(copia).concat(capturasDaCopia(copia));
   if(!anexos.length)return entregarCopia(copia);
   const c=_copia={dados:JSON.parse(json),anexos,bytes:anexos.reduce((s,a)=>s+a.tamanho,0),tudo:true,fase:'escolha',parou:false};
@@ -286,7 +287,8 @@ async function copiaJuntar(c,a){
   }catch(e){return 'ler'}
 }
 /* Diz o que não entrou, e porquê, antes de haver ficheiro: a pessoa tenta de
-   novo ou guarda a cópia sem eles. Tentar de novo só aparece quando pode dar.
+   novo ou guarda a cópia sem eles. Tentar de novo só aparece quando pode dar, e
+   então é o botão principal: o outro deixa a cópia incompleta.
    Recebe: c — a cópia.
    Devolve: nada. */
 function copiaPerguntarFaltas(c){
@@ -295,8 +297,9 @@ function copiaPerguntarFaltas(c){
   copiaMostrar(c,`<p role="status"><b>${n===1?'1 ficheiro não entrou na cópia':n+' ficheiros não entraram na cópia'}</b></p>
     <ul class="small">${fs.slice(0,8).map(f=>`<li>${esc(f.nome)}: ${COPIA_RAZOES[f.falta]}</li>`).join('')}${n>8?`<li>e mais ${n-8}</li>`:''}</ul>
     <p class="small">${rede?'Liga-te à internet e toca em «Tentar de novo». ':''}Se guardares assim, a lista vai dentro da cópia, em «${COPIA_LISTA_DAS_FALTAS}».</p>`,
-    (outra?'<button class="btn" data-toca="nada" data-click="copiaDeNovo()">Tentar de novo</button>':'<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>')
-    +`<button class="btn primary" data-toca="nada" data-click="copiaSemEles()">Guardar sem ${n===1?'ele':'eles'}</button>`);
+    (outra?'':'<button class="btn" data-toca="camada" data-click="closeModal()">Cancelar</button>')
+    +`<button class="btn${outra?'':' primary'}" data-toca="nada" data-click="copiaSemEles()">Guardar sem ${n===1?'ele':'eles'}</button>`
+    +(outra?'<button class="btn primary" data-toca="nada" data-click="copiaDeNovo()">Tentar de novo</button>':''));
 }
 /* O «Tentar de novo»: volta a ler só os que faltaram.
    Devolve: promessa que resolve no fim da leitura. */
@@ -334,7 +337,7 @@ async function copiaEntregar(c){
     const nome=bkName().replace(/json$/,'zip'),A=window.Android;
     if(A&&A.copiaAbrir)ok=await copiaAosPedacos(c,nome);
     else if(apkAntiga()){
-      if(c.blob.size>COPIA_APK_MAX)return copiaMostrar(c,`<p>${COPIA_NAO_CABE}</p>`,'<button class="btn primary" data-toca="camada" data-click="closeModal()">Percebi</button>');
+      if(c.blob.size>COPIA_APK_MAX)return copiaMostrar(c,`<p>${COPIA_NAO_CABE}</p>`,'<button class="btn primary" data-toca="camada" data-click="closeModal()">Fechar</button>');
       A.saveAs(nome,'application/zip',await blobEmBase64(c.blob));ok=true;guardado=false;
     }else{descarregarBlob(c.blob,nome);ok=true}
   }catch(e){ok=false}
@@ -391,6 +394,7 @@ async function copiaAosPedacos(c,nome){
    Devolve: o Error, com a frase em .frase. */
 function erroDaCopia(frase){const e=new Error(frase);e.frase=frase;return e}
 const COPIA_ESTRAGADA='Este .zip está estragado ou incompleto. Usa o ficheiro que guardaste nas Definições, sem o alterar.';
+const COPIA_ILEGIVEL='Não foi possível ler os dados desta cópia. Usa o ficheiro que guardaste nas Definições, sem o alterar.';
 const COPIA_ALTERADA='Este .zip não foi feito pelo Rendorium, ou foi alterado. Abre-o e escolhe o ficheiro .json que está lá dentro: voltam os dados, sem as fotografias e os documentos.';
 /* Um pedaço de um ficheiro, para ler números dele.
    Recebe: f — o File; de, ate — as posições.
@@ -444,7 +448,9 @@ async function reporFicheiro(f){
     if(sig===0x04034b50||sig===0x06054b50){const r=await abrirZipDaCopia(f);texto=r.texto;nome=r.nome;zip=r.zip}
     else texto=await f.text();
   }catch(e){return avisoComAjuda((e&&e.frase)||'Não foi possível ler o ficheiro.','copia-ler')}
-  return zip?bkLoad(texto,nome,zip):window.__fileLoaded(nome,texto);
+  // um .json com a forma de uma cópia, mas com listas que não o são, rebenta a meio da leitura
+  try{return await (zip?bkLoad(texto,nome,zip):window.__fileLoaded(nome,texto))}
+  catch(e){return avisoComAjuda(COPIA_ILEGIVEL,'copia-ler')}
 }
 /* Tira de um zip o .json e a lista dos anexos que ele traz.
    Recebe: f — o File.
@@ -494,13 +500,17 @@ let anexoAindaExiste=id=>idbGet(id).then(b=>!!b);
    deixa-o só na memória, e a pessoa julgava que o tinha: aqui é uma falha.
    Recebe: id — o anexo; blob.
    Devolve: promessa; rejeita se não ficou guardado. */
-let guardarAnexoReposto=(id,blob)=>idbPut(id,blob).then(()=>{if(memFiles[id]){delete memFiles[id];throw new Error('sem espaço')}});
+let guardarAnexoReposto=(id,blob)=>idbPut(id,blob).then(()=>{if(memFiles[id]){delete memFiles[id];throw new Error(COPIA_SEM_ESPACO)}});
+// a mensagem do erro de guardarAnexoReposto quando o aparelho está cheio
+const COPIA_SEM_ESPACO='sem espaço';
 /* Chama-se quando os anexos acabaram de voltar. A nuvem troca-a pela que os
    envia para a conta (cloud/anexos.js).
-   Devolve: nada. */
-let anexosRepostos=()=>{};
+   Recebe: n — quantos voltaram.
+   Devolve: o que se junta ao aviso de que voltaram ('' sem nuvem). */
+let anexosRepostos=n=>'';
 /* Repõe os anexos do zip, depois dos dados: só os que algum registo refere e
    que a app já não tem. Os que já lá estão não se mexem nem sobem outra vez.
+   Com o aparelho cheio não se tenta guardar mais nenhum: só se contam os que faltam.
    Recebe: f — o File do zip; lista — anexosDoZip.
    Devolve: promessa que resolve no fim, com o aviso de quantos voltaram. */
 async function reporAnexos(f,lista){
@@ -509,18 +519,22 @@ async function reporAnexos(f,lista){
   const c=_copia={anexos:quero,lidos:0,parou:false,repor:true};
   c.L=openModal('Repor cópia','','');c.L.aoFechar=()=>copiaLargar(c);
   copiaProgresso(c,'A repor os ficheiros');
-  let voltaram=0,maus=0;
+  let voltaram=0,maus=0,cheio=false;
   for(const x of quero){
     if(c.parou)break;
     try{
-      if(!(await anexoAindaExiste(x.id))){await guardarAnexoReposto(x.id,await zipTirar(f,x.e,metas.get(x.id).type));voltaram++}
-    }catch(e){maus++}
+      if(!(await anexoAindaExiste(x.id))){
+        if(cheio)throw new Error(COPIA_SEM_ESPACO);
+        await guardarAnexoReposto(x.id,await zipTirar(f,x.e,metas.get(x.id).type));voltaram++;
+      }
+    }catch(e){maus++;cheio=cheio||(e&&e.message)===COPIA_SEM_ESPACO}
     c.lidos++;copiaConta(c);
   }
-  if(voltaram){anexosRepostos();render()}
+  let seguem='';
+  if(voltaram){seguem=anexosRepostos(voltaram);render()}
   if(c.parou)return;
   c.fase='fim';copiaFechar(c);
   const n=k=>k===1?'1 ficheiro':k+' ficheiros';
   if(maus)return avisoComAjuda(`Cópia reposta, mas ${n(maus)} da cópia não ${maus===1?'voltou':'voltaram'}. Confirma se há espaço neste aparelho e repõe-a outra vez.`,'copia-repor');
-  toast(voltaram?`Cópia reposta. ${voltaram===1?'Voltou':'Voltaram'} ${n(voltaram)}.`:'Cópia reposta. Os ficheiros já cá estavam.');
+  toast(voltaram?`Cópia reposta. ${voltaram===1?'Voltou':'Voltaram'} ${n(voltaram)}.${seguem}`:'Cópia reposta. Os ficheiros já cá estavam.',seguem?{ms:6000}:undefined);
 }

@@ -17,7 +17,7 @@
    back office faz a cópia e envia-a, e nunca a mostra. */
 
 import { registarErro } from './relatos.js';
-import { emLisboa, deLisboa } from './caixa-pedidos.js';
+import { emLisboa, deLisboa, estadoParaAPessoa } from './caixa-pedidos.js';
 
 // a versão da base da app (web/app/dados.js:blank)
 const VERSAO_DA_BASE = 13;
@@ -26,11 +26,23 @@ export const DIAS_DA_COPIA = 7;
 const PODA_DE_CADA_VEZ = 500;
 // os passos do rasto que a cópia leva: os mais recentes, e diz quando cortou
 export const PASSOS_DA_COPIA = 20000;
+// quantos passos a base junta num texto só: a D1 não deixa passar um valor de 2 MB, e um passo não chega a 400 bytes
+const PASSOS_POR_TEXTO = 4000;
 
 /* O princípio das chaves de R2 das cópias de uma conta.
    Recebe: uid — a conta.
    Devolve: o prefixo, com a barra no fim. */
 export const prefixoDasCopias = (uid) => 'copias-da-conta/' + uid + '/';
+
+/* O estado de uma conta sem as casas em que ela só colabora nem o que lá está:
+   são de outro dono, com os inquilinos dele. A cópia que a app faz também as
+   deixa de fora (web/app/acessos.js:dbSoMeu).
+   Recebe: st — o corpo do GET /api/state.
+   Devolve: outro estado, sem elas. */
+export function soDaConta(st) {
+  const fora = new Set(st.houses.filter((h) => h.collab).map((h) => h.id));
+  return Object.assign({}, st, { houses: st.houses.filter((h) => !fora.has(h.id)), records: st.records.filter((r) => !fora.has(r.houseId)) });
+}
 
 /* A base da app de uma conta, a partir do estado dela: as mesmas listas e as
    mesmas marcas (com _) do rebuildDb.
@@ -112,8 +124,6 @@ const semVazios = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => 
    Recebe: env; uid — a conta.
    Devolve: promessa dos pedidos, do mais antigo para o mais recente. */
 async function pedidosDaCopia(env, uid) {
-  // em diferido: o tickets.js importa, por outros, este ficheiro
-  const { estadoParaAPessoa } = await import('../rotas/tickets.js');
   const ler = async (sql) => (await env.DB.prepare(sql).bind(uid).all()).results || [];
   const [pedidos, msgs, caps] = await Promise.all([
     ler(`SELECT t.id, t.kind, t.subject, t.body, t.context, t.status, t.accepted_at, t.refused_at, t.reply, t.created_at, t.updated_at, t.concluded_at, p.direito, p.prazo_at
@@ -139,6 +149,29 @@ async function pedidosDaCopia(env, uid) {
   });
 }
 
+/* Os passos do rasto de uma conta, já em JSON. É a base que os escreve: com
+   milhares deles, montar os objetos aqui gastava mais de 100 ms de processador,
+   e o plano gratuito dá 10 por pedido. As colunas vazias saem (json_patch).
+   Recebe: env; uid — a conta.
+   Devolve: promessa de { texto — a lista, do mais antigo para o mais recente;
+   cortou — true quando há mais do que PASSOS_DA_COPIA, e ficam os mais recentes }. */
+async function passosDaCopia(env, uid) {
+  const dela = 'FROM rasto_eventos e JOIN rasto_ids i ON i.pid = e.pid WHERE i.user_id = ?';
+  const n = Number(((await env.DB.prepare('SELECT COUNT(*) AS n ' + dela).bind(uid).first()) || {}).n) || 0;
+  const lotes = [];
+  for (let de = Math.max(0, n - PASSOS_DA_COPIA); de < n; de += PASSOS_POR_TEXTO) {
+    lotes.push(env.DB.prepare(
+      `SELECT json_group_array(json(x)) AS texto FROM (
+         SELECT json_patch('{}', json_object('quando', strftime('%Y-%m-%dT%H:%M:%fZ', e.at / 1000.0, 'unixepoch'), 'origem', e.origem, 'tipo', e.tipo,
+                  'ecra', NULLIF(e.ecra, ''), 'janela', NULLIF(e.janela, ''), 'alvo', NULLIF(e.alvo, ''), 'x', e.x, 'y', e.y, 'vw', e.vw, 'vh', e.vh,
+                  'sinal', NULLIF(e.sinal, ''))) AS x
+           ${dela} ORDER BY e.at, e.id LIMIT ? OFFSET ?)`
+    ).bind(uid, Math.min(PASSOS_POR_TEXTO, n - de), de));
+  }
+  const textos = (await Promise.all(lotes.map((l) => l.first()))).map((r) => r.texto.slice(1, -1));
+  return { texto: '[' + textos.join(',\n') + ']', cortou: n > PASSOS_DA_COPIA };
+}
+
 /* O registo do que uma conta fez: as ações da auditoria (quotas, partilhas,
    cargos…) e, se ela aceitou o rasto, os passos na app e na montra. Uma ação
    diz sobre o quê só quando é uma coisa da própria pessoa (a conta, um imóvel
@@ -146,21 +179,20 @@ async function pedidosDaCopia(env, uid) {
    identificadores são contas de outras pessoas. O pormenor da ação também não
    vai, porque leva nomes e quotas de outros, e por isso diz-se quando o há.
    O que a equipa fez na conta não é dela e fica de fora.
-   Recebe: env; uid — a conta; seus — o Set dos ids que são dela.
-   Devolve: promessa de { acoes, passos, passosCortados? }. */
-async function registoDaCopia(env, uid, seus) {
+   Recebe: env; uid — a conta; seus — o Set dos ids que são dela; marca — o
+   texto que fica no lugar dos passos.
+   Devolve: promessa de { registo: { acoes, passos, passosCortados? }, passos } —
+   no registo os passos são uma marca, que quem chama troca pelo texto deles. */
+async function registoDaCopia(env, uid, seus, marca) {
   const [acoes, passos] = await Promise.all([
     env.DB.prepare('SELECT at, acao, alvo, detalhe FROM audit_log WHERE quem = ? ORDER BY at, id').bind(uid).all(),
-    env.DB.prepare(
-      `SELECT e.at, e.origem, e.tipo, e.ecra, e.janela, e.alvo, e.x, e.y, e.vw, e.vh, e.sinal
-         FROM rasto_eventos e JOIN rasto_ids i ON i.pid = e.pid WHERE i.user_id = ? ORDER BY e.at DESC, e.id DESC LIMIT ?`
-    ).bind(uid, PASSOS_DA_COPIA + 1).all(),
+    passosDaCopia(env, uid),
   ]);
-  const ps = passos.results || [], cortou = ps.length > PASSOS_DA_COPIA;
-  return Object.assign({
+  const registo = Object.assign({
     acoes: (acoes.results || []).map((a) => semVazios({ quando: iso(a.at), acao: a.acao, sobre: seus.has(a.alvo) ? a.alvo : undefined, temPormenor: a.detalhe ? true : undefined })),
-    passos: ps.slice(0, PASSOS_DA_COPIA).reverse().map(({ at, ...e }) => semVazios({ quando: iso(at), ...e })),
-  }, cortou && { passosCortados: true });
+    passos: marca,
+  }, passos.cortou && { passosCortados: true });
+  return { registo, passos: passos.texto };
 }
 
 /* O texto da cópia de uma conta, com o cabeçalho que a reposição lê
@@ -175,13 +207,13 @@ export async function copiaDaConta(env, conta, agora, lerEstado) {
   // tudo: também o que é de um serviço desligado, que continua a ser da pessoa
   const r = await lerEstado({ env, request, path: '/api/state', method: 'GET', me: conta, tudo: true });
   if (!r || r.status !== 200) throw new Error('O estado da conta não se leu.');
-  const st = await r.json();
+  const st = soDaConta(await r.json());
   const servidorAte = [].concat(st.houses, st.records, st.userRecords).reduce((m, x) => Math.max(m, Number(x.updatedAt) || 0), 0);
   const pedidos = await pedidosDaCopia(env, conta.id);
   const seus = new Set([conta.id].concat(st.houses.map((h) => h.id), st.sharedGroups.map((g) => g.id), pedidos.map((p) => p.id)));
-  const daConta = { pedidos, registo: await registoDaCopia(env, conta.id, seus) };
-  const copia = Object.assign({ feitaEm: new Date(agora).toISOString() }, servidorAte && { servidorAte }, { daConta });
-  return JSON.stringify(Object.assign({ copia }, baseDoEstado(st)), null, 2);
+  const marca = crypto.randomUUID(), { registo, passos } = await registoDaCopia(env, conta.id, seus, marca);
+  const copia = Object.assign({ feitaEm: new Date(agora).toISOString() }, servidorAte && { servidorAte }, { daConta: { pedidos, registo } });
+  return JSON.stringify(Object.assign({ copia }, baseDoEstado(st)), null, 2).replace('"' + marca + '"', () => passos);
 }
 
 /* O fim do dia, em Lisboa, tantos dias depois: a data que se diz à pessoa vale
