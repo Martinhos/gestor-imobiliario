@@ -1303,7 +1303,7 @@ com capturas sem mensagem.
 
 ## Um console.* no worker leva texto fixo, ou é o registarErro
 
-Os registos do servidor ficam 7 dias na Cloudflare: um erro inteiro levava o que a pessoa escreveu. O `testes/registos-servidor.test.js` recusa o resto.
+Os registos do servidor ficam 7 dias na Cloudflare: um erro inteiro levava o que a pessoa escreveu. O `testes/registos-servidor.test.js` recusa o resto. O que a limpeza não alcança é o endereço do pedido, que a Cloudflare junta por sua conta a cada linha: o `redact_query_string` tira o que vem depois do «?», mas um token no caminho (`/api/calendario/<token>`, `/api/convite/<token>`) fica lá se esse pedido falhar. Um token novo vai no corpo ou num cabeçalho, e nunca no caminho.
 
 ## O deploy em duas versões: o que não se vê
 

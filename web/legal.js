@@ -129,6 +129,8 @@
       'Estas mudanças já valem para todos, sem os 30 dias: só te favorecem, ou só contam se as usares.',
       'As que se seguem valem para ti a partir do dia que o aviso disser.',
       'A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.',
+      'Quando o servidor falha, a Cloudflare guarda durante 7 dias um registo técnico do erro, sem o teu nome, o teu email nem ' +
+      'o endereço IP.',
       'Para tratar os pedidos de ajuda usamos o Claude, um assistente de inteligência artificial da Anthropic, que lê o texto do ' +
       'pedido sem o teu nome nem o teu email.',
       'Se aceitámos um pedido teu, o texto dele fica no quadro de tarefas da equipa, sem o teu nome nem o teu email, mesmo depois de ' +
@@ -348,6 +350,10 @@
     erro: ['<b>que a página deu um erro</b>, nunca a mensagem dele;', ''],
     // o Cloudflare Web Analytics, que entra nas páginas pela Cloudflare (worker/src/index.js, a CSP)
     visitas: [' A Cloudflare conta as visitas às páginas, sem cookies e sem te identificar.', ''],
+    // wrangler.toml ([observability]) e worker/src/lib/registos.js:registarErro (KAN-484)
+    registos: ['Os registos técnicos do servidor ficam <b>7 dias</b> na Cloudflare. Dizem que parte do serviço falhou, quando e com que ' +
+      'erro, e o endereço do pedido, que pode levar o identificador da tua conta, de um imóvel ou de um ficheiro, ou uma ligação ' +
+      'tua, como a do calendário do telemóvel. Não escrevemos neles o teu nome, o teu email, o endereço IP nem os dados dos teus imóveis.', ''],
     // scripts/ticket.mjs, que é por onde ele lê os pedidos, e worker/src/lib/tapar.js (KAN-596)
     claude: ['Para tratar os pedidos de ajuda usamos o Claude, um assistente de inteligência artificial da Anthropic, que lê o texto do ' +
       'pedido sem o teu nome nem o teu email.', ''],
@@ -584,6 +590,7 @@
       '<b>90 dias</b> depois da última tentativa ou da última vez que a equipa tratou o registo. Os contadores das ' +
       'tentativas apagam-se até uma hora depois de acabar ' +
       'a janela de cada limite.',
+      ACERTOS.registos[0],
       'A foto de perfil apaga-se logo que a trocas, que a removes ou que apagas a conta. As cópias de segurança não ' +
       'levam a imagem.',
       'As atualizações do sino mostram-se durante <b>90 dias</b>. Quando apagas a conta, as tuas deixam de se ver, e nas ' +
@@ -793,6 +800,7 @@
         [li(ACERTOS.aparelho[0]), ''],
         [li(ACERTOS.erro[0]), ''],
         [li(ACERTOS.apagados[0]), ''],
+        [li(ACERTOS.registos[0]), ''],
       ] },
   ];
   var trocar = function (texto, pares) {
