@@ -16,6 +16,7 @@ name: Interface
 # «percurso», e o resultado dele no passo «Juntar as partes».
 #   acessibilidade             o axe-core em cada estado (testes/ui/acessibilidade.js)
 #   desempenho                 uma conta grande num aparelho lento (testes/ui/desempenho.mjs)
+#   lighthouse                 a montra e os guias (testes/ui/lighthouse.mjs)
 on:
   # Sem filtro de caminhos: a ruleset do main pede o check «percurso» a todos os
   # PRs, e um workflow que não dispara deixa-o à espera para sempre. Quem decide
@@ -307,6 +308,41 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: desempenho-${{ github.run_id }}-${{ github.run_attempt }}
+          path: testes/ui/relatorio/
+          retention-days: 3
+          if-no-files-found: warn
+
+  lighthouse:
+    needs: caminhos
+    if: needs.caminhos.outputs.correr == 'sim'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22.18.0
+
+      - uses: ./.github/actions/levantar-a-app
+        with:
+          entrada: testes/ui/servidor-da-montra.mjs
+
+      # O Lighthouse (Apache-2.0) instala-se como o axe-core: só aqui, à versão.
+      # A 13 pede um Node mais novo do que o dos workflows.
+      - name: Medir a montra e os guias
+        env:
+          OPCOES: ${{ inputs.medir && '--medir --voltas 5' || '' }}
+        run: |
+          npm install --prefix /tmp/lighthouse --no-save --no-audit --no-fund lighthouse@12.8.2
+          # shellcheck disable=SC2086 # são opções separadas, ou nenhuma
+          node testes/ui/lighthouse.mjs --lighthouse /tmp/lighthouse/node_modules/lighthouse $OPCOES
+
+      - name: Guardar os relatórios
+        if: failure() || inputs.medir
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-${{ github.run_id }}-${{ github.run_attempt }}
           path: testes/ui/relatorio/
           retention-days: 3
           if-no-files-found: warn
